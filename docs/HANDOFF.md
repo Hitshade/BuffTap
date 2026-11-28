@@ -1,6 +1,6 @@
 # BuffTap handoff
 
-Updated 2026-11-28. Owner accepted the installed localization beta and authorized stable 1.30.5 publication and Xprit44 reply. Promotion underway; only five version/note files differ from accepted beta.
+Updated 2026-11-28. **1.30.5** published on GitHub and installed with backup; all 151 files verified. CurseForge file 9879230 submitted as Release for 1.60.1 with automatic publication; last observed Processing, approval pending. Requested Xprit44 reply posted and verified. Owner accepted beta placement. Localization 109/0 and separate affected Supplies/profile 895/0 checks passed (overlapping baselines); all 55 modules compile.
 
 Previous receipt: Updated 2026-11-28. Local **1.30.5-beta1** localization and account-wide English override implementation is complete, packaged and installed at owner request for Language-row placement review; not published/committed. Current installed version is 1.30.5-beta1; public release remains 1.30.4. See latest localization record below.
 
@@ -9,6 +9,13 @@ Previous receipt: Updated 2026-11-28. **1.30.4** published on GitHub and install
 Previous receipt: Updated 2026-11-28. **1.30.3** published on GitHub and installed locally. CurseForge file 9874434 submitted as Release for 1.60.1 with automatic publication; last observed Uploading, approval pending. Pepperybacon thanked by name in all three release-note audiences for GitHub #7. Preserve named user credit for future suggestions/reports. Focused checks: 414 PASS / 0 FAIL; 55 modules compile. No full-suite rerun or native testing claimed.
 
 Previous receipt: Updated 2026-11-27. Owner accepted 1.30.2-beta1 and authorized stable publication. **1.30.2** release checks: 3,632 PASS / 0 FAIL; 55 Lua modules compile. Stable promotion differs from accepted beta only in five version/note files. Package: 151 files, 3,708,938 bytes; SHA256 f5a643727ab7c19bbf43da205d30937960986d69f6e5aa8819a0af6e4c2376ff. GitHub v1.30.2 is public, CurseForge file 9862618 submitted (Uploading; approval not yet verified), stable installed with backup and reporter reply posted. Previous 1.30.1 CurseForge file 9854529 is Approved. No open/recent GitHub issues found during final review.
+
+## 1.30.5 publication receipt
+- Source ecc1657c83ccad8cf84db828720e34ddf2c346a6 pushed to main. GitHub release 461920709 / v1.30.5 public; uploaded asset digest verified. https://github.com/Hitshade/BuffTap/releases/tag/v1.30.5 .
+- Package: 151 files, 3,724,712 bytes; SHA256 b9cf1515bb35251a1e6c4e135a22521d0286a6fdd85cb6c82955f442eb0cd37e. Only five version/note files differ from accepted installed beta. Stable installed with backup; no saved settings access.
+- CurseForge file 9879230 submitted; Processing, automatic publication, Release, 1.60.1, LibDBIcon Embedded Library preserved. Previous 1.30.4 verified Approved. Receipts ../releases/receipts/BuffTap-1.30.5*.
+- Xprit44 reply posted in their untranslated-Supplies-hint follow-up, all three paragraphs visibly verified. Explains refresh fix, broader translation changes, candid LLM-assisted limitations, account-wide Automatic/English under Customization > Interface with reload and game names unchanged; thanks by name, invites native corrections, approval pending. No unrelated issue/comment mutation.
+- GitHub recent issue check succeeded, only previously resolved #7. No new full-suite run or native translation/locale testing claim. No gameplay changes during stable promotion.
 
 ## 1.30.5-beta1 localization implementation (2026-11-28)
 - Received Desktop/Localization-Claude-Review.md, copied into research alongside code-review evidence. Reconciliation: `C:/Users/hitsh/Desktop/AI Projects/BuffTap/research/Localization-Review-Reconciliation-2026-11-28.md`. Claude's assignment counts include four duplicates; our unique counts do not. Rejected proposed English wording describing Never cleanse as a player list; it contains debuffs.

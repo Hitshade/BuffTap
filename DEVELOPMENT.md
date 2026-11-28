@@ -1,5 +1,10 @@
 # BuffTap development record
 
+## 1.30.5 release (2026-11-28)
+Localization refresh fixes and account-wide Automatic/English override under Customization > Interface. Filled the 147-key locale gap, consolidated duplicate keys and corrected confirmed wording. Xprit44 credited by name; translation drafts remain LLM-assisted and open to native corrections. Owner accepted installed beta placement.
+
+109 dedicated localization checks passed, zero failed; separate affected Supplies/profile run 895 passed, zero failed (overlapping baseline checks). All 55 modules compile; no full-suite rerun claimed. Source ecc1657; GitHub release 461920709 / v1.30.5 public. CurseForge file 9879230 submitted, last observed Processing. Stable installed with backup and 151-file verification. Package 3,724,712 bytes; SHA256 b9cf1515bb35251a1e6c4e135a22521d0286a6fdd85cb6c82955f442eb0cd37e. Requested Xprit44 reply posted and verified. Receipts ../releases/receipts/BuffTap-1.30.5*. Previous 1.30.4 verified Approved.
+
 ## 1.30.4 release (2026-11-28)
 Removed the out-of-combat three-second cleanse cutoff; positive remaining lifetime remains eligible during selection and input validation. Expired effects still rejected. Combat native controls unchanged. Owner accepted installed beta; 114 focused mocked checks passed, zero failed; all 55 modules compile. No full-suite rerun or native combat testing claimed.
 
