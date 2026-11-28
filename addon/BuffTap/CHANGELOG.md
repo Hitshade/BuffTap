@@ -1,3 +1,16 @@
+# BuffTap 1.30.5
+
+### Added
+- Account-global Automatic/English preference in Customization > Interface, outside profile/class/export settings. Localization resolves it before locale-file guards and cached navigation labels. Selection remains pending until explicit UI reload; game-supplied item/spell names and user-authored messages are not rewritten.
+
+### Fixed
+- Supplies refresh now localizes stock states, normal/snoozed/disabled/empty explanations and tooltip templates. Consumable stock labels, weapon suffixes, binding-failure messages and group-number labels use lookup before interpolation.
+- Filled the 147-key German-only gap in Spanish, French and Brazilian Portuguese; four dictionaries now have matching key sets. Consolidated duplicate keys, retained prefix spacing, corrected Spanish resurrection-cleanse wording and German combat-safety ambiguity, and aligned generic French/Portuguese cleanse terminology and quoted option labels.
+- Credits: Xprit44's Supplies report prompted the work. Independent Claude review corroborated coverage and wording issues. Translation drafts remain LLM-assisted, not native-speaker or official-client terminology certification. We rejected the proposed English wording that incorrectly described Never cleanse as a player list; it lists debuffs. Existing runtime/gameplay safeguards unchanged.
+
+### Validation and limits
+- 109 dedicated localization checks passed, zero failed; separate affected Supplies/profile run: 895 passed, zero failed (overlapping baseline checks, not summed). All 55 Lua modules compile. Review reconciliation recorded in docs/HANDOFF.md. No full gameplay suite or native layout/translation testing claimed. English override requires reload; unsupported locales retain English fallback. Owner accepted the installed beta and authorized stable publication.
+
 # BuffTap 1.30.4
 
 ### Fixed

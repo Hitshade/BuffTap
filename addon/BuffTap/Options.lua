@@ -869,7 +869,7 @@ local function updateBlessingPlayers(self,f,entries,title,editable)
           r:Show()
         else r:Hide() end
       end
-      f.blessingPageText:SetText("Players "..(offset+1).."-"..math.min(offset+5,#entries).." / "..#entries.." - "..L("Player exceptions take precedence."))
+      f.blessingPageText:SetText(L("Players %d-%d / %d",offset+1,math.min(offset+5,#entries),#entries).." - "..L("Player exceptions take precedence."))
       f.blessingScroll.silent=true; f.blessingScroll:SetMinMaxValues(0,math.max(1,maxOffset)); f.blessingScroll:SetValue(offset); f.blessingScroll:SetShown(maxOffset>0); f.blessingScroll.silent=false
       f.blessingDetail:SetHeight(262)
       for _,r in ipairs(f.blessingRoleRows or {}) do r.pick:Update(); r.pick:SetAvailable(editable) end
@@ -913,7 +913,7 @@ function B:UpdateBlessingOptions()
         for _,key in ipairs(values) do if key~="skip" and not seen[key] and #keys<4 then keys[#keys+1]=key; seen[key]=true end end
       end end
       for j,icon in ipairs(c.icons) do icon:SetShown(not excluded and keys[j]~=nil); if keys[j] then icon:SetTexture(blessingIcon(keys[j])) end end
-      addHelp(c,"Raid group "..group,excluded and "Not buffing this group. Its assignments remain saved." or summary..". "..(self.db.blessingGroupOverrides[group] and "Custom group assignments." or "Inherited from raid defaults.").." Click to inspect or edit.")
+      addHelp(c,L("Raid group %d",group),excluded and "Not buffing this group. Its assignments remain saved." or summary..". "..(self.db.blessingGroupOverrides[group] and "Custom group assignments." or "Inherited from raid defaults.").." Click to inspect or edit.")
     end
   end
   f.blessingSelected:SetShown(raid and scope>0); f.blessingSelected:SetChecked(scope>0 and self:GroupEditorSettings().raidGroups[scope] or false)
@@ -921,7 +921,7 @@ function B:UpdateBlessingOptions()
   f.copyPartyBlessings:SetShown(raid)
   local modeY=raid and -208 or -111
   f.blessingAssignmentTitle:ClearAllPoints(); f.blessingAssignmentTitle:SetPoint("TOPLEFT",18,modeY-5)
-  f.blessingAssignmentTitle:SetText(L(raid and (scope>0 and "Group "..scope or "Raid defaults") or "Party blessings"))
+  f.blessingAssignmentTitle:SetText((raid and (scope>0 and L("Group %d",scope) or L("Raid defaults")) or L("Party blessings")))
   f.blessingByClass:ClearAllPoints(); f.blessingByClass:SetPoint("TOPLEFT",280,modeY)
   f.blessingSame:ClearAllPoints(); f.blessingSame:SetPoint("TOPLEFT",408,modeY)
   local headerY=modeY-39; local y=headerY-20
@@ -1147,21 +1147,21 @@ function B:UpdateSupplyOptions()
       row.enable:SetChecked(entry.settings.enabled); row.icon:SetTexture(entry.icon or 134400); row.name:SetText(entry.name)
       row.remove:SetShown(entry.kind=="custom")
       local states={loading="Inventory settling",unknown="Stock or item data unavailable",empty=L("Out of stock"),unusable="Carried, none usable",low="Low stock",ok="Stock ready"}
-      row.state:SetText(states[entry.state] or "Unknown")
+      row.state:SetText(L(states[entry.state] or "Unknown"))
       local good,warn=entry.state=="ok",(entry.state=="empty" or entry.state=="low" or entry.state=="unusable")
       if good then row.state:SetTextColor(.42,.82,.5) elseif warn then row.state:SetTextColor(1,.62,.2) else row.state:SetTextColor(unpack(T.muted)) end
       row.count:SetText(entry.count~=nil and tostring(entry.count) or "?")
       if not row.minimum:HasFocus() then row.minimum:SetText(tostring(entry.settings.minimum)) end
       if not row.target:HasFocus() then row.target:SetText(tostring(entry.settings.target)) end
       row.shortfall:SetText(entry.shortfall~=nil and tostring(entry.shortfall) or "?")
-      addHelp(row,entry.name,entry.detail.."\nCarried: "..tostring(entry.carried or "?")..". Unreadable counts never trigger a shortage warning."..
-        (entry.mappingMismatch and "\nAn item effect differs from BuffTap's supported catalog and is excluded." or ""))
+      addHelp(row,entry.name,L(entry.detail).."\n"..L("Carried: %s. Unreadable counts never trigger a shortage warning.",tostring(entry.carried or "?"))..
+        (entry.mappingMismatch and "\n"..L("An item effect differs from BuffTap's supported catalog and is excluded.") or ""))
     end
   end
   f.supplyEmpty:SetShown(#entries==0)
-  f.supplyEmpty:SetText(not self.db.enabled and "Enable BuffTap to resume supply tracking." or "Nothing tracked yet. Drag an item from your bags onto this list to track it.")
-  f.supplyHint:SetText(self:SupplySnoozed() and "Stock alerts are snoozed for 10 minutes; ready-check summaries remain available." or
-    "Drag any item from your bags onto the list to track it. Warnings do not block your buff queue.")
+  f.supplyEmpty:SetText(L(not self.db.enabled and "Enable BuffTap to resume supply tracking." or "Nothing tracked yet. Drag an item from your bags onto this list to track it."))
+  f.supplyHint:SetText(L(self:SupplySnoozed() and "Stock alerts are snoozed for 10 minutes; ready-check summaries remain available." or
+    "Drag any item from your bags onto the list to track it. Warnings do not block your buff queue."))
 end
 
 function B:ShowSuppliesOptions()
@@ -1959,6 +1959,7 @@ function B:UpdateConsumablePicker()
 end
 
 function B:Options()
+  if self.options and self.options.languageChoice then self.options.languageChoice:SetText(self:LanguagePreference()=="enUS" and "English" or L("Automatic (game language)")) end
   if A.Combat() then return end
   local f=self.options
   if not f then
@@ -2225,7 +2226,7 @@ function B:Options()
         c:SetSize(46,24)
         local dash=c:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
         dash:SetPoint("CENTER",c,"CENTER",0,1); dash:SetText("-"); dash:SetTextColor(1,0.82,0.1); dash:Hide(); dash:SetAlpha(0); c.mixedDash=dash
-        addHelp(c,"Raid Group "..i,"Checked or unchecked applies to every buff. A gold dash means this group has mixed per-buff assignments.")
+        addHelp(c,L("Raid group %d",i),"Checked or unchecked applies to every buff. A gold dash means this group has mixed per-buff assignments.")
         f.groupChecks[i]=c
       end
       f.groupThresholdLabel=label(shared,L("Group threshold"),377,-118,"GameFontHighlight",110)
@@ -3101,14 +3102,14 @@ function B:Options()
             else b.title=nil; b:Hide() end
           end
           if row.more then row.more:SetText(#ticked>#(row.strip or {}) and ("+"..(#ticked-#row.strip)) or "") end
-          row.inventory:SetText(#ticked==0 and "" or carried>0 and ("|cff88dd88"..carried.." in bags|r") or "|cffffbb44Out of stock|r")
+          row.inventory:SetText(#ticked==0 and "" or carried>0 and ("|cff88dd88"..L("%d in bags",carried).."|r") or ("|cffffbb44"..L("Out of stock").."|r"))
           row.choice:SetText(#names==0 and L("None selected") or L("%d selected",#names))
           row.icon:SetTexture(first or 134400)
           local isElixir=family.children==self.ElixirFamilies
           addHelp(row,family.name,(#names>0 and (table.concat(names,"\n").."\n\n") or "")..(not isElixir and L("Tick each item to keep up. Each one gets its own reminder. The two Firewaters share one effect, so only one of them can be ticked.") or "")..(isElixir and L("Tick each elixir to keep up. Each one gets its own reminder. Elixirs of the same line replace each other, so only one of them can be ticked.") or ""))
         elseif chosen then
           local count=self:ConsumableCount(chosen)
-          row.inventory:SetText(count>0 and ("|cff88dd88"..count.." in bags|r") or "|cffffbb44Out of stock|r")
+          row.inventory:SetText(count>0 and ("|cff88dd88"..L("%d in bags",count).."|r") or ("|cffffbb44"..L("Out of stock").."|r"))
         elseif family.explicitChoice then row.choice:SetText(L("Choose an item to track")); row.inventory:SetText(L("Not selected")) end
         local mode=self:ConsumableMode(family,self:EditorSettings("consumables"))
         T.Navigation(row.auto,mode=="auto"); T.Navigation(row.manual,mode=="manual")
@@ -3239,7 +3240,7 @@ function B:Options()
       local icon=source and source.icon or (choiceKey and self:WeaponChoiceIcon(choice))
       row.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
       local incompatible=choiceKey and B:ItemImbueClass(choice.class) and B:CoatingWeaponMatches(16,choice)~=true
-      row:SetText(choice.name..(choiceKey and (incompatible and " (incompatible weapon)" or source and (source.count and " (in bags: "..source.count..")" or " (learned)") or " (unavailable)") or "")); fitButtonText(row,420); row:Show()
+      row:SetText(choice.name..(choiceKey and (incompatible and L(" (incompatible weapon)") or source and (source.count and L(" (in bags: %d)",source.count) or L(" (learned)")) or L(" (unavailable)")) or "")); fitButtonText(row,420); row:Show()
       addHelp(row,choice.name,why or "Select this buff for this hand. Highest available rank is used.")
     end
     pick.menu.child:SetHeight(#choices*28)
@@ -3360,7 +3361,7 @@ function B:Options()
     if b.groupKey then
       local groupDef=self:FindBuff(b.groupKey)
       row.groupIcon:SetTexture(groupDef and buffIcon(groupDef) or 134400); row.groupIcon:Show()
-      row.detail:ClearAllPoints(); row.detail:SetPoint("TOPLEFT",112,-29); row.detail:SetText((groupName or "Group version").."  -  "..L("group spell"))
+      row.detail:ClearAllPoints(); row.detail:SetPoint("TOPLEFT",112,-29); row.detail:SetText((groupName or L("Group version")).."  -  "..L("group spell"))
     else
       row.groupIcon:Hide(); row.detail:ClearAllPoints(); row.detail:SetPoint("TOPLEFT",90,-29)
       row.detail:SetText(b.underwater and L("Reminds when underwater") or b.permanent and L("No timer. Reminds when it is off") or b.noTimer and L("Reminds when it wears off") or b.kind=="self" and L("Self buff") or L("Single-target buff"))

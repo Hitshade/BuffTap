@@ -8,7 +8,21 @@ if type(GetLocale)=="function" then
   if ok and type(value)=="string" then locale=value end
 end
 if locale=="esMX" then locale="esES" end
-B.locale=locale
+B.clientLocale=locale
+-- Resolve before locale-file guards and file-load labels. Switching requires reload.
+local saved=type(BuffTapProfiles)=="table" and BuffTapProfiles.global
+B.languageOverride=type(saved)=="table" and saved.languageOverride=="enUS" and "enUS" or "auto"
+B.locale=B.languageOverride=="enUS" and "enUS" or locale
+function B:LanguagePreference()
+  local global=self.profileDB and self.profileDB.global
+  return global and global.languageOverride=="enUS" and "enUS" or "auto"
+end
+function B:SetLanguagePreference(value)
+  if value~="auto" and value~="enUS" then return false end
+  if not self.profileDB then return false end
+  self.profileDB.global.languageOverride=value=="enUS" and "enUS" or nil
+  return true
+end
 -- Lookup occurs only when displaying text; IDs, settings and engine states stay unchanged.
 function B:Text(key,...)
   if type(key)~="string" then return key end

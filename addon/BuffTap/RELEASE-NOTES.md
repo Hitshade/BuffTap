@@ -1,3 +1,13 @@
+# BuffTap 1.30.5
+
+### Choose the explanations you prefer
+Open Customization > Interface and choose Automatic to follow your game's language, or English to use BuffTap's original explanations. This applies to all your characters, independently of profiles. Use Reload UI to apply it. Item and spell names still come from the game in its language.
+
+### More consistent translations
+Supplies messages no longer revert to English when the page updates. We have filled missing Spanish, French and Brazilian Portuguese entries, corrected several labels and made cleanse wording more consistent. Thanks to Xprit44 for highlighting the confusing Supplies instructions.
+
+Our translations are LLM-assisted and still benefit from native-speaker corrections. The English choice gives multilingual players a fallback while we improve them. These changes do not alter buffing or cleansing behavior. Reload the interface after changing the language.
+
 # BuffTap 1.30.4
 
 ### More time to cleanse

@@ -891,7 +891,7 @@ function B:Status(verbose)
     if self.bookIssue then say("Book: " .. self.bookIssue) end
     if self.lastError then say("Last error: "..self.lastError) end
     for _,line in ipairs(self.diagnostics or {}) do say(line) end
-    for _,key in ipairs(self.bindingErrors or {}) do say("Binding failed: " .. key) end
+    for _,key in ipairs(self.bindingErrors or {}) do say(L("Binding failed: %s",key)) end
     for _,key in ipairs(self.db.keys) do
       local actual=A.Call(GetBindingAction,key,false)
       say("Base binding " .. key .. ": " .. (A.Text(actual) and actual or "unavailable / unbound"))

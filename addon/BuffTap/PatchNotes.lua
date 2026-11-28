@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.5",title="Clearer in your language",items={
+  "Customization > Interface now lets you choose Automatic or English for all your characters. Reload to apply your choice. Spell and item names keep the game's language.",
+  "Supplies explanations and stock messages stay translated when the page updates. Missing translations and several unclear labels have been filled in or revised. Thanks to Xprit44 for pointing out the confusing Supplies hint. Native-speaker suggestions are always welcome."}},
  {version="1.30.4",title="Cleanse until the last moment",items={
   "Cleansing no longer stops offering a removable debuff in its final three seconds. Your usual cleanse reminder stays usable while the debuff is still active. Never cleanse exclusions still apply outside combat."}},
  {version="1.30.3",title="Group buffs, even for one",items={
@@ -33,11 +36,7 @@ B.PatchNotes={
   "Clearer wording and more translated labels, with some cleanup behind the scenes. Your settings are kept."}},
  {version="1.29.1",title="Dismiss means dismissed",items={
   "Right-click a greyed out-of-range reminder to dismiss that notice. When the player returns to range and still needs the buff, the normal reminder returns. Helpers > Restore reminders brings the notice back sooner."}},
- {version="1.29.0",title="Two specs, two setups",items={
-  "My buffs, Weapons and Consumables can now keep separate choices for each spec, for every class. Turn on Different settings per spec, then choose Spec 1 or Spec 2 to edit it. BuffTap follows your active spec in Solo, Party and Raid; the green dot shows which spec is active. Buff timers and other settings stay shared.",
-  "You can prepare Spec 2 before learning dual spec. This has not yet been tested on a character with two specs, so feedback is welcome.",
-  "Want to thank strangers while grouped? Enable Thank players outside my group on Helpers. It works outdoors, never in instances or combat, and skips your own party and raid members.",
-  "Nearby stops retrying sooner when a cast fails because a stronger buff is already active."}},
+
 
 
 

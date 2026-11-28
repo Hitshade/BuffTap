@@ -339,7 +339,7 @@ function B:BuildRefinedOptions(ui,tabs)
   section(ui,binding,"Quick access",12,-504,692,118); place(f.minimapCheck,binding,26,-544); place(f.brokerCheck,binding,200,-544)
   place(f.resetAllButton,binding,510,-540,178,26); reparent(f.resetConfirm,binding); f.resetConfirm:ClearAllPoints(); f.resetConfirm:SetPoint("TOPLEFT",16,-544); f.resetConfirm:Hide()
   local interface=f.appearancePanes.interface
-  section(ui,interface,"Interface",12,-12,692,278)
+  section(ui,interface,"Interface",12,-12,692,384)
   ui.label(interface,"Accent colour",26,-62,"GameFontHighlightSmall",180)
   f.accentMode=ui.selector(interface,"",226,-56,462,function() return {{key="gold",name="BuffTap gold"},{key="class",name="My class"},{key="custom",name="Custom colour"}} end,function(v) B:VisualSetting("optionsAccentMode",v) end)
   ui.label(interface,"Saved custom colour (hex)",26,-106,"GameFontHighlightSmall",180)
@@ -357,7 +357,12 @@ function B:BuildRefinedOptions(ui,tabs)
   f.optionsScaleSlider=ui.slider(interface,65,125,5,462,tostring,function(_,v) B:VisualSetting("optionsScale",v/100) end); f.optionsScaleSlider:SetPoint("TOPLEFT",226,-150); f.optionsScaleSlider:SetUnit("%"); f.optionsScaleSlider.visualKey="optionsScale"; f.optionsScaleSlider.visualMultiplier=100; f.refinedSliders[#f.refinedSliders+1]=f.optionsScaleSlider
   f.reduceMotion=ui.check(interface,"Reduce animation",26,-198,function(c) B:VisualSetting("optionsReduceMotion",c:GetChecked()==true) end)
   ui.label(interface,"Accent colours are adjusted when necessary to stay readable. Warning and player-class colours stay distinct.",26,-242,"GameFontDisableSmall",650)
-  local restoreInterface=ui.button(interface,"Restore interface defaults",462,-320,230,function() B.db.optionsAccentMode="gold"; B.db.optionsAccentColor="75c8da"; B.db.optionsScale=1; B.db.optionsReduceMotion=false; B:Options() end)
+  ui.label(interface,"Language",26,-292,"GameFontHighlightSmall",180)
+  f.languageChoice=ui.selector(interface,"",226,-286,462,function() return {{key="auto",name=B:Text("Automatic (game language)")},{key="enUS",name="English"}} end,function(v) if B:SetLanguagePreference(v) then B:Options() end end)
+  f.languageChoice:SetText(B:LanguagePreference()=="enUS" and "English" or B:Text("Automatic (game language)"))
+  ui.label(interface,"All characters. Reload to apply. Spell and item names keep the game's language.",26,-330,"GameFontDisableSmall",458)
+  f.languageReload=ui.button(interface,"Reload UI",510,-328,178,function() if not B.API.Combat() and ReloadUI then ReloadUI() end end)
+  local restoreInterface=ui.button(interface,"Restore interface defaults",462,-412,230,function() B.db.optionsAccentMode="gold"; B.db.optionsAccentColor="75c8da"; B.db.optionsScale=1; B.db.optionsReduceMotion=false; B:Options() end)
   T.Variant(restoreInterface,"danger")
   -- Keep the sidebar status lights in step with each page switch.
   for _,control in ipairs({f.friendlyTarget,f.weaponEnable,f.consumablesEnable,f.supplyEnable,f.campingEnable,f.nearbyEnable,f.groupEnable,f.blessingGroupEnable}) do
