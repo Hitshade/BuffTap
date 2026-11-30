@@ -1,5 +1,12 @@
 # BuffTap handoff
 
+## 1.30.6 published (2026-11-30)
+- Source **f8862c23016d2b52a7cbf480be99bdd04043380e** pushed to main. GitHub release **463803440**, tag v1.30.6, is public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.6 . Uploaded asset digest verified against local ZIP.
+- CurseForge file **9935234** submitted as Release for 1.60.1 with automatic publication; last observed **Under Review**, not yet approved. Default LibDBIcon-1.0 Embedded Library dependency retained. https://www.curseforge.com/wow/addons/bufftap/files/9935234 . Previous 1.30.5 now confirmed Approved.
+- Package 151 files, 3,740,261 bytes; SHA256 **bc7d21b0d85a6a8edd08134113541ac1ae5fd277e8a9314f5c8bd88b30500eba**. Build/GitHub/CurseForge/issue receipts and independent release-note extracts in ../releases/receipts/BuffTap-1.30.6*. Full suite 3,702 PASS / 0 FAIL, all 55 Lua modules compile; no native food test claimed.
+- Requested named thanks to **tholo** posted and verified at https://github.com/Hitshade/BuffTap/issues/8#issuecomment-7288567856 . Explained chowder and wider review, GitHub availability and pending CurseForge approval, picker location, invitation to reopen if it persists. **#8 closed as completed**, verified. Do not repost.
+- No local WoW installation requested during this publication task; installed copy remains the prior version. No saved-settings files accessed.
+
 ## 1.30.6 release preparation (2026-11-30)
 - Owner authorized publishing the food corrections and replying to/closing GitHub #8. Rechecked open/recent issues and #8 comments: no new blocking report; #8 by tholo has no comments. CurseForge 1.30.5 is now confirmed Approved.
 - Version and three independent note audiences prepared for stable 1.30.6, with named tholo credit. Full release suite completed: **3,702 PASS / 0 FAIL**, exit 0; log docs/reviews/1.30.6-full-suite.txt. All 55 modules compile. Earlier 478 affected checks overlap the full suite. No native-client food test claimed.

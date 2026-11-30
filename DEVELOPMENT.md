@@ -1,5 +1,10 @@
 # BuffTap development record
 
+## 1.30.6 publication receipt (2026-11-30)
+Source f8862c2 pushed; GitHub release 463803440 / v1.30.6 public, asset SHA256 verified. CurseForge file 9935234 submitted as Release for 1.60.1 with automatic publication; last observed Under Review. Previous 1.30.5 verified Approved. Reporter tholo thanked by name in all three note audiences and GitHub #8; reply 7288567856 verified and issue closed as completed.
+
+ZIP 151 files, 3,740,261 bytes; SHA256 bc7d21b0d85a6a8edd08134113541ac1ae5fd277e8a9314f5c8bd88b30500eba. Full mocked suite 3,702 PASS / 0 FAIL; 55 Lua modules compile. No native food test or local installation claimed. Receipts ../releases/receipts/BuffTap-1.30.6*.
+
 ## 1.30.6 release preparation (2026-11-30)
 Food audit prompted by tholo's GitHub #8: eight additions and two corrections, 127 current item-use mappings verified against client 71139, 320 fresh tooltips and public addon comparisons. Original 119-food Auto order and saved choices preserved. Seasonal scripted effects retained; no runtime gates or settings migration changed.
 
