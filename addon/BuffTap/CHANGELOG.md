@@ -1,3 +1,16 @@
+# BuffTap 1.30.6
+
+### Added
+- Eight verified food entries: Boiled Clams, Clam Chowder, Undermine Clam Chowder, Blessed Sunfruit, Prowler Steak, Filet o' Flank, Sunrise Omelette and Clam Linguine. Added their lasting-effect and eating recognition. Thanks to tholo for GitHub #8, which prompted the broader audit.
+
+### Fixed
+- Updated Murloc Fin Soup's current use spell and 3-Stamina description, and Goblin Deviled Clams' current use/buff mapping and 5-Stamina description. The latter no longer claims Spirit. Old curated data described Undermine Clam Chowder as regeneration-only, omitting its maintained buff.
+- Refreshed food against eight client tables from build 1.60.1.71139 and 320 current Forever tooltips; cross-checked public addon food/discovery data. All 127 food-use mappings match current exports. Prowler Steak and Sunrise Omelette required scanning beyond the ordinary food subclass.
+
+### Compatibility and limits
+- Appended additions after the original 119 choices, preserving Auto order and saved selections. No settings migration or runtime eligibility changes. Retained seasonal recognition where current tooltips confirm buffs but exported trigger chains are incomplete. Shared aura IDs cannot identify an exact meal or effect strength. Global data-build label remains 71091 because other consumable families were not re-audited.
+- Full mocked release suite: 3,702 passed, zero failed. Earlier affected run: 478 passed, zero failed, including 34 dedicated new scenarios (overlapping coverage, not summed). All 55 Lua modules compile. No native-client food test claimed.
+
 # BuffTap 1.30.5
 
 ### Added

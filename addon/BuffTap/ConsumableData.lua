@@ -1,6 +1,7 @@
 -- This Source Code Form is subject to the terms of the Mozilla Public
 -- License, v. 2.0. See LICENSE-MPL-2.0.txt.
 -- Originally curated from 1.60.1.70009; item-to-use mappings reviewed against 1.60.1.71091 client tables.
+-- Food mappings additionally rechecked against 1.60.1.71139 and current Forever tooltips.
 -- Runtime metadata must still match before a secure action is offered.
 local _,B=...
 
@@ -83,7 +84,7 @@ food.items={
   {id=2888,useSpell=1248380,auraIDs={1248422},name="Beer Basted Boar Ribs",note="1 Strength for 15 min. Additionally, experience gained from kills is increased by 5%."},
   {id=3220,useSpell=1248384,auraIDs={1248422},name="Blood Sausage",note="3 Strength for 15 min. Additionally, experience gained from kills is increased by 5%."},
   {id=3662,useSpell=1248382,auraIDs={1248420},name="Crocolisk Steak",note="3 Agility for 15 min. Additionally, experience gained from kills is increased by 5%."},
-  {id=3663,useSpell=1248377,auraIDs={1248406},name="Murloc Fin Soup",note="1 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
+  {id=3663,useSpell=1248381,auraIDs={1248406},name="Murloc Fin Soup",note="3 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
   {id=3664,useSpell=1248387,auraIDs={1248420},name="Crocolisk Gumbo",note="5 Agility for 15 min. Additionally, experience gained from kills is increased by 5%."},
   {id=3665,useSpell=1248386,auraIDs={1248406},name="Curiously Tasty Omelet",note="5 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
   {id=3666,useSpell=1248386,auraIDs={1248406},name="Gooey Spider Cake",note="5 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
@@ -175,7 +176,7 @@ food.items={
 -- Ordinary/seasonal legacy meals and zone/skill foods were omitted from the
 -- reworked-stat-food list. Append to preserve existing Auto preference order.
 local supplementalFood={
-  {id=5527,useSpell=5006,auraIDs={19708},name="Goblin Deviled Clams",note="6 Stamina and Spirit for 15 min."},
+  {id=5527,useSpell=1248386,auraIDs={1248406},name="Goblin Deviled Clams",note="5 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
   {id=16971,useSpell=10256,auraIDs={19710},name="Clamlette Surprise",note="12 Stamina and Spirit for 15 min."},
   {id=21023,useSpell=25660,auraIDs={25661},name="Dirge's Kickin' Chimaerok Chops",note="25 Stamina for 15 min."},
   {id=733,useSpell=1248687,auraIDs={1248688},name="Westfall Stew",note="15% movement speed while in Westfall for 15 min. Additionally, experience gained from kills is increased by 5%."},
@@ -192,10 +193,23 @@ local supplementalFood={
   {id=21254,useSpell=24869,auraIDs={24870},name="Winter Veil Cookie",note="Stamina and Spirit for 15 min; the effect varies with level."},
 }
 for _,item in ipairs(supplementalFood) do food.items[#food.items+1]=item end
-food.auraSpellIDs={19705,19708,19710,24870,25661,1248688,1249907,1294007,1248406,1248420,1248421,1248422,1249519,1249520,1249521,1249523,1249926,1249927,1319310}
+-- Appended after prior choices to retain established Auto preference order.
+local reviewedFood={
+  {id=5525,useSpell=1248377,auraIDs={1248406},name="Boiled Clams",note="1 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
+  {id=5526,useSpell=1248381,auraIDs={1248406},name="Clam Chowder",note="3 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
+  {id=16766,useSpell=1248394,auraIDs={1248406},name="Undermine Clam Chowder",note="15 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
+  {id=13810,useSpell=18124,auraIDs={18125},name="Blessed Sunfruit",note="10 Strength for 10 min."},
+  {id=238637,useSpell=1225769,auraIDs={1225778},name="Prowler Steak",note="25 Strength and 10 Stamina for 15 min."},
+  {id=238638,useSpell=1225771,auraIDs={1225779},name="Filet o' Flank",note="25 Agility and 10 Stamina for 15 min."},
+  {id=238639,useSpell=1225772,auraIDs={1225780},name="Sunrise Omelette",note="25 Spell Damage, 55 Healing Power, and 10 Stamina for 15 min."},
+  {id=250081,useSpell=1248398,auraIDs={1248406},name="Clam Linguine",note="20 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%."},
+}
+for _,item in ipairs(reviewedFood) do food.items[#food.items+1]=item end
+food.auraSpellIDs={18125,1225778,1225779,1225780,19705,19708,19710,24870,25661,1248688,1249907,1294007,1248406,1248420,1248421,1248422,1249519,1249520,1249521,1249523,1249926,1249927,1319310}
 B.EatingSpellIDs={[430]=true,[431]=true,[432]=true,[433]=true,[434]=true,[435]=true,[1127]=true,[1129]=true,[1131]=true,[1133]=true,[1135]=true,[1137]=true,[1248377]=true,[1248378]=true,[1248379]=true,[1248380]=true,[1248381]=true,[1248382]=true,[1248383]=true,[1248384]=true,[1248386]=true,[1248387]=true,[1248388]=true,[1248389]=true,[1248390]=true,[1248391]=true,[1248392]=true,[1248393]=true,[1248394]=true,[1248395]=true,[1248396]=true,[1248397]=true,[1248398]=true,[1248399]=true,[1248400]=true,[1248401]=true,[1249500]=true,[1249501]=true,[1249502]=true,[1249503]=true,[1249504]=true,[1249505]=true,[1249506]=true,[1249507]=true,[1249508]=true,[1249509]=true,[1249510]=true,[1249511]=true,[1249512]=true,[1249513]=true,[1249514]=true,[1249515]=true,[1249516]=true,[1249522]=true,[1249914]=true,[1249915]=true,[1249916]=true,[1249917]=true,[1249918]=true,[1249919]=true,[1249920]=true,[1249921]=true,[1249922]=true,[1249923]=true,[1249924]=true,[1249925]=true,[1319311]=true}
 -- One conservative user-selected elixir reminder; not a stacking-rule claim.
 for _,item in ipairs(supplementalFood) do B.EatingSpellIDs[item.useSpell]=true end
+for _,item in ipairs(reviewedFood) do B.EatingSpellIDs[item.useSpell]=true end
 -- Keep the saved key so existing Ferocity opt-ins/preferences survive.
 elixir.name="Elixir (selected)"
 elixir.explicitChoice=true

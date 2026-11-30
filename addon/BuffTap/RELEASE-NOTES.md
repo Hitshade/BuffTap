@@ -1,3 +1,13 @@
+# BuffTap 1.30.6
+
+### More supported buff foods
+Undermine Clam Chowder is now available in Consumables, along with Boiled Clams, Clam Chowder, Blessed Sunfruit, Prowler Steak, Filet o' Flank, Sunrise Omelette and Clam Linguine. Thanks to tholo for reporting the missing chowder and prompting a wider food review.
+
+### Corrected food effects
+Murloc Fin Soup and Goblin Deviled Clams now use their current food effects and show corrected descriptions. BuffTap recognizes when you are eating the newly added foods and when their lasting buff is active.
+
+Find the additions with the Food row's Choose button. Existing Auto priorities and saved food choices are preserved, so no setup changes are required. Foods that share the same buff still cannot be distinguished by exact meal or effect strength. This update changes food data; other reminder behavior is unchanged.
+
 # BuffTap 1.30.5
 
 ### Choose the explanations you prefer

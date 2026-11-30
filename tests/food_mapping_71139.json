@@ -1,0 +1,257 @@
+{
+  "build": "1.60.1.71139",
+  "sources": "Wago client ItemXItemEffect/ItemEffect/SpellEffect/SpellMisc/SpellDuration; current Wowhead Forever item tooltips; detailed hashes in research/food-20261130/sources.json",
+  "items": [
+    {
+      "id": 3663,
+      "name": "Murloc Fin Soup",
+      "use": 1248381,
+      "auras": [
+        1248406
+      ]
+    },
+    {
+      "id": 5525,
+      "name": "Boiled Clams",
+      "use": 1248377,
+      "auras": [
+        1248406
+      ]
+    },
+    {
+      "id": 5526,
+      "name": "Clam Chowder",
+      "use": 1248381,
+      "auras": [
+        1248406
+      ]
+    },
+    {
+      "id": 5527,
+      "name": "Goblin Deviled Clams",
+      "use": 1248386,
+      "auras": [
+        1248406
+      ]
+    },
+    {
+      "id": 13810,
+      "name": "Blessed Sunfruit",
+      "use": 18124,
+      "auras": [
+        18125
+      ]
+    },
+    {
+      "id": 238637,
+      "name": "Prowler Steak",
+      "use": 1225769,
+      "auras": [
+        1225778
+      ]
+    },
+    {
+      "id": 238638,
+      "name": "Filet o' Flank",
+      "use": 1225771,
+      "auras": [
+        1225779
+      ]
+    },
+    {
+      "id": 238639,
+      "name": "Sunrise Omelette",
+      "use": 1225772,
+      "auras": [
+        1225780
+      ]
+    },
+    {
+      "id": 250081,
+      "name": "Clam Linguine",
+      "use": 1248398,
+      "auras": [
+        1248406
+      ]
+    },
+    {
+      "id": 16766,
+      "name": "Undermine Clam Chowder",
+      "use": 1248394,
+      "auras": [
+        1248406
+      ]
+    }
+  ],
+  "client_exports": [
+    {
+      "file": "Item.csv",
+      "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71139",
+      "bytes": 1443879,
+      "sha256": "0f3a75bdd765a2138181e771f68a93be8a0f5124468164c40615b1e664582744"
+    },
+    {
+      "file": "ItemSparse.csv",
+      "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71139",
+      "bytes": 5367694,
+      "sha256": "04ef3ef49aed8f98b0ffe357f980b08afd6e32b62ef592afe03e620ab95e6648"
+    },
+    {
+      "file": "ItemXItemEffect.csv",
+      "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71139",
+      "bytes": 254349,
+      "sha256": "34545365043a710f0fc9a312fc547dec0162ac5b9ee97d5c58be1ff918bb7fd8"
+    },
+    {
+      "file": "ItemEffect.csv",
+      "url": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71139",
+      "bytes": 412728,
+      "sha256": "91cb8d9389de3088660965501c1ca720050abd48655e3369efb55565dcee5b99"
+    },
+    {
+      "file": "SpellEffect.csv",
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71139",
+      "bytes": 3928646,
+      "sha256": "970158fb0ea34695b1d59837a8a612d72b76592f941324372095e1566ea461f2"
+    },
+    {
+      "file": "SpellName.csv",
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71139",
+      "bytes": 851618,
+      "sha256": "02128e7f52b8741d2bd144f273cad5e29da384636096087f567db8734a939934"
+    },
+    {
+      "file": "SpellDuration.csv",
+      "url": "https://wago.tools/db2/SpellDuration/csv?build=1.60.1.71139",
+      "bytes": 2846,
+      "sha256": "422876b9cca2c40fcc18346a0d914afc0001dded0ae3c450ad4505b8a6fbc765"
+    },
+    {
+      "file": "SpellMisc.csv",
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71139",
+      "bytes": 3086607,
+      "sha256": "f57f7cd3c95d829ae90fe450b8068545beece192a112693da4ce81ee29034690"
+    }
+  ],
+  "previous_auto_order": [
+    250067,
+    250071,
+    724,
+    787,
+    1017,
+    1082,
+    2680,
+    2681,
+    2682,
+    2683,
+    2684,
+    2685,
+    2687,
+    2888,
+    3220,
+    3662,
+    3663,
+    3664,
+    3665,
+    3666,
+    3726,
+    3727,
+    3728,
+    3729,
+    4457,
+    4592,
+    4593,
+    4594,
+    5095,
+    5472,
+    5474,
+    5476,
+    5477,
+    5479,
+    5480,
+    6038,
+    6290,
+    6316,
+    6887,
+    6888,
+    6890,
+    8364,
+    8957,
+    12209,
+    12210,
+    12212,
+    12213,
+    12214,
+    12215,
+    12216,
+    12218,
+    12224,
+    13851,
+    13927,
+    13928,
+    287974,
+    13929,
+    13930,
+    13931,
+    13932,
+    13933,
+    13934,
+    13935,
+    17222,
+    18045,
+    287973,
+    18254,
+    20074,
+    20452,
+    21072,
+    21217,
+    249865,
+    249866,
+    249867,
+    249868,
+    249869,
+    249870,
+    249871,
+    249872,
+    249873,
+    249874,
+    249875,
+    249876,
+    250065,
+    250066,
+    250068,
+    250069,
+    250070,
+    250072,
+    250073,
+    250074,
+    250075,
+    250076,
+    250077,
+    250078,
+    250079,
+    250080,
+    263509,
+    263512,
+    268912,
+    268913,
+    274971,
+    274976,
+    286152,
+    5527,
+    16971,
+    21023,
+    733,
+    10841,
+    267341,
+    206177,
+    11584,
+    7806,
+    7807,
+    7808,
+    17197,
+    17198,
+    20516,
+    21254
+  ]
+}

@@ -1,5 +1,10 @@
 # BuffTap development record
 
+## 1.30.6 release preparation (2026-11-30)
+Food audit prompted by tholo's GitHub #8: eight additions and two corrections, 127 current item-use mappings verified against client 71139, 320 fresh tooltips and public addon comparisons. Original 119-food Auto order and saved choices preserved. Seasonal scripted effects retained; no runtime gates or settings migration changed.
+
+Owner authorized publication and issue reply/closure. Three independently authored note audiences prepared with named thanks. Full release runner **3,702 PASS / 0 FAIL**, exit 0; all 55 Lua modules compile. Earlier affected run 478/0 overlaps. No native food test claimed. Final external receipts follow.
+
 ## 1.30.5 release (2026-11-28)
 Localization refresh fixes and account-wide Automatic/English override under Customization > Interface. Filled the 147-key locale gap, consolidated duplicate keys and corrected confirmed wording. Xprit44 credited by name; translation drafts remain LLM-assisted and open to native corrections. Owner accepted installed beta placement.
 

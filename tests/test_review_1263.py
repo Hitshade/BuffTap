@@ -149,7 +149,7 @@ assert(not B.nearbyCastAttempt and not B.nearbyCastUntil)
 assert(not B.timerHandles or not B.timerHandles['nearby-cast-ready'])
 """)
 
-FOODS=[(5527,5006,19708),(16971,10256,19710),(21023,25660,25661),(733,1248687,1248688),
+FOODS=[(5527,1248386,1248406),(16971,10256,19710),(21023,25660,25661),(733,1248687,1248688),
        (10841,1249906,1249907),(267341,1294006,1294007),
        (206177,5004,19705),(11584,5004,19705),(7806,5004,19705),(7807,5004,19705),
        (7808,5004,19705),(17197,5004,19705),(17198,21149,19705),(20516,24869,24870),(21254,24869,24870)]
@@ -162,15 +162,15 @@ assert(not (B.action and B.action.familyKey=='food'))
 """)
 
 test('Legacy food eating spell suppresses repeat consumption',"""
-local B=BuffTap; stock(5527,5006); consumables('food'); aura('player',5006,'Food',20,24)
+local B=BuffTap; stock(5527,1248386); consumables('food'); aura('player',1248386,'Nutritious Food',20,24)
 refresh(); assert(not (B.action and B.action.familyKey=='food'))
 """)
-test('Recovered foods retain Auto order and expose Stamina and Spirit categories',"""
-local B=BuffTap; local food=B:ConsumableFamily('food'); assert(food.items[#food.items].id==21254)
+test('Recovered foods retain Auto order and expose current clam categories',"""
+local B=BuffTap; local food=B:ConsumableFamily('food'); local oldEnd; for i,item in ipairs(food.items) do if item.id==21254 then oldEnd=i end end; assert(oldEnd and food.items[oldEnd+1].id==5525)
 local clams; for _,item in ipairs(food.items) do if item.id==5527 then clams=item end end
 assert(clams); local cats={}; for _,key in ipairs(clams.displayCategories) do cats[key]=true end
-assert(cats.stamina and cats.spirit); assert(not clams.note:find('experience',1,true))
-stock(food.items[1].id,food.items[1].useSpell); stock(5527,5006); consumables('food'); refresh()
+assert(cats.stamina and not cats.spirit); assert(clams.note:find('experience',1,true))
+stock(food.items[1].id,food.items[1].useSpell); stock(5527,1248386); consumables('food'); refresh()
 assert(B.action and B.action.itemID==food.items[1].id)
 """)
 test('Lightning in a Bottle is excluded after fresh tooltip removed Well Fed',"""

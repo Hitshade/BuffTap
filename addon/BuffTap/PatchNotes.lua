@@ -2,6 +2,8 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.6",title="More food on the menu",items={
+  "Consumables now recognizes eight more buff foods, including Undermine Clam Chowder, Prowler Steak and Sunrise Omelette. Murloc Fin Soup and Goblin Deviled Clams have corrected effects and descriptions. Your existing Auto food priorities stay the same. Thanks to tholo for reporting the missing chowder."}},
  {version="1.30.5",title="Clearer in your language",items={
   "Customization > Interface now lets you choose Automatic or English for all your characters. Reload to apply your choice. Spell and item names keep the game's language.",
   "Supplies explanations and stock messages stay translated when the page updates. Missing translations and several unclear labels have been filled in or revised. Thanks to Xprit44 for pointing out the confusing Supplies hint. Native-speaker suggestions are always welcome."}},
@@ -34,8 +36,6 @@ B.PatchNotes={
   "Out-of-range Nearby players no longer appear on your main reminder. With greyed reminders enabled, a missing cleanse on your group or friendly target can now show there, and returns to a normal reminder when they are in range.",
   "Thanking players outside your group waits for reliable group information, so a temporarily incomplete roster is not mistaken for a stranger.",
   "Clearer wording and more translated labels, with some cleanup behind the scenes. Your settings are kept."}},
- {version="1.29.1",title="Dismiss means dismissed",items={
-  "Right-click a greyed out-of-range reminder to dismiss that notice. When the player returns to range and still needs the buff, the normal reminder returns. Helpers > Restore reminders brings the notice back sooner."}},
 
 
 
