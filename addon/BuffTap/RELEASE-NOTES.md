@@ -1,3 +1,12 @@
+# BuffTap 1.30.8
+
+### Blessing requests work independently
+Thanks to moe0110 for reporting that receiving one blessing prevented requests for the others.
+
+Buff requests now include each selected blessing you are missing. A blessing you already have no longer hides the other choices, and existing blessings are left out of the request. This applies to Nearby and party/raid requests; your current selections stay saved.
+
+The three-minute wait between requests to the same player is unchanged. Receiving a buff does not reset that wait, and every request still requires your click.
+
 # BuffTap 1.30.7
 
 ### Two optional Utility items

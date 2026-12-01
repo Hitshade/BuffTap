@@ -1,5 +1,18 @@
 # BuffTap handoff
 
+## 1.30.8 release preparation (2026-12-01)
+- Owner authorized publication and reply to moe0110. Fresh GitHub checks found no open issues and none updated since Dec 1. No additional scope.
+- Stable version/three independent note audiences prepared with moe0110 credit and unchanged three-minute per-player request cooldown. Runtime delta is confined to independent missing-blessing selection in Nearby.lua; ordinary casting/assignments and SendChatMessage/cooldown handling unchanged. Settings unchanged. Full release suite completed: 3,752 PASS / 0 FAIL, exit 0; all 55 Lua modules compile and ten in-game note versions retained. Evidence docs/reviews/1.30.8-full-suite.txt.
+- CurseForge 1.30.7 confirmed Approved. New release form is prepared as Release/1.60.1/automatic publication, Embedded LibDBIcon-1.0 retained. Reply draft awaits successful submission. No local installation requested.
+
+
+## Pending blessing-request correction (2026-12-01)
+- Owner authorized correcting moe0110's CurseForge report while retaining the existing per-player cooldown. Removed Nearby.lua's blanket any-blessing veto and one-blessing choice; each selected missing blessing now enters the same explicit request message as other missing buffs. Existing active/Greater equivalents are excluded individually. RequestBuffFrom and REQUEST_COOLDOWN=180 are unchanged. No class casting/assignment rules changed.
+- Focused new regression module tests all eight presence combinations in Nearby and group scopes, Greater equivalents, explicit deselection, exact 180-second cooldown and separate-recipient cooldown. 114 PASS / 0 FAIL including imported baseline (24 new cases). Separate existing group-request/provider affected run 288 PASS / 0 FAIL; overlapping counts are not summed. Evidence docs/reviews/blessing-requests-1308-{focused,affected}.txt. Updated obsolete group-request expectation and registered new module in release runner. No full suite or native-client test run.
+- GitHub review in preceding triage returned no updated issues since Dec 1. Runtime correction is local, uncommitted, uninstalled and unpublished. Public version remains 1.30.7. Do not tell moe0110 the fix is publicly available yet. Reply should thank moe0110, explain each selected missing blessing can be requested, and explicitly explain the unchanged three-minute cooldown per player. No reply posted yet.
+- On release, prepare independent three-audience notes, version bump and usual full release checks. Suggested short in-game effect: Receiving one blessing no longer hides requests for other selected blessings you are missing. The three-minute wait between requests to the same player remains.
+
+
 ## 1.30.7 publication receipt (2026-12-01)
 - Source **10a10b2af145b6b241563d5fdad80bc155211d64** pushed to main. GitHub release **464381351**, tag v1.30.7, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.7 . Server asset digest matches local ZIP.
 - CurseForge file **9943998** submitted as Release for 1.60.1 with automatic publication and existing LibDBIcon-1.0 Embedded Library. Last observed **Processing**, not Approved. https://www.curseforge.com/wow/addons/bufftap/files/9943998 . Previous 1.30.6 confirmed Approved.

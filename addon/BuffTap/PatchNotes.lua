@@ -2,6 +2,8 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.8",title="Ask for the blessings you need",items={
+  "Receiving one blessing no longer hides requests for other selected blessings you are missing. The three-minute wait between requests to the same player remains. Thanks to moe0110 for reporting this."}},
  {version="1.30.7",title="A couple of useful extras",items={
   "Headmaster's Charge and Admiral's Hat are optional choices under Consumables > Utility > Choose. Select either alongside Arcane Censer and your other Utility effects. Equipment reminders only work while the item is equipped; BuffTap never swaps your gear. Thanks to user_wd9jcv476g95ecdl for asking about Headmaster's Charge."}},
  {version="1.30.6",title="More food on the menu",items={
@@ -29,14 +31,6 @@ B.PatchNotes={
   "Nearby keeps its low-mana notice visible alongside the player list, without lighting your main reminder."}},
  {version="1.29.4",title="Mana waits in the right place",items={
   "Nearby saving mana no longer lights up the main reminder when your buffs are already up. The main icon still shows Waiting for mana when a needed main action cannot be cast. Nearby keeps its own pause notice."}},
- {version="1.29.3",title="Food for the road, buffs for the group",items={
-  "Consumables now lets you choose Everywhere or Dungeons and raids for each category. Keep food reminders on while leveling without being asked to use your flask. Your previous location choices are preserved.",
-  "Helpers > Buff requests now has an optional Party and raid switch. Party and raid members now use the request icons in the Nearby list, just like other nearby players. Click an icon to ask for buffs you are missing. Uses your existing message and buff choices; nothing is sent automatically. Groups has a shortcut too.",
-  "Extra equipped bag slots are now included when checking camp items, discovering consumables and checking space for class items. Two more versions of Tender Wolf Steak and Grilled Squid are recognized."}},
-
-
-
-
 
 }
 function B:PatchNotesUnread()

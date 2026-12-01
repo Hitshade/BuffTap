@@ -1,3 +1,13 @@
+# BuffTap 1.30.8
+
+### Fixed
+- Nearby and party/raid buff requests now evaluate every selected blessing independently using the existing missing-effect check. Removed the blanket any-blessing veto and one-blessing selection, which suppressed all further blessing requests after receiving any blessing. Greater equivalents still satisfy their corresponding effect; active effects and disabled choices are excluded.
+- Credits: moe0110 reported the Paladin-specific request failure.
+
+### Compatibility and validation
+- The existing 180-second per-recipient cooldown, explicit whisper input, recipient identity and scope checks are unchanged. This affects requests only, not Paladin casting priorities or assignments. No saved-settings migration.
+- Focused regression run: 114 PASS / 0 FAIL, including 24 new cases and imported baseline. Existing group-request/provider affected checks: 288 PASS / 0 FAIL (overlapping coverage). Full mocked release suite: 3,752 PASS / 0 FAIL; all 55 Lua modules compile. No native-client verification claimed.
+
 # BuffTap 1.30.7
 
 ### Added

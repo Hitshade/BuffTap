@@ -853,7 +853,6 @@ end
 -- Offers a whisper to a nearby player outside your group whose class can provide a class buff you are
 -- missing. Never automatic: each whisper is one click, with a per-player cooldown.
 local REQUEST_COOLDOWN=180
-local blessingOrder={bok=1,bom=2,bow=3}
 function B:RequestBuffChoices()
   local list={}
   for _,def in ipairs(self:CoverageDefinitions()) do list[#list+1]=def end
@@ -868,26 +867,16 @@ function B:RequestableBuffs(entry,scope)
   if A.Call(UnitIsUnit,entry.unit,"player")==true then return nil end
   local myClass=A.Class("player"); if not myClass or (not group and entry.class==myClass) then return nil end
   local scan=self:GetAuras("player",false); if not scan then return nil end
-  local list,blessing,hasBlessing={},nil,nil
+  local list={}
   for _,def in ipairs(self:CoverageDefinitions()) do
     if def.class==entry.class and self:RequestEnabled(def) then
       local eligible=true
       if def.target and self.db.requestBuffs[def.key]~=true then eligible=false; for _,class in ipairs(def.target) do if class==myClass then eligible=true end end end
-      if eligible then
-        if def.kind=="blessing" then
-          if hasBlessing==nil then
-            hasBlessing=false
-            for _,other in ipairs(self.Buffs) do
-              if other.kind=="blessing" and not other.singleKey and not self:Missing(other,{id=other.ranks[#other.ranks],name=other.name},scan,0) then hasBlessing=true; break end
-            end
-          end
-          -- One blessing per request: a paladin gives each player one of theirs.
-          if not hasBlessing and (not blessing or (blessingOrder[def.key] or 9)<(blessingOrder[blessing.key] or 9)) then blessing=def end
-        elseif self:Missing(def,{id=def.ranks[#def.ranks],name=def.name},scan,0) then list[#list+1]=def end
+      if eligible and self:Missing(def,{id=def.ranks[#def.ranks],name=def.name},scan,0) then
+        list[#list+1]=def
       end
     end
   end
-  if blessing then list[#list+1]=blessing end
   return #list>0 and list or nil
 end
 function B:BuffRequestText(list)
