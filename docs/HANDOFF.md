@@ -1,5 +1,13 @@
 # BuffTap handoff
 
+## 1.30.8 publication receipt (2026-12-01)
+- Source **e4c73a44747886d54126fe746a293e2db7bb65f1** pushed to main. Public GitHub release **465550620**, tag v1.30.8: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.8 . Uploaded asset digest matches local ZIP.
+- CurseForge file **9958079** submitted as Release for 1.60.1 with automatic publication and existing Embedded LibDBIcon-1.0 relation. Last observed **Uploading**, approval not yet verified: https://www.curseforge.com/wow/addons/bufftap/files/9958079 . Previous 1.30.7 confirmed Approved.
+- ZIP 151 files, 3,742,441 bytes; SHA256 **e7a8e7936f8f2f9ac228913d036bdf8e8b11abdd078c40483e7fa34adf5317e9**. Full mocked suite 3,752 PASS / 0 FAIL; all 55 Lua modules compile. Only Nearby.lua and the five version/note files differ from stable 1.30.7. No native test claimed. Receipts ../releases/receipts/BuffTap-1.30.8*.
+- Named reply to **moe0110** posted and verified (Comments 140 -> 141). Explained independent missing-blessing requests and unchanged three-minute cooldown per player; receiving a blessing does not reset the wait. Mentioned pending CurseForge approval. Do not repost.
+- No local installation requested or performed. Saved settings untouched. This receipt supersedes pending/unpublished statements in the historical preparation records below.
+
+
 ## 1.30.8 release preparation (2026-12-01)
 - Owner authorized publication and reply to moe0110. Fresh GitHub checks found no open issues and none updated since Dec 1. No additional scope.
 - Stable version/three independent note audiences prepared with moe0110 credit and unchanged three-minute per-player request cooldown. Runtime delta is confined to independent missing-blessing selection in Nearby.lua; ordinary casting/assignments and SendChatMessage/cooldown handling unchanged. Settings unchanged. Full release suite completed: 3,752 PASS / 0 FAIL, exit 0; all 55 Lua modules compile and ten in-game note versions retained. Evidence docs/reviews/1.30.8-full-suite.txt.
