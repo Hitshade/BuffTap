@@ -1,5 +1,13 @@
 # BuffTap development record
 
+## 1.30.7 publication receipt (2026-12-01)
+- Source **10a10b2af145b6b241563d5fdad80bc155211d64** pushed to main. GitHub release **464381351**, tag v1.30.7, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.7 . Server asset digest matches local ZIP.
+- CurseForge file **9943998** submitted as Release for 1.60.1 with automatic publication and existing LibDBIcon-1.0 Embedded Library. Last observed **Processing**, not Approved. https://www.curseforge.com/wow/addons/bufftap/files/9943998 . Previous 1.30.6 confirmed Approved.
+- ZIP 151 files, 3,742,418 bytes; SHA256 **79828ce72a5a7f681cd67d9d98ad88b6ca772f2d41cde5217596fcf27ad13007**. Receipts ../releases/receipts/BuffTap-1.30.7*. Full mocked suite 3,728 PASS / 0 FAIL; all 55 Lua modules compile. Only five version/note files differ from beta2. Native equipment use/stacking remains unverified.
+- Named reply to **user_wd9jcv476g95ecdl** posted and verified under their Headmaster's Charge comment (Comments 138 -> 139). Explained Utility > Choose, independent Censer selection, equipped-only use, Auto/manual activation, own-aura scope and pending approval. Do not repost.
+- No local stable installation requested or performed; installed beta1 unchanged. No saved-settings files accessed.
+
+
 ## 1.30.7 release preparation (2026-12-01)
 - Owner authorized packaging, GitHub/CurseForge publication and a named reply to user_wd9jcv476g95ecdl. Current GitHub review found no new blocking issue; known food issue #8 remains resolved.
 - Full mocked release suite: **3,728 PASS / 0 FAIL**, exit 0; evidence docs/reviews/1.30.7-full-suite.txt. Earlier affected run 202/0 overlaps this result. All 55 Lua modules compile. Stable promotion changes only five version/note files from beta2. Native equipment use/stacking remains unverified; owner accepted beta layout.
