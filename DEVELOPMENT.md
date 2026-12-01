@@ -1,5 +1,11 @@
 # BuffTap development record
 
+## 1.30.7 release preparation (2026-12-01)
+- Owner authorized packaging, GitHub/CurseForge publication and a named reply to user_wd9jcv476g95ecdl. Current GitHub review found no new blocking issue; known food issue #8 remains resolved.
+- Full mocked release suite: **3,728 PASS / 0 FAIL**, exit 0; evidence docs/reviews/1.30.7-full-suite.txt. Earlier affected run 202/0 overlaps this result. All 55 Lua modules compile. Stable promotion changes only five version/note files from beta2. Native equipment use/stacking remains unverified; owner accepted beta layout.
+- Three independently authored note audiences include the requester credit and equipped-only, explicit-selection behavior. No stable local installation requested; installed beta1 remains unchanged. Publication receipts will follow.
+
+
 ## 1.30.6 publication receipt (2026-11-30)
 Source f8862c2 pushed; GitHub release 463803440 / v1.30.6 public, asset SHA256 verified. CurseForge file 9935234 submitted as Release for 1.60.1 with automatic publication; last observed Under Review. Previous 1.30.5 verified Approved. Reporter tholo thanked by name in all three note audiences and GitHub #8; reply 7288567856 verified and issue closed as completed.
 

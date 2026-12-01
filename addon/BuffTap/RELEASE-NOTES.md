@@ -1,3 +1,16 @@
+# BuffTap 1.30.7
+
+### Two optional Utility items
+Thanks to user_wd9jcv476g95ecdl for asking about Headmaster's Charge and prompting this addition.
+
+Open Consumables > Utility > Choose to select Headmaster's Charge or Admiral's Hat. Each is a separate checklist choice, so you can keep either or both selected alongside Arcane Censer and other Utility effects. They start off until you select them.
+
+The item must be equipped and ready, and its matching buff must need refreshing. Utility's existing Auto or Manual mode determines how you use the reminder. Your normal consumable pause and location choices still apply. BuffTap does not equip or swap gear.
+
+Equipment choices show their equipped status instead of a bag count. Activating a reminder uses the equipped slot, even if you carry another copy of the item.
+
+These reminders check your own matching buff, not coverage of the whole party or raid.
+
 # BuffTap 1.30.6
 
 ### More supported buff foods

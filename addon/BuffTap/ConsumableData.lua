@@ -365,6 +365,8 @@ do
     -- Left out on purpose: short combat items (Juju Flurry/Escape, Petrification, Predatory Senses),
     -- Crystal Spire (can land on someone else) and zone-only Winterspring Shrouding.
     local extra={
+      {id=13937,useSpell=18264,equippedSlot=16,name="Headmaster's Charge",note="Party Intellect buff for 15 min. Must be equipped; no automatic gear swapping."},
+      {id=10030,useSpell=12022,equippedSlot=1,name="Admiral's Hat",note="Party Stamina buff for 10 min. Must be equipped; no automatic gear swapping."},
       {id=281371,useSpell=1297774,name="Elemental Attractor",note="Magical Awareness for 2 hours. Either source counts."},
       {id=275730,useSpell=1297774,name="Arcane Censer",note="Magical Awareness for 2 hours. Either source counts."},
       {id=20079,useSpell=24382,name="Spirit of Zanza",note="+50 Stamina and Spirit for 2 hours. Only one Zanza at a time."},
@@ -385,7 +387,11 @@ do
       {id=18269,useSpell=22789,name="Gordok Green Grog",note="+10 Stamina for 15 min."},
       {id=18284,useSpell=22790,name="Kreeg's Stout Beatdown",note="+25 Spirit but -5 Intellect for 15 min."},
     }
-    for _,item in ipairs(extra) do item.auraIDs={item.useSpell}; utility.items[#utility.items+1]=item end
+    B.EquipmentBuffItems={}
+    for _,item in ipairs(extra) do
+      item.auraIDs={item.useSpell}; utility.items[#utility.items+1]=item
+      if item.equippedSlot then B.EquipmentBuffItems[item.id]=item end
+    end
     B.UtilityFamilies=B.MakeChecklist(utility,"utility:",{firewater={246948,12820},magical_awareness={281371,275730},zanza={20079,20080,20081}},{magical_awareness=true})
   end
 end

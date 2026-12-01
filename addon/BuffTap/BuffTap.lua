@@ -281,6 +281,9 @@ function B:CreateButton()
     end
     if action.source=="consumable" then
       local valid=B:ValidateConsumable(action,true,true)
+      if valid and action.equippedSlot then
+        valid=b:GetAttribute("type1")=="item" and b:GetAttribute("item")==action.itemToken and b:GetAttribute("unit")=="player"
+      end
       if not valid then B:Commit(nil,"item click validation failed")
       else B:BeforeConsumableClick(action) end
       return
@@ -1021,6 +1024,9 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
       B.dirty=true
     end
     return
+  elseif event=="PLAYER_EQUIPMENT_CHANGED" then
+    if B.InvalidateConsumables then B:InvalidateConsumables() end
+    if B.RefreshInventoryWindows then B:RefreshInventoryWindows() end
   elseif event=="BAG_UPDATE_DELAYED" then
     if B.ObserveConsumableUse then B:ObserveConsumableUse() end
     if B.InvalidateConsumables then B:InvalidateConsumables() end

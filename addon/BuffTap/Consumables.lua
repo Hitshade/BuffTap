@@ -19,7 +19,20 @@ local function norm(v)
   return cached
 end
 
+function B:ConsumableEquipped(item)
+  if not item or not item.equippedSlot then return true end
+  local id=A.Call(GetInventoryItemID,"player",item.equippedSlot)
+  return A.Number(id) and id==item.id
+end
+
+function B:ConsumableStockLabel(item,count)
+  if item and item.equippedSlot then return self:Text(self:ConsumableEquipped(item) and "Equipped" or "not equipped") end
+  return count==nil and self:Text("Stock unknown") or count>0 and self:Text("%d in bags",count) or self:Text("Out of stock")
+end
+
 local function safeItemCount(itemID)
+  local gear=B.EquipmentBuffItems and B.EquipmentBuffItems[itemID]
+  if gear and B:ConsumableEquipped(gear) then return 1 end
   local fn=C_Item and C_Item.GetItemCount
   if type(fn)~="function" then return nil,"item count API unavailable" end
   local ok,value=pcall(fn,itemID,false,false,false,false)
@@ -66,10 +79,13 @@ local function safeUsable(itemID)
   return usable
 end
 
-local function safeCooldown(itemID)
-  local fn=C_Item and C_Item.GetItemCooldown
+local function safeCooldown(itemID,slot)
+  local fn
+  if slot then fn=GetInventoryItemCooldown else fn=C_Item and C_Item.GetItemCooldown end
   if type(fn)~="function" then return nil,nil,nil,"item cooldown API unavailable" end
-  local ok,startTime,duration,enabled=pcall(fn,itemID)
+  local ok,startTime,duration,enabled
+  if slot then ok,startTime,duration,enabled=pcall(fn,"player",slot)
+  else ok,startTime,duration,enabled=pcall(fn,itemID) end
   if not ok then return nil,nil,nil,"item cooldown API failed" end
   -- Some clients report the enabled flag as 1/0 instead of true/false.
   if enabled==1 then enabled=true elseif enabled==0 then enabled=false end
@@ -93,7 +109,7 @@ function B:ElixirTicked(child,settings)
   local chosen=self:ConsumableChoiceID(parent,settings)
   if not chosen and not parent.explicitChoice then
     -- Old "Auto" choice: the first supported item carried counts until something is ticked.
-    for _,item in ipairs(parent.items or {}) do if self:ConsumableCount(item.id)>0 then chosen=item.id; break end end
+    for _,item in ipairs(parent.items or {}) do if not item.equippedSlot and self:ConsumableCount(item.id)>0 then chosen=item.id; break end end
   end
   return child.items[1].id==chosen
 end
@@ -437,6 +453,7 @@ function B:ConsumableChecklistExplanation(parent,settings)
     local category,label
     if missing==nil then category,label="unknown",self:Text("buff state unknown")
     elseif missing==false then category,label="active",self:Text("active")
+    elseif child.items and child.items[1] and not self:ConsumableEquipped(child.items[1]) then category,label="paused",self:Text("not equipped")
     elseif effectPaused then category,label="paused",self:Text("effect not detected; use Retry reminders")
     elseif not stock and unknownStock then category,label="unknown",self:Text("bag count unavailable")
     elseif not stock then category,label="empty",self:Text("out of stock")
@@ -512,6 +529,10 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
   local static
   for _,item in ipairs(family.items or {}) do if item.id==action.itemID then static=item; break end end
   if not static then return false,"item not whitelisted" end
+  if action.equippedSlot~=static.equippedSlot then return false,"equipment slot changed" end
+  if not self:ConsumableEquipped(static) then return false,"item must be equipped" end
+  local token=static.equippedSlot and tostring(static.equippedSlot) or ("item:"..tostring(static.id))
+  if static.equippedSlot and action.itemToken~=token then return false,"item payload changed" end
   self.itemQuarantine=self.itemQuarantine or {}
   if self.itemQuarantine[action.itemID] then return false,self.itemQuarantine[action.itemID] end
   -- Pause the whole family, including Auto alternatives, until an explicit retry.
@@ -576,7 +597,7 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
 
   local usable,usableWhy=safeUsable(action.itemID)
   if usable~=true then return false,usableWhy or "item not usable" end
-  local startTime,duration,enabled,cdWhy=safeCooldown(action.itemID)
+  local startTime,duration,enabled,cdWhy=safeCooldown(action.itemID,static.equippedSlot)
   if not startTime then return false,cdWhy end
   if enabled==false then return false,"item cooldown disabled" end
   if duration>0 and startTime+duration>GetTime() then
@@ -596,10 +617,10 @@ function B:ResolveConsumableItem(family,item,manual)
   local level=A.Call(UnitLevel,"player")
   if A.Number(info.minLevel) and A.Number(level) and level<info.minLevel then return nil,"player below item level requirement" end
 
-  local action={id=item.id,itemID=item.id,itemToken="item:"..tostring(item.id),name=info.name,icon=info.texture,
+  local action={id=item.id,itemID=item.id,itemToken=item.equippedSlot and tostring(item.equippedSlot) or ("item:"..tostring(item.id)),name=info.name,icon=info.texture,
     key="consumable:"..family.key,familyKey=family.key,target="player",targetName=A.Call(UnitName,"player") or "player",
     targetGUID=A.Call(UnitGUID,"player"),source="consumable",secureType="item",valid=false,pendingSeconds=family.pendingSeconds or 2,
-    manualConsumable=manual==true,situationRevision=self.situationRevision or 0}
+    manualConsumable=manual==true,situationRevision=self.situationRevision or 0,equippedSlot=item.equippedSlot}
   local valid,reason=self:ValidateConsumable(action,false)
   if not valid then return nil,reason end
   return action

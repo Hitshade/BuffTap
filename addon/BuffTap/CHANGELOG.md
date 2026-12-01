@@ -1,3 +1,19 @@
+# BuffTap 1.30.7
+
+### Added
+- Credits: user_wd9jcv476g95ecdl's Headmaster's Charge question prompted the researched equipment entries and focused integration into Utility.
+- Utility checklist entries for Headmaster's Charge (13937/use and aura 18264, main-hand slot 16) and Admiral's Hat (10030/12022, head slot 1). Both require explicit selection, including on legacy Auto setups. They can coexist with Arcane Censer and other independently selected Utility effects.
+- Small equippedSlot metadata extension: current slot identity is validated at selection, preparation and input; equipped presence supplies stock even when bag counting excludes the worn item; cooldown validation uses the inventory slot API. Missing/unreadable readiness fails closed. Equipment changes invalidate inventory metadata/UI, and unequipped gear is omitted from manual icons.
+
+### Compatibility and limits
+- Equipment secure item payloads now name the inventory slot, avoiding by-name ambiguity with another copy in bags. Current item identity and the prepared slot payload are rechecked at physical input on both main and manual buttons.
+- Picker, checklist strip/summary and manual tooltip show equipped status rather than counting worn gear as bag stock. Manual equipment icons have no low-stock number; ordinary consumable counts remain unchanged. Regression fixtures start gear with zero bag copies, with separate spare-copy and equip-cooldown cases.
+- Existing consumable whitelist, item-use metadata, level, aura, usability, cooldown and pause validation remain in place. No gear swaps, new page, raid coverage planner, automatic activation or combat aura decisions. Existing Utility confirmations support reusable items through the use-spell event and observed aura. A gear reminder's unavailable state does not block another checklist effect.
+- Current Forever build 71139 item/aura mappings were researched; live equipment activation, stacking and party range/unequip behavior still need owner testing. Reminder eligibility observes the player's matching effect; it does not claim every party member is covered. Focused verification results are recorded in docs/HANDOFF.md.
+
+### Validation
+- Full mocked release suite: 3,728 passed, zero failed. Earlier affected checks: 202 passed, zero failed (overlapping coverage). All 55 registered Lua modules compile. Owner reviewed the beta layout; native equipment activation and stacking are not claimed.
+
 # BuffTap 1.30.6
 
 ### Added

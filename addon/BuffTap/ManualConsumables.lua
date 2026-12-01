@@ -81,7 +81,7 @@ function B:ManualConsumableProjection(auras,cache)
             if type(count)=="number" and count>0 then item=candidate; unknown=false; break end
           end
         end
-        if item then
+        if item and self:ConsumableEquipped(item) then
           local ids={}; for _,id in ipairs(family.auraSpellIDs or {}) do ids[#ids+1]=id end; table.sort(ids)
           local effect=(family.parent and family.parent.key or family.key)..":"..(family.line or table.concat(ids,","))
           if not seen[effect] then
@@ -134,7 +134,7 @@ local function newButton(index,holder)
     GameTooltip:SetOwner(s,"ANCHOR_RIGHT"); GameTooltip:SetText(s.title or B:Text("Manual consumables"))
     if s.entry then
       GameTooltip:AddLine(B:Text(s.entry.family.name),.75,.75,.75)
-      GameTooltip:AddLine(s.entry.count==nil and B:Text("Stock unknown") or B:Text("%d in bags",s.entry.count),1,1,1)
+      GameTooltip:AddLine(B:ConsumableStockLabel(s.entry.item,s.entry.count),1,1,1)
       GameTooltip:AddLine(B:Text(s.action and "Click to use" or (s.reason or "Unavailable in this state")),1,.8,.3,true)
     elseif s.overflow then GameTooltip:AddLine(s.overflow,.85,.85,.85,true) end
     GameTooltip:Show()
@@ -224,7 +224,7 @@ function B:UpdateManualConsumables()
           end
         end
         if action then
-          entry.item={id=action.itemID}; entry.name=action.name; entry.icon=action.icon
+          entry.item={id=action.itemID,equippedSlot=action.equippedSlot}; entry.name=action.name; entry.icon=action.icon
           entry.count=action.stock
           if entry.count==nil then action=nil; why="Stock unknown" end
         end
@@ -236,6 +236,7 @@ function B:UpdateManualConsumables()
         elseif entry.count<=3 then button.count:SetTextColor(1,.7,.1)
         else button.count:SetTextColor(1,1,1) end
         if entry.unknown then button.count:SetText("?") end
+        if entry.item.equippedSlot then button.count:SetText(""); button.count:SetTextColor(1,1,1) end
         button.icon:SetAlpha(action and 1 or .45)
         if action and button:GetAttribute("state-safety")=="ready" then
           button.action=action; button.db=self.db; button.profile=self.profileDB and self.profileDB:GetCurrentProfile()
@@ -245,7 +246,7 @@ function B:UpdateManualConsumables()
         local x,y=self:ManualConsumableOffset(i,total)
         button:ClearAllPoints(); button:SetPoint("TOPLEFT",holder,"TOPLEFT",x,y); button:Show()
       elseif i==total and #entries>LIMIT and not button.driverFailed then
-        local names={self:Text("Additional effects: use their items from your bags.")}
+        local names={self:Text("Additional effects: use these items directly.")}
         for j=LIMIT+1,#entries do names[#names+1]=entries[j].name end
         button.overflow=table.concat(names,"\n"); button.title=self:Text("Manual consumables")
         button.icon:SetTexture("Interface\\Buttons\\UI-Quickslot2"); button.icon:SetDesaturated(false); button.icon:SetAlpha(.6)

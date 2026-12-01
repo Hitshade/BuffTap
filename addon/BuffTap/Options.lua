@@ -1900,7 +1900,7 @@ function B:UpdateConsumablePicker()
       local categoryMatch=f.categoryKey=="all"
       for _,key in ipairs(item.displayCategories or {}) do if key==f.categoryKey then categoryMatch=true end end
       if categoryMatch and (query=="" or name:lower():find(query,1,true) or item.name:lower():find(query,1,true) or tostring(item.id):find(query,1,true)) then
-        list[#list+1]={id=item.id,name=name,count=count,note=item.note,benefitShort=item.benefitShort,icon=item.icon}
+        list[#list+1]={id=item.id,name=name,count=count,note=item.note,benefitShort=item.benefitShort,icon=item.icon,equippedSlot=item.equippedSlot}
       end
     end
   end
@@ -1930,6 +1930,7 @@ function B:UpdateConsumablePicker()
       local info=self.ConsumableItemInfo and self:ConsumableItemInfo(item.id,item)
       row.name:SetText(((info and info.name) or item.name)..(blockedBy and ("  |cff9a7a3c"..L("Same line as %s",blockedBy).."|r") or "")); row.stock:SetText(item.count>0 and ("|cff88dd88"..item.count.."|r") or ("|cffffc466"..L("Out of stock").."|r"))
       row.benefit:SetText(item.benefitShort or "")
+      if item.equippedSlot then row.stock:SetText(self:ConsumableStockLabel(item,item.count)) end
       row.icon:SetTexture((info and info.texture) or item.icon or 134400)
       row:SetBackdropColor(rowSel and 0.16 or 0.065,rowSel and 0.12 or 0.085,rowSel and 0.08 or 0.10,1)
       row.tick:SetChecked(rowSel and true or false); row.tick:SetAlpha(blockedBy and .45 or 1)
@@ -3085,24 +3086,33 @@ function B:Options()
         local chosen=self:ConsumableChoiceID(family,self:EditorSettings("consumables"))
         if family.multi then
           local names,carried,first,ticked={},0,nil,{}
+          local gearSelected,gearEquipped,bagSelected=0,0,0
           for _,child in ipairs(family.children or {}) do
             if self:ElixirTicked(child,self:EditorSettings("consumables")) then
               local item=child.items[1]; local info=self:ConsumableItemInfo(item.id,item)
               local name=(info and info.name) or item.name; local count=self:ConsumableCount(item.id)
-              names[#names+1]=name; carried=carried+count
+              names[#names+1]=name
+              if item.equippedSlot then
+                gearSelected=gearSelected+1
+                if self:ConsumableEquipped(item) then gearEquipped=gearEquipped+1 end
+              else carried=carried+count; bagSelected=bagSelected+1 end
               first=first or (info and info.texture)
-              ticked[#ticked+1]={name=name,count=count,icon=(info and info.texture) or 134400}
+              ticked[#ticked+1]={name=name,count=count,icon=(info and info.texture) or 134400,item=item}
             end
           end
           for j,b in ipairs(row.strip or {}) do
             local e=ticked[j]
             if e then
-              b.tex:SetTexture(e.icon); b.tex:SetDesaturated(e.count<1)
-              b.title=e.name; b.body=e.count>0 and L("%d in bags",e.count) or L("Out of stock"); b:Show()
+              b.tex:SetTexture(e.icon); b.tex:SetDesaturated(e.item.equippedSlot and not self:ConsumableEquipped(e.item) or e.count<1)
+              b.title=e.name; b.body=self:ConsumableStockLabel(e.item,e.count); b:Show()
             else b.title=nil; b:Hide() end
           end
           if row.more then row.more:SetText(#ticked>#(row.strip or {}) and ("+"..(#ticked-#row.strip)) or "") end
           row.inventory:SetText(#ticked==0 and "" or carried>0 and ("|cff88dd88"..L("%d in bags",carried).."|r") or ("|cffffbb44"..L("Out of stock").."|r"))
+          if gearSelected>0 then
+            local gearText=gearEquipped>0 and L("Equipped: %d",gearEquipped) or L("not equipped")
+            row.inventory:SetText((bagSelected>0 and ((carried>0 and L("%d in bags",carried) or L("Out of stock")).." · ") or "")..gearText)
+          end
           row.choice:SetText(#names==0 and L("None selected") or L("%d selected",#names))
           row.icon:SetTexture(first or 134400)
           local isElixir=family.children==self.ElixirFamilies
