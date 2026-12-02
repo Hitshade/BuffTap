@@ -1,5 +1,13 @@
 # BuffTap development record
 
+## 1.30.9 publication receipt (2026-12-02)
+- Source **4356be681ef62dbec26131d40e91184d7babbaac** pushed to main. GitHub release **466659842**, tag v1.30.9, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.9 . Uploaded asset SHA256 matches local ZIP.
+- CurseForge file **9973312** submitted as Release for 1.60.1 with automatic publication and existing Embedded LibDBIcon-1.0 dependency. Last observed **Uploading**, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/9973312 . Previous 1.30.8 verified Approved.
+- ZIP 151 files, 3,743,329 bytes; SHA256 **f45db1627494cdc1b07f83cc2a299b8e5ad61dd28bac9a336e16b674f8ff8199**. Full mocked suite **3,772 PASS / 0 FAIL**, 55 Lua modules compile. Scope comparison matches Camping.lua, proximity tooltip/four locales and five version/note files. Final affected camping run 228/0 overlaps full result. No native-client test claimed.
+- Named thanks and explanation posted/verified at https://github.com/Hitshade/BuffTap/issues/9#issuecomment-7353383548 . Explained expiry-only exception, preserved missing/partial proximity preference and optional Sound switch; GitHub availability/pending CF approval. **#9 closed as completed**, verified. Invite reporter to report persistence after updating. Do not repost.
+- No local installation requested/performed. Saved settings untouched. Build/release/CF/issue receipts and independently authored notes under ../releases/receipts/BuffTap-1.30.9*. This receipt supersedes historical pending states below.
+
+
 ## 1.30.9 release preparation (2026-12-02)
 - Owner authorized publication, named reply and closure of GitHub #9. Fresh open-issue review returned only #9; no comments/new scope. B-nayas credited in all three independently authored note audiences.
 - Version 1.30.9 prepared for the narrowed active-expiry exception. Full release suite completed: 3,772 PASS / 0 FAIL, exit 0; 55 Lua modules compile, ten in-game versions retained. Log docs/reviews/1.30.9-full-suite.txt. Focused final evidence remains 228/0; broader draft evidence is historical. No native-client proof claimed.
