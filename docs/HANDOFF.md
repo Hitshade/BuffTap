@@ -1,5 +1,30 @@
 # BuffTap handoff
 
+## 1.30.9 release preparation (2026-12-02)
+- Owner authorized publication, named reply and closure of GitHub #9. Fresh open-issue review returned only #9; no comments/new scope. B-nayas credited in all three independently authored note audiences.
+- Version 1.30.9 prepared for the narrowed active-expiry exception. Full release suite completed: 3,772 PASS / 0 FAIL, exit 0; 55 Lua modules compile, ten in-game versions retained. Log docs/reviews/1.30.9-full-suite.txt. Focused final evidence remains 228/0; broader draft evidence is historical. No native-client proof claimed.
+- CurseForge 1.30.8 confirmed Approved. 1.30.9 form prepared; no upload yet. No local installation requested.
+
+
+## GitHub #9 narrowed correction (supersedes broad draft, 2026-12-02)
+- Owner explicitly approved narrowing: only an active, readable sleeping-bag XP buff with positive time remaining at/below campWarning bypasses camp proximity. Missing buffs, healthy incomplete stacks, expired/unknown durations retain the existing campAnywhere/near/waiting/resting preference. The exception ends once the buff disappears. Existing other gates and sound behavior remain unchanged.
+- Updated tooltip and four locale translations to explain the expiry-only exception. Added focused coverage for 1/2/3 stacks nearing expiry, healthy partial/missing with preference off/on, partial near camp, expired/unreadable duration and aura disappearance.
+- Current affected camping run **228 PASS / 0 FAIL**, including imported baseline; 55 Lua modules compile. Evidence docs/reviews/sleeping-bag-issue9-narrowed.txt. Prior 222/0 run validated the broader abandoned draft and is historical, not final-behavior evidence. No full suite/native test. No install, commit, publication or issue reply. Public version remains 1.30.8.
+
+
+## GitHub #9 local correction (2026-12-02)
+- Owner authorized correcting sleeping-bag reminder behavior. CampNeedsReminder now allows sleeping-bag needs independently of camp proximity. Camp benefits retain campAnywhere/near/waiting/bag-resting proximity logic. Existing master/XP eligibility, combat, mounted, dead, instance, resting/AFK, snooze, tray and sound rules unchanged. No cast/action changes.
+- Updated Warn away from camp tooltip and all four locale dictionaries to explicitly describe camp benefits and independent sleeping-bag XP reminders. This applies to missing/incomplete stacks as well as expiry, consistent with the existing Sleeping bag XP switch.
+- Added 14 focused regression cases to already-registered test_camping.py: scheduled away threshold, missing/partial stacks, healthy bag cannot bypass camp proximity, ten existing gates, and sound-off/single-alert behavior. Affected run **222 PASS / 0 FAIL** including imported baseline; all 55 Lua modules compile. Evidence docs/reviews/sleeping-bag-issue9-affected.txt. No full suite or native-client test performed.
+- Changes are local, uncommitted, uninstalled and unpublished. Public version remains 1.30.8. No issue reply or closure yet. Credit **B-nayas**, issue #9, on release. Prepare three independent note audiences/version bump before packaging; publish only when owner requests.
+
+
+## GitHub #9 sleeping-bag triage (2026-12-02)
+- Read issue #9 by **B-nayas**, current 1.30.8 Priest report and attached screenshot; no comments. https://github.com/Hitshade/BuffTap/issues/9 . Screenshot shows separate reminder ON, sleeping bag ON, camp benefits OFF, sound OFF, Warn away from camp OFF; correctly recognizes 3 stacks and 107m37s remaining. Aura recognition is functioning in the screenshot.
+- Camping.lua:88 applies campAnywhere/proximity gate to both camp and sleeping-bag reminders. With Warn away OFF, expiring sleeping-bag XP is suppressed unless near a camp, collecting benefits or resting in the bag. Existing instance/mount/resting/AFK gates are separate possible suppressors. Screenshot alone does not prove where expiry occurred.
+- Minimal Lua51 mocked reproduction using real CampingState/UpdateCamping: 3-stack aura with 120s remaining yields bag need true but no reminder with campAnywhere=false; flipping true displays the icon. No suite needed for read-only triage. No runtime code/version changed, no reply posted, no issue state changed, no publication. Recommend explain workaround (enable Warn away) and consider separating portable XP expiry from camp proximity. Sound must be enabled separately if desired. Do not claim a confirmed native failure or fixed report.
+
+
 ## 1.30.8 publication receipt (2026-12-01)
 - Source **e4c73a44747886d54126fe746a293e2db7bb65f1** pushed to main. Public GitHub release **465550620**, tag v1.30.8: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.8 . Uploaded asset digest matches local ZIP.
 - CurseForge file **9958079** submitted as Release for 1.60.1 with automatic publication and existing Embedded LibDBIcon-1.0 relation. Last observed **Uploading**, approval not yet verified: https://www.curseforge.com/wow/addons/bufftap/files/9958079 . Previous 1.30.7 confirmed Approved.

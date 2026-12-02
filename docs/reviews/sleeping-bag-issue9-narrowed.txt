@@ -1,0 +1,229 @@
+PASS Highest known rank, exact secure spell and binding
+PASS Applied buffs advance and release overrides
+PASS Aura failures and secret records fail closed
+PASS Global secrecy cannot reuse cached auras
+PASS Mouse click refuses changed target identity
+PASS Combat clears payload, bindings and timers without insecure writes
+PASS Quick target uses its own threshold at click
+PASS Unrelated target changes are idle with target mode off
+PASS Unwatched raid auras and unrelated item/spell loads are ignored
+PASS Repeated wake replacement leaves only one timer
+PASS Rapid target changes keep a bounded timer set
+PASS Threshold wake restores action at the configured time
+PASS Unknown external range is never a castable action
+PASS Smart group does not count members beyond its area radius
+PASS Smart group chooses group spell for verified recipients
+PASS Higher priority single stays ahead of lower group family
+PASS Mark recipient accepts rank trained ten levels higher
+PASS Malformed saved keys, priorities and group maps recover
+PASS Old overlay and threshold settings migrate
+PASS All options pages build and move control opens
+PASS Consumables default off and never query inventory at idle
+PASS Whitelist item creates exact secure item action
+PASS Physical mouse down does not block mouse up item use
+PASS Right click never marks an item consumed
+PASS Successful item spell confirms settling, failed clicks do not
+PASS Disappearing bag item rejected during prepare and click
+PASS Unloaded metadata cannot create an item action
+PASS Questionmark icon cannot create an item action
+PASS Changed mapping is quarantined locally and Auto falls back
+PASS A broken preferred item does not block another family
+PASS Food eating aura suppresses repeated use until Well Fed
+PASS Existing flask recognized by ID regardless of language
+PASS Inventory cache is not rescanned on ordinary aura refreshes
+PASS Water Shield satisfies Lightning Shield without overwriting
+PASS Missing rogue poison is a manual unbound alert
+PASS Weapon enchant event clears a satisfied manual alert
+PASS Coated main hand advances reminder to off hand
+PASS Shield off hand does not request a poison
+PASS Unreadable weapon enchant state fails closed
+PASS Unreadable main hand does not hide missing off hand
+PASS Zero item sentinel is treated as an empty hand
+PASS Unchanged manual reminder uses the safe fast path
+PASS Castable class buff precedes manual weapon reminder
+PASS Castable consumable precedes manual weapon reminder
+PASS Camp Benefits reports exact granted additions
+PASS Catalog excludes known wrong spell IDs
+PASS New Aspect and Seal IDs remain known-spell gated
+PASS No permanent OnUpdate on supported client
+PASS Group reagent missing falls back to single
+PASS Confirmed flask use pauses after bounded second observation
+PASS Confirmed flask with effect does not quarantine
+PASS Saved per-buff group overrides retain mixed state
+PASS Greater blessing never replaces higher-priority owned family
+PASS Raid subgroup assignments exclude unassigned recipients
+PASS Dead and offline targets skipped without blocking other members
+PASS Empty spellbook retry stops and book event recovers
+PASS Metadata changes in combat applied safely on exit
+PASS Missing optional item APIs do not break class spell selection
+PASS Appearance changes preserve selected secure action
+PASS Hundreds of idle aura refreshes reuse rank and roster caches
+PASS Every target class advances Mark to Thorns
+PASS Group class defaults and overrides share single and group families
+PASS Party class and group filters intersect
+PASS Class filters leave personal buffs independent
+PASS Group cast falls back when subgroup contains excluded class
+PASS Paladin opt-out target follows priority without class filters
+PASS Paladin group sorting skips filtered higher priority family
+PASS Malformed class maps recover safely
+PASS Class option toggles and reset persist correctly
+PASS Priest multiple explicit target buffs advance in order
+PASS Divine Spirit is not offered to a Warrior target by default
+PASS Egg is offered and Well Fed clears it
+PASS Manual low level eating suppresses all buff actions
+PASS Manual nutritious food does not prompt repeated consumption
+PASS Different Well Fed effect preserves the existing meal
+PASS XP bonus alone does not substitute for a food buff
+PASS Explicit missing food never substitutes another item
+PASS Selected elixir uses exact spell mapping
+PASS A different active elixir no longer blocks the chosen one (elixirs stack)
+PASS Elixir default preserves legacy Ferocity preference
+PASS Removed potion family cannot become a secure item action
+PASS Picker keeps absent choices and filters inventory
+PASS Expanded inventory uses cache on ordinary aura refresh
+PASS Picker scrolling clamps and search resets the visible range
+PASS Auto and explicit selection remain mutually exclusive
+PASS Missing selected food remains visible in selection summary
+PASS Group buff selection and all-classes controls keep other assignments
+PASS Picker closes with options and combat prevents changes
+PASS Item data event replaces placeholder with the native item icon
+PASS Personal consumable is aimed at yourself (audit 1.24.1 #6)
+PASS Camping applies the selected glow shape on its first display and every style switch
+PASS Camping defaults off with no idle timers
+PASS Camp missing away does not nag by default
+PASS Camp proximity offers a separate reminder without changing buff action
+PASS Camp healthy benefits hide the reminder and schedule warning
+PASS Camp warning wakes once at threshold
+PASS Camp optional away reminder works
+PASS Camp direct aura refusal is unknown rather than missing
+PASS Camp secret expiry cannot be compared
+PASS Camp global aura restriction suppresses reminder
+PASS Camp reminder does not show dead mounted or instanced
+PASS Camp snooze lasts independently of aura events
+PASS Camp session snooze does not affect normal buffing
+PASS Camp right click opens snooze menu on its first click
+PASS Camp waiting uses either confirmed waiting aura
+PASS Camp older waiting aura is supported
+PASS Camp waiting cannot claim benefits until actual benefit aura
+PASS Camp combat cancels its timer without protected writes
+PASS Camp setup can be opened while reminders disabled
+PASS Camp close stays closed after scans
+PASS Camp bag slot is used rather than item-id casting
+PASS Camp fresh click refuses recycled bag slot
+PASS Camp fresh click refuses newly active cooldown
+PASS Camp unknown cooldown fails closed
+PASS Camp unusable item fails closed
+PASS Camp features require current proximity unlike campfires
+PASS Camp global disable clears armed item at click
+PASS Camp row state driver clears payload in combat
+PASS Camp parent state driver hides window in combat
+PASS Camp recipe discovery does not infer learned from skill
+PASS Camp opens profession on first click and crafts on second only
+PASS Camp refuses unlearned recipe and insufficient materials
+PASS Camp recipe never crafts automatically on trade skill event
+PASS Camp detects all 39 verified recipes including top-tier alchemy
+PASS Camp repeated aura events keep one replaceable timer
+PASS Camp prefixed command opens tray
+PASS Camp standalone command opens tray
+PASS Icon effect migration preserves old pulse and glow preferences
+PASS Icon effects unsupported clients retain soft glow
+PASS Icon hidden reminder stops effect and preserves binding
+PASS Icon nearby quiet action never runs effect
+PASS Icon repeated refresh does not restart allocated effect
+PASS Camp and icon preferences copy through standard named profiles
+PASS Camp current item spell mismatch prevents use
+PASS Camp linked profession cannot prove a recipe learned
+PASS Camp row does not both place and craft a newly arrived item
+PASS Camp button release is the only actionable edge
+PASS Camp preference corruption normalizes without affecting buffs
+PASS Camp sounds default off and cannot repeat every scan
+PASS Camp snooze popup hides when camp benefits become healthy
+PASS Camp setup reuses its frames and rows across repeated opens
+PASS Camp maximum carried inventory fits a fixed two-column grid
+PASS Camp frame is foreground and every secure row belongs to it
+PASS Camp reminder position is not reset while dragging
+PASS Camp requested item data wakes only its own tray
+PASS Camp temporary snooze and profession cache do not enter profiles
+PASS Camp and effect controls are localized deDE
+PASS Camp and effect controls are localized frFR
+PASS Camp and effect controls are localized esES
+PASS Camp and effect controls are localized ptBR
+PASS Legacy glow command still changes an explicitly selected effect
+PASS Camp reminders default to away warnings and both components
+PASS Away warning works without any camp proximity aura
+PASS Healthy camp does not suppress a missing sleeping bag XP warning
+PASS Healthy sleeping bag XP does not suppress missing camp benefits
+PASS Both healthy components hide the reminder
+PASS Sleeping bag warning tracks missing stacks until all three are present
+PASS Sleeping bag expiration schedules its own warning
+PASS Sleeping bag expiry wakes away from camp with proximity warnings off
+PASS Missing and incomplete sleeping bag stacks retain proximity preference
+PASS Active sleeping bag expiry bypasses proximity with stacks 1
+PASS Active sleeping bag expiry bypasses proximity with stacks 2
+PASS Active sleeping bag expiry bypasses proximity with stacks 3
+PASS Sleeping bag expired or unreadable duration does not bypass proximity
+PASS Sleeping bag expiry exception ends when buff disappears
+PASS Incomplete sleeping bag stacks still warn near camp
+PASS Healthy bag does not bypass proximity for missing camp benefits
+PASS Portable sleeping bag warning retains pause: B.db.campReminder=false
+PASS Portable sleeping bag warning retains pause: B.db.campTrackBag=false
+PASS Portable sleeping bag warning retains pause: mounted=true
+PASS Portable sleeping bag warning retains pause: dead=true
+PASS Portable sleeping bag warning retains pause: combat=true
+PASS Portable sleeping bag warning retains pause: IsInInstance=function() return true,'party' end
+PASS Portable sleeping bag warning retains pause: B.campSnoozeSession=true
+PASS Portable sleeping bag warning retains pause: B.campSnoozeUntil=GetTime()+600
+PASS Portable sleeping bag warning retains pause: B.ReminderPauseReason=function() return 'resting' end
+PASS Portable sleeping bag warning retains pause: UnitXPMax=function() return 0 end
+PASS Portable sleeping bag warning honors sound choice without repeating on refresh
+PASS Earliest camp or sleeping bag threshold wins
+PASS Sleeping bag unknown stacks never mean missing XP
+PASS Known missing camp can warn despite unreadable sleeping bag data
+PASS Sleeping bag XP can be disabled independently
+PASS Camp benefits can be disabled independently
+PASS Sleeping bag reminders stop when the player cannot earn XP
+PASS Resting tracks the actual sleeping bag aura without inventing progress
+PASS Food XP is not part of the camp reminder
+PASS Sleeping bag tray row uses the verified item spell away from camp
+PASS Sleeping bag has no crafting fallback
+PASS Sleeping bag cooldown prevents another use
+PASS Sleeping bag does not enter the normal buff action or binding
+PASS Sleeping bag and camp tracking preferences copy in profiles
+PASS Soft glow white is desaturated before neutral RGB tint
+PASS Soft glow cyan keeps its blue channel instead of tinting yellow
+PASS Pulse uses the same neutralized texture color path
+PASS Camping has its own tab before Weapons without changing window size
+PASS Camp appearance values cannot change regular reminder appearance
+PASS Camp appearance is copied in named profiles independently
+PASS Camp preview displays the icon even with reminders disabled
+PASS Camp and buff effects use independent colors and style choices
+PASS Camp page switches stop its status timer when otherwise idle
+PASS Camp preview and snooze never change ordinary buff bindings
+PASS Camp preview is cancelled when switching profiles
+PASS Camp settings expose no duplicate food-tracking control
+PASS Camp tray is compact after moving settings into its own tab
+PASS Camp style preview respects opacity and size
+PASS Camp reminder appearance corruption is bounded
+PASS Camp label shows acquisition countdown and bag stacks together
+PASS Camp label shows both tracked benefit timers
+PASS Camp label countdown and stack visibility are independent
+PASS Camp label anchors to the icon midpoint at every size
+PASS Camp text styling is independent from regular reminder text
+PASS Regular text size outline and spacing apply to the real icon
+PASS Text styles copy through named profiles independently
+PASS Camp label ticks without rescanning auras
+PASS Camp label preview demonstrates stacks and countdown together
+PASS Camp checkbox grid has consistent left and right columns
+PASS Camp and regular text controls fit inside the unchanged options panel
+PASS Main reset look restores text defaults without changing camp text
+PASS Malformed text preferences normalize without changing buff choices
+PASS Text outline menu has no duplicate inherited default choice
+PASS Game font choice names the actual face when available
+PASS Game size choice reports the actual point size without rounding it
+PASS Selecting game font and size resets prior font-string overrides
+PASS Legacy main outline resolves to the actual game setting
+PASS Legacy camp default outline resolves without retaining a dead choice
+PASS Camp default color becomes the single white option
+PASS Main inherited colors describe the white and gold distinction
+PASS Duplicate font files are normalized and omitted from the menu
+CAMPING_AFFECTED 228 PASS 0 FAIL

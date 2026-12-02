@@ -1,3 +1,13 @@
+# BuffTap 1.30.9
+
+### Fixed
+- Camping expiry reminders no longer require camp proximity for an active sleeping-bag XP aura with readable, positive remaining time at or below the configured warning threshold. The previous shared campAnywhere/proximity gate suppressed the expiry warning when Warn away from camp was off.
+- Missing XP buffs, healthy incomplete stacks, unknown expiry and expired effects retain the existing proximity preference. The portable exception ends when the aura disappears. Camp-benefit proximity, master/XP eligibility, combat, mounted, dead, instance, resting/AFK, snooze, tray and sound behavior remain unchanged. No item-use or casting changes and no saved-settings migration.
+- Updated the proximity tooltip and its four locale translations to explain the active-expiry exception. Thanks to B-nayas for GitHub #9 and the useful settings screenshot.
+
+### Validation and limits
+- Affected mocked camping run: 228 PASS / 0 FAIL including imported baseline; covers scheduled expiry, partial-stack distinction, proximity on/off, aura removal, unreadable expiry, existing pause gates and sound behavior. All 55 Lua modules compile. Full mocked release suite: 3,772 PASS / 0 FAIL. No native-client reproduction or verification claimed.
+
 # BuffTap 1.30.8
 
 ### Fixed

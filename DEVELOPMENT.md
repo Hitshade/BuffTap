@@ -1,5 +1,11 @@
 # BuffTap development record
 
+## 1.30.9 release preparation (2026-12-02)
+- Owner authorized publication, named reply and closure of GitHub #9. Fresh open-issue review returned only #9; no comments/new scope. B-nayas credited in all three independently authored note audiences.
+- Version 1.30.9 prepared for the narrowed active-expiry exception. Full release suite completed: 3,772 PASS / 0 FAIL, exit 0; 55 Lua modules compile, ten in-game versions retained. Log docs/reviews/1.30.9-full-suite.txt. Focused final evidence remains 228/0; broader draft evidence is historical. No native-client proof claimed.
+- CurseForge 1.30.8 confirmed Approved. 1.30.9 form prepared; no upload yet. No local installation requested.
+
+
 ## 1.30.8 publication receipt (2026-12-01)
 - Source **e4c73a44747886d54126fe746a293e2db7bb65f1** pushed to main. Public GitHub release **465550620**, tag v1.30.8: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.8 . Uploaded asset digest matches local ZIP.
 - CurseForge file **9958079** submitted as Release for 1.60.1 with automatic publication and existing Embedded LibDBIcon-1.0 relation. Last observed **Uploading**, approval not yet verified: https://www.curseforge.com/wow/addons/bufftap/files/9958079 . Previous 1.30.7 confirmed Approved.

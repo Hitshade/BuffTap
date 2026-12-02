@@ -85,7 +85,9 @@ function B:CampNeedsReminder(state)
   if self.campSnoozeSession or (self.campSnoozeUntil and self.campSnoozeUntil>GetTime()) then return false end
   if read(UnitIsDeadOrGhost,"player")==true or read(IsMounted)==true or read(IsInInstance)==true then return false end
   local camp,bag=self:CampingNeeds(state)
-  return (d.campAnywhere or state.near or state.waiting~=nil or state.bagResting) and (camp or bag)
+  -- Only an active XP buff nearing expiry bypasses the proximity preference.
+  local bagExpiring=bag and state.bagActive and A.Number(state.bagRemaining) and state.bagRemaining>0 and state.bagRemaining<=d.campWarning
+  return bagExpiring or ((d.campAnywhere or state.near or state.waiting~=nil or state.bagResting) and (camp or bag))
 end
 local function professionMap()
   local result={}

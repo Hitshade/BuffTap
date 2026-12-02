@@ -1,3 +1,12 @@
+# BuffTap 1.30.9
+
+### Sleeping-bag expiry reminders away from camp
+Thanks to B-nayas for reporting the missing Well-Rested warning.
+
+With Sleeping bag XP enabled under Camping, an active XP buff nearing expiry can now show its reminder even when you are away from camp and Warn away from camp is off. It uses your existing warning time.
+
+Missing buffs and incomplete stacks still follow your Warn away from camp choice. Your sound, pause and snooze settings continue to apply; this does not enable sounds or change your preferences. The tooltip now explains the distinction.
+
 # BuffTap 1.30.8
 
 ### Blessing requests work independently
