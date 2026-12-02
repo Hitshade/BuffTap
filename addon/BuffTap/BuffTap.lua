@@ -321,6 +321,7 @@ function B:CreateButton()
     local def=B:FindBuff(action.key)
     local auras,present
     if action.bgSelf then
+      if B.button:GetAttribute("type1")~="spell" or B.button:GetAttribute("spell")~=action.id or B.button:GetAttribute("unit")~="player" then B:Commit(nil,"BG self payload changed"); return end
       if action.target~="player" or not def or not B:Enabled(def) then B:Commit(nil,"BG self settings changed"); return end
       local why
       auras,why,present=B:BGSelfAuras(def)
@@ -951,6 +952,7 @@ local castEvents={UNIT_SPELLCAST_SUCCEEDED=true,UNIT_SPELLCAST_FAILED=true,UNIT_
 local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   if event=="ADDON_LOADED" then if arg==ADDON then B:InitDB() end; if B.SyncEditMode then B:SyncEditMode() end; return end
   if not B.db then return end
+  B:BGSelfRecoveryEvent(event,arg,event=="UNIT_SPELLCAST_SENT" and spellID or castGUID,event=="UNIT_SPELLCAST_SENT" and extraSpellID or spellID)
   if event=="UNIT_AURA" and A.EmptyAuraUpdate(castGUID) then return end
   if event=="UNIT_HEALTH" then
     -- Standalone resurrection: only a change of dead/alive for a group member or the target wakes a refresh.
@@ -1080,7 +1082,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     return
   end
   if castEvents[event] and arg~="player" then return end
-  if event=="UNIT_SPELLCAST_SUCCEEDED" then B:BuffCastSucceeded(arg,spellID) end
+  if event=="UNIT_SPELLCAST_SUCCEEDED" then B:ConfirmBGSelfCast(arg,spellID,castGUID); B:BuffCastSucceeded(arg,spellID) end
   if event=="UNIT_SPELLCAST_SUCCEEDED" and B.ObserveConsumableUse then B:ObserveConsumableUse(spellID) end
 
   if event=="PLAYER_REGEN_DISABLED" then

@@ -2151,6 +2151,13 @@ function B:Options()
       B:RequestRefresh("combat expiry setting",0)
     end)
     addHelp(f.combatExpiry,"Combat expiry warning","The game hides buffs from addons during combat. With this on, BuffTap remembers when your own buffs run out before a fight and shows their icon about 10 seconds before that time, with your reminder sound if it is on. The time is an estimate: a dispel, death or someone else's recast during the fight is not seen. Buffs under 1 minute are not included.")
+    f.bgRecovery=check(buffs,L("Rebuff after BG deaths"),0,0,function(c)
+      if A.Combat() then return end
+      B.db.bgSelfRecovery=c:GetChecked()==true; B.bgSelfRecovery=nil
+      B:RequestRefresh("battleground recovery preference",0)
+    end)
+    addHelp(f.bgRecovery,"Rebuff after BG deaths","After you die in a battleground, offer your selected personal buffs on the main icon even when their status is hidden. Each is offered until your matching self-cast succeeds. This is an unverified rebuff checklist, not live buff detection: another player's buff, a dispel or later expiry may be unseen. Starts off; works outside combat and resets when you leave or reload.")
+
     f.classSetup=button(buffs,L("Review class setup"),0,0,150,function() B:ShowOnboarding(true) end)
     f.classSetup:ClearAllPoints(); f.classSetup:SetPoint("BOTTOMLEFT",500,146)
     local resetBuffs=button(buffs,L("Reset default timings"),0,0,184,function()
@@ -3167,10 +3174,11 @@ function B:Options()
   f.profileCheck:SetChecked(self.profileEnabled==true)
   local playerClass=A.Class("player")
   if f.smartShift then f.smartShift:SetShown(playerClass=="DRUID" or playerClass=="SHAMAN"); f.smartShift:SetChecked(self.db.smartShift==true) end
+  if f.bgRecovery then f.bgRecovery:SetChecked(self.db.bgSelfRecovery==true) end
   if f.combatExpiry then
     f.combatExpiry:SetChecked(self.db.combatExpiry==true)
     -- Takes SmartShift's place for classes without it.
-    if f.buffContent then f.combatExpiry:ClearAllPoints(); f.combatExpiry:SetPoint("TOPLEFT",f.buffContent,"TOPLEFT",28,(playerClass=="DRUID" or playerClass=="SHAMAN") and -510 or -478) end
+    if f.buffContent then f.combatExpiry:ClearAllPoints(); f.combatExpiry:SetPoint("TOPLEFT",f.buffContent,"TOPLEFT",28,-478) end
   end
 
   local weaponClass=self.WeaponReminderClass and self:WeaponReminderClass()

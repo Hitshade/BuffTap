@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.30.9"
+B.version = "1.30.10"
 B.API = {}
 local A = B.API
 
@@ -138,7 +138,7 @@ function B:InitDB()
   if type(self.db.showGroupBadge)~="boolean" and type(self.db.showGroupIndicator)=="boolean" then self.db.showGroupBadge=self.db.showGroupIndicator end
   self.db.showRemaining=nil; self.db.showGroupIndicator=nil
   local defaults = {enabled=true, showReminder=true, size=64, opacity=1, x=0, y=-180,
-    seconds=45, rebuffVersion=1, sound=false, combatExpiry=false, buffQueue=false, reminderSound="cleanse", alertSoundVersion=0, supplySound="glass", campAlertSound="harp", cleanseSound="bell", socialSound="hello", nearbySocialAlert=false, nearbySocialFriends=true, nearbySocialGuild=true, cleanseEnabled=false, combatCleanse=false, combatCleanseGroup=false, combatGrid={}, cleanseTypes={Magic=true,Curse=true,Poison=true,Disease=true}, cleanseSelf=true, cleanseGroup=true, cleanseTarget=true, cleanseNearby=false, cleansePreferAbolish=true, cleanseBorder=true, reviveEnabled=false, reviveGroup=true, reviveTarget=true, reviveRebirth=false, cleanseFirst=false, smartShift=false, soundChannel="Master", soundInterval=5, glow=true, pulse=false, group=self:DefaultGroupEnabled(), smartGroup=self:HasGroupSpellPairs(),
+    seconds=45, rebuffVersion=1, sound=false, combatExpiry=false, bgSelfRecovery=false, buffQueue=false, reminderSound="cleanse", alertSoundVersion=0, supplySound="glass", campAlertSound="harp", cleanseSound="bell", socialSound="hello", nearbySocialAlert=false, nearbySocialFriends=true, nearbySocialGuild=true, cleanseEnabled=false, combatCleanse=false, combatCleanseGroup=false, combatGrid={}, cleanseTypes={Magic=true,Curse=true,Poison=true,Disease=true}, cleanseSelf=true, cleanseGroup=true, cleanseTarget=true, cleanseNearby=false, cleansePreferAbolish=true, cleanseBorder=true, reviveEnabled=false, reviveGroup=true, reviveTarget=true, reviveRebirth=false, cleanseFirst=false, smartShift=false, soundChannel="Master", soundInterval=5, glow=true, pulse=false, group=self:DefaultGroupEnabled(), smartGroup=self:HasGroupSpellPairs(),
     nearbyRankUpgrades=false,nearbyProviderSort=false,
     groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={},
     pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
@@ -1061,11 +1061,62 @@ function B:BGSelfMode()
   return err~=nil or restricted~=false
 end
 
+local function bgFamily(b)
+  return b.kind=="blessing" and "blessing" or b.coverageFamily or b.key
+end
+function B:BGSelfRecoveryEvent(event,unit,castGUID,id)
+  if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then self.bgSelfRecovery=nil
+  elseif event=="PLAYER_DEAD" then
+    self.bgSelfRecovery=nil
+    local guid=A.Call(UnitGUID,"player")
+    if self.db.bgSelfRecovery==true and self:BGSelfMode() and A.Text(guid) then
+      self.bgSelfRecovery={guid=guid,db=self.db,covered={},at=GetTime()}
+    end
+  elseif unit=="player" then
+    local attempt=self.buffCastAttempt
+    if attempt and attempt.bgSelfKey then
+      if event=="UNIT_SPELLCAST_SENT" and A.Number(id) and id==attempt.id and A.Text(castGUID) then attempt.bgCastGUID=castGUID
+      elseif event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED" then attempt.bgSelfKey=nil end
+    end
+  end
+end
+function B:BGSelfRecoveryMissing(b)
+  local state=self.bgSelfRecovery
+  return self.db.bgSelfRecovery==true and state and state.db==self.db and state.guid==A.Call(UnitGUID,"player")
+    and not state.covered[bgFamily(b)] and true or false
+end
+function B:ConfirmBGSelfCast(unit,id,castGUID)
+  local state,attempt=self.bgSelfRecovery,self.buffCastAttempt
+  if unit~="player" or not state or state.db~=self.db or self.db.bgSelfRecovery~=true or not self:BGSelfMode()
+    or state.guid~=A.Call(UnitGUID,"player") or not A.Number(id) then return end
+  -- Untargetable personal spells also confirm self use from ordinary action bars.
+  for _,b in ipairs(self.Buffs) do
+    if b.class==A.Class("player") and (b.kind=="self" or b.kind=="aura" or b.kind=="aspect" or b.kind=="seal" or b.key=="battle-shout") then
+      for _,spell in ipairs(b.ranks or {}) do if spell==id then state.covered[bgFamily(b)]=true; return end end
+    end
+  end
+  if not attempt or not attempt.bgSelfKey or attempt.unit~="player" or not A.Number(id) or id~=attempt.id
+    or GetTime()-attempt.at>8 or attempt.guid~=state.guid or state.guid~=A.Call(UnitGUID,"player") then return end
+  if attempt.bgCastGUID and (not A.Text(castGUID) or castGUID~=attempt.bgCastGUID) then return end
+  local b=self:FindBuff(attempt.bgSelfKey)
+  if b then state.covered[bgFamily(b)]=true end
+  attempt.bgSelfKey=nil
+end
+-- Preserve the number of returned values: a refused query may return nothing,
+-- while a readable absent aura returns one explicit nil.
+local function bgRead(fn,...)
+  local function result(...) return select("#",...),... end
+  local function invoke(...) return result(fn(...)) end
+  local ok,count,value=pcall(invoke,...)
+  if not ok or count==0 or not A.Public(value) then return nil,false end
+  return value,true
+end
 function B:BGSelfAuras(b)
   if A.Combat() or not self:BGSelfMode() then return nil,"BG self check unavailable" end
   local lookup=C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+  local unitLookup=C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID
   local predicate=C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
-  if type(lookup)~="function" or type(predicate)~="function" then return nil,"spell-specific aura API unavailable" end
+  if (type(lookup)~="function" and type(unitLookup)~="function") or type(predicate)~="function" then return nil,"spell-specific aura API unavailable" end
   local ids={}
   for _,other in ipairs(self.Buffs) do
     if other.key==b.key or (b.covers and other.covers==b.covers)
@@ -1079,19 +1130,28 @@ function B:BGSelfAuras(b)
     local secret,err=A.Call(predicate,id)
     if err or secret~=false then unknown=true
     else
-      local aura,why=A.Call(lookup,id)
-      if why then unknown=true
+      local aura,readable
+      if type(lookup)=="function" then aura,readable=bgRead(lookup,id) else aura,readable=bgRead(unitLookup,"player",id) end
+      if not readable then unknown=true
       elseif type(aura)=="table" then
-        -- Presence is enough: expiration and caster fields may still be hidden.
+        local state=self.bgSelfRecovery
+        if state and state.db==self.db and state.guid==A.Call(UnitGUID,"player") then state.covered[bgFamily(b)]=true end
+        -- Use public timing when supplied; hidden fields must never become zero-time gaps.
+        if A.Number(aura.duration) and aura.duration>0 and A.Number(aura.expirationTime) and aura.expirationTime>GetTime() then
+          return {{spellId=id,name=b.name,duration=aura.duration,expirationTime=aura.expirationTime}},nil,false
+        end
         return {{spellId=id,name=b.name,duration=0,expirationTime=0}},nil,true
       elseif aura~=nil then unknown=true end
     end
   end
-  if unknown then return nil,"self buff hidden or unreadable" end
+  if unknown then
+    if self:BGSelfRecoveryMissing(b) then return {},nil,false,"after-death" end
+    return nil,"self buff hidden or unreadable"
+  end
   return {}
 end
 
-local bgSelfKinds={single=true,self=true,blessing=true,seal=true}
+local bgSelfKinds={single=true,self=true,blessing=true,seal=true,aura=true}
 local bgSelfAspects={["aspect-hawk"]=true,["aspect-monkey"]=true,["aspect-cheetah"]=true,["aspect-beast"]=true}
 function B:SelectBGSelf()
   self:AddDiag("Battleground: self-only spell checks; hidden buffs are not treated as missing")
@@ -1099,15 +1159,17 @@ function B:SelectBGSelf()
   if err then return nil,err end
   local unknown=false
   for _,b in ipairs(list) do
-    if not b.singleKey and (bgSelfKinds[b.kind] or bgSelfAspects[b.key])
+    if not b.singleKey and (bgSelfKinds[b.kind] or b.key=="battle-shout" or bgSelfAspects[b.key])
       and self:Enabled(b) and self:Supported(b) then
       local action=self:Resolve(b,"player")
       if action then
-        local auras,why,present=self:BGSelfAuras(b)
+        local auras,why,present,recovery=self:BGSelfAuras(b)
         if auras and not present then
-          local missing=self:Missing(b,action,auras)
+          local missing,_,_,_,wake=self:Missing(b,action,auras)
+          self:ConsiderWake(wake)
           if missing and not (self.HelperSuppressed and self:HelperSuppressed(action)) then
-            action.bgSelf=true; action.needState="missing"; action.reason="Battleground self buff: verified missing"
+            action.bgSelf=true; action.bgRecovery=recovery~=nil; action.needState="missing"
+            action.reason=recovery and "Battleground rebuff after death: buff status unverified" or "Battleground self buff: verified missing"
             if self:Validate(action) then action.selectedAt=GetTime(); return action,"ready" end
           end
         elseif not auras then unknown=true; self:AddDiag(b.key.." -> player: "..tostring(why)) end

@@ -1,3 +1,16 @@
+# BuffTap 1.30.10
+
+### Personal battleground rebuffing
+Under My buffs, enable **Rebuff after BG deaths** before your next battleground death. Keep the personal buffs you want selected as usual. After you revive and leave combat, the existing main icon offers those buffs through your regular BuffTap binding. No extra always-on bar is added.
+
+This option starts off. When the game hides buff information, it is a rebuff checklist rather than a claim that a buff is missing. A successful matching self-cast clears that buff family; you will not be asked to cycle through alternative armors or blessings. A readable active buff also clears its entry.
+
+Buffs supplied by another player may be hidden, so an unnecessary recast is possible. Later expiry or dispels may also be invisible. Leaving, reloading or changing profile clears or isolates the checklist; turn the option on before a death to begin a new one. Usual combat, resource and pause rules still apply.
+
+Where the game does expose personal buffs, BuffTap uses their real presence and readable refresh times. Hidden-state behavior remains limited by the game, so this is not full battleground buff tracking. Automatic party/raid buff selection remains unavailable where the game hides group buffs in battlegrounds. A separate static group-buff list is being considered for the future.
+
+Thanks to user_qgcre5cpsukgxn3x for asking about battleground support.
+
 # BuffTap 1.30.9
 
 ### Sleeping-bag expiry reminders away from camp

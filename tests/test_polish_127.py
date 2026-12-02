@@ -61,7 +61,7 @@ for loc in ('deDE','esES','frFR','ptBR'):
 test('Paladin hides the Off hand switch too',offrow+"playerClass='PALADIN'; B:Options(); assert(B.options.weaponOff.shown==false)")
 test('Rogue shows the Off hand switch',offrow+"playerClass='ROGUE'; B:Options(); assert(B.options.weaponOff.shown~=false)")
 test('Blacklist list rules stop inside their cards',"local B=BuffTap; B:Options(); local f=B.options; for i,l in ipairs(f.blackLists) do local x=(i==1) and 12 or 364; assert(l.title.sectionRight==x+324); if type(l.title.width)=='number' then assert(l.title.width<=x+324-(x+16+22)+0.5,tostring(l.title.width)) end end")
-for cls,want in (('PALADIN',-478),('DRUID',-510)):
+for cls,want in (('PALADIN',-478),('DRUID',-478)):
     test('Combat expiry position '+cls,RECORD_PT+"playerClass='"+cls+"'; local B=BuffTap; B:Options(); local p=B.options.combatExpiry.__draw.points[1]; assert(p[5]==%d,tostring(p[5]))"%want)
 test('Section icons also appear for translated titles',"local B=BuffTap; B.locale='deDE'; B.Locales.deDE={['How Nearby works']='So funktioniert Umgebung'}; assert(B.OptionsTheme.SectionIconFor({},'so funktioniert umgebung')=='Nearby'); assert(B.OptionsTheme.SectionIconFor({},'how nearby works')=='Nearby'); assert(B.OptionsTheme.SectionIconFor({sectionKey='guilds'},'gilden (0)')=='Groups')")
 gem="local B=BuffTap; playerClass='DRUID'; B.db.group=true; B:Options(); local f=B.options; "

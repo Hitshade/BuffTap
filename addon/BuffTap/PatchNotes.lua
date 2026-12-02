@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.10",title="Personal buffs in battlegrounds",items={
+  "My buffs now has an optional Rebuff after BG deaths switch. After you die, use your usual binding outside combat to work through selected personal buffs on the main icon. It starts off.",
+  "Hidden buffs use an unverified rebuff checklist, not live detection. Buffs from others, later expiry and dispels may go unseen. Leaving or reloading clears the checklist. Readable personal buffs still use normal checks and refresh timing. Thanks to user_qgcre5cpsukgxn3x for asking about battleground support."}},
  {version="1.30.9",title="A timely sleeping-bag reminder",items={
   "Sleeping-bag XP now warns before it expires even away from camp. Missing buffs and incomplete stacks still follow your Warn away from camp preference, and your usual pause and sound choices still apply. Thanks to B-nayas for reporting this."}},
  {version="1.30.8",title="Ask for the blessings you need",items={
@@ -25,12 +28,6 @@ B.PatchNotes={
   "Combat cleansing reuses its existing controls when you change their look or learn new spells, keeping repeated adjustments lighter. Unchanged group frames no longer get laid out again on every update.",
   "Elixirs and Utility now explain their Everywhere or Dungeons and raids choice correctly. Combat cleansing controls are translated into German, Spanish, French and Brazilian Portuguese, with clearer click-safety guidance.",
   "Direct combat clicks use the player currently in each slot and bypass BuffTap's blacklist and PvP protection. Never cleanse exclusions are not guaranteed in combat. Check the player and debuff before clicking."}},
- {version="1.30.0",title="A helping hand, mid-fight",items={
-  "Combat cleansing is here, by popular request! Open Cleanse > Combat cleansing to enable a personal warning, a party and raid grid, or both. Click the indicated L or R mouse button to cleanse. Your usual buff binding stays unchanged, and combat warnings stay silent.",
-  "Make the grid your own with 18–64 px icons, spacing, growth, subgroup layout and colors. Move frames shows all 40 positions at actual size, even while solo. Only present members appear during play; layout changes wait until combat ends.",
-  "The personal combat option follows your main icon and has an invisible click area throughout combat, even without a warning. Never cleanse filters cannot be guaranteed in combat, so choose whether removal is safe before clicking. Both combat options start off.",
-  "Cleansing has faction artwork, tidier controls and a roomier Never cleanse list. Classes without resurrection get that space back too. Thanks to everyone who asked for combat cleansing and helped shape it.",
-  "Nearby keeps its low-mana notice visible alongside the player list, without lighting your main reminder."}},
 
 }
 function B:PatchNotesUnread()

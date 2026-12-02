@@ -1729,3 +1729,6 @@ B.Locales.frFR["not equipped"]="non équipé"
 B.Locales.frFR["Equipped"]="Équipé"
 B.Locales.frFR["Equipped: %d"]="Équipés : %d"
 B.Locales.frFR["Additional effects: use these items directly."]="Effets supplémentaires : utilisez directement ces objets."
+
+B.Locales.frFR["Rebuff after BG deaths"]="Réappliquer après la mort en JcJ"
+B.Locales.frFR["After you die in a battleground, offer your selected personal buffs on the main icon even when their status is hidden. Each is offered until your matching self-cast succeeds. This is an unverified rebuff checklist, not live buff detection: another player's buff, a dispel or later expiry may be unseen. Starts off; works outside combat and resets when you leave or reload."]="Après votre mort en champ de bataille, propose vos améliorations personnelles choisies sur l’icône principale même si leur état est masqué. Chaque amélioration reste proposée jusqu’à la réussite de votre sort correspondant sur vous-même. Cette liste n’est pas vérifiée en direct : les sorts d’autrui, dissipations ou expirations ultérieures peuvent rester inconnus. Désactivée par défaut ; hors combat uniquement, réinitialisée en quittant ou en rechargeant."

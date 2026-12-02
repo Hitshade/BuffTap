@@ -1,5 +1,12 @@
 # BuffTap development record
 
+## 1.30.10 release preparation (2026-12-02)
+- Final validation: complete corrected-runtime run reached 3,813 PASS / 1 FAIL, solely an obsolete Combat expiry position DRUID expectation (-510 versus new uniform -478). Updated that test only; affected layout run 320 PASS / 0 FAIL, including corrected Druid and Paladin expectations. No unresolved failures. Full suite not repeated for this test-only adjustment; do not relabel its original 1-failure log as a clean full run. Evidence docs/reviews/1.30.10-full-suite.txt and 1.30.10-layout-followup.txt. Focused BG evidence remains 163/0; 55 Lua modules compile. No native BG verification.
+- Owner authorized packaging, publication to GitHub/CurseForge and a named reply to user_qgcre5cpsukgxn3x about improved personal BG buffs, continuing automatic group restrictions, and possible future static group list. No static group UI implemented or promised.
+- Fresh GitHub connector open list empty; direct public recent-issue API confirms #9/#8/#7 closed, no newer open reports. Fetched origin/main matches HEAD. Previous CurseForge 1.30.9 confirmed Approved in author dashboard.
+- Promoted installed beta source/notes to 1.30.10; source gameplay still awaits native BG verification. First full run exposed two existing Hunter tests: party-wide Pack/Wild aspects must stay excluded from personal selection. Restored the existing personal-aspect whitelist and restarted full suite. Initial interrupted log is historical, not passing release evidence.
+- Three independent note audiences retain default-off setup, witnessed-death trigger, existing icon/binding/out-of-combat scope, uncertain other-caster/expiry/dispel limits and reporter credit. CF form prepared with player notes, Release, 1.60.1, automatic publication and existing Embedded LibDBIcon dependency; no archive submitted yet. Reply draft in ../releases/receipts/BuffTap-1.30.10-user-reply.txt.
+
 ## 1.30.9 publication receipt (2026-12-02)
 - Source **4356be681ef62dbec26131d40e91184d7babbaac** pushed to main. GitHub release **466659842**, tag v1.30.9, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.9 . Uploaded asset SHA256 matches local ZIP.
 - CurseForge file **9973312** submitted as Release for 1.60.1 with automatic publication and existing Embedded LibDBIcon-1.0 dependency. Last observed **Uploading**, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/9973312 . Previous 1.30.8 verified Approved.

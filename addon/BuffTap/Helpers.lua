@@ -149,7 +149,7 @@ function B:BeginHelperAttempt(action)
   self.castRetryAttempt=key and {key=key,action=action,at=GetTime(),spellID=action.id} or nil
   self.buffCastAttempt=nil
   if action and not action.manual and (not action.source or action.source=="spell") and A.Number(action.id) and A.Text(action.targetGUID) then
-    self.buffCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime()}
+    self.buffCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime(),bgSelfKey=action.bgSelf and action.key or nil}
     self.buffAuraFresh={unit=action.target,guid=action.targetGUID,untilTime=GetTime()+3}
   end
   self.helperAttempt=nil

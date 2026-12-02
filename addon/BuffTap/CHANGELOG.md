@@ -1,3 +1,19 @@
+# BuffTap 1.30.10
+
+### Added
+- Thanks to user_qgcre5cpsukgxn3x for the battleground question that prompted this work.
+- Opt-in, profile-scoped post-death battleground self-rebuff checklist, using the existing protected main reminder and normal binding outside combat. A witnessed PLAYER_DEAD arms memory only in a restricted PvP instance. Reload, zone/world entry, profile changes and disabling the preference invalidate or isolate this evidence. No group display, group estimate, timer-based hidden coverage, automatic cast or chat behavior is added.
+- Matching successful prepared self-casts complete a coverage family. Untargetable personal spells also accept the player's ordinary action-bar success. Shared spells require the captured player-targeted attempt, current identity, spell ID, recent attempt and matching cast identity where available. Failed/interrupted attempts do not complete the checklist. Armor and blessing alternatives share coverage.
+- My buffs switch and explanatory tooltip, four locale translations, and diagnostics for enabled state, recorded death, completed families and current unverified action. The new saved preference defaults false; evidence is session-only and never serialized.
+
+### Fixed
+- BG per-spell reads distinguish zero returned values (refusal/unknown) from one explicit nil (readable absence); missing player getter can use the player-only unit getter. Secrecy checks remain mandatory. Readable public aura timing now participates in ordinary refresh thresholds and exact wake scheduling; unreadable timing preserves presence.
+- Self-only BG selection now includes applicable auras and Battle Shout while retaining the personal-aspect whitelist; party-wide Hunter aspects remain excluded. Existing resource, spell availability, combat, pause and protected-click validation remain in force. Fresh click checks also verify the secure spell and player recipient payload.
+
+### Validation and limits
+- Local focused mocked run: 163 PASS / 0 FAIL including imported baseline, covering real event dispatch and PreClick, death/reset, successful/failed/unrelated casts, profiles, class families, resources, public/hidden reads and scheduled expiry. Full release run: 3,813 PASS / 1 FAIL, the sole failure being an obsolete Druid footer-position expectation after the owner-approved uniform alignment. Updated that expectation; the affected layout run passes 320 / 0, including both class positions. No unresolved failures; the complete suite was not repeated for the test-only expectation correction. Native Forever battleground behavior has not been confirmed.
+- Hidden aura memory is deliberately limited: another caster's buff may produce a redundant offer; later expiry or dispels cannot be detected reliably. No ongoing hidden-buff refresh is inferred. Only a death observed after enabling the preference starts the checklist. Ordinary non-BG selection and group BG support are outside this change.
+
 # BuffTap 1.30.9
 
 ### Fixed

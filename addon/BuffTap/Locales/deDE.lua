@@ -1729,3 +1729,6 @@ B.Locales.deDE["not equipped"]="nicht angelegt"
 B.Locales.deDE["Equipped"]="Angelegt"
 B.Locales.deDE["Equipped: %d"]="Angelegt: %d"
 B.Locales.deDE["Additional effects: use these items directly."]="Weitere Effekte: Diese Gegenstände direkt verwenden."
+
+B.Locales.deDE["Rebuff after BG deaths"]="Nach Tod im Schlachtfeld neu buffen"
+B.Locales.deDE["After you die in a battleground, offer your selected personal buffs on the main icon even when their status is hidden. Each is offered until your matching self-cast succeeds. This is an unverified rebuff checklist, not live buff detection: another player's buff, a dispel or later expiry may be unseen. Starts off; works outside combat and resets when you leave or reload."]="Bietet nach deinem Tod im Schlachtfeld deine gewählten persönlichen Buffs am Hauptsymbol an, auch wenn ihr Status verborgen ist. Jeder bleibt angeboten, bis dein passender Selbstzauber erfolgreich war. Dies ist eine ungeprüfte Neubuff-Liste, keine Live-Erkennung: fremde Buffs, Entzauberungen oder späteres Ablaufen können unbemerkt bleiben. Standardmäßig aus; nur außerhalb des Kampfes. Wird beim Verlassen oder Neuladen zurückgesetzt."

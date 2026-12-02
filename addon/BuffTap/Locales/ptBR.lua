@@ -1727,3 +1727,6 @@ B.Locales.ptBR["not equipped"]="não equipado"
 B.Locales.ptBR["Equipped"]="Equipado"
 B.Locales.ptBR["Equipped: %d"]="Equipados: %d"
 B.Locales.ptBR["Additional effects: use these items directly."]="Efeitos adicionais: use estes itens diretamente."
+
+B.Locales.ptBR["Rebuff after BG deaths"]="Reaplicar após morrer no CB"
+B.Locales.ptBR["After you die in a battleground, offer your selected personal buffs on the main icon even when their status is hidden. Each is offered until your matching self-cast succeeds. This is an unverified rebuff checklist, not live buff detection: another player's buff, a dispel or later expiry may be unseen. Starts off; works outside combat and resets when you leave or reload."]="Após morrer em um campo de batalha, oferece seus benefícios pessoais selecionados no ícone principal mesmo com o estado oculto. Cada um é oferecido até seu lançamento correspondente em você ter sucesso. É uma lista não verificada, não detecção ao vivo: benefícios de outros jogadores, dissipações ou expirações posteriores podem passar despercebidos. Começa desativado; funciona fora de combate e reinicia ao sair ou recarregar."

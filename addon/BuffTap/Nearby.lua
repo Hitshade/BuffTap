@@ -820,7 +820,7 @@ function B:SetNearbyView(showAll)
   self:UpdateNearbyWindow()
 end
 function B:NearbyInviteName(entry)
-  if (A.Combat() and not self:NearbyKeepsCombat()) or not self.db.enabled or not self.db.nearbyEnabled 
+  if (A.Combat() and not self:NearbyKeepsCombat()) or not self.db.enabled or not self.db.nearbyEnabled
     or self.db.nearbyInvites==false or not entry or not platesOn() then return nil end
   local unit=entry.unit
   if not self.nearbyUnits or self.nearbyUnits[unit]~=entry.guid or A.Call(UnitGUID,unit)~=entry.guid
@@ -991,7 +991,7 @@ function B:SeedNearby(skipUnit)
 end
 function B:ValidateNearby(action)
   if action and action.nearbyGroup then
-    if A.Combat() or not self.db.enabled or not self.db.nearbyEnabled 
+    if A.Combat() or not self.db.enabled or not self.db.nearbyEnabled
       or self.db.nearbyBuffing==false or not platesOn() or self:NearbyPauseReason() then return false end
     local unit
     for token,guid in pairs(self.nearbyUnits or {}) do if guid==action.targetGUID and A.Call(UnitGUID,token)==guid then unit=token; break end end
@@ -1910,6 +1910,9 @@ end
 local diagnostics=B.DiagnosticsLines
 function B:DiagnosticsLines()
   local out=diagnostics(self)
+  local state=self.bgSelfRecovery; local count=0
+  for _ in pairs(state and state.covered or {}) do count=count+1 end
+  out[#out+1]="BG self rebuff: enabled="..tostring(self.db.bgSelfRecovery==true).." | death recorded="..tostring(state~=nil).." | covered families="..count.." | current unverified="..tostring(self.action and self.action.bgRecovery==true or false)
   for _,line in ipairs(self:NearbyDiagnosticsLines()) do out[#out+1]=line end
   return out
 end
