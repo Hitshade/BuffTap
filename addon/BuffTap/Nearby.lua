@@ -1745,18 +1745,18 @@ function B:UpdateNearbyWindow()
   elseif not self.db.nearbyEnabled then status="Nearby is off. Click here to enable."
   elseif plateSetting()==nil then status="Friendly nameplate setting unavailable."
   elseif not platesOn() then status="Enable friendly nameplates (Shift+V)."
-  elseif self:NearbyPauseReason() then status="Paused: "..self:NearbyPauseReason()
+  elseif self:NearbyPauseReason() then status=PAUSE_TEXT[self:NearbyPauseReason()] or "Paused"
   elseif self.db.nearbyShowAll then status="No nearby players detected."
   elseif self.db.nearbyBuffing==false then status="Nearby buffing is off."
   elseif #self:TargetAssignableBuffs()==0 then status="No supported buffs for nearby players."
   elseif #list==0 and self.manaBlocked then status="Not enough mana to buff."
   elseif #list==0 and self.powerBlocked then status="Buff unavailable: check form, reagents or requirements."
-  elseif #list==0 and self.nearbyCastError then status="Cast unavailable: "..self.nearbyCastError
+  elseif #list==0 and self.nearbyCastError then status=self:Text("Cast unavailable: %s",self:Text(self.nearbyCastError))
   elseif #list==0 and self.nearbySafetyReason then status=self.nearbySafetyReason
   elseif #list==0 and (self.buffDataUnavailable or self.ownershipUnavailable) then status="Buff data unavailable."
   else status="No nearby buffs needed." end
   local quiet=#display==0 and pin==0
-  f.status:SetText(status); f.status:SetShown(quiet); f.statusButton:SetShown(quiet)
+  f.status:SetText(self:Text(status)); f.status:SetShown(quiet); f.statusButton:SetShown(quiet)
   -- Blank slots stay shown with Keep open in combat; keep the status message clickable above them.
   if f.keepsCombat then f.statusButton:SetFrameLevel((f.rows[1]:GetFrameLevel() or 1)+3) end
   if self.db.nearbyEnabled and not platesOn() then f.status:SetTextColor(1,.55,.25) else f.status:SetTextColor(.75,.75,.72) end

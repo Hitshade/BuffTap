@@ -1,5 +1,12 @@
 # BuffTap handoff
 
+## Unreleased: translation gaps (2026-12-03, branch german-translation-gaps)
+- Owner asked for missing German texts; fixed for all four locales (key parity). LLM-drafted translations, no native-speaker review.
+- Added missing keys: smart-group help, "Group version", outdoor PvP-protection help (Options.lua), "Individual"/"Not learned / target level" blessing statuses, Nearby status lines, Nearby cast/safety reasons, minimap Shift-click line, Supply check prefix, Supplies page error. Renamed the stale "...PvP protection still applies." key to the current "...Outdoor PvP protection still applies." text. The older PvP help key stays because OptionsRefinement.lua still uses it.
+- Code: Nearby status now goes through `B:Text` (pause status reuses PAUSE_TEXT, cast error uses "Cast unavailable: %s"); Broker Shift-click line, "Spec %d" help title, Supply check and Supplies error use format keys. Combat probe diagnostics and the technical action tooltip lines stay English on purpose.
+- Tests: new tests/test_translation_gaps.py (25/0, mutation-checked) including a static scan that literal translatable texts exist in every dictionary. Full run 3,839 PASS / 0 FAIL. Mocked API only.
+- Not released, no version bump or release notes.
+
 ## 1.30.10 publication receipt (2026-12-02)
 - Source **ac95744deb38fb6fb7eac89dc839219d65233e07** pushed to main. GitHub release **466808626**, tag v1.30.10, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.10 . Uploaded asset digest verified against packaged ZIP.
 - CurseForge file **9976265** submitted as Release for **1.60.1**, automatic publication, existing Embedded LibDBIcon-1.0 relation retained. Last observed **Processing File**, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/9976265 . Previous 1.30.9 confirmed Approved.

@@ -2806,7 +2806,7 @@ function B:Options()
   self:UpdateContextControls(); f.setupBadge:SetText(self:SituationBadge())
   -- One page's refresh must never stop the rest of the window from filling in.
   local supplyOK,supplyErr=pcall(self.UpdateSupplyOptions,self)
-  if not supplyOK then self.Print("Supplies page error (please report): "..tostring(supplyErr)) end
+  if not supplyOK then self.Print(self:Text("Supplies page error (please report): %s",tostring(supplyErr))) end
   local paladin=A.Call(function() local _,token=UnitClass("player"); return token end)=="PALADIN"
   f.buffInstruction:SetText(L("Choose your buffs. Move the most important ones to the top."))
   f.targetBlessingPanel:SetShown(paladin); f.targetClassAware:SetChecked(self.db.targetClassBlessings)

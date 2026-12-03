@@ -454,7 +454,7 @@ function B:ReportSupplies()
       elseif entry.state~="ok" then parts[#parts+1]=self:SupplyWarningText(entry) end
     end
   end
-  if #parts>0 then self.Print("Supply check: "..table.concat(parts,"; ")..(unknown and "; other stock is not readable yet" or ""))
+  if #parts>0 then self.Print(self:Text("Supply check: %s",table.concat(parts,"; ")..(unknown and self:Text("; other stock is not readable yet") or "")))
   elseif unknown then self.Print("Supply check: inventory is not ready or readable yet.")
   elseif tracked==0 then self.Print("Supply check: no enabled poisons or buff consumables selected.")
   else self.Print("Supply check: tracked supplies meet their warning minimums.") end

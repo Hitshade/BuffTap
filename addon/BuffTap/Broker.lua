@@ -12,7 +12,7 @@ end
 local function tooltip(t)
   t:AddLine("BuffTap "..B.version)
   t:AddLine(B:FriendlyStatus(),1,1,1,true)
-  if B.ToggleNearby then t:AddLine("Shift-left-click: nearby buffing.",.8,.8,.8,true) end
+  if B.ToggleNearby then t:AddLine(B:Text("Shift-left-click: nearby buffing."),.8,.8,.8,true) end
   t:AddLine(B:Text("Left-click: settings. Right-click: quick controls. Drag to move."),.8,.8,.8,true)
 end
 function B:UpdateBroker()
