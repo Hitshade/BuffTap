@@ -242,6 +242,7 @@ function B:CreateButton()
     if B:HelperEnabled("helperQuick") and action.source=="consumable" then B:ShowQuickChoices(action) end
     local mute=B:BuffAlertMuteReason(action)
     if mute then GameTooltip:AddLine(mute,.85,.85,.85,true) end
+    if B.AddGroupProviderLines then B:AddGroupProviderLines(GameTooltip) end
     GameTooltip:AddLine(table.concat(B.db.keys,", "),0.8,0.8,0.8)
     GameTooltip:Show()
   end)

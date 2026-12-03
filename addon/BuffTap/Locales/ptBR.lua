@@ -1730,3 +1730,11 @@ B.Locales.ptBR["Additional effects: use these items directly."]="Efeitos adicion
 
 B.Locales.ptBR["Rebuff after BG deaths"]="Reaplicar após morrer no CB"
 B.Locales.ptBR["After you die in a battleground, offer your selected personal buffs on the main icon even when their status is hidden. Each is offered until your matching self-cast succeeds. This is an unverified rebuff checklist, not live buff detection: another player's buff, a dispel or later expiry may be unseen. Starts off; works outside combat and resets when you leave or reload."]="Após morrer em um campo de batalha, oferece seus benefícios pessoais selecionados no ícone principal mesmo com o estado oculto. Cada um é oferecido até seu lançamento correspondente em você ter sucesso. É uma lista não verificada, não detecção ao vivo: benefícios de outros jogadores, dissipações ou expirações posteriores podem passar despercebidos. Começa desativado; funciona fora de combate e reinicia ao sair ou recarregar."
+B.Locales.ptBR["Your group may be able to buff you:"]="Seu grupo talvez possa te bufar:"
+B.Locales.ptBR["...and %d more"]="...e mais %d"
+B.Locales.ptBR["Ask them from the Nearby list. Learned spells cannot be checked."]="Peça pela lista Proximidade. Feitiços aprendidos não podem ser verificados."
+B.Locales.ptBR["Click to ask in group chat. Nothing is sent automatically."]="Clique para pedir no chat do grupo. Nada é enviado automaticamente."
+B.Locales.ptBR["Dungeon chat"]="Chat masmorra"
+B.Locales.ptBR["Ask in group chat in dungeons"]="Pedir no chat do grupo em masmorras"
+B.Locales.ptBR["In a five-player dungeon, party requests go to group chat with the player's name instead of a whisper. Raids and the open world still whisper. Off by default."]="Em uma masmorra de cinco jogadores, os pedidos de grupo vão para o chat do grupo com o nome do jogador em vez de um sussurro. Em raides e no mundo aberto continua sussurrando. Desativado por padrão."
+B.Locales.ptBR["Group members are listed even without friendly nameplates. The BuffTap button and minimap tooltips also show who may be able to buff you."]="Membros do grupo aparecem mesmo sem placas de nome amigáveis. As dicas do botão do BuffTap e do minimapa também mostram quem talvez possa te bufar."

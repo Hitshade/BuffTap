@@ -898,7 +898,13 @@ function B:RequestBuffFrom(entry,scope)
   if C_ChatInfo and type(C_ChatInfo.InChatMessagingLockdown)=="function" and A.Call(C_ChatInfo.InChatMessagingLockdown)==true then return false end
   local name=self:NearbyCastName({target=entry.unit,targetGUID=entry.guid})
   if not A.Text(name) or type(SendChatMessage)~="function" then return false end
-  local ok,result=pcall(SendChatMessage,self:BuffRequestText(list),"WHISPER",nil,name)
+  local channel=scope~="nearby" and self.GroupRequestChannel and self:GroupRequestChannel(entry) or nil
+  local ok,result
+  if channel then
+    -- Group chat names the player, so the request still reaches the right person.
+    local short=name:match("^[^%-]+") or name
+    ok,result=pcall(SendChatMessage,(short..": "..self:BuffRequestText(list)):sub(1,255),channel)
+  else ok,result=pcall(SendChatMessage,self:BuffRequestText(list),"WHISPER",nil,name) end
   if not ok or result==false then return false end
   self.nearbyRequested[entry.guid]=GetTime()
   self:UpdateNearbyWindow()
@@ -1059,10 +1065,14 @@ function B:NearbyDisplayList(list)
     if not entry and self.CastRetryBlocked then
       for _,action in ipairs(old.entry.actions) do if self:CastRetryBlocked(action) then delayed=true; break end end
     end
-    local safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self.nearbyUnits[old.entry.unit]==old.entry.guid
+    local safe
+    if old.entry.roster then
+      -- Group roster rows (no nameplate): kept only while the same member can still be asked.
+      safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self:RequestableBuffs(old.entry,"group")~=nil
+    else safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self.nearbyUnits[old.entry.unit]==old.entry.guid
       and A.Call(UnitCanAssist,"player",old.entry.unit)==true
       and (self.db.nearbyShowAll or (old.entry.groupRequest and self:RequestableBuffs(old.entry)~=nil) or ((not delayed or self:NearbyResultFor(old.entry.guid)) and self:NearbyRecipientSafe(old.entry.unit)))
-      and not (self.db.nearbyShowAll and self:NearbyGroupMember(old.entry.unit) and not entry)
+      and not (self.db.nearbyShowAll and self:NearbyGroupMember(old.entry.unit) and not entry) end
     if not safe then
       safetyRemoved=true
       if self.nearbyHovered==old.entry.guid then self.nearbyHovered=nil; if GameTooltip then GameTooltip:Hide() end end
@@ -1288,7 +1298,7 @@ function B:CreateNearbyWindow()
       GameTooltip:SetOwner(row.request,"ANCHOR_RIGHT")
       GameTooltip:SetText(B:Text("Ask %s for a buff",row.entry.name),1,1,1)
       if list then GameTooltip:AddLine(self:BuffRequestText(list),.80,.82,.86,true) end
-      GameTooltip:AddLine(self:RequestCooling(row.entry) and B:Text("Request sent. You can ask this player again in a few minutes.") or B:Text("Click to whisper this request. Nothing is sent automatically."),.55,.58,.64,true)
+      GameTooltip:AddLine(self:RequestCooling(row.entry) and B:Text("Request sent. You can ask this player again in a few minutes.") or (self.GroupRequestChannel and self:GroupRequestChannel(row.entry)) and B:Text("Click to ask in group chat. Nothing is sent automatically.") or B:Text("Click to whisper this request. Nothing is sent automatically."),.55,.58,.64,true)
       GameTooltip:Show()
     end)
     row.request:SetScript("OnLeave",function()

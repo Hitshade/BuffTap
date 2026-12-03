@@ -1732,3 +1732,11 @@ B.Locales.frFR["Additional effects: use these items directly."]="Effets supplém
 
 B.Locales.frFR["Rebuff after BG deaths"]="Réappliquer après la mort en JcJ"
 B.Locales.frFR["After you die in a battleground, offer your selected personal buffs on the main icon even when their status is hidden. Each is offered until your matching self-cast succeeds. This is an unverified rebuff checklist, not live buff detection: another player's buff, a dispel or later expiry may be unseen. Starts off; works outside combat and resets when you leave or reload."]="Après votre mort en champ de bataille, propose vos améliorations personnelles choisies sur l’icône principale même si leur état est masqué. Chaque amélioration reste proposée jusqu’à la réussite de votre sort correspondant sur vous-même. Cette liste n’est pas vérifiée en direct : les sorts d’autrui, dissipations ou expirations ultérieures peuvent rester inconnus. Désactivée par défaut ; hors combat uniquement, réinitialisée en quittant ou en rechargeant."
+B.Locales.frFR["Your group may be able to buff you:"]="Votre groupe peut peut-être vous améliorer :"
+B.Locales.frFR["...and %d more"]="...et %d de plus"
+B.Locales.frFR["Ask them from the Nearby list. Learned spells cannot be checked."]="Demandez-leur depuis la liste Proximité. Les sorts appris ne peuvent pas être vérifiés."
+B.Locales.frFR["Click to ask in group chat. Nothing is sent automatically."]="Cliquez pour demander dans le chat de groupe. Rien n'est envoyé automatiquement."
+B.Locales.frFR["Dungeon chat"]="Chat donjon"
+B.Locales.frFR["Ask in group chat in dungeons"]="Demander dans le chat de groupe en donjon"
+B.Locales.frFR["In a five-player dungeon, party requests go to group chat with the player's name instead of a whisper. Raids and the open world still whisper. Off by default."]="Dans un donjon à cinq joueurs, les demandes de groupe vont dans le chat de groupe avec le nom du joueur au lieu d'un chuchotement. En raid et en monde ouvert, le chuchotement reste utilisé. Désactivé par défaut."
+B.Locales.frFR["Group members are listed even without friendly nameplates. The BuffTap button and minimap tooltips also show who may be able to buff you."]="Les membres du groupe sont listés même sans barres de nom amicales. Les infobulles du bouton BuffTap et de la minicarte indiquent aussi qui peut peut-être vous améliorer."

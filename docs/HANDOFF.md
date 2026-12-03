@@ -1,5 +1,13 @@
 # BuffTap handoff
 
+## Unreleased: group buff providers and optional dungeon chat (2026-12-03)
+- Owner request: in a group, especially in dungeons, see which party/raid member could still buff you. Owner chose tooltip/Nearby only (no main-icon indicator) and optional group chat in five-player dungeons.
+- GitHub issues checked at start: no open issues; most recent #9 closed 2026-12-02. Nothing in scope from issues.
+- GroupRequests.lua: `GroupRequestProviders` reads party1-4/raid1-40 (no nameplates), reuses `RequestableBuffs(entry,"group")`; `AddGroupProviderLines` adds lines to main button tooltip (only shown when an action exists) and minimap/Broker tooltip; `NearbyPlayers` wrapper appends roster rows (`entry.roster`) not already on a nameplate. Nearby.lua: roster-row safety check in `NearbyDisplayList`; `RequestBuffFrom` uses `GroupRequestChannel` (new opt-in `groupRequestPartyChat`, default false, profile key) for PARTY/INSTANCE_CHAT in 5-player dungeons only, prefixed with the player name; cooldown unchanged. Options: Buff requests row -342 relaid out (Party and raid x208, Dungeon chat x400, Open window x560 w130). 8 new strings in all four locales (LLM-drafted).
+- Still gated by existing opt-in Party and raid requests. Learned spells cannot be read; class plus missing buff is only a hint and is labelled so. Out of combat only.
+- Tests: new tests/test_group_providers_1311.py (25/0, mutation-checked), imported in run_release.py. Full `BT_KEEP_GOING=1 python tests/run_release.py`: 3,839 PASS / 0 FAIL. Mocked API only; no Forever client test, German label width at x208-400 not visually verified.
+- Not committed, no version bump, no release notes written yet; needs owner approval before release.
+
 ## 1.30.10 publication receipt (2026-12-02)
 - Source **ac95744deb38fb6fb7eac89dc839219d65233e07** pushed to main. GitHub release **466808626**, tag v1.30.10, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.10 . Uploaded asset digest verified against packaged ZIP.
 - CurseForge file **9976265** submitted as Release for **1.60.1**, automatic publication, existing Embedded LibDBIcon-1.0 relation retained. Last observed **Processing File**, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/9976265 . Previous 1.30.9 confirmed Approved.

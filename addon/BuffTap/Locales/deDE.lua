@@ -1732,3 +1732,11 @@ B.Locales.deDE["Additional effects: use these items directly."]="Weitere Effekte
 
 B.Locales.deDE["Rebuff after BG deaths"]="Nach Tod im Schlachtfeld neu buffen"
 B.Locales.deDE["After you die in a battleground, offer your selected personal buffs on the main icon even when their status is hidden. Each is offered until your matching self-cast succeeds. This is an unverified rebuff checklist, not live buff detection: another player's buff, a dispel or later expiry may be unseen. Starts off; works outside combat and resets when you leave or reload."]="Bietet nach deinem Tod im Schlachtfeld deine gewählten persönlichen Buffs am Hauptsymbol an, auch wenn ihr Status verborgen ist. Jeder bleibt angeboten, bis dein passender Selbstzauber erfolgreich war. Dies ist eine ungeprüfte Neubuff-Liste, keine Live-Erkennung: fremde Buffs, Entzauberungen oder späteres Ablaufen können unbemerkt bleiben. Standardmäßig aus; nur außerhalb des Kampfes. Wird beim Verlassen oder Neuladen zurückgesetzt."
+B.Locales.deDE["Your group may be able to buff you:"]="Deine Gruppe kann dich vielleicht buffen:"
+B.Locales.deDE["...and %d more"]="...und %d weitere"
+B.Locales.deDE["Ask them from the Nearby list. Learned spells cannot be checked."]="Frage sie über die Umgebungsliste. Gelernte Zauber können nicht geprüft werden."
+B.Locales.deDE["Click to ask in group chat. Nothing is sent automatically."]="Klicke, um im Gruppenchat zu fragen. Nichts wird automatisch gesendet."
+B.Locales.deDE["Dungeon chat"]="Dungeon-Chat"
+B.Locales.deDE["Ask in group chat in dungeons"]="In Dungeons im Gruppenchat fragen"
+B.Locales.deDE["In a five-player dungeon, party requests go to group chat with the player's name instead of a whisper. Raids and the open world still whisper. Off by default."]="In einem Dungeon für fünf Spieler gehen Gruppenanfragen mit dem Namen des Spielers in den Gruppenchat statt als Flüstern. In Schlachtzügen und in der offenen Welt wird weiter geflüstert. Standardmäßig aus."
+B.Locales.deDE["Group members are listed even without friendly nameplates. The BuffTap button and minimap tooltips also show who may be able to buff you."]="Gruppenmitglieder werden auch ohne freundliche Namensplaketten aufgeführt. Die Tooltips des BuffTap-Buttons und des Minimap-Symbols zeigen außerdem, wer dich vielleicht buffen kann."
