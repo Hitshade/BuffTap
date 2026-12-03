@@ -1,5 +1,9 @@
 # BuffTap development record
 
+## 1.30.11 validated release (2026-12-03)
+- Full mocked release suite **3,870 PASS / 0 FAIL**, evidence docs/reviews/1.30.11-full-suite.txt. Focused integration evidence **356/0** overlaps full coverage. All **55** Lua modules load/compile; ten in-game versions retained. Owner accepted installed beta; exhaustive native roster/chat and native-speaker verification not claimed.
+- Dedicated thank-you line for tinect in PatchNotes, dedicated Thanks section in technical CHANGELOG, standalone CurseForge thank-you and root/packaged CREDITS. Both PR source heads unchanged from review. Public publication and personal PR thanks/closure authorized. No changes beyond accepted runtime plus final version/notes.
+
 ## 1.30.10 publication receipt (2026-12-02)
 - Source **ac95744deb38fb6fb7eac89dc839219d65233e07** pushed to main. GitHub release **466808626**, tag v1.30.10, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.10 . Uploaded asset digest verified against packaged ZIP.
 - CurseForge file **9976265** submitted as Release for **1.60.1**, automatic publication, existing Embedded LibDBIcon-1.0 relation retained. Last observed **Processing File**, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/9976265 . Previous 1.30.9 confirmed Approved.

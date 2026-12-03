@@ -58,7 +58,7 @@ function B:BuildContextControls(parent,category,ui)
       -- Green dot: the spec you are in now.
       button.activeDot=button:CreateTexture(nil,"OVERLAY"); button.activeDot:SetSize(7,7); button.activeDot:SetPoint("RIGHT",-8,0)
       button.activeDot:SetColorTexture(.35,.85,.45,1); button.activeDot:Hide()
-      ui.addHelp(button,"Spec "..i,"Choose which spec you are editing. The green dot marks the spec you are in now.")
+      ui.addHelp(button,B:Text("Spec %d",i),"Choose which spec you are editing. The green dot marks the spec you are in now.")
     end
   end
   if category=="buffs" then

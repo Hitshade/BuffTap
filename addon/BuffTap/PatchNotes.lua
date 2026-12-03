@@ -2,6 +2,11 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.11",title="A little help from your group",items={
+  "Party and raid buff requests can now list group members without friendly nameplates. Enable them in Helpers, then use Nearby to ask for selected buffs you are missing. Main-icon and minimap tooltips also show who might help.",
+  "Optional Dungeon chat sends your clicked request to group chat in a five-player dungeon. It starts off; whispers remain the default and the three-minute wait per player still applies.",
+  "More Nearby messages, tooltips and Supplies explanations are translated.",
+  "Thank you, tinect, for contributing the group-request improvements, translation fixes and tests!"}},
  {version="1.30.10",title="Personal buffs in battlegrounds",items={
   "My buffs now has an optional Rebuff after BG deaths switch. After you die, use your usual binding outside combat to work through selected personal buffs on the main icon. It starts off.",
   "Hidden buffs use an unverified rebuff checklist, not live detection. Buffs from others, later expiry and dispels may go unseen. Leaving or reloading clears the checklist. Readable personal buffs still use normal checks and refresh timing. Thanks to user_qgcre5cpsukgxn3x for asking about battleground support."}},
@@ -24,10 +29,6 @@ B.PatchNotes={
   "Group buffs now count across the raid. Classes and pets that do not benefit from a buff no longer hold up a useful group cast. Your explicit exclusions and different blessing assignments still matter.",
   "Mixed-level groups use the same ten-level rank allowance as ordinary buffs. Raid-wide spells are prepared on you, so they do not depend on another player's direct casting range.",
   "Rejected or persistently incomplete group casts can temporarily offer single buffs instead. PvP protection no longer holds up buffing inside dungeons or raids. Thanks to the player whose Arcane Brilliance report prompted this review."}},
- {version="1.30.1",title="A lighter touch",items={
-  "Combat cleansing reuses its existing controls when you change their look or learn new spells, keeping repeated adjustments lighter. Unchanged group frames no longer get laid out again on every update.",
-  "Elixirs and Utility now explain their Everywhere or Dungeons and raids choice correctly. Combat cleansing controls are translated into German, Spanish, French and Brazilian Portuguese, with clearer click-safety guidance.",
-  "Direct combat clicks use the player currently in each slot and bypass BuffTap's blacklist and PvP protection. Never cleanse exclusions are not guaranteed in combat. Check the player and debuff before clicking."}},
 
 }
 function B:PatchNotesUnread()

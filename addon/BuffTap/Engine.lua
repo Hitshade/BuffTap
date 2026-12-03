@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.30.10"
+B.version = "1.30.11"
 B.API = {}
 local A = B.API
 
@@ -151,7 +151,7 @@ function B:InitDB()
     helperDiscovery=false, manualThanks=false, thankMessage="Thank you for %s!", helperThanks=false, helperThankEmote="THANK", helperQuick=false, helperTracker=0, helperPet=false, helperHealthstone=false, helperSoulstone=false, helperOath=false, oathAssigned={}, soulstoneParty="healer", soulstoneRaid="remind", soulstoneAssigned="", soulstoneAssignedGUID="", helperDemon=0,
     raidGroups={true,true,true,true,true,true,true,true},
     buffRoles={}, buffSelf={}, blessingRoleChoices={}, blessingRolePriorities={}, roleMarks={}, roleGuess=false, helperThanksResting=false, helperThanksOutsiders=false,
-    nearbyRequests=false, groupRequests=false, requestMessage="", requestBuffs={}, nearbyButtonSide="left",
+    nearbyRequests=false, groupRequests=false, groupRequestPartyChat=false, requestMessage="", requestBuffs={}, nearbyButtonSide="left",
     iconStyle="classic", campIconStyle="classic", labelPosition="split", showSwipe=false, showOutOfRange=false}
   -- 1.20.0: right-click dismiss is on for 10 minutes on new characters; existing ones keep their choice.
   local existingDismiss=type(self.db.helperDismiss)=="boolean" and self.db.helperDismissMinutes==nil
@@ -249,6 +249,7 @@ function B:InitDB()
     if not self:ConsumableFamily(key) or (value~="everywhere" and value~="instances") then self.db.consumableLocations[key]=nil end
   end
   if type(self.db.groupRequests)~="boolean" then self.db.groupRequests=false end
+  if type(self.db.groupRequestPartyChat)~="boolean" then self.db.groupRequestPartyChat=false end
   if type(self.db.consumableModes)~="table" then self.db.consumableModes={} end
   for key,value in pairs(self.db.consumableModes) do
     local family=self.ConsumableFamily and self:ConsumableFamily(key)

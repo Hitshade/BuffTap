@@ -898,7 +898,13 @@ function B:RequestBuffFrom(entry,scope)
   if C_ChatInfo and type(C_ChatInfo.InChatMessagingLockdown)=="function" and A.Call(C_ChatInfo.InChatMessagingLockdown)==true then return false end
   local name=self:NearbyCastName({target=entry.unit,targetGUID=entry.guid})
   if not A.Text(name) or type(SendChatMessage)~="function" then return false end
-  local ok,result=pcall(SendChatMessage,self:BuffRequestText(list),"WHISPER",nil,name)
+  local channel=scope~="nearby" and self.GroupRequestChannel and self:GroupRequestChannel(entry) or nil
+  local ok,result
+  if channel then
+    -- Group chat names the player, so the request still reaches the right person.
+    local short=name -- Forever surnames are part of the name, not a realm suffix.
+    ok,result=pcall(SendChatMessage,(short..": "..self:BuffRequestText(list)):sub(1,255),channel)
+  else ok,result=pcall(SendChatMessage,self:BuffRequestText(list),"WHISPER",nil,name) end
   if not ok or result==false then return false end
   self.nearbyRequested[entry.guid]=GetTime()
   self:UpdateNearbyWindow()
@@ -1059,10 +1065,14 @@ function B:NearbyDisplayList(list)
     if not entry and self.CastRetryBlocked then
       for _,action in ipairs(old.entry.actions) do if self:CastRetryBlocked(action) then delayed=true; break end end
     end
-    local safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self.nearbyUnits[old.entry.unit]==old.entry.guid
+    local safe
+    if old.entry.roster then
+      -- Group roster rows (no nameplate): kept only while the same member can still be asked.
+      safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self:RequestableBuffs(old.entry,"group")~=nil
+    else safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self.nearbyUnits[old.entry.unit]==old.entry.guid
       and A.Call(UnitCanAssist,"player",old.entry.unit)==true
       and (self.db.nearbyShowAll or (old.entry.groupRequest and self:RequestableBuffs(old.entry)~=nil) or ((not delayed or self:NearbyResultFor(old.entry.guid)) and self:NearbyRecipientSafe(old.entry.unit)))
-      and not (self.db.nearbyShowAll and self:NearbyGroupMember(old.entry.unit) and not entry)
+      and not (self.db.nearbyShowAll and self:NearbyGroupMember(old.entry.unit) and not entry) end
     if not safe then
       safetyRemoved=true
       if self.nearbyHovered==old.entry.guid then self.nearbyHovered=nil; if GameTooltip then GameTooltip:Hide() end end
@@ -1168,8 +1178,8 @@ function B:CreateNearbyWindow()
   f.countHelp:SetFrameLevel(f:GetFrameLevel()+3)
   hint(f.countHelp,function()
     local n=self.nearbyCounts or {need=0,total=0}
-    return n.need.." players with buffs queued / "..n.total.." nearby"
-  end,"Counts friendly players currently detected, up to 40. Buff candidates appear first. Group members with no queued buff stay hidden. Mouse wheel over this window scrolls the list.")
+    return self:Text("%d players with buffs queued / %d tracked",n.need,n.total)
+  end,"Counts detected players and group buff providers. Buff candidates appear first; group members may also appear for requests. Mouse wheel over this window scrolls the list.")
   f.allPlayers=CreateFrame("Button",nil,c)
   f.allPlayers:SetFrameLevel(f:GetFrameLevel()+3)
   f.allPlayers:SetSize(14,16); f.allPlayers:SetPoint("TOPLEFT",154,-3)
@@ -1288,7 +1298,7 @@ function B:CreateNearbyWindow()
       GameTooltip:SetOwner(row.request,"ANCHOR_RIGHT")
       GameTooltip:SetText(B:Text("Ask %s for a buff",row.entry.name),1,1,1)
       if list then GameTooltip:AddLine(self:BuffRequestText(list),.80,.82,.86,true) end
-      GameTooltip:AddLine(self:RequestCooling(row.entry) and B:Text("Request sent. You can ask this player again in a few minutes.") or B:Text("Click to whisper this request. Nothing is sent automatically."),.55,.58,.64,true)
+      GameTooltip:AddLine(self:RequestCooling(row.entry) and B:Text("Request sent. You can ask this player again in a few minutes.") or (self.GroupRequestChannel and self:GroupRequestChannel(row.entry)) and B:Text("Click to ask in group chat. Nothing is sent automatically.") or B:Text("Click to whisper this request. Nothing is sent automatically."),.55,.58,.64,true)
       GameTooltip:Show()
     end)
     row.request:SetScript("OnLeave",function()
@@ -1611,7 +1621,8 @@ function B:UpdateNearbyWindow()
   -- The header hairline follows the accent colour chosen under Customization > Interface.
   if self.InterfaceAccent then local r,g,b=self:InterfaceAccent(); f.line:SetColorTexture(r,g,b,.80) end
   local list=self:NearbyPlayers()
-  if not self.db.enabled or not self.db.nearbyEnabled or not platesOn() or (self:NearbyPauseReason() and not self:NearbyBrowsePause()) then self.nearbyDisplay=nil end
+  local rosterRequests=self.db.groupRequests==true and A.Call(IsInGroup)==true
+  if not self.db.enabled or not self.db.nearbyEnabled or (not platesOn() and not rosterRequests) or (self:NearbyPauseReason() and not self:NearbyBrowsePause()) then self.nearbyDisplay=nil end
   local display=self:NearbyDisplayList(list)
   local x,y=self.db.nearbyX,self.db.nearbyY
   x=A.Number(x) and x or 240; y=A.Number(y) and y or 0
@@ -1743,20 +1754,21 @@ function B:UpdateNearbyWindow()
   local status
   if not self.db.enabled then status="BuffTap is disabled."
   elseif not self.db.nearbyEnabled then status="Nearby is off. Click here to enable."
+  elseif rosterRequests and not platesOn() then status="No group buffs to request."
   elseif plateSetting()==nil then status="Friendly nameplate setting unavailable."
   elseif not platesOn() then status="Enable friendly nameplates (Shift+V)."
-  elseif self:NearbyPauseReason() then status="Paused: "..self:NearbyPauseReason()
+  elseif self:NearbyPauseReason() then status=PAUSE_TEXT[self:NearbyPauseReason()] or "Paused"
   elseif self.db.nearbyShowAll then status="No nearby players detected."
   elseif self.db.nearbyBuffing==false then status="Nearby buffing is off."
   elseif #self:TargetAssignableBuffs()==0 then status="No supported buffs for nearby players."
   elseif #list==0 and self.manaBlocked then status="Not enough mana to buff."
   elseif #list==0 and self.powerBlocked then status="Buff unavailable: check form, reagents or requirements."
-  elseif #list==0 and self.nearbyCastError then status="Cast unavailable: "..self.nearbyCastError
+  elseif #list==0 and self.nearbyCastError then status=self:Text("Cast unavailable: %s",self:Text(self.nearbyCastError))
   elseif #list==0 and self.nearbySafetyReason then status=self.nearbySafetyReason
   elseif #list==0 and (self.buffDataUnavailable or self.ownershipUnavailable) then status="Buff data unavailable."
   else status="No nearby buffs needed." end
   local quiet=#display==0 and pin==0
-  f.status:SetText(status); f.status:SetShown(quiet); f.statusButton:SetShown(quiet)
+  f.status:SetText(self:Text(status)); f.status:SetShown(quiet); f.statusButton:SetShown(quiet)
   -- Blank slots stay shown with Keep open in combat; keep the status message clickable above them.
   if f.keepsCombat then f.statusButton:SetFrameLevel((f.rows[1]:GetFrameLevel() or 1)+3) end
   if self.db.nearbyEnabled and not platesOn() then f.status:SetTextColor(1,.55,.25) else f.status:SetTextColor(.75,.75,.72) end

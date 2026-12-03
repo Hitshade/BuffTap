@@ -1,3 +1,21 @@
+# BuffTap 1.30.11
+
+### Added
+- Integrates tinect's PR #10 (b474cd2) and PR #11 (de14ac8). GroupRequestProviders reads party/raid units for the existing opt-in group requests and appends request-only roster rows when no corresponding nameplate row exists. Main and Broker tooltips list at most five possible providers. Class hints do not prove a learned spell.
+- Default-off groupRequestPartyChat profile preference routes explicit five-player dungeon requests to PARTY, or INSTANCE_CHAT for instance-only groups. Other requests retain WHISPER. Existing current-recipient, public missing-aura, per-player 180-second cooldown and chat-lockdown checks remain authoritative. No automatic messages, new casting payloads or BG aura inference.
+- Completes four-locale dictionary gaps and display-time translation wiring for Nearby statuses/errors, Broker hint, Supplies and spec titles. Includes contributor regression tests and literal-key coverage scanner. Translations remain LLM-assisted without native-speaker validation.
+
+### Integration corrections
+- Count appended unique roster providers in Nearby totals, without treating them as pending casts or double-counting nameplate duplicates. Keep roster display stability when plates are disabled, and show an appropriate no-group-request empty state instead of demanding nameplates.
+- Preserve complete Forever character names in dungeon chat. Refuse a group-chat destination when instance information is hidden/unavailable. Existing request eligibility remains unchanged.
+- Adds contributor credit in repository and packaged CREDITS.md. Original contributor commits are retained in the integration history for attribution.
+
+### Validation
+- Affected mocked integration run: **356 PASS / 0 FAIL**, including both contributor test modules, six additional integration regressions, existing group-request and blessing cooldown cases, four-locale text checks and imported baseline. Owner accepted the installed beta. Full mocked release suite: **3,870 PASS / 0 FAIL**; all **55** TOC Lua modules load/compile. Exhaustive native roster/chat and native-speaker translation validation are not claimed. Saved-settings files remain untouched.
+
+### Thanks
+Thank you, **[tinect](https://github.com/tinect)**, for the group-request improvements, localization fixes and regression coverage in [PR #10](https://github.com/Hitshade/BuffTap/pull/10) and [PR #11](https://github.com/Hitshade/BuffTap/pull/11)!
+
 # BuffTap 1.30.10
 
 ### Added

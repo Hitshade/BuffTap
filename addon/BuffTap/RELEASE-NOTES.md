@@ -1,3 +1,18 @@
+# BuffTap 1.30.11
+
+### Ask your group without nameplates
+Enable **Party and raid** under Helpers > Buff requests, then open Nearby. Party and raid members who may be able to provide your selected missing buffs can appear even with friendly nameplates off. Each request still requires your click. Buffs you already have are left out, and you still wait three minutes before asking the same player again.
+
+The main reminder's tooltip, when it is showing an action, and the minimap tooltip also suggest possible providers. These are class-based hints; BuffTap cannot check whether another player learned a spell. Requests need readable buff information outside combat. This does not add automatic battleground group buffing.
+
+### Optional dungeon chat
+The new **Dungeon chat** switch starts off. If enabled, a request you click in a five-player dungeon addresses that player in group chat instead of whispering. Raids and the open world still use whispers. Nothing is sent automatically.
+
+### More complete translations
+German, Spanish, French and Brazilian Portuguese now cover more Nearby messages, tooltips and Supplies text. The translations are LLM-assisted, so native-speaker corrections are welcome. The English override remains under Customization > Interface.
+
+Thank you, **tinect**, for contributing both improvements and their tests in PRs #10 and #11!
+
 # BuffTap 1.30.10
 
 ### Personal battleground rebuffing

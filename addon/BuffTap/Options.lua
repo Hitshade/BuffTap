@@ -1395,12 +1395,17 @@ function B:BuildHelperPage(parent)
     B.db.nearbyRequests=c:GetChecked()==true; B.nearbySnapshot=nil; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:Options()
   end)
   addHelp(f.requestEnable,L("Offer buff requests in Nearby"),L("When a player outside your group can cast a class buff you are missing, Nearby shows a button with that buff's icon. Clicking it whispers your request. Nothing is sent automatically.").."\n"..L("Each request is one whisper you click to send. You can ask the same player again after three minutes."))
-  f.groupRequestEnable=check(q,L("Party and raid"),256,-342,function(c)
+  f.groupRequestEnable=check(q,L("Party and raid"),208,-342,function(c)
     if A.Combat() then return end
     B.db.groupRequests=c:GetChecked()==true; B.nearbySnapshot=nil; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:Options()
   end)
-  addHelp(f.groupRequestEnable,L("Party and raid"),L("Show request icons beside party and raid members in the Nearby list when you are missing their buffs. Click an icon to whisper that player. Uses the same buff choices, message and cooldown as Nearby players. Nothing is sent automatically."))
-  f.groupRequestsOpen=button(q,L("Open window"),490,-341,200,function() B:OpenNearbyForRequests() end)
+  addHelp(f.groupRequestEnable,L("Party and raid"),L("Show request icons beside party and raid members in the Nearby list when you are missing their buffs. Click an icon to whisper that player. Uses the same buff choices, message and cooldown as Nearby players. Nothing is sent automatically.").."\n"..L("Group members are listed even without friendly nameplates. The BuffTap button and minimap tooltips also show who may be able to buff you."))
+  f.groupRequestPartyChat=check(q,L("Dungeon chat"),400,-342,function(c)
+    if A.Combat() then return end
+    B.db.groupRequestPartyChat=c:GetChecked()==true; B:Options()
+  end)
+  addHelp(f.groupRequestPartyChat,L("Ask in group chat in dungeons"),L("In a five-player dungeon, party requests go to group chat with the player's name instead of a whisper. Raids and the open world still whisper. Off by default."))
+  f.groupRequestsOpen=button(q,L("Open window"),560,-341,130,function() B:OpenNearbyForRequests() end)
   addHelp(f.groupRequestsOpen,L("Buff requests"),L("Opens the Nearby list. Click a request icon beside a player to ask for missing buffs. Party and raid requests use the same list."))
   label(q,L("Message"),28,-377,"GameFontHighlightSmall",74)
   f.requestMessage=editbox(q,110,-371,580,false); f.requestMessage:SetFontObject(T.fonts.Small); f.requestMessage:SetJustifyH("LEFT"); f.requestMessage:SetMaxLetters(200)
@@ -1615,6 +1620,7 @@ function B:UpdateHelperOptions()
   end
   f.requestEnable:SetChecked(self.db.nearbyRequests==true)
   f.groupRequestEnable:SetChecked(self.db.groupRequests==true)
+  f.groupRequestPartyChat:SetChecked(self.db.groupRequestPartyChat==true); f.groupRequestPartyChat:SetEnabled(self.db.groupRequests==true)
   f.providerSort:SetChecked(self.db.nearbyProviderSort==true); f.providerSort:SetEnabled(self.db.nearbyRequests==true)
   if not f.requestMessage:HasFocus() then f.requestMessage:SetText(self.db.requestMessage~="" and self.db.requestMessage or self:Text("Hi! Could I get %s, please? Thank you!")) end
   for key,c in pairs(f.requestChecks) do c:SetChecked(self:RequestEnabled(self:FindBuff(key) or {key=key})); c:SetEnabled(self.db.nearbyRequests==true or self.db.groupRequests==true) end
@@ -2806,7 +2812,7 @@ function B:Options()
   self:UpdateContextControls(); f.setupBadge:SetText(self:SituationBadge())
   -- One page's refresh must never stop the rest of the window from filling in.
   local supplyOK,supplyErr=pcall(self.UpdateSupplyOptions,self)
-  if not supplyOK then self.Print("Supplies page error (please report): "..tostring(supplyErr)) end
+  if not supplyOK then self.Print(self:Text("Supplies page error (please report): %s",tostring(supplyErr))) end
   local paladin=A.Call(function() local _,token=UnitClass("player"); return token end)=="PALADIN"
   f.buffInstruction:SetText(L("Choose your buffs. Move the most important ones to the top."))
   f.targetBlessingPanel:SetShown(paladin); f.targetClassAware:SetChecked(self.db.targetClassBlessings)
