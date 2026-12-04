@@ -1388,7 +1388,7 @@ function B:BuildHelperPage(parent)
   q:ClearAllPoints(); q:SetPoint("TOPLEFT",0,0); tr:ClearAllPoints(); tr:SetPoint("TOPLEFT",0,-32)
   -- Buff requests (Nearby): whisper a nearby player for a class buff you are missing. Off by default.
   f.requests=q
-  f.requestCard=card(q,12,-308,692,180)
+  f.requestCard=card(q,12,-308,692,192)
   T.SectionTitle(label(q,L("Buff requests"),28,-322,T.fonts.Section))
   f.requestEnable=check(q,L("Nearby players"),28,-342,function(c)
     if A.Combat() then return end
@@ -1416,17 +1416,18 @@ function B:BuildHelperPage(parent)
   f.requestMessage:SetScript("OnEscapePressed",function(s) s:ClearFocus(); B:Options() end)
   addHelp(f.requestMessage,L("Message"),L("%s is replaced with the buff names. Clear the box and press Enter to restore the default."))
   f.requestChecks={}
-  for i,def in ipairs(B:CoverageDefinitions()) do
+  -- Nine request buffs fill three rows of three; the provider switch takes the start of a fourth row.
+  for i,def in ipairs(B:RequestDefinitions()) do
     local key=def.key
-    local c=check(q,def.name,28+((i-1)%3)*228,-404-math.floor((i-1)/3)*26,function(s) if not A.Combat() then B.db.requestBuffs[key]=s:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end end)
+    local c=check(q,def.name,28+((i-1)%3)*228,-400-math.floor((i-1)/3)*24,function(s) if not A.Combat() then B.db.requestBuffs[key]=s:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end end)
     f.requestChecks[key]=c
   end
-  f.providerSort=check(q,L("Show potential providers"),484,-456,function(c)
+  f.providerSort=check(q,L("Show potential providers"),28,-472,function(c)
     if A.Combat() then return end
     B.db.nearbyProviderSort=c:GetChecked()==true; B.nearbySnapshot=nil
     if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
-  addHelp(f.providerSort,L("Show potential buff providers"),L("Lists players outside your group who could give you a missing buff ticked in this list, even when they need nothing from you. Other buffs, such as Thorns, are not requested. They appear below players who need your buffs and below friends and guild members. Needs Nearby players requests turned on. Nothing is sent automatically. Whether a player has learned the spell cannot be checked."))
+  addHelp(f.providerSort,L("Show potential buff providers"),L("Lists players outside your group who could give you a missing buff ticked in this list, even when they need nothing from you. They appear below players who need your buffs and below friends and guild members. Needs Nearby players requests turned on. Nothing is sent automatically. Whether a player has learned the spell cannot be checked."))
   local r=f.readiness
   f.readinessCard=card(r,12,-374,692,144)
   f.readinessIcon=r:CreateTexture(nil,"ARTWORK")
@@ -1588,11 +1589,11 @@ function B:BuildHelperPage(parent)
   end)
   addHelp(f.trackerFollow,L("Follow my minimap choice"),L("When you switch tracking in the minimap menu, BuffTap keeps up your new choice instead of switching you back. Turn off to always restore the tracking picked here."))
   -- Pet, Healthstone, Soulstone, Oath and tracking are shown on My buffs (Class helpers tab); this card points the way.
-  gr:ClearAllPoints(); gr:SetPoint("TOPLEFT",0,-32)
-  f.classHelpersCard=card(f,12,-644,692,66)
-  f.classHelpersTitle=label(f,"",28,-658,T.fonts.Section); T.SectionTitle(f.classHelpersTitle)
-  f.classHelpersNote=label(f,"",28,-684,"GameFontDisableSmall",470)
-  f.classHelpersOpen=button(f,L("Open in My buffs"),506,-670,184,function() B:OpenClassHelpers() end)
+  gr:ClearAllPoints(); gr:SetPoint("TOPLEFT",0,-44)
+  f.classHelpersCard=card(f,12,-656,692,66)
+  f.classHelpersTitle=label(f,"",28,-670,T.fonts.Section); T.SectionTitle(f.classHelpersTitle)
+  f.classHelpersNote=label(f,"",28,-696,"GameFontDisableSmall",470)
+  f.classHelpersOpen=button(f,L("Open in My buffs"),506,-682,184,function() B:OpenClassHelpers() end)
   -- Page actions sit in the header, beside the description, so the body never needs to scroll.
   f.restoreButton=button(f,L("Restore reminders"),402,-38,146,function() B:RestoreHelpers(); B:Options() end)
   f.reportButton=button(f,L("View discovery report"),556,-38,148,function() B:ShowDiscoveryReport() end)

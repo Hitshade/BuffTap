@@ -18,7 +18,7 @@ test('Provider ordering never reorders rows under the mouse',P+"local first=B:Ne
 
 # The provider option adds rows, not only order: its label and help say so, and the request help points to it.
 LABELS="local B=BuffTap; B:Options(); local f=B.helperWindow; local title,body; GameTooltip.SetText=function(_,t) title=t end; GameTooltip.AddLine=function(_,t) body=t end; "
-test('Provider control is labelled as showing providers, not only sorting',LABELS+"assert(f.providerSort.Text:GetText()=='Show potential providers'); f.providerSort.scripts.OnEnter(f.providerSort); assert(title=='Show potential buff providers'); assert(body:find('even when they need nothing from you',1,true)); assert(body:find('such as Thorns, are not requested',1,true))")
+test('Provider control is labelled as showing providers, not only sorting',LABELS+"assert(f.providerSort.Text:GetText()=='Show potential providers'); f.providerSort.scripts.OnEnter(f.providerSort); assert(title=='Show potential buff providers'); assert(body:find('even when they need nothing from you',1,true)); assert(not body:find('Thorns',1,true))")
 test('Nearby request help explains when idle providers appear',LABELS+"f.requestEnable.scripts.OnEnter(f.requestEnable); assert(body:find('only appear when Show potential providers or Show all nearby players is on',1,true))")
 RENAMED=['Show potential providers','Show potential buff providers','Players who need nothing from you only appear when Show potential providers or Show all nearby players is on.']
 for loc in ('deDE','esES','frFR','ptBR'):
