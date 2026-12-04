@@ -1394,7 +1394,7 @@ function B:BuildHelperPage(parent)
     if A.Combat() then return end
     B.db.nearbyRequests=c:GetChecked()==true; B.nearbySnapshot=nil; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:Options()
   end)
-  addHelp(f.requestEnable,L("Offer buff requests in Nearby"),L("When a player outside your group can cast a class buff you are missing, Nearby shows a button with that buff's icon. Clicking it whispers your request. Nothing is sent automatically.").."\n"..L("Each request is one whisper you click to send. You can ask the same player again after three minutes."))
+  addHelp(f.requestEnable,L("Offer buff requests in Nearby"),L("When a player outside your group can cast a class buff you are missing, Nearby shows a button with that buff's icon. Clicking it whispers your request. Nothing is sent automatically.").."\n"..L("Players who need nothing from you only appear when Show potential providers or Show all nearby players is on.").."\n"..L("Each request is one whisper you click to send. You can ask the same player again after three minutes."))
   f.groupRequestEnable=check(q,L("Party and raid"),208,-342,function(c)
     if A.Combat() then return end
     B.db.groupRequests=c:GetChecked()==true; B.nearbySnapshot=nil; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:Options()
@@ -1421,12 +1421,12 @@ function B:BuildHelperPage(parent)
     local c=check(q,def.name,28+((i-1)%3)*228,-404-math.floor((i-1)/3)*26,function(s) if not A.Combat() then B.db.requestBuffs[key]=s:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end end)
     f.requestChecks[key]=c
   end
-  f.providerSort=check(q,L("Prioritize providers"),484,-456,function(c)
+  f.providerSort=check(q,L("Show potential providers"),484,-456,function(c)
     if A.Combat() then return end
     B.db.nearbyProviderSort=c:GetChecked()==true; B.nearbySnapshot=nil
     if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
-  addHelp(f.providerSort,L("Prioritize potential buff providers"),L("Uses your existing buff-request choices to show potential providers, below players needing your buffs and existing friend/guild priorities. Requires buff requests to be enabled. Nothing is sent automatically; this does not check whether another player has learned a spell."))
+  addHelp(f.providerSort,L("Show potential buff providers"),L("Lists players outside your group who could give you a missing buff ticked in this list, even when they need nothing from you. Other buffs, such as Thorns, are not requested. They appear below players who need your buffs and below friends and guild members. Needs Nearby players requests turned on. Nothing is sent automatically. Whether a player has learned the spell cannot be checked."))
   local r=f.readiness
   f.readinessCard=card(r,12,-374,692,144)
   f.readinessIcon=r:CreateTexture(nil,"ARTWORK")
