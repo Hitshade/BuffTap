@@ -1,5 +1,13 @@
 # BuffTap handoff
 
+## 1.30.12 publication receipt (2026-12-05)
+- Source 10afdba2d6b5fa902588db164e4b6db528c97594 pushed to main. GitHub release 470487102, v1.30.12, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.12 . Server asset digest verified against ZIP: adda715ce3b26de7df0342d885cf334cb2eb54223a8caa9d04727b073c464f65 (151 files, 3,760,353 bytes).
+- CurseForge file 10063655 successfully submitted as Release/1.60.1/automatic publication with Embedded LibDBIcon retained. Last observed Processing, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/10063655 . Previous 1.30.11 Approved.
+- Named reply to Gisborne posted and visibly verified on the blessing comment, Comments 146 -> 147. Explains unknown-owner restriction relaxed only for solo outdoor Nearby, existing fallback setting, cast memory, unchanged groups/dungeons, pending CF approval. Does not claim a reproduced personal failure. Do not repost. Earlier combat reply remains separate.
+- Full mocked release suite 3,909 PASS / 0 FAIL; all 55 modules load/compile. Final release installed over beta with backup, all 151 files byte-verified; SavedVariables untouched. Reload required. Native open-world reproduction not claimed. Receipts and independent audience notes under ../releases/receipts/BuffTap-1.30.12*.
+
+
+
 ## 1.30.12 release validated (2026-12-05)
 - Owner authorized stable publication and named reply to Gisborne. Fresh GitHub recent-issue search empty; origin/main refreshed and unchanged. CurseForge 1.30.11 confirmed Approved.
 - Full mocked release runner completed 3,909 PASS / 0 FAIL. An unnecessary outer summary wrapper referenced nonexistent counters after completion; no test failed and no suite rerun needed. Prior fixture failure corrected before full run. Native open-world result not independently verified. Approved beta runtime unchanged except stable version/notes.
