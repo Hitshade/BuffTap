@@ -925,7 +925,7 @@ local f=CreateFrame("Frame")
 B.events=f
 B.unsupportedEvents={}
 local events={"ADDON_LOADED","PLAYER_LOGIN","PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED",
-  "PLAYER_DEAD","PLAYER_ALIVE","PLAYER_TARGET_CHANGED","UNIT_AURA","SPELLS_CHANGED",
+  "PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST","PLAYER_TARGET_CHANGED","UNIT_AURA","SPELLS_CHANGED",
   "PLAYER_TALENT_UPDATE","ACTIVE_TALENT_GROUP_CHANGED","PLAYER_SPECIALIZATION_CHANGED","GROUP_ROSTER_UPDATE",
   "ZONE_CHANGED_NEW_AREA","PLAYER_LEVEL_UP","SPELL_DATA_LOAD_RESULT","SPELL_TEXT_UPDATE","UNIT_SPELLCAST_SUCCEEDED",
   "UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED","UNIT_SPELLCAST_SENT","SPELL_UPDATE_COOLDOWN","UNIT_POWER_UPDATE",
@@ -955,6 +955,20 @@ local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   if not B.db then return end
   B:BGSelfRecoveryEvent(event,arg,event=="UNIT_SPELLCAST_SENT" and spellID or castGUID,event=="UNIT_SPELLCAST_SENT" and extraSpellID or spellID)
   B:ObserveNearbyBlessingCast(event,arg,event=="UNIT_SPELLCAST_SENT" and spellID or castGUID,event=="UNIT_SPELLCAST_SENT" and extraSpellID or spellID)
+  if event=="PLAYER_DEAD" or event=="PLAYER_ALIVE" or event=="PLAYER_UNGHOST" then
+    -- PLAYER_ALIVE also fires on release; corpse recovery wakes through PLAYER_UNGHOST.
+    -- Do not depend on a separate aura event or retain pre-death coverage snapshots.
+    B:InvalidateRoster(); B:InvalidateAura()
+    B:CancelTimer("revive-early"); B:CancelTimer("revive-settle")
+    if event~="PLAYER_DEAD" then
+      for _,wake in ipairs({{slot="revive-early",delay=.25},{slot="revive-settle",delay=1}}) do
+        B:StartTimer(wake.slot,wake.delay,function()
+          B:InvalidateRoster(); B:InvalidateAura(); B:RequestRefresh("revival settled",0)
+        end)
+      end
+    end
+    B:RequestRefresh(event,.05)
+  end
   if event=="UNIT_AURA" and A.EmptyAuraUpdate(castGUID) then return end
   if event=="UNIT_HEALTH" then
     -- Standalone resurrection: only a change of dead/alive for a group member or the target wakes a refresh.

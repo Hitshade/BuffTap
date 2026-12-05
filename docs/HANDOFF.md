@@ -1,5 +1,33 @@
 # BuffTap handoff
 
+## 1.30.13 release validated (2026-12-05)
+- Owner authorized packaging/publication to GitHub and CurseForge after installed beta. Fresh GitHub issue search empty, origin/main refreshed unchanged. Previous CF 1.30.12/10063655 confirmed Approved.
+- Full mocked release suite 3,918 PASS / 0 FAIL, docs/reviews/1.30.13-full-suite.txt; focused 192/0 overlaps full coverage. No further runtime changes from beta; stable version/three note audiences prepared. Native revival reproduction not independently verified. No additional reporter reply requested; existing demongodlikee settings/BG explanation already posted.
+
+
+
+## 1.30.13-beta1 installed (2026-12-05)
+- Owner requested installation of the corpse-revival correction. Prepared all three independent note audiences and version fields, retaining ten in-game versions. Packaged using the stable 151-file manifest; archive checked and all 55 Lua modules compile. Prior focused evidence remains 192 PASS / 0 FAIL; no full rerun for version/notes promotion.
+- Installed beta to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, backing up previous addon files under ../releases/betas; all 151 files hash-verified against build receipt. SavedVariables untouched. Owner needs /reload. Native corpse-revival check pending. Not committed, pushed or published. This supersedes local uninstalled/version-pending statuses below.
+
+
+
+## Corpse-revival local correction and demongodlikee reply (2026-12-05)
+- Owner reports missing/slow self reminder after corpse recovery. New real-dispatcher regressions reproduced five gaps before correction. Added PLAYER_UNGHOST to core events and made PLAYER_DEAD/ALIVE/UNGHOST invalidate roster/aura caches and wake selection before ReadinessEvent can consume the event. Readiness already knows UNGHOST but when disabled returns handled without waking main selection; merely registering it was insufficient. Bounded .25s/1s follow-ups cover late alive/aura state, cancelled on another death. No polling or changed eligibility/BG secrecy gates.
+- Final focused mocked integration: 192 PASS / 0 FAIL (revival, BG recovery, Utility/elixir and imported baselines), docs/reviews/1.30.13-revive-affected.txt. All 55 TOC Lua modules compile. Tests include corpse run, direct res, delayed state/removal, retained effects, combat, repeat death and live UNIT_AURA cancellation of Magical Awareness. One later Utility test fixture initially unticked the already auto-selected carried Attractor; fixed the test to ensure it is selected. Earlier failing logs are historical, not final evidence. No native test or full suite.
+- Runtime edit only BuffTap.lua; new tests/test_revive_refresh_1313.py registered in release runner. Local/uncommitted/uninstalled/unpublished; version remains 1.30.12 until a beta/release is requested. Prepare three-audience notes/version before packaging.
+- Read full demongodlikee follow-up on CF (solo Paladin/city, cancelled Elemental Attractor, BG request). Verified existing Magical Awareness mapping, shared with Arcane Censer; no mapping change needed. Posted/verified named reply explaining Helpers resting pause, Consumables Utility selection/Everywhere/resting/stock, and existing My buffs > Rebuff after BG deaths with hidden cancellation/dispel/expiry limits. Requested full Diagnostics if settings checks do not resolve; no promise of a proven fix for his personal report. Do not repost.
+- Fresh GitHub recent-issue search empty. Public CF main file now 1.30.12/10063655. API mirror DeathInfoDocumentation.lua on Gethe/wow-ui-source forever confirms UNGHOST event; no new API bypass.
+
+
+
+## demongodlikee cancelled-buff report (2026-12-05, triage only)
+- Screenshot asks why cancelling a self buff out of combat fails to offer rebuff. No class, spell, location, version, settings or diagnostic supplied. Cannot diagnose from screenshot. Fresh GitHub recent-issue search empty.
+- Current ordinary UNIT_AURA dispatcher invalidates watched player aura cache; combat-end and restriction events invalidate too. Empty-update filter preserves nonempty removal updates. Self-cast settling is only 0.75 seconds. Normal readable out-of-combat cancellation should be detected, subject to configured reminder gates.
+- Restricted BG recovery is a witnessed-death cast checklist, not reliable later cancellation/dispel detection when auras remain hidden. Do not assume this report happened in a BG or attribute it to secrecy without context. Recommend ask exact buff, location (BG versus normal world), version and full Diagnostics check-up captured while missing. No runtime edit, tests or external reply.
+
+
+
 ## 1.30.12 publication receipt (2026-12-05)
 - Source 10afdba2d6b5fa902588db164e4b6db528c97594 pushed to main. GitHub release 470487102, v1.30.12, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.12 . Server asset digest verified against ZIP: adda715ce3b26de7df0342d885cf334cb2eb54223a8caa9d04727b073c464f65 (151 files, 3,760,353 bytes).
 - CurseForge file 10063655 successfully submitted as Release/1.60.1/automatic publication with Embedded LibDBIcon retained. Last observed Processing, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/10063655 . Previous 1.30.11 Approved.

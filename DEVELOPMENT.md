@@ -1,5 +1,11 @@
 # BuffTap development record
 
+## 1.30.13 release validated (2026-12-05)
+- Owner authorized packaging/publication to GitHub and CurseForge after installed beta. Fresh GitHub issue search empty, origin/main refreshed unchanged. Previous CF 1.30.12/10063655 confirmed Approved.
+- Full mocked release suite 3,918 PASS / 0 FAIL, docs/reviews/1.30.13-full-suite.txt; focused 192/0 overlaps full coverage. No further runtime changes from beta; stable version/three note audiences prepared. Native revival reproduction not independently verified. No additional reporter reply requested; existing demongodlikee settings/BG explanation already posted.
+
+
+
 ## 1.30.12 publication receipt (2026-12-05)
 - Source 10afdba2d6b5fa902588db164e4b6db528c97594 pushed to main. GitHub release 470487102, v1.30.12, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.12 . Server asset digest verified against ZIP: adda715ce3b26de7df0342d885cf334cb2eb54223a8caa9d04727b073c464f65 (151 files, 3,760,353 bytes).
 - CurseForge file 10063655 successfully submitted as Release/1.60.1/automatic publication with Embedded LibDBIcon retained. Last observed Processing, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/10063655 . Previous 1.30.11 Approved.

@@ -2,6 +2,8 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.13",title="Ready after reviving",items={
+  "Buff reminders check again promptly after you recover your corpse or accept a resurrection, including when the game takes a moment to update your character."}},
  {version="1.30.12",title="A little less hesitation nearby",items={
   "While solo outdoors, Nearby can offer another missing blessing when the existing blessing’s caster is unknown and fallback is enabled. Recent successful casts help prevent repeated swapping. An initial replacement is still possible.",
   "Your known blessings stay protected. Direct Target, groups, dungeons and battlegrounds keep their existing rules. Thanks to Gisborne for raising this!"}},
@@ -26,8 +28,6 @@ B.PatchNotes={
   "Supplies explanations and stock messages stay translated when the page updates. Missing translations and several unclear labels have been filled in or revised. Thanks to Xprit44 for pointing out the confusing Supplies hint. Native-speaker suggestions are always welcome."}},
  {version="1.30.4",title="Cleanse until the last moment",items={
   "Cleansing no longer stops offering a removable debuff in its final three seconds. Your usual cleanse reminder stays usable while the debuff is still active. Never cleanse exclusions still apply outside combat."}},
- {version="1.30.3",title="Group buffs, even for one",items={
-  "Group spell thresholds can now go down to one player for every class, including Greater Blessings. Choose one under Groups to prefer group spells even when only one eligible player needs the buff. Existing defaults are unchanged. Thanks to Pepperybacon for suggesting this for Legacy builds."}},
 
 }
 function B:PatchNotesUnread()

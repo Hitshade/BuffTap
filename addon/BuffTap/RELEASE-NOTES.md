@@ -1,3 +1,10 @@
+# BuffTap 1.30.13
+
+### Buff reminders after revival
+BuffTap now checks your buffs again when you recover your corpse or accept a resurrection. It also makes a couple of brief follow-up checks in case the game has not finished updating your character, so reminders should not need to wait for another unrelated action.
+
+Your existing pause settings still apply. This does not change which buffs you maintain or remove battleground restrictions on hidden buff information.
+
 # BuffTap 1.30.12
 
 ### Nearby blessing fallback while solo

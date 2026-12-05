@@ -1,3 +1,12 @@
+# BuffTap 1.30.13
+
+### Fixed
+- Register PLAYER_UNGHOST in the core dispatcher. Process death/release/revival cache invalidation and refresh before the class-readiness handler can consume the event. Previously a disabled readiness helper could swallow the corpse-return wake, and PLAYER_ALIVE did not explicitly invalidate cached coverage.
+- Invalidate roster and aura snapshots immediately and schedule bounded 0.25s/1s follow-ups for late life/aura state. Another death cancels those follow-ups. Existing combat, resting, settings and BG secrecy checks remain unchanged. No new settings or saved-variable migration.
+
+### Validation
+- Focused mocked integration: 192 PASS / 0 FAIL, covering corpse recovery, direct resurrection, delayed state, retained buffs, combat, repeated death, BG recovery and Utility cancellation. Full mocked release suite: **3,918 PASS / 0 FAIL**. All 55 Lua modules load and compile. Native-client revival behavior has not been independently verified.
+
 # BuffTap 1.30.12
 
 ### Added

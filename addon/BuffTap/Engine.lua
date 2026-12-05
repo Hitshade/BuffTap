@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.30.12"
+B.version = "1.30.13"
 B.API = {}
 local A = B.API
 
