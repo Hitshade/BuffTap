@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.12",title="A little less hesitation nearby",items={
+  "While solo outdoors, Nearby can offer another missing blessing when the existing blessing’s caster is unknown and fallback is enabled. Recent successful casts help prevent repeated swapping. An initial replacement is still possible.",
+  "Your known blessings stay protected. Direct Target, groups, dungeons and battlegrounds keep their existing rules. Thanks to Gisborne for raising this!"}},
  {version="1.30.11",title="A little help from your group",items={
   "Party and raid buff requests can now list group members without friendly nameplates. Enable them in Helpers, then use Nearby to ask for selected buffs you are missing. Main-icon and minimap tooltips also show who might help.",
   "Optional Dungeon chat sends your clicked request to group chat in a five-player dungeon. It starts off; whispers remain the default and the three-minute wait per player still applies.",
@@ -25,10 +28,6 @@ B.PatchNotes={
   "Cleansing no longer stops offering a removable debuff in its final three seconds. Your usual cleanse reminder stays usable while the debuff is still active. Never cleanse exclusions still apply outside combat."}},
  {version="1.30.3",title="Group buffs, even for one",items={
   "Group spell thresholds can now go down to one player for every class, including Greater Blessings. Choose one under Groups to prefer group spells even when only one eligible player needs the buff. Existing defaults are unchanged. Thanks to Pepperybacon for suggesting this for Legacy builds."}},
- {version="1.30.2",title="A better fit for your group",items={
-  "Group buffs now count across the raid. Classes and pets that do not benefit from a buff no longer hold up a useful group cast. Your explicit exclusions and different blessing assignments still matter.",
-  "Mixed-level groups use the same ten-level rank allowance as ordinary buffs. Raid-wide spells are prepared on you, so they do not depend on another player's direct casting range.",
-  "Rejected or persistently incomplete group casts can temporarily offer single buffs instead. PvP protection no longer holds up buffing inside dungeons or raids. Thanks to the player whose Arcane Brilliance report prompted this review."}},
 
 }
 function B:PatchNotesUnread()

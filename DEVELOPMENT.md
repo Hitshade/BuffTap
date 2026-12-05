@@ -1,5 +1,12 @@
 # BuffTap development record
 
+## 1.30.12 release validated (2026-12-05)
+- Owner authorized stable publication and named reply to Gisborne. Fresh GitHub recent-issue search empty; origin/main refreshed and unchanged. CurseForge 1.30.11 confirmed Approved.
+- Full mocked release runner completed 3,909 PASS / 0 FAIL. An unnecessary outer summary wrapper referenced nonexistent counters after completion; no test failed and no suite rerun needed. Prior fixture failure corrected before full run. Native open-world result not independently verified. Approved beta runtime unchanged except stable version/notes.
+- Solo outdoor Nearby fallback only; explicit existing setting, bounded session cast memory, possible initial replacement documented. Group/instance/direct Target rules unchanged. Public reply must describe a possible cause rather than claim Gisborne's exact report reproduced.
+
+
+
 ## 1.30.11 publication receipt (2026-12-03)
 - Reviewed integration commit **a1583c4**; original contributor history retained in **3b6d93f1caecd2a66784cfc2c07963c36acc4338**, with source tree identity verified before/after history integration. Both original tinect commits are ancestors of main; integration also carries Co-authored-by attribution. No access grants.
 - GitHub release **468128312**, tag v1.30.11, public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.11 . Uploaded ZIP digest verified. CurseForge file **10015182** submitted as Release for 1.60.1, automatic publication, existing Embedded LibDBIcon retained. Last observed **Uploading**, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/10015182 . Prior 1.30.10 confirmed Approved.

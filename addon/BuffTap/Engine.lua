@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.30.11"
+B.version = "1.30.12"
 B.API = {}
 local A = B.API
 
@@ -487,6 +487,70 @@ function B:BlessingAuraFamily(aura)
   end
 end
 
+-- Session-only protection for permissive, solo open-world Nearby blessing fallback.
+-- This is cast memory, not proof of ownership for an unobserved blessing.
+function B:NearbyBlessingMemoryScope(entry)
+  if not self.db or not self.db.enabled or not self.db.nearbyEnabled or self.db.nearbyBuffing==false
+    or self.db.targetBlessingFallback~=true or not entry or entry.nearby~=true or A.Combat()
+    or not A.Text(entry.unit) or not entry.unit:match("^nameplate%d+$")
+    or A.Call(IsInGroup)~=false or self:NearbyGroupMember(entry.unit) then return nil end
+  if type(IsInInstance)~="function" then return nil end
+  local ok,inside=pcall(IsInInstance)
+  if not ok or not A.Public(inside) or inside~=false then return nil end
+  local guid=A.Call(UnitGUID,entry.unit)
+  if not A.Text(guid) or not guid:match("^Player%-") or not self.nearbyUnits or self.nearbyUnits[entry.unit]~=guid then return nil end
+  return guid
+end
+function B:NearbyBlessingAttemptKey(action)
+  local def=action and self:FindBuff(action.key)
+  if not def or def.kind~="blessing" or def.singleKey or action.groupCast or action.nearby~=true then return nil end
+  local guid=self:NearbyBlessingMemoryScope({unit=action.target,nearby=true})
+  if guid and guid==action.targetGUID then return def.key end
+end
+function B:ObserveNearbyBlessingCast(event,unit,castGUID,id)
+  if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then self.nearbyBlessings=nil; return end
+  local attempt=self.buffCastAttempt
+  if unit~="player" or not attempt or not attempt.nearbyBlessingKey or not A.Number(id) or id~=attempt.id then return end
+  if event=="UNIT_SPELLCAST_SENT" and A.Text(castGUID) then attempt.nearbyBlessingCastGUID=castGUID
+  elseif event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED" then attempt.nearbyBlessingKey=nil end
+end
+function B:RememberNearbyBlessing(attempt,castGUID)
+  if not attempt.nearbyBlessingKey or attempt.db~=self.db or attempt.playerGUID~=A.Call(UnitGUID,"player")
+    or self:NearbyBlessingMemoryScope({unit=attempt.unit,nearby=true})~=attempt.guid then return end
+  if attempt.nearbyBlessingCastGUID and (not A.Text(castGUID) or castGUID~=attempt.nearbyBlessingCastGUID) then return end
+  local records=self.nearbyBlessings or {}; self.nearbyBlessings=records
+  local now=GetTime(); local count,oldest,oldestAt=0,nil,math.huge
+  for guid,record in pairs(records) do
+    if record.expires<=now or record.db~=self.db or record.playerGUID~=attempt.playerGUID then records[guid]=nil
+    else count=count+1; if record.at<oldestAt then oldest,oldestAt=guid,record.at end end
+  end
+  if not records[attempt.guid] and count>=64 then records[oldest]=nil end
+  records[attempt.guid]={key=attempt.nearbyBlessingKey,at=now,expires=now+3600,settle=now+2,
+    db=self.db,playerGUID=attempt.playerGUID}
+  self.nearbyNeedCache={}; self.nearbySnapshot=nil
+end
+function B:RecallNearbyBlessing(guid,auras,uncertain)
+  local records=self.nearbyBlessings; local record=records and records[guid]
+  if not record then return nil end
+  local now=GetTime()
+  if record.db~=self.db or record.playerGUID~=A.Call(UnitGUID,"player") or record.expires<=now then records[guid]=nil; return nil end
+  for _,aura in ipairs(auras) do
+    if self:BlessingAuraFamily(aura)==record.key then
+      -- A live, verified other owner overrides remembered evidence.
+      if not uncertain[record.key] then records[guid]=nil; return nil end
+      if A.Number(aura.expirationTime) and aura.expirationTime>0 then
+        if aura.expirationTime<=now then records[guid]=nil; return nil end
+        record.expires=math.min(record.expires,aura.expirationTime)
+      end
+      record.seen=true; return record.key
+    end
+  end
+  if not record.seen and now<record.settle then
+    self:ConsiderWake(record.settle-now); return "skip"
+  end
+  records[guid]=nil -- A complete, readable scan no longer contains the remembered effect.
+end
+
 function B:PickBlessingPriority(entry,choices,target)
   local auras,auraError=self:GetAuras(entry.unit,false,true)
   if not auras then
@@ -499,7 +563,8 @@ function B:PickBlessingPriority(entry,choices,target)
     self:AddDiag("blessings -> "..entry.unit..": aura identity unreadable; ownership cannot be established")
     return "skip"
   end
-  local own,unknown=false,false
+  local own,unknown,tactical=false,false,false
+  local uncertain={}
   for _,aura in ipairs(auras) do
     local family=self:BlessingAuraFamily(aura)
     if family then
@@ -532,18 +597,26 @@ function B:PickBlessingPriority(entry,choices,target)
       if isOwn==true then
         if own and own~=family then return "skip" end
         own=family
-      elseif not resolved then unknown=true end
+      elseif not resolved then unknown=true; uncertain[family]=true; tactical=tactical or family=="tactical" end
     end
   end
-  -- Never guess that a nil, restricted or unresolved caster is another Paladin.
-  if unknown then
+  local nearbyGUID=target and self:NearbyBlessingMemoryScope(entry)
+  if nearbyGUID and not tactical then
+    if own then
+      local records=self.nearbyBlessings
+      if records and records[nearbyGUID] and records[nearbyGUID].key~=own then records[nearbyGUID]=nil end
+    else own=self:RecallNearbyBlessing(nearbyGUID,auras,uncertain) end
+  end
+  -- Outside the narrowly scoped Nearby fallback, unknown ownership still blocks.
+  if unknown and (not nearbyGUID or tactical) then
     self.ownershipUnavailable=true
     if target then self.targetDataPending=true end
     self:AddDiag("blessings -> "..entry.unit..": blessing caster unknown; replacement blocked")
     return "skip"
   end
+  if nearbyGUID and unknown and not own then self:AddDiag("blessings -> "..entry.unit..": Nearby fallback allowed; existing blessing ownership unverified") end
   if own then
-    self:AddDiag("blessings -> "..entry.unit..": own blessing "..own.." retained; other families blocked")
+    self:AddDiag("blessings -> "..entry.unit..": own or remembered blessing "..own.." retained; other families blocked")
     for _,def in ipairs(choices) do
       if def.key==own then
         local action=self:Resolve(def,entry.unit)

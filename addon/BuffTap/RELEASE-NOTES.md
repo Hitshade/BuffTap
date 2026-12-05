@@ -1,3 +1,16 @@
+# BuffTap 1.30.12
+
+### Nearby blessing fallback while solo
+With fallback enabled under Target blessing priorities, Nearby can now offer your next selected missing blessing when a passing player has a blessing whose caster cannot be identified. This applies only while you are solo, outside instances, and buffing strangers through Nearby.
+
+BuffTap remembers recently successful Nearby blessing casts so it can keep the blessing you just gave that player instead of repeatedly switching between alternatives. It keeps that protection when the player leaves nameplate range. Readable removal or expiry releases it.
+
+A blessing known to be yours is still protected. Unknown tactical blessings are not replaced. Direct Target buffing, party and raid members, dungeons, raids, arenas and battlegrounds retain their existing behavior.
+
+There is a tradeoff: if the existing blessing was yours but BuffTap has no record of it, a first replacement can happen. Reloading clears the temporary memory. This is a practical fallback, not guaranteed ownership detection.
+
+Thanks, **Gisborne**, for asking about the missed blessing offers!
+
 # BuffTap 1.30.11
 
 ### Ask your group without nameplates

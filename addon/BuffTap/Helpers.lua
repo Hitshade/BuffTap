@@ -149,7 +149,7 @@ function B:BeginHelperAttempt(action)
   self.castRetryAttempt=key and {key=key,action=action,at=GetTime(),spellID=action.id} or nil
   self.buffCastAttempt=nil
   if action and not action.manual and (not action.source or action.source=="spell") and A.Number(action.id) and A.Text(action.targetGUID) then
-    self.buffCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime(),bgSelfKey=action.bgSelf and action.key or nil}
+    self.buffCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime(),bgSelfKey=action.bgSelf and action.key or nil,nearbyBlessingKey=self:NearbyBlessingAttemptKey(action),db=self.db,playerGUID=A.Call(UnitGUID,"player")}
     self.buffAuraFresh={unit=action.target,guid=action.targetGUID,untilTime=GetTime()+3}
   end
   self.helperAttempt=nil
@@ -850,11 +850,12 @@ function B:RefreshBuffCastAuras(attempt)
   self:InvalidateAura(attempt.unit)
   self:RequestRefresh("buff cast aura update",.03)
 end
-function B:BuffCastSucceeded(unit,id)
+function B:BuffCastSucceeded(unit,id,castGUID)
   self:ConfirmSelfBuffCast(unit,id)
   local attempt=self.buffCastAttempt
   if unit~="player" or not A.Number(id) or not attempt or id~=attempt.id or GetTime()-attempt.at>3 then return end
   if A.Call(UnitGUID,attempt.unit)~=attempt.guid then return end
+  self:RememberNearbyBlessing(attempt,castGUID)
   self.buffCastAttempt=nil
   -- SmartShift observes its own original cast confirmation in the dispatcher;
   -- the general attempt here can already refer to a later queued buff.

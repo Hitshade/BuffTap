@@ -115,7 +115,7 @@ function B:NoteNearbyClick(action)
   self.nearbyCastAttempt=action and {id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime()} or nil
   self:NoteNearbyResult(action)
   if action then
-    self.buffCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime()}
+    self.buffCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime(),nearbyBlessingKey=self:NearbyBlessingAttemptKey(action),db=self.db,playerGUID=A.Call(UnitGUID,"player")}
     self.buffAuraFresh={unit=action.target,guid=action.targetGUID,untilTime=GetTime()+3}
     -- Covers the two early target retries and the bounded late retry chain.
     self.nearbyQuietCast={recipient=action.targetGUID,previous=A.Call(UnitGUID,"target"),untilTime=GetTime()+5}
@@ -334,7 +334,7 @@ function B:ReminderSoundAllowed(action)
     and (action.targetGUID==cast.recipient or action.targetGUID==cast.previous) then return false end
   return true
 end
-function B:NearbyCastSucceeded(unit,id)
+function B:NearbyCastSucceeded(unit,id,castGUID)
   local attempt=self.nearbyCastAttempt
   if unit=='player' and A.Number(id) and attempt and id==attempt.id and GetTime()-attempt.at<2
     and A.Text(attempt.guid) and A.Call(UnitGUID,attempt.unit)==attempt.guid then
@@ -344,7 +344,7 @@ function B:NearbyCastSucceeded(unit,id)
       if not A.Combat() and B.nearbyFrame then B:UpdateNearbyWindow() end
     end)
   end
-  self:BuffCastSucceeded(unit,id)
+  self:BuffCastSucceeded(unit,id,castGUID)
 end
 local function nextAction(entry,readyOnly)
   if not entry then return end
@@ -1810,7 +1810,7 @@ frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
   if not B.db.nearbyEnabled then return end
   if event=="UNIT_SPELLCAST_SUCCEEDED" then
     if unit=="player" and B:NearbyResultSpell(spellID,true) then B:CancelTimer('nearby-result-fail'); B:SetNearbyResult("ok") end
-    B:NearbyCastSucceeded(unit,spellID); return
+    B:NearbyCastSucceeded(unit,spellID,message); return
   elseif event=="UNIT_SPELLCAST_FAILED" then
     if unit=='player' and B.nearbyCastAttempt and A.Number(spellID) and B.nearbyCastAttempt.id==spellID then B.nearbyCastAttempt=nil end
     -- The game's reason usually arrives as a UI error just before or after; wait a moment for it.

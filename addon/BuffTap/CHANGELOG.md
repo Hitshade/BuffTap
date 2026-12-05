@@ -1,3 +1,17 @@
+# BuffTap 1.30.12
+
+### Added
+- Narrow unknown-owner blessing fallback for solo open-world Nearby strangers, using the existing targetBlessingFallback preference. Scope requires a current tracked nameplate Player GUID, an explicitly non-grouped player and explicitly outside any instance. Direct Target, party/raid and all instanced behavior retain the strict ownership guard. Complete readable aura identities and existing recipient/secure-click eligibility remain required.
+- Up to 64 session-only records correlate a successful prepared Nearby single blessing with spell, recipient identity, current player/profile and cast identity where supplied. Both main and row click paths participate. Failed/interrupted, stale, recycled or mismatched events do not confirm a record. Greater/group cast coverage is not inferred.
+- Matching effects retain their chosen family through unknown ownership and ordinary nameplate departures. A two-second settling window handles delayed application; complete readable removal or public expiry retires a record. A one-hour retention ceiling and oldest-entry eviction bound memory. World/zone entry resets it. Verified foreign ownership supersedes memory; known own blessings and unknown tactical blessings remain protected.
+
+### Compatibility and limits
+- There is no new saved setting or UI control. The existing fallback tooltip, with four translations, explains the solo Nearby exception. The record is not persisted. A reload, eviction or unobserved manual cast can leave no evidence of a previous own blessing, so an initial replacement remains possible. Memory reduces repeated switching rather than proving hidden ownership. Unknown/incomplete aura identity still blocks selection.
+- Thanks to Gisborne for the report that prompted this usability improvement. Their specific settings/ownership failure has not been independently reproduced.
+
+### Validation
+- Affected mocked run: 901 PASS / 1 test-fixture FAIL; the corrected profile-isolation follow-up passes (91 PASS / 0 FAIL including baseline). The original focused run passed 266 checks. Full mocked release suite: **3,909 PASS / 0 FAIL**. All 55 Lua modules load and compile. Native open-world behavior is not independently verified.
+
 # BuffTap 1.30.11
 
 ### Added

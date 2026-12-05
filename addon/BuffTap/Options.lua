@@ -2319,7 +2319,7 @@ function B:Options()
     f.targetClassAware=check(f.targetBlessingPanel,"Class-aware target blessings",6,0,function(c) setAndRefresh("targetClassBlessings",c:GetChecked()==true); B:Options() end)
     addHelp(f.targetClassAware,"Class-aware target blessings","Automatic follows enabled priorities and class suitability. Class choices apply to friendly targets; group assignments take precedence for group members. Disable to use unrestricted target priorities.")
     f.targetBlessingFallback=check(f.targetBlessingPanel,"Allow fallback to the next blessing",6,-128,function(c) setAndRefresh("targetBlessingFallback",c:GetChecked()==true); B:Options() end)
-    addHelp(f.targetBlessingFallback,"Target blessing priorities","Checking a blessing enables it for that class list. All class choices use the default target refresh above. Automatic follows Buffs priorities and enabled spells. Uncheck fallback to offer only the first eligible choice. Your own blessing is maintained; unknown ownership stops fallback. Group assignments remain authoritative.")
+    addHelp(f.targetBlessingFallback,"Target blessing priorities","Checking a blessing enables it for that class list. All class choices use the default target refresh above. Automatic follows Buffs priorities and enabled spells. Uncheck fallback to offer only the first eligible choice. Known own blessings are maintained. While solo outdoors, Nearby can offer a missing blessing with unknown ownership; recent confirmed casts prevent repeated switching, but an initial replacement is possible. Direct Target and group rules stay unchanged.")
     f.targetBlessingPicks={}
     for i,class in ipairs(B.RecipientClasses) do
       local token=class; local x=((i-1)%3)*230; local y=-32-math.floor((i-1)/3)*32
