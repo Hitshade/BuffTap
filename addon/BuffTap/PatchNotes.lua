@@ -2,10 +2,17 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.14",title="A quieter Nearby and room for more supplies",items={
+  "Buff requests now include Thorns. Show potential providers is renamed to explain that it can add players to Nearby, not just sort them. Requests still need your click.",
+  "Groups now offers Tanks for Amplify Magic, and Tanks or Healers for Dampen Magic. Existing buff choices stay as they were.",
+  "Thank you, tinect, for the request improvements, and abrockhoff for suggesting the Mage role choices!",
+  "Supplies now accepts Warn below and Want values up to 9,999, useful for arrows and other large stocks. Thanks, Jackster_s!",
+  "Customization > Nearby window has Hide idle and paused text. Explanations remain available on hover; invites and requests stay available.",
+  "Choose consumables from the icon now works on separate Manual food, flask and elixir reminders too. Thanks, Fastpoke, for the feedback!"}},
  {version="1.30.13",title="Ready after reviving",items={
   "Buff reminders check again promptly after you recover your corpse or accept a resurrection, including when the game takes a moment to update your character."}},
  {version="1.30.12",title="A little less hesitation nearby",items={
-  "While solo outdoors, Nearby can offer another missing blessing when the existing blessing’s caster is unknown and fallback is enabled. Recent successful casts help prevent repeated swapping. An initial replacement is still possible.",
+  "While solo outdoors, Nearby can offer another missing blessing when the existing blessingâ€™s caster is unknown and fallback is enabled. Recent successful casts help prevent repeated swapping. An initial replacement is still possible.",
   "Your known blessings stay protected. Direct Target, groups, dungeons and battlegrounds keep their existing rules. Thanks to Gisborne for raising this!"}},
  {version="1.30.11",title="A little help from your group",items={
   "Party and raid buff requests can now list group members without friendly nameplates. Enable them in Helpers, then use Nearby to ask for selected buffs you are missing. Main-icon and minimap tooltips also show who might help.",
@@ -26,8 +33,6 @@ B.PatchNotes={
  {version="1.30.5",title="Clearer in your language",items={
   "Customization > Interface now lets you choose Automatic or English for all your characters. Reload to apply your choice. Spell and item names keep the game's language.",
   "Supplies explanations and stock messages stay translated when the page updates. Missing translations and several unclear labels have been filled in or revised. Thanks to Xprit44 for pointing out the confusing Supplies hint. Native-speaker suggestions are always welcome."}},
- {version="1.30.4",title="Cleanse until the last moment",items={
-  "Cleansing no longer stops offering a removable debuff in its final three seconds. Your usual cleanse reminder stays usable while the debuff is still active. Never cleanse exclusions still apply outside combat."}},
 
 }
 function B:PatchNotesUnread()

@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.30.13"
+B.version = "1.30.14"
 B.API = {}
 local A = B.API
 
@@ -2252,7 +2252,7 @@ function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds)
               action.needState=source; action.remaining=remaining; action.threshold=threshold
               missing[#missing+1]={entry=entry,action=action,reason=source,threshold=threshold,remaining=remaining}
             elseif isMissing then
-              self:AddDiag(b.key.." -> "..entry.unit..": reminder dismissed, suppressed or temporarily delayed; use Restore reminders in Helpers")
+              self:AddDiag(b.key.." -> "..entry.unit..": "..self:HelperSuppressionReason(action).."; use Restore reminders in Helpers")
             end
           else
             if entry.quickTarget then self.targetDataPending=true end

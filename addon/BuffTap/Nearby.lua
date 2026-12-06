@@ -313,6 +313,11 @@ function B:ShowNearbyPauseRow(f,reason,browsing)
   local path,size,flags=row.name:GetFont()
   if path then o.text:SetFont(path,size or 11,flags or "") end
   o:SetFrameLevel((row:GetFrameLevel() or 1)+6)
+  local hidden=self.db.quietStatusText==true
+  o.bg:SetShown(not hidden); o.bar:SetShown(not hidden); o.text:SetShown(not hidden)
+  o:EnableMouse(hidden)
+  o:SetScript("OnEnter",function() if hidden and GameTooltip then GameTooltip:SetOwner(o,"ANCHOR_RIGHT"); GameTooltip:SetText(B:NearbyPauseRowText(reason,browsing)); GameTooltip:Show() end end)
+  o:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   o.reason=reason; o.text:SetText(self:NearbyPauseRowText(reason,browsing)); o:Show()
 end
 -- Names that appear in diagnostics text, so "Hide player names" can hide them later. Kept small.
@@ -853,10 +858,18 @@ end
 -- Offers a whisper to a nearby player outside your group whose class can provide a class buff you are
 -- missing. Never automatic: each whisper is one click, with a per-player cooldown.
 local REQUEST_COOLDOWN=180
-function B:RequestBuffChoices()
+-- Requestable buffs: the party coverage buffs plus Thorns. Thorns is not a coverage buff, but it lasts
+-- ten minutes and melee players often ask a Druid for it outside cities. Catalog order is kept.
+local REQUEST_EXTRA={thorns=true}
+function B:RequestDefinitions()
+  local keys={}
+  for _,def in ipairs(self:CoverageDefinitions()) do keys[def.key]=true end
   local list={}
-  for _,def in ipairs(self:CoverageDefinitions()) do list[#list+1]=def end
+  for _,def in ipairs(self.Buffs) do if keys[def.key] or REQUEST_EXTRA[def.key] then list[#list+1]=def end end
   return list
+end
+function B:RequestBuffChoices()
+  return self:RequestDefinitions()
 end
 function B:RequestableBuffs(entry,scope)
   local group=scope=="group" or (scope==nil and entry and self:NearbyGroupMember(entry.unit))
@@ -868,7 +881,7 @@ function B:RequestableBuffs(entry,scope)
   local myClass=A.Class("player"); if not myClass or (not group and entry.class==myClass) then return nil end
   local scan=self:GetAuras("player",false); if not scan then return nil end
   local list={}
-  for _,def in ipairs(self:CoverageDefinitions()) do
+  for _,def in ipairs(self:RequestDefinitions()) do
     if def.class==entry.class and self:RequestEnabled(def) then
       local eligible=true
       if def.target and self.db.requestBuffs[def.key]~=true then eligible=false; for _,class in ipairs(def.target) do if class==myClass then eligible=true end end end
@@ -1205,7 +1218,7 @@ function B:CreateNearbyWindow()
   hint(f.allPlayers,function() return self.db.nearbyShowAll and "Show only players needing buffs" or "Show all nearby players" end,"Grey: only players who need your buffs. Gold: everyone nearby. Every listed player has an invite button.")
   f.status=label(c,"",6,-31); f.status:SetWidth(198); f.status:SetJustifyH("LEFT"); f.status:SetWordWrap(true)
   f.statusButton=CreateFrame("Button",nil,c); f.statusButton:SetPoint("TOPLEFT",4,-25); f.statusButton:SetSize(198,34)
-  hint(f.statusButton,function() return "Nearby buffing" end,"Uses your Target preferences. Friendly player nameplates must be enabled (Shift+V). Shift-click the minimap icon to toggle. Players in combat are skipped; PvP protection skips flagged or unreadable players.")
+  hint(f.statusButton,function() return self.nearbyStatusText or "Nearby buffing" end,"Uses your Target preferences. Friendly player nameplates must be enabled (Shift+V). Shift-click the minimap icon to toggle. Players in combat are skipped; PvP protection skips flagged or unreadable players.")
   f.statusButton:SetScript("OnClick",function() if not self.db.nearbyEnabled then self:ToggleNearby() end end)
   local function dragStart() if not A.Combat() and not self.db.nearbyLocked then self.nearbyDragging=true; f:StartMoving() end end
   local function dragStop()
@@ -1768,7 +1781,7 @@ function B:UpdateNearbyWindow()
   elseif #list==0 and (self.buffDataUnavailable or self.ownershipUnavailable) then status="Buff data unavailable."
   else status="No nearby buffs needed." end
   local quiet=#display==0 and pin==0
-  f.status:SetText(self:Text(status)); f.status:SetShown(quiet); f.statusButton:SetShown(quiet)
+  self.nearbyStatusText=self:Text(status); f.status:SetText(self.nearbyStatusText); f.status:SetShown(quiet and not self.db.quietStatusText); f.statusButton:SetShown(quiet)
   -- Blank slots stay shown with Keep open in combat; keep the status message clickable above them.
   if f.keepsCombat then f.statusButton:SetFrameLevel((f.rows[1]:GetFrameLevel() or 1)+3) end
   if self.db.nearbyEnabled and not platesOn() then f.status:SetTextColor(1,.55,.25) else f.status:SetTextColor(.75,.75,.72) end

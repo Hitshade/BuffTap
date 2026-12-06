@@ -168,7 +168,7 @@ test('Supply settings sanitize malformed values and obsolete keys', '''
 BuffTapDB.supplySettings={junk={},['consumable:flask']={minimum=0/0,target=-20,enabled='bad'},['poison:instant-poison']={minimum=9999,target=1}}
 BuffTap:InitDB(); assert(not BuffTap.db.supplySettings.junk)
 assert(BuffTap.db.supplySettings['consumable:flask'].minimum==2 and BuffTap.db.supplySettings['consumable:flask'].target==2)
-assert(BuffTap.db.supplySettings['poison:instant-poison'].minimum==999 and BuffTap.db.supplySettings['poison:instant-poison'].target==999)
+assert(BuffTap.db.supplySettings['poison:instant-poison'].minimum==9999 and BuffTap.db.supplySettings['poison:instant-poison'].target==9999)
 ''')
 test('Supplies view is integrated and preserves all eight main tabs', flask+'''
 BuffTap:ShowSuppliesOptions(); local f=BuffTap.options
@@ -181,7 +181,7 @@ BuffTap:ShowSuppliesOptions(); local row=BuffTap.options.supplyRows[1]
 row.minimum:SetText('12'); row.minimum.scripts.OnEnterPressed(row.minimum)
 assert(BuffTap.db.supplySettings['consumable:flask'].minimum==12 and BuffTap.db.supplySettings['consumable:flask'].target==12)
 row.target:SetText('9999'); row.target.scripts.OnEnterPressed(row.target)
-assert(BuffTap.db.supplySettings['consumable:flask'].target==999 and BuffTap.db.consumableChoices.flask==13510)
+assert(BuffTap.db.supplySettings['consumable:flask'].target==9999 and BuffTap.db.consumableChoices.flask==13510)
 ''')
 test('Supply badge clicks open integrated options or snooze', flask+'''
 bags[13510]=0; bagEvent(); local badge=BuffTap.supplyBadge

@@ -3,7 +3,7 @@ local _,B=...
 -- Product semantics belong here, independently of generated spell/rank evidence.
 -- Unknown utility families never inherit pet or role eligibility.
 local pets={motw=true,thorns=true,fort=true,sp=true,ai="mana",spirit="mana"}
-local roles={thorns={tank=true},["fear-ward"]={tank=true,healer=true}}
+local roles={amplify={tank=true},dampen={tank=true,healer=true},thorns={tank=true},["fear-ward"]={tank=true,healer=true}}
 local broadcasts={["battle-shout"]=true,trueshot=true}
 local utility={["water-breathing"]=true,["water-walking"]=true,["unending-breath"]=true,["detect-invis"]=true}
 local raidCasts={ab=true,gotw=true,pof=true,pos=true,posp=true}

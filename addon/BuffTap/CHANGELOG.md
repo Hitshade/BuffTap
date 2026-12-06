@@ -1,3 +1,23 @@
+# BuffTap 1.30.14
+
+### Added
+- Adapts tinect PR #12 (original commits 5279e9d and 3ac5b60, review head 3ac5b60cb781c19583b313e00e551d62f4b664e9). RequestDefinitions includes Thorns without changing party coverage. Existing default class usefulness enables Thorns requests for Warrior/Rogue/Paladin/Druid only when request features are already enabled; explicit saved opt-out wins. Current presence/rank checks, per-player 180s cooldown, click-only messaging and provider priorities remain intact. Provider wording and four-locale translations explain row admission.
+- Implements abrockhoff issue #13 via existing BuffCapabilities role policy: Amplify tank, Dampen tank/healer. Existing class mode/default-off spells, role detection hierarchy, learned/recipient/click gates and Party/Raid separation remain. No talent inspection or new role inference.
+- Helpers request card grows 12 units for a ninth choice and separate provider row. Conveniences rows compact to 24-unit spacing and card height132; class-helper pointer ends at714, retaining14 units of footer clearance. No Solo thanks layout change.
+- Supplies thresholds and targets now clamp to 9999 in initialization and UI entry. Numeric fields widened to fit four digits. Existing smaller values remain unchanged; no saved-data migration. Thanks to Jackster_s for the ammo use case.
+- Shared opt-in quietStatusText under Customization > Nearby window hides empty status labels and pause-overlay graphics, retaining hover explanations and existing player/invite/request paths. Appearance and Position panels compacted to retain space above the footer. Starts off; restore Nearby defaults clears it. No changes to buff selection or combat payloads.
+
+### Fixed and diagnostics
+- Main PreClick now rechecks role-filtered single-target group recipients against current role evidence; a changed role cancels the stale payload. Explicit Target/Nearby and personal actions retain their independent rules. Real-dispatcher regression exposed this existing gap during Mage integration.
+- Manual consumable icon hover now invokes the existing helperQuick chooser with that icon as anchor. Pager retains the initiating action/anchor rather than depending on the unrelated main action; choices still update preferences and pass existing current-item secure validation at use. The old hook existed only on the main reminder. Thanks to Fastpoke for the report; this is a reproduced missing hook in mocks, not confirmation of their particular setup.
+- Dismissal diagnostics distinguish manual versus stronger-effect rejection, show recorded age and remaining time or zone-reset lifetime, and retain the existing Restore action. New session-only helperDismissAt metadata clears on restoration, zone change and expiry. Suppression behavior itself is unchanged; the owner's original incident is not conclusively diagnosed.
+
+### Thanks
+- Thank you, tinect, for the provider explanation, Thorns feature, translations and tests. Thank you, abrockhoff, for the Mage role-targeting suggestion. Original PR commits retained locally for authorship integration when publishing.
+
+### Validation and scope
+- Final contribution integration focused run: **374 PASS / 0 FAIL**, including real Mage PreClick role-change rejection, provider/Thorns behavior, request cooldowns, existing group providers, Helpers geometry, support changes and literal translation coverage. Prior isolated PR review passed 330/0. The paused full release run 3923/1 exposed missing help translations; corrected dictionaries pass targeted coverage. No full-suite repeat for beta, no new native layout/gameplay claim. No food stock-order or suppression-policy change.
+
 # BuffTap 1.30.13
 
 ### Fixed

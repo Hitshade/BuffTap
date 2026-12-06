@@ -1,5 +1,8 @@
 # BuffTap contributors
 
+- **[tinect](https://github.com/tinect)** contributed clearer provider controls, Thorns requests and tests in [PR #12](https://github.com/Hitshade/BuffTap/pull/12).
+- **[abrockhoff](https://github.com/abrockhoff)** suggested role targeting for Amplify/Dampen Magic in [issue #13](https://github.com/Hitshade/BuffTap/issues/13).
+
 - **[tinect](https://github.com/tinect)** contributed roster-based group buff-request providers, optional dungeon-chat requests and additional localization coverage with regression tests in [PR #10](https://github.com/Hitshade/BuffTap/pull/10) and [PR #11](https://github.com/Hitshade/BuffTap/pull/11). Thank you for helping improve BuffTap!
 - **kristofdenolf1985-arch** contributed Warlock Firestone/Spellstone support, create-then-apply handling, the optional Soulstone helper, and regression tests in [pull request #2](https://github.com/Hitshade/BuffTap/pull/2).
 - **tinect** contributed the optional clickable buff queue, combat expiry estimates, reminder window layering and expanded German translations in [pull request #6](https://github.com/Hitshade/BuffTap/pull/6). BuffTap adapted the reviewed contribution with existing safety, sound and SmartShift controls.

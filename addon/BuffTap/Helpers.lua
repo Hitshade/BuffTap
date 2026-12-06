@@ -72,14 +72,28 @@ function B:HelperSuppressed(action)
   local key=self:HelperKey(action)
   if not key or dismissed[key]==nil then return false end
   local untilTime=self.helperDismissUntil and self.helperDismissUntil[key]
-  if untilTime and GetTime()>=untilTime then dismissed[key]=nil; self.helperDismissUntil[key]=nil; return false end
+  if untilTime and GetTime()>=untilTime then dismissed[key]=nil; self.helperDismissUntil[key]=nil; if self.helperDismissAt then self.helperDismissAt[key]=nil end; return false end
   return true
+end
+function B:HelperSuppressionReason(action)
+  local key=self:HelperKey(action)
+  local reason=key and self.helperDismissed and self.helperDismissed[key]
+  if reason then
+    local at=self.helperDismissAt and self.helperDismissAt[key]
+    local expires=self.helperDismissUntil and self.helperDismissUntil[key]
+    return tostring(reason).." | age="..(at and (math.floor(math.max(0,GetTime()-at)).."s") or "not recorded")
+      .." | remaining="..(expires and (math.ceil(math.max(0,expires-GetTime())).."s") or "until zone change / Restore reminders")
+  end
+  local retry=self.castRetry and self.castRetry[retryKey(action)]
+  if retry then return "cast retry: "..tostring(retry.reason).." | remaining="..math.ceil(math.max(0,retry.untilTime-GetTime())).."s" end
+  return "suppression reason unavailable"
 end
 function B:DismissHelper(action,reason)
   if A.Combat() or not action then return end
   self.helperDismissed=self.helperDismissed or {}
   local key=self:HelperKey(action)
   self.helperDismissed[key]=reason or "dismissed"
+  self.helperDismissAt=self.helperDismissAt or {}; self.helperDismissAt[key]=GetTime()
   -- A manual dismiss can last a set time instead of until the next zone change.
   local minutes=not reason and tonumber(self.db.helperDismissMinutes) or 0
   self.helperDismissUntil=self.helperDismissUntil or {}
@@ -93,7 +107,7 @@ function B:ClearHelperDismissals()
   for slot in pairs(self.timers or {}) do
     if type(slot)=="string" and slot:match("^dismiss%-") then self:CancelTimer(slot) end
   end
-  self.helperDismissed={}; self.helperDismissUntil={}
+  self.helperDismissed={}; self.helperDismissUntil={}; self.helperDismissAt={}
 end
 function B:RestoreHelpers()
   self:ClearHelperDismissals(); self.helperAttempt=nil; self.castRetry={}; self.castRetryAttempt=nil

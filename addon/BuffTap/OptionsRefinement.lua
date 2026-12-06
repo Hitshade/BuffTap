@@ -564,7 +564,7 @@ end
 -- Customization > Nearby window: size, rows, text, button side and position.
 function B:BuildNearbyAppearance(ui,p)
   local f=self.options
-  section(ui,p,"Window appearance",12,-12,692,308)
+  section(ui,p,"Window appearance",12,-12,692,296)
   for i,spec in ipairs({{"nearbyScale","Scale",70,150,5,100,"%"},{"nearbyRows","Visible rows",2,40,1},{"nearbyWidth","Width",180,360,5,nil,"px"},{"nearbyOpacity","Background",0,100,5,100,"%"}}) do
     local key=spec[1]; local y=-56-(i-1)*44
     ui.label(p,spec[2],26,y-3,"GameFontHighlightSmall",182)
@@ -587,40 +587,43 @@ function B:BuildNearbyAppearance(ui,p)
   f.nearbyFontButton=ui.selector(p,"",26,-272,310,function() return B:NearbyFonts() end,function(v) B:VisualSetting("nearbyFont",v); B:Options() end,true)
   f.nearbyFontSizeButton=ui.selector(p,"",344,-272,160,function() return B:NearbyTextSizes() end,function(v) B:VisualSetting("nearbyFontSize",v); B:Options() end,"scroll")
   f.nearbyFontOutlineButton=ui.selector(p,"",512,-272,176,function() return B:TextOutlineChoices() end,function(v) B:VisualSetting("nearbyFontOutline",v); B:Options() end)
-  section(ui,p,"Position",12,-336,692,124)
-  section(ui,p,"Title bar and rows",12,-476,692,118)
-  f.nearbyHideHeader=ui.check(p,"Hide the title bar until the mouse is over the window",26,-518,function(c)
+  section(ui,p,"Position",12,-324,692,112)
+  section(ui,p,"Title bar and rows",12,-452,692,150)
+  f.quietStatus=ui.check(p,"Hide idle and paused text",26,-562,function(c) B.db.quietStatusText=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
+  f.quietStatus:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Hide idle and paused text"),B:Text("Nearby status messages appear only on hover. Player rows, invites and requests stay available.")) end)
+  f.quietStatus:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  f.nearbyHideHeader=ui.check(p,"Hide the title bar until the mouse is over the window",26,-494,function(c)
     B.db.nearbyHideHeader=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end; B:Options()
   end)
-  f.nearbyKeepLine=ui.check(p,"Keep the hairline",480,-518,function(c)
+  f.nearbyKeepLine=ui.check(p,"Keep the hairline",480,-494,function(c)
     B.db.nearbyKeepLine=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end
   end)
-  f.nearbyAnimate=ui.check(p,"Animated list",480,-552,function(c)
+  f.nearbyAnimate=ui.check(p,"Animated list",480,-528,function(c)
     B.db.nearbyAnimate=c:GetChecked()==true; B.nearbyRowSlots=nil
   end)
   f.nearbyAnimate:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Animated list"),B:Text("Players glide to their new place when the list reorders, and new players fade in. Off when Reduce animation is on.")) end)
   f.nearbyAnimate:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyCastResult=ui.check(p,"Show whether each cast worked",26,-552,function(c)
+  f.nearbyCastResult=ui.check(p,"Show whether each cast worked",26,-528,function(c)
     B.db.nearbyCastResult=c:GetChecked()==true; if not B.db.nearbyCastResult then B.nearbyResult=nil end; if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
   f.nearbyCastResult:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Show whether each cast worked"),B:Text("After you buff or cleanse a Nearby player, their row briefly turns green with a tick, or red with the game's reason, such as out of range.")) end)
   f.nearbyCastResult:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyLock=ui.check(p,"Lock window position",26,-378,function(c) B.db.nearbyLocked=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
-  f.nearbyOnTop=ui.check(p,"Keep above other windows",230,-378,function(c)
+  f.nearbyLock=ui.check(p,"Lock window position",26,-366,function(c) B.db.nearbyLocked=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
+  f.nearbyOnTop=ui.check(p,"Keep above other windows",230,-366,function(c)
     if A.Combat() then return end
     B.db.nearbyOnTop=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
   f.nearbyOnTop:SetScript("OnEnter",function(s) T.Tooltip(s,B:Text("Keep above other windows"),B:Text("Off: interface windows such as professions and bags open on top of Nearby. On: Nearby stays above them.")) end)
   f.nearbyOnTop:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyInCombat=ui.check(p,"Keep open in combat",480,-378,function(c)
+  f.nearbyInCombat=ui.check(p,"Keep open in combat",480,-366,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyInCombat==true); return end
     B.db.nearbyInCombat=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
   f.nearbyInCombat:SetScript("OnEnter",function(s) T.Tooltip(s,B:Text("Keep open in combat"),B:Text("Off: Nearby hides while you are in combat. On: it stays open so you can still invite players or ask to join a group. Buffing waits until combat ends, and the list updates afterwards.")) end)
   f.nearbyInCombat:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  ui.button(p,"Move reminders",26,-416,190,function() B:MoveAllFrames("nearby") end)
-  f.nearbyResetLook=T.Confirm(ui.button(p,"Restore window defaults",450,-416,234,function()
-    B.db.nearbyOnTop=false; B.db.nearbyInCombat=true; B.db.nearbyScale=1; B.db.nearbyRows=5; B.db.nearbyWidth=240; B.db.nearbyOpacity=.5; B.db.nearbyX=240; B.db.nearbyY=0; B.db.nearbyButtonSide="left"; B.db.nearbyFont="default"; B.db.nearbyFontSize=0; B.db.nearbyFontOutline="none"
+  ui.button(p,"Move reminders",26,-404,190,function() B:MoveAllFrames("nearby") end)
+  f.nearbyResetLook=T.Confirm(ui.button(p,"Restore window defaults",450,-404,234,function()
+    B.db.quietStatusText=false; B.db.nearbyOnTop=false; B.db.nearbyInCombat=true; B.db.nearbyScale=1; B.db.nearbyRows=5; B.db.nearbyWidth=240; B.db.nearbyOpacity=.5; B.db.nearbyX=240; B.db.nearbyY=0; B.db.nearbyButtonSide="left"; B.db.nearbyFont="default"; B.db.nearbyFontSize=0; B.db.nearbyFontOutline="none"
     if B.nearbyFrame then B.nearbyFrame.positionX=nil; B.nearbyFrame.positionY=nil; B:UpdateNearbyWindow() end; B:Options()
   end))
   ui.label(p,"Drag the title bar to move the window. A hidden title bar comes back while the mouse is over it.",26,-610,"GameFontDisableSmall",650)
@@ -905,6 +908,7 @@ function B:UpdateRefinedOptions()
   for kind,control in pairs(f.categorySounds or {}) do T.SoundSpeaker(control,self:AlertCategoryEnabled(kind)) end
   if f.queueCheck then f.queueCheck:SetChecked(self.db.buffQueue==true) end
   for key,control in pairs(f.overlayLayers or {}) do control:SetChecked(self.db[key]==true) end
+  f.quietStatus:SetChecked(self.db.quietStatusText==true)
   f.reduceMotion:SetChecked(self.db.optionsReduceMotion); f.nearbyLock:SetChecked(self.db.nearbyLocked==true); if f.nearbyAnimate then f.nearbyAnimate:SetChecked(self.db.nearbyAnimate==true) end; if f.nearbyFavor then f.nearbyFavor:SetChecked(self.db.nearbyReturnFavor~=false) end; if f.nearbyPvp then f.nearbyPvp:SetChecked(self.db.pvpProtection==true) end; if f.nearbyOnTop then f.nearbyOnTop:SetChecked(self.db.nearbyOnTop==true) end; if f.nearbyInCombat then f.nearbyInCombat:SetChecked(self.db.nearbyInCombat==true) end; if f.nearbyShowLevel then f.nearbyShowLevel:SetChecked(self.db.nearbyShowLevel==true) end; if f.nearbyMarkSocial then f.nearbyMarkSocial:SetChecked(self.db.nearbyMarkSocial~=false) end; if f.nearbyWhileResting then f.nearbyWhileResting:SetChecked(self.db.nearbyWhileResting==true) end; if f.nearbyCastResult then f.nearbyCastResult:SetChecked(self.db.nearbyCastResult~=false) end; if f.socialAlert then f.socialAlert:SetChecked(self.db.nearbySocialAlert==true); f.socialFriends:SetChecked(self.db.nearbySocialFriends~=false); f.socialGuild:SetChecked(self.db.nearbySocialGuild~=false); f.socialFriends:SetEnabled(self.db.nearbySocialAlert==true); f.socialGuild:SetEnabled(self.db.nearbySocialAlert==true) end; if f.nearbyHoldShort then f.nearbyHoldShort:SetChecked(self.db.nearbyHoldShort==true); f.nearbyHoldShort:SetEnabled(not (self.db.pauseResting and self.db.nearbyWhileResting~=true)) end; if f.nearbyHideHeader then f.nearbyHideHeader:SetChecked(self.db.nearbyHideHeader==true); f.nearbyKeepLine:SetChecked(self.db.nearbyKeepLine~=false); f.nearbyKeepLine:SetEnabled(self.db.nearbyHideHeader==true) end; if f.nearbyFullNames then f.nearbyFullNames:SetChecked(self.db.nearbyFullNames~=false) end
   if f.nearbyFontButton then
     for _,v in ipairs(self:NearbyFonts()) do if v.key==self.db.nearbyFont then f.nearbyFontButton:SetText(self:Text(v.name)) end end

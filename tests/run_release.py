@@ -1,3 +1,5 @@
+__import__('test_contributions_1314')
+__import__('test_support_1314')
 __import__('test_revive_refresh_1313')
 __import__('test_buff_sound_editor_1267')
 __import__('test_extra_sounds_1267')
@@ -165,6 +167,7 @@ import test_review_1301
 import test_group_fallback_1302
 import test_group_threshold_1303
 import test_localization_1305
+import test_thorns_requests
 
 _review=__import__("test_bufftap")
 print("RELEASE_FINAL",len(_review.tests),"PASS",len(_review.failures),"FAIL")

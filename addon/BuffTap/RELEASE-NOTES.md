@@ -1,3 +1,26 @@
+# BuffTap 1.30.14
+
+### More useful buff requests
+Thorns joins the request choices in Helpers. It starts selected for Warrior, Rogue, Paladin and Druid when you use buff requests; other classes can select it themselves. Existing buffs are still excluded, requests still need a click, and the three-minute wait between requests to the same player stays in place.
+
+The provider switch is now called Show potential providers: it can list players who may give you a selected missing buff even when they need nothing from you. The request card has a full three-column grid, with that switch on its own row below.
+
+### Mage recipient roles
+In Groups, Amplify Magic can target Tanks; Dampen Magic can target Tanks or Healers. These use the existing role marks and group-role information. Neither spell is enabled for you, and your existing class-based choices stay unchanged unless you choose a role filter.
+
+Thank you, **tinect**, for the request improvements and translations, and **abrockhoff** for the Mage role suggestion!
+
+### Supplies for larger stocks
+Warn below and Want now accept up to 9,999, so hunters can track a full quiver or set a useful restock threshold. Thanks, Jackster_s, for explaining the ammo use case.
+
+### A quieter Nearby window
+Under Customization > Nearby window, enable Hide idle and paused text to remove the empty-list and pause messages from view. Hover the same area to read the explanation. Player rows, invitations and requests keep working as before. This starts off and affects only Nearby.
+
+### Choosing food from its reminder
+With Helpers > Choose consumables from the icon enabled, hovering a separate Manual food, flask or elixir reminder now opens the same choice menu as the main consumable reminder. Choose an item, then use that reminder to apply it. Normal stock, cooldown and combat checks still apply. Thanks, Fastpoke, for prompting the review.
+
+Diagnostics also give a clearer explanation when a reminder was dismissed or suppressed after a stronger-buff rejection. This does not change your dismissal preferences.
+
 # BuffTap 1.30.13
 
 ### Buff reminders after revival

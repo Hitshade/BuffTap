@@ -320,6 +320,13 @@ function B:CreateButton()
       return
     end
     local def=B:FindBuff(action.key)
+    if def and action.target~="player" and not action.quickTarget and not action.nearby and B:BuffRoleMode(def)~="class" then
+      -- Recheck a queued group role at the click boundary, without affecting explicit targets.
+      if B.roleCache then B.roleCache[action.target]=nil end
+      if not B:GroupRecipientAllowed(def,{unit=action.target,class=A.Class(action.target)}) then
+        B:Commit(nil,"recipient role changed before click"); B:RequestRefresh("recipient role changed",0); return
+      end
+    end
     local auras,present
     if action.bgSelf then
       if B.button:GetAttribute("type1")~="spell" or B.button:GetAttribute("spell")~=action.id or B.button:GetAttribute("unit")~="player" then B:Commit(nil,"BG self payload changed"); return end

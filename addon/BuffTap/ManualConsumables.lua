@@ -138,6 +138,7 @@ local function newButton(index,holder)
       GameTooltip:AddLine(B:Text(s.action and "Click to use" or (s.reason or "Unavailable in this state")),1,.8,.3,true)
     elseif s.overflow then GameTooltip:AddLine(s.overflow,.85,.85,.85,true) end
     GameTooltip:Show()
+    if s.entry and B.ShowQuickChoices then B:ShowQuickChoices({source="consumable",familyKey=s.entry.family.key},nil,s) end
   end)
   button:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   button:SetScript("PreClick",function(s,mouse,down)

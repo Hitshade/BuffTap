@@ -27,8 +27,8 @@ function B:InitSupplies()
       if type(settings.enabled)~="boolean" then settings.enabled=true end
       if not A.Number(settings.minimum) then settings.minimum=2 end
       if not A.Number(settings.target) then settings.target=5 end
-      settings.minimum=math.max(1,math.min(999,math.floor(settings.minimum)))
-      settings.target=math.max(settings.minimum,math.min(999,math.floor(settings.target)))
+      settings.minimum=math.max(1,math.min(9999,math.floor(settings.minimum)))
+      settings.target=math.max(settings.minimum,math.min(9999,math.floor(settings.target)))
     end
   end
   self:InvalidateSupplies(true)

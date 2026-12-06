@@ -1078,8 +1078,8 @@ function B:BuildSupplyOptions(parent)
     row.name:SetWordWrap(false); row.name:SetHeight(16)
     row.state=label(row,"",64,-24,"GameFontDisableSmall",214)
     row.count=label(row,"",288,-15,"GameFontHighlightSmall",52); row.count:SetJustifyH("CENTER")
-    row.minimum=editbox(row,366,-10,44,true)
-    row.target=editbox(row,452,-10,44,true)
+    row.minimum=editbox(row,360,-10,56,true)
+    row.target=editbox(row,446,-10,56,true)
     row.shortfall=label(row,"",521,-15,"GameFontHighlightSmall",74); row.shortfall:SetJustifyH("CENTER")
     for _,field in ipairs({"minimum","target"}) do
       local key=field
@@ -1087,7 +1087,7 @@ function B:BuildSupplyOptions(parent)
         if A.Combat() then return end
         local entry=e:GetParent().entry; local value=tonumber(e:GetText())
         if entry and A.Number(value) then
-          entry.settings[key]=math.max(1,math.min(999,math.floor(value)))
+          entry.settings[key]=math.max(1,math.min(9999,math.floor(value)))
           entry.settings.target=math.max(entry.settings.minimum,entry.settings.target)
           B:InvalidateSupplies(false)
         end
@@ -1297,15 +1297,15 @@ function B:BuildHelperPage(parent)
   local settings={
     {"helperDismiss",L("Dismiss a reminder for now"),L("Right-click a buff or item reminder to skip it until you change zones. Restore reminders above brings it back sooner.")},
     {"helperBounce",L("Stop repeated stronger-buff errors"),L("If your BuffTap click fails because a stronger buff is active, hide that reminder until a zone change or manual restore.")},
-    {"helperQuick",L("Choose consumables from the icon"),L("Hover a food, flask or elixir reminder to pick another supported item in your bags. Click the main icon to use your choice.")},
+    {"helperQuick",L("Choose consumables from the icon"),L("Hover the main consumable reminder or a separate Manual food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice.")},
     {"helperCoverage",L("Show missing party buffs"),L("Shows buffs your five-player party may be missing and who might provide them. Information only: no casting or chat messages.")},
     {"helperDiscovery",L("Find unrecognized consumables"),L("Lists bag consumables missing from BuffTap's supported list for review. It does not add or use them. View the report in Diagnostics.")},
   }
-  f.conveniencesCard=card(gr,12,-464,692,140)
+  f.conveniencesCard=card(gr,12,-464,692,132)
   T.SectionTitle(label(gr,L("Conveniences"),28,-478,T.fonts.Section))
   for i,spec in ipairs(settings) do
     local key=spec[1]
-    f.checks[key]=check(gr,spec[2],i<=4 and 28 or 370,-498-((i<=4 and i-1 or 0)*26),function(c)
+    f.checks[key]=check(gr,spec[2],i<=4 and 28 or 370,-498-((i<=4 and i-1 or 0)*24),function(c)
       if A.Combat() then return end
       B.db[key]=c:GetChecked()==true
       if key=="helperDiscovery" then B.helperDiscoverDirty=true end
@@ -1314,15 +1314,15 @@ function B:BuildHelperPage(parent)
     end)
     addHelp(f.checks[key],spec[2],spec[3])
   end
-  label(gr,L("Dismiss lasts"),370,-580,"GameFontHighlightSmall",130)
-  f.dismissMinutes=selector(gr,"",520,-574,170,function() return B:DismissChoices() end,function(v) B.db.helperDismissMinutes=v; B:Options() end)
+  label(gr,L("Dismiss lasts"),370,-574,"GameFontHighlightSmall",130)
+  f.dismissMinutes=selector(gr,"",520,-568,170,function() return B:DismissChoices() end,function(v) B.db.helperDismissMinutes=v; B:Options() end)
   addHelp(f.dismissMinutes,L("Dismiss a reminder for now"),L("How long a right-click dismiss lasts. Restore reminders brings everything back sooner."))
-  parent.pauseResting=check(gr,"Pause reminders while resting",370,-524,function(c)
+  parent.pauseResting=check(gr,"Pause reminders while resting",370,-522,function(c)
     if A.Combat() then return end
     setAndRefresh("pauseResting",c:GetChecked()==true); B:InvalidateSupplies(false); B:Refresh(false); B:Options()
   end)
   addHelp(parent.pauseResting,"Pause reminders while resting","Hide buff reminders and quiet automatic stock alerts in cities and inns. Settings remain accessible.")
-  parent.pvpProtection=check(gr,"Prevent accidental PvP flagging",370,-550,function(c)
+  parent.pvpProtection=check(gr,"Prevent accidental PvP flagging",370,-546,function(c)
     if A.Combat() then return end
     setAndRefresh("pvpProtection",c:GetChecked()==true); B:Refresh(false); B:Options()
   end)
@@ -1388,13 +1388,13 @@ function B:BuildHelperPage(parent)
   q:ClearAllPoints(); q:SetPoint("TOPLEFT",0,0); tr:ClearAllPoints(); tr:SetPoint("TOPLEFT",0,-32)
   -- Buff requests (Nearby): whisper a nearby player for a class buff you are missing. Off by default.
   f.requests=q
-  f.requestCard=card(q,12,-308,692,180)
+  f.requestCard=card(q,12,-308,692,192)
   T.SectionTitle(label(q,L("Buff requests"),28,-322,T.fonts.Section))
   f.requestEnable=check(q,L("Nearby players"),28,-342,function(c)
     if A.Combat() then return end
     B.db.nearbyRequests=c:GetChecked()==true; B.nearbySnapshot=nil; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:Options()
   end)
-  addHelp(f.requestEnable,L("Offer buff requests in Nearby"),L("When a player outside your group can cast a class buff you are missing, Nearby shows a button with that buff's icon. Clicking it whispers your request. Nothing is sent automatically.").."\n"..L("Each request is one whisper you click to send. You can ask the same player again after three minutes."))
+  addHelp(f.requestEnable,L("Offer buff requests in Nearby"),L("When a player outside your group can cast a class buff you are missing, Nearby shows a button with that buff's icon. Clicking it whispers your request. Nothing is sent automatically.").."\n"..L("Players who need nothing from you only appear when Show potential providers or Show all nearby players is on.").."\n"..L("Each request is one whisper you click to send. You can ask the same player again after three minutes."))
   f.groupRequestEnable=check(q,L("Party and raid"),208,-342,function(c)
     if A.Combat() then return end
     B.db.groupRequests=c:GetChecked()==true; B.nearbySnapshot=nil; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:Options()
@@ -1416,17 +1416,18 @@ function B:BuildHelperPage(parent)
   f.requestMessage:SetScript("OnEscapePressed",function(s) s:ClearFocus(); B:Options() end)
   addHelp(f.requestMessage,L("Message"),L("%s is replaced with the buff names. Clear the box and press Enter to restore the default."))
   f.requestChecks={}
-  for i,def in ipairs(B:CoverageDefinitions()) do
+  -- Nine request buffs fill three rows of three; the provider switch takes the start of a fourth row.
+  for i,def in ipairs(B:RequestDefinitions()) do
     local key=def.key
-    local c=check(q,def.name,28+((i-1)%3)*228,-404-math.floor((i-1)/3)*26,function(s) if not A.Combat() then B.db.requestBuffs[key]=s:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end end)
+    local c=check(q,def.name,28+((i-1)%3)*228,-400-math.floor((i-1)/3)*24,function(s) if not A.Combat() then B.db.requestBuffs[key]=s:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end end)
     f.requestChecks[key]=c
   end
-  f.providerSort=check(q,L("Prioritize providers"),484,-456,function(c)
+  f.providerSort=check(q,L("Show potential providers"),28,-472,function(c)
     if A.Combat() then return end
     B.db.nearbyProviderSort=c:GetChecked()==true; B.nearbySnapshot=nil
     if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
-  addHelp(f.providerSort,L("Prioritize potential buff providers"),L("Uses your existing buff-request choices to show potential providers, below players needing your buffs and existing friend/guild priorities. Requires buff requests to be enabled. Nothing is sent automatically; this does not check whether another player has learned a spell."))
+  addHelp(f.providerSort,L("Show potential buff providers"),L("Lists players outside your group who could give you a missing buff ticked in this list, even when they need nothing from you. They appear below players who need your buffs and below friends and guild members. Needs Nearby players requests turned on. Nothing is sent automatically. Whether a player has learned the spell cannot be checked."))
   local r=f.readiness
   f.readinessCard=card(r,12,-374,692,144)
   f.readinessIcon=r:CreateTexture(nil,"ARTWORK")
@@ -1588,11 +1589,11 @@ function B:BuildHelperPage(parent)
   end)
   addHelp(f.trackerFollow,L("Follow my minimap choice"),L("When you switch tracking in the minimap menu, BuffTap keeps up your new choice instead of switching you back. Turn off to always restore the tracking picked here."))
   -- Pet, Healthstone, Soulstone, Oath and tracking are shown on My buffs (Class helpers tab); this card points the way.
-  gr:ClearAllPoints(); gr:SetPoint("TOPLEFT",0,-32)
-  f.classHelpersCard=card(f,12,-644,692,66)
-  f.classHelpersTitle=label(f,"",28,-658,T.fonts.Section); T.SectionTitle(f.classHelpersTitle)
-  f.classHelpersNote=label(f,"",28,-684,"GameFontDisableSmall",470)
-  f.classHelpersOpen=button(f,L("Open in My buffs"),506,-670,184,function() B:OpenClassHelpers() end)
+  gr:ClearAllPoints(); gr:SetPoint("TOPLEFT",0,-44)
+  f.classHelpersCard=card(f,12,-648,692,66)
+  f.classHelpersTitle=label(f,"",28,-662,T.fonts.Section); T.SectionTitle(f.classHelpersTitle)
+  f.classHelpersNote=label(f,"",28,-688,"GameFontDisableSmall",470)
+  f.classHelpersOpen=button(f,L("Open in My buffs"),506,-674,184,function() B:OpenClassHelpers() end)
   -- Page actions sit in the header, beside the description, so the body never needs to scroll.
   f.restoreButton=button(f,L("Restore reminders"),402,-38,146,function() B:RestoreHelpers(); B:Options() end)
   f.reportButton=button(f,L("View discovery report"),556,-38,148,function() B:ShowDiscoveryReport() end)
@@ -1737,7 +1738,7 @@ function B:ShowDiscoveryReport()
   f.diagText:Hide(); f.diagScroll:Hide(); f.discoveryScroll:Show()
 end
 
-function B:ShowQuickChoices(action,page)
+function B:ShowQuickChoices(action,page,anchor)
   if A.Combat() or not self:HelperEnabled("helperQuick") or not action or action.source~="consumable" then return end
   local family=self:ConsumableFamily(action.familyKey)
   if not family then return end
@@ -1746,7 +1747,7 @@ function B:ShowQuickChoices(action,page)
     f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate"); self.quickChoices=f
     f:SetSize(300,244); f:SetFrameStrata("FULLSCREEN_DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
     f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12}); f:SetBackdropColor(unpack(T.menu))
-    label(f,"Choose, then use the main icon",12,-12,"GameFontNormalSmall")
+    label(f,"Choose, then use the reminder",12,-12,"GameFontNormalSmall")
     f.rows={}
     for i=1,6 do
       local row=flatButton(f,"",12,-34-(i-1)*28,274,function(s)
@@ -1762,8 +1763,8 @@ function B:ShowQuickChoices(action,page)
       row.stock=label(row,"",236,-5,"GameFontHighlightSmall",34)
       f.rows[i]=row
     end
-    button(f,"<",12,-210,34,function() B:ShowQuickChoices(B.action,(f.page or 1)-1) end)
-    button(f,">",52,-210,34,function() B:ShowQuickChoices(B.action,(f.page or 1)+1) end)
+    button(f,"<",12,-210,34,function() B:ShowQuickChoices(f.quickAction,(f.page or 1)-1,f.anchor) end)
+    button(f,">",52,-210,34,function() B:ShowQuickChoices(f.quickAction,(f.page or 1)+1,f.anchor) end)
     button(f,"All items",92,-210,92,function() f:Hide(); if B:ActiveSpec() then B.editSpec=nil; f.situation=f.situation or B.situationCurrent end; B:ChooseConsumable(f.family,nil,f.situation) end)
     button(f,L("Close"),192,-210,94,function() f:Hide() end)
   end
@@ -1772,7 +1773,8 @@ function B:ShowQuickChoices(action,page)
   if #choices==0 then f:Hide(); return end
   f.family=family; f.situation=self:SituationValues(self.situationCurrent,"consumables") and self.situationCurrent or nil
   f.page=math.max(1,math.min(page or 1,math.ceil(#choices/6)))
-  f:ClearAllPoints(); f:SetPoint("TOPLEFT",self.button,"TOPRIGHT",8,0)
+  f.anchor=anchor or self.button; f.quickAction=action
+  f:ClearAllPoints(); f:SetPoint("TOPLEFT",f.anchor,"TOPRIGHT",8,0)
   for i,row in ipairs(f.rows) do
     local item=choices[(f.page-1)*6+i]
     if item then
