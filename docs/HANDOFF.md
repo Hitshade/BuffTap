@@ -1,5 +1,14 @@
 # BuffTap handoff
 
+## 1.30.14 publication and replies (2026-12-06)
+- Owner accepted beta2 layout and authorized stable publication, personal replies and closure. Source25589137310b3a9fa556bee04ddda293339affdb pushed to main. PR12 original commits preserved through merge a82a01d894a869e1e632350e7fc066548b9e2355; GitHub confirms merged/closed. No contributor permissions changed.
+- GitHub release471628995 / v1.30.14 public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.14 . Uploaded asset SHA256 matches8a9643ec604336f32d39ea842a6c57afd01446cc7861ba292ccccb4740ca9a22;151 files,3,765,870 bytes. Full mocked suite3960 PASS/0 FAIL (exit0),55 Lua modules load. Approved beta2 runtime unchanged; only five version/note files differ. Owner visual acceptance only, no independently claimed native gameplay tests.
+- CurseForge file10102197 successfully submitted Release/1.60.1/automatic publication/embedded LibDBIcon. Last verified Under Review, NOT Approved: https://www.curseforge.com/wow/addons/bufftap/files/10102197 . Prior1.30.13 file10071014 verified Approved. Dashboard required one reload after upload before listing populated.
+- Posted and visibly verified personal CurseForge replies to Jackster_s (threshold9999) and Fastpoke (Nearby quiet option, separate Manual consumable hover correction, diagnostic followup if suitable carried foods remain absent). Comments161->163. Older chinibop/ConanG/Papy72/etc already had replies; no duplicate responses posted.
+- Posted GitHub thanks to tinect on PR12 comment7467100846 and abrockhoff on issue13 comment7467101695. Issue13 closed completed with confirmed mutation. PR12 merged via preserved original ancestry, not closed as rejected. Contributors thanked in all three note audiences and credits.
+- Stable installed over beta2 with backup,151 files byte-verified; WTF/SavedVariables untouched. /reload required. All build/install/upload/reply receipts plus audience-specific notes under ../releases/receipts/BuffTap-1.30.14*. No outstanding local implementation/publication tasks beyond CF moderation. Earlier paused instructions are superseded.
+
+
 ## 1.30.14 approved for publication (2026-12-06)
 - Owner accepted beta2 visuals and authorized stable packaging, GitHub/CurseForge publication, named replies to current reporters/contributors and closure of resolved GitHub work. Supersedes earlier held-publication instructions.
 - Stable promotion changes only version/notes files from accepted beta2. Full release runner completed3960 PASS/0 FAIL with exit0 at docs/reviews/1.30.14-release-final.txt. Original PR ancestry preserved by local merge a82a01d; no runtime change from merge. Owner approved native beta layout, not an independently observed gameplay test.
