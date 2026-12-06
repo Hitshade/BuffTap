@@ -853,10 +853,18 @@ end
 -- Offers a whisper to a nearby player outside your group whose class can provide a class buff you are
 -- missing. Never automatic: each whisper is one click, with a per-player cooldown.
 local REQUEST_COOLDOWN=180
-function B:RequestBuffChoices()
+-- Requestable buffs: the party coverage buffs plus Thorns. Thorns is not a coverage buff, but it lasts
+-- ten minutes and melee players often ask a Druid for it outside cities. Catalog order is kept.
+local REQUEST_EXTRA={thorns=true}
+function B:RequestDefinitions()
+  local keys={}
+  for _,def in ipairs(self:CoverageDefinitions()) do keys[def.key]=true end
   local list={}
-  for _,def in ipairs(self:CoverageDefinitions()) do list[#list+1]=def end
+  for _,def in ipairs(self.Buffs) do if keys[def.key] or REQUEST_EXTRA[def.key] then list[#list+1]=def end end
   return list
+end
+function B:RequestBuffChoices()
+  return self:RequestDefinitions()
 end
 function B:RequestableBuffs(entry,scope)
   local group=scope=="group" or (scope==nil and entry and self:NearbyGroupMember(entry.unit))
@@ -868,7 +876,7 @@ function B:RequestableBuffs(entry,scope)
   local myClass=A.Class("player"); if not myClass or (not group and entry.class==myClass) then return nil end
   local scan=self:GetAuras("player",false); if not scan then return nil end
   local list={}
-  for _,def in ipairs(self:CoverageDefinitions()) do
+  for _,def in ipairs(self:RequestDefinitions()) do
     if def.class==entry.class and self:RequestEnabled(def) then
       local eligible=true
       if def.target and self.db.requestBuffs[def.key]~=true then eligible=false; for _,class in ipairs(def.target) do if class==myClass then eligible=true end end end
