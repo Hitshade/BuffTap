@@ -13,10 +13,11 @@
 - Dismissal diagnostics distinguish manual versus stronger-effect rejection, show recorded age and remaining time or zone-reset lifetime, and retain the existing Restore action. New session-only helperDismissAt metadata clears on restoration, zone change and expiry. Suppression behavior itself is unchanged; the owner's original incident is not conclusively diagnosed.
 
 ### Thanks
-- Thank you, tinect, for the provider explanation, Thorns feature, translations and tests. Thank you, abrockhoff, for the Mage role-targeting suggestion. Original PR commits retained locally for authorship integration when publishing.
+- Thank you, tinect, for the provider explanation, Thorns feature, translations and tests. Thank you, abrockhoff, for the Mage role-targeting suggestion. Original PR commits preserved in the integration merge.
 
 ### Validation and scope
-- Final contribution integration focused run: **374 PASS / 0 FAIL**, including real Mage PreClick role-change rejection, provider/Thorns behavior, request cooldowns, existing group providers, Helpers geometry, support changes and literal translation coverage. Prior isolated PR review passed 330/0. The paused full release run 3923/1 exposed missing help translations; corrected dictionaries pass targeted coverage. No full-suite repeat for beta, no new native layout/gameplay claim. No food stock-order or suppression-policy change.
+- Full mocked release suite: **3,960 PASS / 0 FAIL**, evidence docs/reviews/1.30.14-release-final.txt. Prior focused integration passed374/0, including real Mage PreClick role-change rejection, provider/Thorns behavior, request cooldowns, Helpers geometry and translation coverage. All55 TOC Lua modules load and compile. Owner approved the installed beta layout; no independent native gameplay test claimed. Stable promotion changes only version and release-note files from approved beta2. No food stock-order or suppression-policy change.
+
 
 # BuffTap 1.30.13
 

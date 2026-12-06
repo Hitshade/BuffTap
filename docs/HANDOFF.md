@@ -2,7 +2,7 @@
 
 ## 1.30.14 approved for publication (2026-12-06)
 - Owner accepted beta2 visuals and authorized stable packaging, GitHub/CurseForge publication, named replies to current reporters/contributors and closure of resolved GitHub work. Supersedes earlier held-publication instructions.
-- Stable promotion changes only version/notes files from accepted beta2. Full release runner in progress at docs/reviews/1.30.14-release-final.txt; do not claim completion until footer and exit result verified.
+- Stable promotion changes only version/notes files from accepted beta2. Full release runner completed3960 PASS/0 FAIL with exit0 at docs/reviews/1.30.14-release-final.txt. Original PR ancestry preserved by local merge a82a01d; no runtime change from merge. Owner approved native beta layout, not an independently observed gameplay test.
 - Fresh GitHub review: PR12 unchanged at 3ac5b60cb781c19583b313e00e551d62f4b664e9 and mergeable, issue13 open with no comments, no other updated issues. Preserve PR original ancestry via integration merge after committing reviewed adapted tree. No new permissions granted.
 - CurseForge previous1.30.13 file10071014 verified Approved. New upload form prepared for Release/1.60.1/automatic publication/embedded LibDBIcon. Unsubmitted. Current outstanding comments are Jackster_s and Fastpoke; chinibop, ConanG, Papy72 and older threads already have replies and should not be duplicated.
 
