@@ -1,5 +1,13 @@
 # BuffTap development record
 
+## 1.30.15 published and Fastpoke replied (2026-12-06)
+- Owner authorized exception-cleanup fix/publication/reply. Source48b5140fbdb7e623b217c52da6ff75bdb7d60fe0 pushedmain. GitHub release471814018 v1.30.15 public https://github.com/Hitshade/BuffTap/releases/tag/v1.30.15 . Uploaded asset digest verified a604879f0e9b840c8d250c4584068d659fed7286a0528380764d4d4b5f875b0a (151files,3,767,755bytes). Earlier Claudepackagehash obsolete.
+- Final exception-safe probe fix263 focused PASS/0 FAIL; prior Claude full3971/0 beforecleanup, no fullrepeat or implied postcleanupfullrun. All55modulesload,tenin-gameversions. Three cleanup regressions registered. Stronger-buff persistentstall remainsunreproduced; no claimedfix.
+- CurseForge10106178 submitted Release/1.60.1/automaticpublication/embeddedLibDBIcon; lastobserved Uploading, NOT Approved. https://www.curseforge.com/wow/addons/bufftap/files/10106178 . Prior1.30.14 confirmedApproved. No openGitHub issues atpreparation; no unrelatedclosuresneeded.
+- Fastpoke namedreply posted andvisiblyverified Comments165->166 onlatest visibility/stall report: implemented liveverifieddeferredrows, bindingmoveson androwclickretry, unavailableplatesstillremoved; requestfullDiagnosticswhilelastingstallbeyond10spresentbeforeReload/Restore andonlyextraquestionbindingvsrow. No duplicateoldercommentreply.
+- Installed correctedstable overbeta2 withbackup,all151hashesverified;SavedVariables/WTFuntouched./reloadrequired. Receiptsandindependentaudiencenotes ../releases/receipts/BuffTap-1.30.15*. No self-escape feature shipped. Previous review-only/releasehold entries superseded.
+
+
 ## 1.30.14 publication and replies (2026-12-06)
 - Owner accepted beta2 layout and authorized stable publication, personal replies and closure. Source25589137310b3a9fa556bee04ddda293339affdb pushed to main. PR12 original commits preserved through merge a82a01d894a869e1e632350e7fc066548b9e2355; GitHub confirms merged/closed. No contributor permissions changed.
 - GitHub release471628995 / v1.30.14 public: https://github.com/Hitshade/BuffTap/releases/tag/v1.30.14 . Uploaded asset SHA256 matches8a9643ec604336f32d39ea842a6c57afd01446cc7861ba292ccccb4740ca9a22;151 files,3,765,870 bytes. Full mocked suite3960 PASS/0 FAIL (exit0),55 Lua modules load. Approved beta2 runtime unchanged; only five version/note files differ. Owner visual acceptance only, no independently claimed native gameplay tests.
