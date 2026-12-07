@@ -1,3 +1,10 @@
+# BuffTap 1.30.15
+
+### Nearby: retry a player without blocking everyone else
+After a failed range or line-of-sight cast, Nearby can keep that player as a deferred row while their nameplate remains available and the other eligibility checks pass. They move below other players when the mouse is not holding the list still. Your regular binding skips that failed player/spell for the existing 10 seconds; a deliberate click on their row lets you retry sooner.
+
+Players whose nameplates disappear still leave the list, and missing or changed identities cannot be cast on. This does not change combat buffing or the handling of stronger buffs. Thanks, **Fastpoke**, for suggesting the retry rows!
+
 # BuffTap 1.30.14
 
 ### More useful buff requests

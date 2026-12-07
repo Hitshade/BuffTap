@@ -1786,3 +1786,5 @@ B.Locales.frFR["Choose, then use the reminder"]="Choisir, puis utiliser le rappe
 
 B.Locales.frFR["Hover the main consumable reminder or a separate Manual food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice."]="Survolez le rappel principal de consommable ou une icône manuelle de nourriture, flacon ou élixir pour choisir un autre objet pris en charge dans vos sacs. Utilisez ce rappel pour appliquer votre choix."
 B.Locales.frFR["Nearby status messages appear only on hover. Player rows, invites and requests stay available."]="Les messages de proximité apparaissent uniquement au survol. Les lignes de joueurs, invitations et demandes restent disponibles."
+-- 1.30.15 Nearby retry rows (draft translation).
+B.Locales.frFR["Out of range or sight a moment ago. Click to try again once you can see them."]="Hors de portée ou de vue il y a un instant. Cliquez pour réessayer dès que vous le voyez."

@@ -1,3 +1,16 @@
+# BuffTap 1.30.15
+
+### Changed (Nearby, requested by Fastpoke)
+- After a confirmed range or line-of-sight failure, a player whose tracked nameplate still has the same GUID, and who passes every other check, stays listed as a deferred action. It is never `ready`, so the main key and SelectNearby skip it for the existing 10 s delay. NearbyCandidates and the row display sort deferred players last; the display does not reorder while held under the mouse.
+- A deliberate left click on a deferred row lifts that recipient's delay only after its nameplate token and GUID re-verify, then follows the normal ValidateNearby/PreClick path. Right click does not lift the delay. A missing or recycled nameplate stays uncastable and is not kept as a candidate. Combat behaviour is unchanged.
+- Implementation: NearbyNeeds scans with a scoped `castRetryNeedScan`, and NearbyActions asks with a scoped `castRetryBypass` whether a delayed recipient is otherwise eligible. Neither changes real selection, Validate or click-time checks. Helpers exports `CastRetryKey`. One new tooltip string, with draft translations in four locales.
+- Restore the previous retry-probe bypass even when Validate or HelperSuppressed raises, then propagate the original error. Prevents a failed eligibility probe from disabling the real recipient/spell retry guard. Three regressions cover both error paths and nested state restoration.
+- Fixed a mis-encoded apostrophe in the 1.30.12 in-game note.
+
+### Validation
+- Claude full mocked suite before final error-cleanup correction: **3,971 PASS / 0 FAIL**, docs/reviews/1.30.15-release-final.txt. Final focused Nearby/retry suite after the correction: **263 PASS / 0 FAIL**, docs/reviews/1.30.15-cleanup-final.txt. Includes14 deferred-row regressions and real failure/click checks. No full suite repeated for this narrow correction. All55 TOC modules load and compile. No independent native gameplay test claimed. No self-escape feature, changed stronger-buff suppression policy, or saved-variable migration.
+
+
 # BuffTap 1.30.14
 
 ### Added

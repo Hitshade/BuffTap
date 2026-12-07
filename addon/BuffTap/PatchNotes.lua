@@ -2,6 +2,8 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.15",title="A second chance nearby",items={
+  "Nearby can keep a player with an available nameplate in a deferred row after a range or sight failure. Your binding skips that player/spell for 10 seconds; click their row to retry sooner. Deferred rows move below others when you are not hovering the list. Thanks, Fastpoke!"}},
  {version="1.30.14",title="A quieter Nearby and room for more supplies",items={
   "Buff requests now include Thorns. Show potential providers is renamed to explain that it can add players to Nearby, not just sort them. Requests still need your click.",
   "Groups now offers Tanks for Amplify Magic, and Tanks or Healers for Dampen Magic. Existing buff choices stay as they were.",
@@ -12,7 +14,7 @@ B.PatchNotes={
  {version="1.30.13",title="Ready after reviving",items={
   "Buff reminders check again promptly after you recover your corpse or accept a resurrection, including when the game takes a moment to update your character."}},
  {version="1.30.12",title="A little less hesitation nearby",items={
-  "While solo outdoors, Nearby can offer another missing blessing when the existing blessingâ€™s caster is unknown and fallback is enabled. Recent successful casts help prevent repeated swapping. An initial replacement is still possible.",
+  "While solo outdoors, Nearby can offer another missing blessing when the existing blessing's caster is unknown and fallback is enabled. Recent successful casts help prevent repeated swapping. An initial replacement is still possible.",
   "Your known blessings stay protected. Direct Target, groups, dungeons and battlegrounds keep their existing rules. Thanks to Gisborne for raising this!"}},
  {version="1.30.11",title="A little help from your group",items={
   "Party and raid buff requests can now list group members without friendly nameplates. Enable them in Helpers, then use Nearby to ask for selected buffs you are missing. Main-icon and minimap tooltips also show who might help.",
@@ -30,9 +32,6 @@ B.PatchNotes={
   "Headmaster's Charge and Admiral's Hat are optional choices under Consumables > Utility > Choose. Select either alongside Arcane Censer and your other Utility effects. Equipment reminders only work while the item is equipped; BuffTap never swaps your gear. Thanks to user_wd9jcv476g95ecdl for asking about Headmaster's Charge."}},
  {version="1.30.6",title="More food on the menu",items={
   "Consumables now recognizes eight more buff foods, including Undermine Clam Chowder, Prowler Steak and Sunrise Omelette. Murloc Fin Soup and Goblin Deviled Clams have corrected effects and descriptions. Your existing Auto food priorities stay the same. Thanks to tholo for reporting the missing chowder."}},
- {version="1.30.5",title="Clearer in your language",items={
-  "Customization > Interface now lets you choose Automatic or English for all your characters. Reload to apply your choice. Spell and item names keep the game's language.",
-  "Supplies explanations and stock messages stay translated when the page updates. Missing translations and several unclear labels have been filled in or revised. Thanks to Xprit44 for pointing out the confusing Supplies hint. Native-speaker suggestions are always welcome."}},
 
 }
 function B:PatchNotesUnread()

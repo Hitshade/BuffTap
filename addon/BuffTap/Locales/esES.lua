@@ -1786,3 +1786,5 @@ B.Locales.esES["Choose, then use the reminder"]="Elige y después usa el recorda
 
 B.Locales.esES["Hover the main consumable reminder or a separate Manual food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice."]="Pasa el cursor sobre el recordatorio principal de consumibles o un icono manual de comida, frasco o elixir para elegir otro objeto compatible de tus bolsas. Usa ese recordatorio para aplicar tu elección."
 B.Locales.esES["Nearby status messages appear only on hover. Player rows, invites and requests stay available."]="Los mensajes de estado de Cercanos solo aparecen al pasar el cursor. Las filas de jugadores, invitaciones y peticiones siguen disponibles."
+-- 1.30.15 Nearby retry rows (draft translation).
+B.Locales.esES["Out of range or sight a moment ago. Click to try again once you can see them."]="Fuera de alcance o de vista hace un momento. Haz clic para reintentar cuando puedas verlo."

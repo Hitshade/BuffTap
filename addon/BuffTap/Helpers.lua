@@ -23,10 +23,13 @@ function B:ClearCastRetry(action)
   local key=retryKey(action)
   if key and self.castRetry then self.castRetry[key]=nil end
 end
+function B:CastRetryKey(action) return retryKey(action) end
 function B:CastRetryBlocked(action)
   local key=retryKey(action)
   local entry=key and self.castRetry and self.castRetry[key]
   if not entry then return false end
+  -- Nearby asks whether a delayed player would otherwise be valid; never a real selection.
+  if self.castRetryBypass==key or self.castRetryNeedScan then return false end
   local remaining=entry.untilTime-GetTime()
   if remaining<=0 then self.castRetry[key]=nil; return false end
   self.deferredBlocked=true

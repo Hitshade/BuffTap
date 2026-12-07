@@ -479,7 +479,10 @@ function B:NearbyNeeds(entry,list)
       -- Favor: refresh once a quarter of their buff is gone.
       self.favorScan=favor or nil
       self.nearbyRankUpgradeScan=true
+      -- Need is about the recipient's buffs; a retry delay is applied afterwards in NearbyActions.
+      self.castRetryNeedScan=true
       local ok,missing=pcall(self.ScanMissing,self,def,{entry},scans,errors,favor and 86400 or self:TargetRebuffSeconds(def))
+      self.castRetryNeedScan=nil
       self.favorScan=nil
       self.nearbyRankUpgradeScan=nil
       if not ok then error(missing,0) end
@@ -495,7 +498,7 @@ function B:NearbyNeeds(entry,list)
   return needs
 end
 function B:NearbyActions(entry)
-  local actions={}
+  local actions,deferred={},{}
   local list=self:ClassList()
   self.blessingClassList=list
   for _,need in ipairs(self:NearbyNeeds(entry,list)) do
@@ -508,6 +511,20 @@ function B:NearbyActions(entry)
     if why=="not enough mana" then self.nearbyManaBlocked=true end
     action.ready=valid==true
     action.waiting=not valid and why=="cooldown / global cooldown"
+    -- 1.30.15: after a range or line-of-sight failure the player stays listed (lower down) while their
+    -- nameplate is still here and everything else checks out. Never ready: only a row click retries.
+    action.deferred=nil
+    if not valid and why=="recipient temporarily skipped after cast failure" and self.CastRetryKey
+      and self.nearbyUnits and self.nearbyUnits[entry.unit]==action.targetGUID and A.Call(UnitGUID,entry.unit)==action.targetGUID then
+      local previousBypass=self.castRetryBypass
+      self.castRetryBypass=self:CastRetryKey(action)
+      local ok,wouldBe=pcall(function() return self:Validate(action)==true and not self:HelperSuppressed(action) end)
+      self.castRetryBypass=previousBypass
+      if not ok then error(wouldBe,0) end
+      if wouldBe and self:PrepareNearbyCast(action) and #deferred<4 then
+        action.deferred=true; action.selectedAt=GetTime(); deferred[#deferred+1]=action
+      end
+    end
     self.nearbyProbes=self.nearbyProbes or {}
     local probeKey=entry.unit..":"..tostring(action.id)
     local range=self:SpellRange(action)
@@ -517,6 +534,7 @@ function B:NearbyActions(entry)
       if #actions==4 then break end
     end
   end
+  for _,action in ipairs(deferred) do if #actions<4 then actions[#actions+1]=action end end
   return actions
 end
 local invalidateAura=B.InvalidateAura
@@ -546,6 +564,8 @@ function B:NearbyCandidates(force)
   end
   -- Players who need a cleanse come first, then anyone whose favor you can return.
   table.sort(out,function(a,b)
+    local ad,bd=a.actions[1].deferred==true,b.actions[1].deferred==true
+    if ad~=bd then return bd end
     local ac,bc=a.actions[1].source=="cleanse",b.actions[1].source=="cleanse"
     if ac~=bc then return ac end
     local af,bf=a.favor==true,b.favor==true
@@ -1126,6 +1146,14 @@ function B:NearbyDisplayList(list)
       return a.entry.guid<b.entry.guid
     end)
   end
+  if not frozen then
+    local ready,later={},{}
+    for _,item in ipairs(out) do
+      local first=item.fresh and item.entry.actions[1]
+      if first and first.deferred then later[#later+1]=item else ready[#ready+1]=item end
+    end
+    if #later>0 then for _,item in ipairs(later) do ready[#ready+1]=item end; out=ready end
+  end
   self.nearbyDisplay=out
   -- Players who left range count as new arrivals if they come back.
   for guid in pairs(arrived) do if not seen[guid] and not fresh[guid] then arrived[guid]=nil end end
@@ -1354,11 +1382,15 @@ function B:CreateNearbyWindow()
       local failed=self.nearbyResult
       if action and failed and failed.state=="fail" and failed.action==action then
         self:ClearCastRetry(action); self.nearbyNeedCache={}; self.nearbySnapshot=nil
+      elseif action and action.deferred and mouse=="LeftButton" and A.Text(action.targetGUID)
+        and self.nearbyUnits[action.target]==action.targetGUID and A.Call(UnitGUID,action.target)==action.targetGUID then
+        self:ClearCastRetry(action); self.nearbyNeedCache={}; self.nearbySnapshot=nil
       end
       if self:SyncSituation() then self:NoteNearbyClick(nil); self:RequestRefresh("setup changed before nearby click",0); return end
       local ok,valid=pcall(self.ValidateNearby,self,action)
       if ok and valid and mouse=="LeftButton" then
         if not action.nearbyGroup and not self:PrepareNearbyCast(action) then self:NoteNearbyClick(nil); return end
+        action.ready=true; action.deferred=nil -- just revalidated for this click
         self:NoteNearbyClick(action); self:SetNearbyRowPayload(button,action)
         if down~=false then self:BeginHelperAttempt(action) end
       else self:NoteNearbyClick(nil); self:RequestRefresh("nearby click changed",0) end
@@ -1380,7 +1412,8 @@ function B:CreateNearbyWindow()
       elseif button.entry.marker=="pvp" then GameTooltip:AddLine(self:Text("PvP flagged. Buffing them would flag you, so PvP protection skips them."),1,.45,.4,true)
       elseif button.entry.marker=="pvp-unknown" then GameTooltip:AddLine(self:Text("PvP status unknown, so PvP protection skips them."),.75,.75,.75,true)
       elseif button.entry.marker=="blocked" then GameTooltip:AddLine(self:Text("Blacklisted. BuffTap offers no buffs or invites."),1,.4,.35,true) end
-      if button.action and not button.action.ready then GameTooltip:AddLine(self:Text("Waiting for cooldown."),.8,.8,.7)
+      if button.action and button.action.deferred then GameTooltip:AddLine(self:Text("Out of range or sight a moment ago. Click to try again once you can see them."),.8,.8,.7,true)
+      elseif button.action and not button.action.ready then GameTooltip:AddLine(self:Text("Waiting for cooldown."),.8,.8,.7)
       elseif button.action and button.action.source=="cleanse" then GameTooltip:AddLine(self:Text("Click: cleanse %s",button.action.debuffName or ""),1,.82,0)
       elseif button.action then GameTooltip:AddLine(self:Text("Click: next appropriate buff"),1,.82,0) end
       if not A.Combat() then
