@@ -1786,3 +1786,5 @@ B.Locales.ptBR["Hover the main consumable reminder or a separate Manual food, fl
 B.Locales.ptBR["Nearby status messages appear only on hover. Player rows, invites and requests stay available."]="As mensagens de estado de Proximidade aparecem apenas ao passar o mouse. As linhas de jogadores, convites e pedidos continuam disponíveis."
 -- 1.30.15 Nearby retry rows (draft translation).
 B.Locales.ptBR["Out of range or sight a moment ago. Click to try again once you can see them."]="Fora de alcance ou de vista há pouco. Clique para tentar de novo quando puder vê-lo."
+
+B.Locales.ptBR["Choose where weapon reminders appear. Applies to poisons, class imbues, oils and stones. Party, Raid and spec choices can be edited separately."]="Escolha onde os lembretes de armas aparecem. Vale para venenos, imbuimentos de classe, óleos e pedras. Grupo, raide e especializações podem ser configurados separadamente."

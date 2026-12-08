@@ -1788,3 +1788,5 @@ B.Locales.deDE["Hover the main consumable reminder or a separate Manual food, fl
 B.Locales.deDE["Nearby status messages appear only on hover. Player rows, invites and requests stay available."]="Umgebungsstatus nur beim Darüberfahren anzeigen. Spielerzeilen, Einladungen und Anfragen bleiben verfügbar."
 -- 1.30.15 Nearby retry rows (draft translation).
 B.Locales.deDE["Out of range or sight a moment ago. Click to try again once you can see them."]="Gerade eben außer Reichweite oder Sicht. Klicke erneut, sobald du die Person sehen kannst."
+
+B.Locales.deDE["Choose where weapon reminders appear. Applies to poisons, class imbues, oils and stones. Party, Raid and spec choices can be edited separately."]="Wähle, wo Waffenerinnerungen erscheinen. Gilt für Gifte, Klassenverzauberungen, Öle und Steine. Gruppe, Schlachtzug und Spezialisierungen können getrennt eingestellt werden."

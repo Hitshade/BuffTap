@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.30.15"
+B.version = "1.30.16"
 B.API = {}
 local A = B.API
 
@@ -145,7 +145,7 @@ function B:InitDB()
     pickerBagsOnly=true, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={},
     suppliesEnabled=false, suppliesChat=false, suppliesSound=false, suppliesReadyCheck=false, supplySettings={},
     weaponReminder=true, weaponMainHand=true, weaponOffHand=true,
-    consumablesPauseResting=false, weaponsPauseResting=false, weaponSkipEmpty=false, helperTrackingFollow=true,
+    consumablesPauseResting=false, weaponsPauseResting=false, weaponLocation="everywhere", weaponSkipEmpty=false, helperTrackingFollow=true,
     weaponApply=false, weaponReplace=false, weaponChoices={}, weaponCoatings={}, weaponSeconds=60,
     nearbyEnabled=false, nearbyBuffing=true, nearbyShowAll=false, nearbyInvites=true, nearbyLocked=false, nearbyOnTop=false, nearbyInCombat=true, reminderOnTop=false, campOnTop=false, supplyOnTop=false, nearbyFont="default", nearbyFontSize=0, nearbyFontOutline="none", nearbyShowLevel=false, nearbyMarkSocial=true, nearbyHideHeader=false, nearbyKeepLine=true, nearbyWhileResting=false, nearbyHoldShort=false, nearbyCastResult=true, nearbyAnimate=true, nearbyReturnFavor=true, nearbyKeys={}, effectUrgency=false, effectOnce=false, nearbyManaFloor=0, consumablesInstanceOnly=false, buffPets=false, helperDismissMinutes=10, helperThankDelay=0, readyCheckTopUp=true, pauseNotes=true, blockIgnored=true, blacklistTargets=true, blacklistInInstances=true, blockedPlayers={}, blockedGuilds={}, nearbyX=240, nearbyY=0, pvpProtection=true, helperDismiss=true, helperBounce=false, helperTracking=false, helperTreasure=false, helperCoverage=false,
     helperDiscovery=false, manualThanks=false, thankMessage="Thank you for %s!", helperThanks=false, helperThankEmote="THANK", helperQuick=false, helperTracker=0, helperPet=false, helperHealthstone=false, helperSoulstone=false, helperOath=false, oathAssigned={}, soulstoneParty="healer", soulstoneRaid="remind", soulstoneAssigned="", soulstoneAssignedGUID="", helperDemon=0,
@@ -189,6 +189,7 @@ function B:InitDB()
   if not A.Number(self.db.helperDemon) or (self.db.helperDemon~=688 and self.db.helperDemon~=697 and self.db.helperDemon~=712 and self.db.helperDemon~=713 and self.db.helperDemon~=691) then self.db.helperDemon=0 end
   if self.NormalizeConvenience then self:NormalizeConvenience() end
   if self.NormalizeAlerts then self:NormalizeAlerts() end
+  if self.db.weaponLocation~="instances" then self.db.weaponLocation="everywhere" end
   if self.NormalizeCoatings then self:NormalizeCoatings() end
   if self.SyncBroker then self:SyncBroker() end
   self.db.salvationGroup=nil
@@ -404,6 +405,7 @@ end
 function B:CategoryRestingPause(category,family)
   local key=category=="weapons" and "weaponsPauseResting" or category=="consumables" and "consumablesPauseResting"
   if key and self.db and self.db[key] and A.Call(IsResting)==true then return "paused while resting" end
+  if category=="weapons" and self:Preference("weaponLocation")=="instances" and not self:InGroupInstance() then return "paused outside dungeons and raids" end
   if category=="consumables" and self.db and (family and self:ConsumableLocation(family)=="instances" or not family and self.db.consumablesInstanceOnly==true) then
     if not self:InGroupInstance() then return "paused outside dungeons and raids" end
   end

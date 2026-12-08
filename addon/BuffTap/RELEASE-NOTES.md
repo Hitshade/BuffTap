@@ -1,3 +1,12 @@
+# BuffTap 1.30.16
+
+### Choose where weapon reminders appear
+The Weapons page now has an Everywhere / Dungeons and raids dropdown in the settings card. It applies to oils, stones, poisons and class weapon imbues, whether you use alerts only or click/scroll application. Everywhere is the default, so your existing reminders keep working as before.
+
+Party, Raid and spec setups can keep their own location choice. Dungeons and raids means actually being inside those instances; joining a group outdoors or entering a battleground does not enable a restricted reminder. Pause while resting still applies independently.
+
+Thanks, **robotrex71457**, for pointing out the missing option!
+
 # BuffTap 1.30.15
 
 ### Nearby: retry a player without blocking everyone else

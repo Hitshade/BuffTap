@@ -1,3 +1,4 @@
+__import__('test_weapon_locations_1316')
 __import__('test_nearby_retry_1315')
 __import__('test_contributions_1314')
 __import__('test_support_1314')

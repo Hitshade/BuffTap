@@ -4,7 +4,7 @@ local A=B.API
 local groups={solo=true,party=true,raid=true}
 local keys={
   buffs={"buffs","priorities","buffSeconds","buffCharges","seconds"},
-  weapons={"weaponReminder","weaponMainHand","weaponOffHand","weaponChoices","weaponCoatings","weaponSeconds"},
+  weapons={"weaponLocation","weaponReminder","weaponMainHand","weaponOffHand","weaponChoices","weaponCoatings","weaponSeconds"},
   consumables={"consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableLocations"},
 }
 local categoryFor={}; for category,list in pairs(keys) do for _,key in ipairs(list) do categoryFor[key]=category end end
@@ -149,6 +149,7 @@ function B:CleanSituationCategory(category,source)
         end
       end
       if next(clean) then out[key]=clean end
+    elseif key=="weaponLocation" then if value=="everywhere" or value=="instances" then out[key]=value end
     elseif limits[key] then out[key]=bounded(value,limits[key][1],limits[key][2])
     elseif type(value)=="boolean" then out[key]=value end
   end

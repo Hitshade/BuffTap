@@ -2134,6 +2134,15 @@ function B:Options()
     addHelp(f.weaponSkipEmpty,"Skip when I have none","No reminder for an oil, sharpening stone or poison you have run out of, the same way buff food works. Class imbues are not affected.")
     addHelp(f.weaponRestPause,"Pause while resting","Skip weapon buff reminders in cities and inns. Buff reminders continue as usual.")
     addHelp(f.weaponReplace,"Replacing an existing weapon buff","Off by default. Enable only if you want your preferred buff to replace another recognized buff. Unknown coating data always uses a manual fallback.")
+    f.weaponLocation=selector(weapons,"",34,-452,344,function()
+      return {{key="everywhere",name=L("Everywhere")},{key="instances",name=L("Dungeons and raids")}}
+    end,function(value)
+      if A.Combat() then return end
+      B:SetSituationValue(B:EditorContext("weapons"),"weapons","weaponLocation",value)
+      B:RequestRefresh("weapon location",0); B:Options()
+    end)
+    f.weaponLocation.getSelection=function() return B:EditorSettings("weapons").weaponLocation=="instances" and "instances" or "everywhere" end
+    addHelp(f.weaponLocation,L("Where to remind"),L("Choose where weapon reminders appear. Applies to poisons, class imbues, oils and stones. Party, Raid and spec choices can be edited separately."))
     f.weaponPoisonHint=label(weapons,"Poison ranks: highest carried usable rank. Preferences stay saved when out of stock.",18,-472,"GameFontDisableSmall",660)
     f.weaponHandsHint=label(weapons,"Oils and stones use a separate temporary-enchant slot. Only compatible melee weapons are eligible; shields, held items, ranged weapons and fishing poles are excluded.",18,-500,"GameFontDisableSmall",660)
     f.weaponModeHint=label(weapons,"",18,-530,"GameFontDisableSmall",660)
@@ -3219,6 +3228,8 @@ function B:Options()
   local timingY=(weaponClass and -382 or -256)+(offAllowed and 0 or 48)
   place(f.weaponTimingCard,12,timingY); f.weaponTimingCard:SetHeight(140); place(f.weaponTimingLabel,34,timingY-18)
   place(f.weaponTiming,228,timingY-14); place(f.weaponReplace,34,timingY-58); place(f.weaponRestPause,408,timingY-58); place(f.weaponSkipEmpty,408,timingY-100)
+  place(f.weaponLocation,34,timingY-100)
+  f.weaponLocation:SetText(L(self:EditorSettings("weapons").weaponLocation=="instances" and "Dungeons and raids" or "Everywhere"))
   local function tile(t,x,y) t:ClearAllPoints(); t:SetPoint("TOPLEFT",x,y) end
   local W=f.weaponTiles
   tile(W.timing,22,timingY-8); tile(W.replace,22,timingY-52); tile(W.rest,400,timingY-52); tile(W.skip,400,timingY-94)

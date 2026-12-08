@@ -2,6 +2,8 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.30.16",title="Weapon reminders where you want them",items={
+  "Weapons now offers Everywhere or Dungeons and raids in its settings card. Applies to oils, stones, poisons and class imbues, with separate Party, Raid and spec choices. Everywhere keeps the previous behavior. Thanks, robotrex71457!"}},
  {version="1.30.15",title="A second chance nearby",items={
   "Nearby can keep a player with an available nameplate in a deferred row after a range or sight failure. Your binding skips that player/spell for 10 seconds; click their row to retry sooner. Deferred rows move below others when you are not hovering the list. Thanks, Fastpoke!"}},
  {version="1.30.14",title="A quieter Nearby and room for more supplies",items={
@@ -30,9 +32,6 @@ B.PatchNotes={
   "Receiving one blessing no longer hides requests for other selected blessings you are missing. The three-minute wait between requests to the same player remains. Thanks to moe0110 for reporting this."}},
  {version="1.30.7",title="A couple of useful extras",items={
   "Headmaster's Charge and Admiral's Hat are optional choices under Consumables > Utility > Choose. Select either alongside Arcane Censer and your other Utility effects. Equipment reminders only work while the item is equipped; BuffTap never swaps your gear. Thanks to user_wd9jcv476g95ecdl for asking about Headmaster's Charge."}},
- {version="1.30.6",title="More food on the menu",items={
-  "Consumables now recognizes eight more buff foods, including Undermine Clam Chowder, Prowler Steak and Sunrise Omelette. Murloc Fin Soup and Goblin Deviled Clams have corrected effects and descriptions. Your existing Auto food priorities stay the same. Thanks to tholo for reporting the missing chowder."}},
-
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

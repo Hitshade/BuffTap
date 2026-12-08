@@ -1,3 +1,22 @@
+## 1.30.16 stable promotion authorized (2026-12-08)
+- Owner accepted installedbeta andauthorizedpublication+robotrex71457reply. KepttwochoicesEverywhere/Dungeonsandraidsafterownerdismissedseparatefilters. Stable151filepackage SHA256e50d481afaa1590c55e8c8e6b52a3e95579ee6cbdbc32591b8486b23b6a74d81,3,768,974bytes. Onlyfiveversion/notefilesdifferfromacceptedbeta;all55modulesload,tenin-gamereleases.
+- Preservedfocused169/0evidence; prioraffected755passes/1fixturefailurecorrectedandcoveredbyfinalrun. No fullsuite rerun, no independentnativegameplayclaim. Owneraskedwhy: explainedtargetedcoverageandunchangedruntime, unrelatedsystemsnotrecheckedinthisrelease.
+- FreshGitHubupdatedissuesonlyalreadyclosed13;noopenPRs,publicmainunchanged50ef5aa. PreviousCF1.30.15confirmedApproved;preparednewCFRelease/1.60.1/autopublishform,notyetsubmitted. Robotreporthasnoreplyyet;explainlocationoptionandthatdisabledfeaturesstopnormalworkbutcodeisstillloaded,notzeroresources.
+
+## 1.30.16-beta1 installed (2026-12-08)
+- Owner asked installation. Installed verified beta into C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap; all151hashesverifiedagainstbuildreceipt. Previousaddonbackedupunder../releases/betas/; installreceiptBuffTap-1.30.16-beta1-install-receipt.json. WTF/SavedVariablesuntouched. /reloadrequired; checkWeaponsdropdownplacement. Noadditionaltests/commit/publication/reply. Supersedesuninstalledstatusbelow.
+
+## 1.30.16-beta1 weapon location controls built (2026-12-08)
+- Owner requested implement locationfilter before replying to robotrex71457. Added Everywhere/Dungeonsand raids selectorlowerleft existingWeapons140highsettingscard besideSkipwhenempty, noheightchange. Appliesallweaponreminders(imbues/poisons/oils/stones); defaultEverywhere preservesbehavior. Solo/Party/Raid/speclayers viaweaponLocation situationkey+profileclasskey, valuesnormalized. Tooltipfourlocales, robotrex71457 thankedallthreeaudiences.
+- ExistingCategoryRestingPause weapons route nowchecksInGroupInstance; gates selection/display andactualValidateWeaponReminder/PreClick. SameinstancepolicyasConsumables(party/raidonly, notBG/arena/openworldgroups;unknownfailsclosed). Restingpauseindependent; noConsumables/Supplieschange orpolling.
+- Initialaffectedrun755 PASS/1fixturefailure(specAPImissing); correctedfixture andfinaltargetedweaponlocation+dualspec169 PASS/0 FAIL. Logsdocs/reviews/1.30.16-{location-affected,location-final}.txt; countsoverlap. Newtest_weapon_locations_1316 registered. All55modulesload,10in-gamenotes. No fullsuite/nativeUIcheck.
+- Packaged../releases/betas/BuffTap-1.30.16-beta1.zip,151files; buildreceipt/audiencenotes/QA alongside. Uncommitted, notinstalled/published/replied. Savedsettingsuntouched. Needownerplacementcheckbeforepublication. FreshGitHubopenissuesempty.
+- Separateownerquestion: disablingunusedfeatures stopsnormalreminderwork butallcode stillloads; do notpromisenoCPU/memory/eventcost orfullyunloadedmodules. No lightweighteditionbuilt.
+
+## robotrex71457 selective-use / oils location question (2026-12-08)
+- Screenshot asks consumables/supplies/oils-only lightweight version and dungeon/raid-only oils. Current1.30.15 source: features individually configurable, global Enable muststay on; ordinary unwanted class buffs canbe unticked and otherfeatures disabled. No separate lightweight distribution; avoid unsupportedCPU/memoryclaims about fully unloaded modules.
+- Weapons has Solo/Party/Raid setups and Pause while resting, but no dungeon/raid-only location setting. Party/Raid setup means group state, not actual instance location. Consumable location controls do not govern Weapons oils. User-facing reply should acknowledge useful gap without promisingimplementation. No code changes/tests/publicreply.
+
 ## 1.30.15 published and Fastpoke replied (2026-12-06)
 - Owner authorized exception-cleanup fix/publication/reply. Source48b5140fbdb7e623b217c52da6ff75bdb7d60fe0 pushedmain. GitHub release471814018 v1.30.15 public https://github.com/Hitshade/BuffTap/releases/tag/v1.30.15 . Uploaded asset digest verified a604879f0e9b840c8d250c4584068d659fed7286a0528380764d4d4b5f875b0a (151files,3,767,755bytes). Earlier Claudepackagehash obsolete.
 - Final exception-safe probe fix263 focused PASS/0 FAIL; prior Claude full3971/0 beforecleanup, no fullrepeat or implied postcleanupfullrun. All55modulesload,tenin-gameversions. Three cleanup regressions registered. Stronger-buff persistentstall remainsunreproduced; no claimedfix.

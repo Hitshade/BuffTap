@@ -1,3 +1,15 @@
+# BuffTap 1.30.16
+
+### Added
+- Context-aware weaponLocation enum (everywhere/instances) in the Weapons category, profile class keys, defaults and normalization. Integrates Solo inheritance, sparse Party/Raid overrides and spec layers using existing situation settings. No destructive migration; missing/invalid baseline values use everywhere, invalid context entries are dropped.
+- Weapons settings-card selector uses the unused lower-left position beside Skip when I have none; no card height or page reflow. Tooltip translated in four locales. Thanks to robotrex71457 for requesting oils restricted to instances.
+
+### Eligibility
+- Existing CategoryRestingPause weapons path now applies InGroupInstance for restricted locations, covering spell imbues, poison/item coatings, manual alerts, display validation and actual PreClick validation. Same group-instance definition as Consumables: party/raid instances only, not open-world groups, battlegrounds or arenas; unknown instance data does not allow restricted use. No timer/polling additions or changes to Supplies/Consumables/normal buffs.
+
+### Validation
+- Initial affected weapon/coating/context/translation run:755 PASS/1 test-fixture failure (spec API absent). Corrected fixture and final weapon-location/dual-spec run:169 PASS/0 FAIL, docs/reviews/1.30.16-location-final.txt. Counts overlap. All55 TOC modules load; ten in-game versions. No full suite rerun. Owner accepted the installed beta layout; no independent native gameplay test claimed. Stable promotion changes only the five version/release-note files.
+
 # BuffTap 1.30.15
 
 ### Changed (Nearby, requested by Fastpoke)
