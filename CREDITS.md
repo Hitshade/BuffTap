@@ -1,5 +1,6 @@
 # BuffTap contributors
 
+- **chinibop** suggested the option to use the lowest remaining food stock first.
 - **[tinect](https://github.com/tinect)** contributed clearer provider controls, Thorns requests and tests in [PR #12](https://github.com/Hitshade/BuffTap/pull/12).
 - **[abrockhoff](https://github.com/abrockhoff)** suggested role targeting for Amplify/Dampen Magic in [issue #13](https://github.com/Hitshade/BuffTap/issues/13).
 

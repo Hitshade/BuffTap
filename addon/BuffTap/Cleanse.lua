@@ -581,6 +581,7 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseScene:SetTexCoord(0,430/512,0,400/512); f.cleanseScene.optionsDecoration=true
   f.cleanseSceneEdge=p:CreateTexture(nil,"OVERLAY"); f.cleanseSceneEdge:SetColorTexture(unpack(T.rule))
   f.cleanseSceneEdge:SetSize(1,200); f.cleanseSceneEdge:SetPoint("TOPLEFT",228,-77); f.cleanseSceneEdge.optionsDecoration=true; T.Track(f.cleanseSceneEdge,"rule")
+  f.cleanseTypesAnchor=CreateFrame("Frame",nil,p); f.cleanseTypesAnchor:SetPoint("TOPLEFT",246,-104); f.cleanseTypesAnchor:SetSize(446,112); f.cleanseTypesAnchor:EnableMouse(false)
   f.cleanseRows={}
   f.cleanseTiles={}
   for i,kind in ipairs(TYPE_ORDER) do

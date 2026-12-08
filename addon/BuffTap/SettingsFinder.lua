@@ -1,0 +1,613 @@
+-- This Source Code Form is subject to the Mozilla Public License, v. 2.0.
+-- A local destination finder. It never executes the control it highlights.
+local _,B=...
+local A,T=B.API,B.OptionsTheme
+local function L(s,...) return B:Text(s,...) end
+local pages={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Helpers","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies"}
+local views={buff="Buff reminder",camp="Camping",supply="Supplies",nearby="Nearby window",binding="Binding & sound",interface="Interface",cleansing="Cleansing",combat="Combat cleansing",helpers="Class helpers"}
+local registry={}
+local helpGroups,helpExclusions
+-- Stable IDs are independent of labels, order and locale. Repeated data rows are section destinations.
+local function add(id,tab,view,title,anchor,terms,note,applies)
+ registry[#registry+1]={id=id,tab=tab,view=view,title=title,anchor=anchor,terms=terms or "",note=note,applies=applies}
+end
+add("buffs.list",1,nil,"My buffs","buffScroll","personal self class buff priorities refresh seconds sound",nil,nil)
+add("buffs.expiry",1,nil,"Combat expiry warning","combatExpiry","expire combat warning",nil,nil)
+add("buffs.bg",1,nil,"Rebuff after BG deaths","bgRecovery","battleground recovery death",nil,nil)
+add("buffs.form",1,nil,"SmartShift: restore previous form","smartShift","form ghost wolf",nil,"smartshift")
+add("buffs.timings",1,nil,"Reset default timings","resetBuffsButton","reset default seconds",nil,nil)
+add("helpers.tracking",1,"helpers","Tracking","helpers.trackerPick","tracking minimap herbs mining","Class helpers are shared by this character's setups.",nil)
+add("helpers.treasure",1,"helpers","Keep Find Treasure active","helpers.treasure","dwarf treasure racial",nil,"treasure")
+add("helpers.pet",1,"helpers","Keep my pet ready","helpers.petCheck","hunter warlock demon pet",nil,"pet")
+add("helpers.healthstone",1,"helpers","Prepare a personal Healthstone","helpers.stoneCheck","warlock healthstone",nil,"WARLOCK")
+add("helpers.soulstone",1,"helpers","Keep a Soulstone up","helpers.soulCheck","warlock soulstone healer assigned",nil,"WARLOCK")
+add("helpers.oath",1,"helpers","Maintain assigned Oath","helpers.oathCheck","paladin oath",nil,"PALADIN")
+add("cleanse.enable",14,"cleansing","Enable cleansing","cleanseEnable","cleanse dispel decurse debuff",nil,nil)
+add("cleanse.types",14,"cleansing","What to remove","cleanseTypesAnchor","magic poison disease curse removal",nil,nil)
+add("cleanse.border",14,"cleansing","Border colour by type","cleanseBorder","border outline glow color",nil,nil)
+add("cleanse.who",14,"cleansing","Who","cleanseWho.cleanseSelf","self group target nearby",nil,nil)
+add("cleanse.revive",14,"cleansing","Offer resurrection","reviveEnable","resurrect revive rebirth healer","Your class must have a resurrection ability.",nil)
+add("cleanse.order",14,"cleansing","Cleanse before resurrection","cleanseFirst","order revive cleanse",nil,nil)
+add("cleanse.never",14,"cleansing","Never cleanse","cleanseInput","ignore blacklist debuff dangerous injection","Shared by all characters.",nil)
+add("cleanse.restore",14,"cleansing","Restore built-in entries","cleanseRestore","reset dangerous exclusion",nil,nil)
+add("cleanse.self",14,"combat","Yourself (main icon)","combatCleanse","combat cleanse self solo click left right","Prepared self clicks use your main icon's size and position.",nil)
+add("cleanse.preview",14,"combat","Self preview","combatCleansePreviewButton","combat cleanse preview",nil,nil)
+add("cleanse.group",14,"combat","Party and raid","combatGridUI.enabled","combat cleanse group grid frames boxes","Prepared group clicks are independent of the main icon. No reminder sounds.",nil)
+add("cleanse.size",14,"combat","Icon size","combatGridUI.size","combat cleanse tiny small boxes grid size",nil,nil)
+add("cleanse.spacing",14,"combat","Spacing","combatGridUI.gap","combat cleanse grid spacing gap",nil,nil)
+add("cleanse.columns",14,"combat","Icons per line","combatGridUI.columns","combat cleanse grid columns rows","Raid subgroup layout fixes five icons per line.",nil)
+add("cleanse.grow",14,"combat","Grow","combatGridUI.direction","combat cleanse grid direction",nil,nil)
+add("cleanse.subgroup",14,"combat","Group by raid subgroup (five per line)","combatGridUI.subgroup","combat cleanse grid subgroup",nil,nil)
+add("cleanse.opacity",14,"combat","Idle opacity","combatGridUI.idleOpacity","combat cleanse grid opacity",nil,nil)
+add("cleanse.style",14,"combat","Style","combatGridUI.style","combat cleanse grid style",nil,nil)
+add("cleanse.colors",14,"combat","Class idle colors","combatGridUI.classColors","combat cleanse grid color colours",nil,nil)
+add("cleanse.move",14,"combat","Move frames","combatGridUI.move","combat cleanse grid position edit preview",nil,nil)
+add("cleanse.follow",14,"combat","Follow my buff icon","combatGridUI.follow","combat cleanse grid position follow",nil,nil)
+add("cleanse.reset",14,"combat","Reset frames","combatGridUI.reset","combat cleanse grid defaults reset",nil,nil)
+add("groups.enable",2,nil,"Enable party / raid","groupEnable","party raid group enable",nil,nil)
+add("groups.smart",2,nil,"Use group spells automatically","smartGroup","prayer brilliance greater threshold",nil,nil)
+add("groups.threshold",2,nil,"Group threshold","groupNeedSlider","three players threshold",nil,nil)
+add("groups.coverage",2,nil,"Default coverage","groupSharedTitle","subgroup raid recipients",nil,nil)
+add("groups.buff",2,nil,"Per-buff customization","assignmentListTitle","class tank healer role self recipients",nil,nil)
+add("groups.pets",2,nil,"Buff pets","buffPets","pet group",nil,nil)
+add("groups.ready",2,nil,"Top up at ready checks","readyTopUp","ready check group",nil,nil)
+add("groups.role",2,nil,"Guess tanks from stance","roleGuess","tank healer role stance",nil,nil)
+add("groups.paladin",2,nil,"Party blessings","blessingIntro","paladin class blessing kings wisdom might",nil,"PALADIN")
+add("groups.exceptions",2,nil,"Player exceptions","blessingIntro","paladin wisdom blessing exception remember player","Expand a class row to choose a player's blessing and Remember it.","PALADIN")
+add("groups.greater",2,nil,"Use Greater Blessings","blessingSmart","paladin greater reagent",nil,"PALADIN")
+add("groups.follow",2,nil,"Use Buffs settings","followBuffSettings","paladin assignment reset",nil,"PALADIN")
+add("target.enable",3,nil,"Enable friendly target buffing","friendlyTarget","target player buff",nil,nil)
+add("target.refresh",3,nil,"Default target refresh","targetDefaultSlider","target seconds refresh",nil,nil)
+add("target.blessings",3,nil,"Class-aware target blessings","targetClassAware","paladin priority kings wisdom might fallback",nil,"PALADIN")
+add("target.fallback",3,nil,"Allow fallback to the next blessing","targetBlessingFallback","paladin fallback priority",nil,"PALADIN")
+add("target.spells",3,nil,"Spell availability & refresh timing","targetHeaders","target class spells override",nil,nil)
+add("nearby.enable",4,nil,"Enable nearby window","nearbyEnable","nearby list names",nil,nil)
+add("nearby.all",4,nil,"Show all nearby players","nearbyAll","list everyone",nil,nil)
+add("nearby.buff",4,nil,"Offer nearby buffs","nearbyBuffing","nearby buff offers",nil,nil)
+add("nearby.invite",4,nil,"Show invite / suggest buttons","nearbyInvites","invite join group",nil,nil)
+add("nearby.names",4,nil,"Show full names","nearbyFullNames","names surname",nil,nil)
+add("nearby.level",4,nil,"Show level","nearbyShowLevel","level",nil,nil)
+add("nearby.social",4,nil,"Mark friends and guild members","nearbyMarkSocial","friend guild",nil,nil)
+add("nearby.rest",4,nil,"Buff while resting","nearbyWhileResting","town inn resting",nil,nil)
+add("nearby.short",4,nil,"Hold back short buffs, like Thorns","nearbyHoldShort","short thorns",nil,nil)
+add("nearby.rank",4,nil,"Offer higher rank buffs","nearbyRankUpgrades","rank upgrade",nil,nil)
+add("nearby.favor",4,nil,"Return the favor","nearbyFavor","buff back",nil,nil)
+add("nearby.mana",4,nil,"Mana reserve","nearbyManaFloor","mana pause",nil,nil)
+add("nearby.pvp",4,nil,"Prevent accidental PvP flagging","nearbyPvp","pvp flag protection",nil,nil)
+add("nearby.guide",4,nil,"How Nearby works","nearbyGuideToggle","guide help icons",nil,nil)
+add("cons.enable",5,nil,"Enable consumable reminders","consumablesEnable","food flask elixir utility",nil,nil)
+add("cons.rest",5,nil,"Pause while resting","consumableRestPause","food consumable town inn resting","All consumable categories, across this character's setups.",nil)
+add("cons.food",5,nil,"Food","consumableRows.1.location","food where location dungeon raid everywhere auto manual choose order priority smallest stack lowest level leftovers use up","Location follows the edited setup. Enable the category and consumable reminders to use it.",nil)
+add("cons.flask",5,nil,"Flask","consumableRows.2.location","flask where location dungeon raid auto manual choose order priority smallest stack lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
+add("cons.elixir",5,nil,"Elixirs","consumableRows.3.location","elixir where location dungeon raid auto manual choose multiple",nil,nil)
+add("cons.utility",5,nil,"Utility","consumableRows.4.location","utility equipment censer headmaster where location choose multiple",nil,nil)
+add("cons.retry",5,nil,"Retry reminders","consumeRetry","consumable retry restore",nil,nil)
+add("sup.enable",15,nil,"Enable supply warnings","supplyEnable","stock ammo arrows bullets reagent",nil,nil)
+add("sup.icon",15,nil,"Reminder icon","supplyShowIcon","stock display",nil,nil)
+add("sup.where",15,nil,"Outside towns","supplyAnywhereCheck","stock town location",nil,nil)
+add("sup.add",15,nil,"Add by name","supplyAddBox","stock ammo arrows reagent add drag bags",nil,nil)
+add("sup.stock",15,nil,"Warn below","supplyHint","stock ammo arrows bullets reagent threshold want","Set Warn below and Want on the tracked item's row.",nil)
+add("sup.sound",15,nil,"Sound","supplySound","stock sound alerts",nil,nil)
+add("sup.chat",15,nil,"Chat summary","supplyChat","stock chat ready check",nil,nil)
+add("sup.restore",15,nil,"Restore alerts","supplyRestore","stock snoozed restore resume","Use Restore alerts on this page to end a stock-alert snooze.",nil)
+add("camp.enable",6,nil,"Separate camp reminder","campingEnable","camp sleeping bag",nil,nil)
+add("camp.benefit",6,nil,"Camp benefits","campingTrack","camp buff track",nil,nil)
+add("camp.bag",6,nil,"Sleeping bag XP","sleepingTrack","camp sleeping bag experience",nil,nil)
+add("camp.away",6,nil,"Warn away from camp","campingAnywhere","camp where location",nil,nil)
+add("camp.warning",6,nil,"Warning time","campingWarning","camp expiry seconds",nil,nil)
+add("camp.sound",6,nil,"Sound","campingSound","camp sound",nil,nil)
+add("camp.resume",6,nil,"Resume reminder","campingResume","camp bring back snoozed resume restore","Appears while the camp reminder is snoozed.",nil)
+add("camp.tray",6,nil,"Open setup tray","campingTrayButton","camp setup tray",nil,nil)
+add("weap.enable",7,nil,"Enable weapon reminders","weaponEnable","weapon oil stone poison imbue",nil,nil)
+add("weap.mode",7,nil,"Application mode","weaponApply","weapon oil stone remind apply",nil,nil)
+add("weap.main",7,nil,"Main hand","weaponMain","weapon poison imbue main",nil,nil)
+add("weap.off",7,nil,"Off hand","weaponOff","weapon poison imbue off",nil,nil)
+add("weap.coating",7,nil,"Oils and stones","coatingHeading","weapon oil stone coating choose",nil,nil)
+add("weap.timing",7,nil,"Refresh before expiry","weaponTiming","weapon seconds refresh",nil,nil)
+add("weap.replace",7,nil,"Replace a different buff with my preference","weaponReplace","weapon overwrite replace",nil,nil)
+add("weap.rest",7,nil,"Pause while resting","weaponRestPause","weapon oil town inn resting","Weapon reminders only, across this character's setups.",nil)
+add("weap.empty",7,nil,"Skip when I have none","weaponSkipEmpty","weapon oil stock missing",nil,nil)
+add("weap.location",7,nil,"Where to remind","weaponLocation","weapon oil stone poison imbue dungeon raid instance everywhere location","Dungeons and raids is one combined filter, not raid-only. Setup and spec choices can differ.",nil)
+add("weap.retry",7,nil,"Retry reminders","weaponRetry","weapon retry restore",nil,nil)
+add("black.add",13,nil,"Add to blacklist","blackInput","blacklist block ignore player guild",nil,nil)
+add("black.share",13,nil,"Share across all characters","blackShared","blacklist ignore guild account shared",nil,nil)
+add("black.copy",13,nil,"Copy from profile...","blackSource","blacklist import copy add entries merge","Copy adds blacklist entries. Profiles imports full settings, not only the blacklist.",nil)
+add("black.ignore",13,nil,"Also skip players on my ignore list","blackIgnored","blacklist ignore",nil,nil)
+add("black.target",13,nil,"Apply to players I target myself","blackTargets","blacklist target",nil,nil)
+add("black.instance",13,nil,"Ignore the blacklist in dungeons and raids","blackInstances","blacklist dungeon raid",nil,nil)
+add("look.nearby.size",8,"nearby","Window appearance","finderVisual.nearbyScale","nearby list scale size width rows background",nil,nil)
+add("look.nearby.font",8,"nearby","Font","nearbyFontButton","nearby names text font bigger size outline",nil,nil)
+add("look.nearby.side",8,"nearby","Invite and request buttons","nearbySide.1","nearby invite button side",nil,nil)
+add("look.nearby.lock",8,"nearby","Lock window position","nearbyLock","nearby lock move position",nil,nil)
+add("look.nearby.top",8,"nearby","Keep above other windows","nearbyOnTop","nearby strata top",nil,nil)
+add("look.nearby.combat",8,"nearby","Keep open in combat","nearbyInCombat","nearby invite combat",nil,nil)
+add("look.nearby.header",8,"nearby","Hide the title bar until the mouse is over the window","nearbyHideHeader","nearby header hover",nil,nil)
+add("look.nearby.line",8,"nearby","Keep the hairline","nearbyKeepLine","nearby header line",nil,nil)
+add("look.nearby.animate",8,"nearby","Animated list","nearbyAnimate","nearby motion animation",nil,nil)
+add("look.nearby.result",8,"nearby","Show whether each cast worked","nearbyCastResult","nearby success error result",nil,nil)
+add("look.nearby.quiet",8,"nearby","Hide idle and paused text","quietStatus","nearby empty paused quiet status text","Nearby status text only. Player rows, invites and requests stay available.",nil)
+add("look.nearby.reset",8,"nearby","Restore window defaults","nearbyResetLook","nearby reset defaults",nil,nil)
+add("binding.main",8,"binding","Set binding","bindingText","key mouse scroll hotkey normal",nil,nil)
+add("binding.nearby",8,"binding","Set Nearby key","nearbyBindingText","nearby key mouse scroll hotkey",nil,nil)
+add("sound.default",8,"binding","Default sounds","reminderSoundButton","sound mute ding reminder default",nil,nil)
+add("sound.cleanse",8,"binding","Cleanse sound","cleanseSoundButton","cleanse sound mute ding","Out-of-combat reminders only. Combat cleansing frames are silent.",nil)
+add("sound.camp",8,"binding","Camp sound","campSoundButton","camp sound mute ding",nil,nil)
+add("sound.supply",8,"binding","Supply sound","supplySoundButton","stock supply sound mute ding",nil,nil)
+add("sound.social",8,"binding","Friend sound","socialSoundButton","friend guild sound mute",nil,nil)
+add("sound.friend",8,"binding","Alert me when a friend or guildmate appears in Nearby","socialAlert","friend guild social",nil,nil)
+add("sound.channel",8,"binding","Audio channel","channelButton","sound master sfx channel",nil,nil)
+add("sound.interval",8,"binding","Minimum interval","soundInterval","sound spam cooldown interval",nil,nil)
+add("access.minimap",8,"binding","Minimap button","minimapCheck","minimap launcher",nil,nil)
+add("access.broker",8,"binding","Broker display","brokerCheck","broker launcher",nil,nil)
+add("reset.all",8,"binding","Reset all settings","resetAllButton","reset defaults all",nil,nil)
+add("interface.accent",8,"interface","Accent colour","accentMode","theme color colour",nil,nil)
+add("interface.scale",8,"interface","Window scale","optionsScaleSlider","interface options size scale",nil,nil)
+add("interface.motion",8,"interface","Reduce animation","reduceMotion","motion animation",nil,nil)
+add("interface.language",8,"interface","Language","languageChoice","english translation locale","All characters. Reload to apply. Spell and item names keep the game's language.",nil)
+add("interface.reset",8,"interface","Restore interface defaults",nil,"interface theme reset defaults",nil,nil)
+add("thanks.enable",9,nil,"Thank players who buff me solo","helpers.checks.helperThanks","thank emote solo",nil,nil)
+add("thanks.outside",9,nil,"Thank players outside my group","helpers.thanksOutsiders","thank outsider group",nil,nil)
+add("thanks.rest",9,nil,"Keep thanking while resting","helpers.thanksResting","thank town inn resting",nil,nil)
+add("thanks.manual",9,nil,"Offer a manual thank-you","helpers.manualThanks","thank whisper backup",nil,nil)
+add("thanks.message",9,nil,"Thank-you message","helpers.thankMessage","thank message whisper %s",nil,nil)
+add("thanks.emote",9,nil,"Solo response emote","helpers.thankEmote","thank salute emote",nil,nil)
+add("thanks.delay",9,nil,"Delay","helpers.thankDelay","thank delay seconds",nil,nil)
+add("requests.enable",9,nil,"Buff requests","helpers.requestEnable","request ask party raid buffs",nil,nil)
+add("requests.group",9,nil,"Party and raid","helpers.groupRequestEnable","request ask party group raid buffs",nil,nil)
+add("requests.chat",9,nil,"Dungeon chat","helpers.groupRequestPartyChat","request dungeon chat",nil,nil)
+add("requests.message",9,nil,"Message","helpers.requestMessage","request ask message whisper",nil,nil)
+add("requests.buffs",9,nil,"Buff requests","helpers.requestBuffsAnchor","request blessing kings wisdom might thorns desired",nil,nil)
+add("requests.provider",9,nil,"Show potential providers","helpers.providerSort","request nearby providers",nil,nil)
+add("helpers.dismiss",9,nil,"Dismiss a reminder for now","helpers.checks.helperDismiss","dismiss right click duration",nil,nil)
+add("helpers.duration",9,nil,"Dismiss lasts","helpers.dismissMinutes","dismiss seconds minutes duration",nil,nil)
+add("helpers.restore",9,nil,"Restore reminders","helpers.restoreButton","restore dismissed buff stronger suppression","Camp snooze and stock alerts have separate restore controls.",nil)
+add("helpers.bounce",9,nil,"Stop repeated stronger-buff errors","helpers.checks.helperBounce","stronger rank error suppress",nil,nil)
+add("helpers.quick",9,nil,"Choose consumables from the icon","helpers.checks.helperQuick","food hover consumable choose",nil,nil)
+add("helpers.coverage",9,nil,"Show missing party buffs","helpers.checks.helperCoverage","missing party coverage",nil,nil)
+add("helpers.discovery",9,nil,"Find unrecognized consumables","helpers.checks.helperDiscovery","unsupported discover consumable",nil,nil)
+add("helpers.rest",9,nil,"Pause reminders while resting","pauseResting","town inn resting personal","Ordinary buffs and automatic stock alerts. Other features have their own resting choices.",nil)
+add("helpers.pvp",9,nil,"Prevent accidental PvP flagging","pvpProtection","pvp protection flag",nil,nil)
+add("profile.active",10,nil,"Active profile","profiles.active","profile switch shared",nil,nil)
+add("profile.rename",10,nil,"Rename...","profiles.rename","profile rename name")
+add("profile.create",10,nil,"Create a new profile","profiles.create","profile create rename",nil,nil)
+add("profile.copy",10,nil,"Copy from profile","profiles.copy","profile copy class character",nil,nil)
+add("profile.reset",10,nil,"Reset profile","profiles.reset","profile reset defaults",nil,nil)
+add("profile.delete",10,nil,"Delete profile","profiles.delete","profile delete remove",nil,nil)
+add("profile.share",10,nil,"Share settings","profiles.exportButton","profile export import full settings","Transfers more than blacklist entries. Review the import before applying it.",nil)
+add("diag.full",11,nil,"Full check-up","diagCheckup","debug report log stuck diagnostic",nil,nil)
+add("diag.debug",11,nil,"Debug","diagText","debug status report",nil,nil)
+add("diag.private",11,nil,"Hide player names","diagHideNames","privacy names report",nil,nil)
+add("diag.pause",11,nil,"Explain pauses in chat","diagPauseNotes","pause debug chat",nil,nil)
+add("diag.profile",11,nil,"Measure refresh cost","profileCheck","performance profiler",nil,nil)
+add("diag.inspect",11,nil,"Inspect buffs","inspectBuffs","inspect aura debug",nil,nil)
+add("patch.notes",12,nil,"Patch notes","patchUnread","version release changelog",nil,nil)
+add("buffs.context",1,nil,"Solo / Party / Raid","context.buffs.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("buffs.solo",1,nil,"Use Solo settings","context.buffs.reset","use solo settings inherit copy","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("buffs.spec",1,nil,"Different settings per spec","context.buffs.specCheck","spec specialization 2","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("consumables.context",5,nil,"Solo / Party / Raid","context.consumables.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("consumables.solo",5,nil,"Use Solo settings","context.consumables.reset","use solo settings inherit copy","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("consumables.spec",5,nil,"Different settings per spec","context.consumables.specCheck","spec specialization 2","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("weapons.context",7,nil,"Solo / Party / Raid","context.weapons.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("weapons.solo",7,nil,"Use Solo settings","context.weapons.reset","use solo settings inherit copy","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("weapons.spec",7,nil,"Different settings per spec","context.weapons.specCheck","spec specialization 2","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("look.buff.layout",8,"buff","Layout","finderVisual.size","buff reminder size opacity icon style")
+add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color")
+add("look.buff.effect",8,"buff","Effect","effectButton","buff reminder glow pulse color speed")
+add("look.buff.position",8,"buff","Move reminders",nil,"buff reminder move position strata top reset")
+add("look.camp.layout",8,"camp","Layout","finderVisual.campSize","camp reminder size opacity icon style")
+add("look.camp.text",8,"camp","Text","campingTextFont","camp reminder font names labels size outline color")
+add("look.camp.effect",8,"camp","Effect","campingEffect","camp reminder glow pulse color speed")
+add("look.camp.position",8,"camp","Move reminders",nil,"camp reminder move position strata top reset")
+add("look.supply.layout",8,"supply","Layout","finderVisual.supplySize","supply reminder size opacity icon style")
+add("look.supply.text",8,"supply","Text","supplyTextFont","supply reminder font names labels size outline color")
+add("look.supply.effect",8,"supply","Effect","supplyEffect","supply reminder glow pulse color speed")
+add("look.supply.position",8,"supply","Move reminders",nil,"supply reminder move position strata top reset")
+add("page.1",1,nil,"My buffs",nil,"page")
+add("page.2",2,nil,"Groups",nil,"page")
+add("page.3",3,nil,"Target",nil,"page")
+add("page.4",4,nil,"Nearby",nil,"page")
+add("page.5",5,nil,"Consumables",nil,"page")
+add("page.6",6,nil,"Camping",nil,"page")
+add("page.7",7,nil,"Weapons",nil,"page")
+add("page.8",8,nil,"Customization",nil,"page")
+add("page.9",9,nil,"Helpers",nil,"page")
+add("page.10",10,nil,"Profiles",nil,"page")
+add("page.11",11,nil,"Diagnostics",nil,"page")
+add("page.12",12,nil,"Patch notes",nil,"page")
+add("page.13",13,nil,"Blacklist",nil,"page")
+add("page.14",14,nil,"Cleanse",nil,"page")
+add("page.15",15,nil,"Supplies",nil,"page")
+add("global.enable",1,nil,"Enable BuffTap","enable","enable disable all features","Controls every BuffTap feature. Untick individual buffs in My buffs to stop only their reminders.")
+local domain={
+ [1]="personal self buff class tracking",[2]="party raid group blessing",[3]="friendly target buff blessing",[4]="nearby players list",[5]="consumable food flask elixir utility",[6]="camp sleeping bag",[7]="weapon oil stone poison imbue",[8]="customization appearance look",[9]="helpers convenience",[10]="profiles settings",[11]="diagnostics debug report log",[12]="patch notes release",[13]="blacklist ignore block guild",[14]="cleanse dispel decurse",[15]="supplies stock ammo arrows bullets reagent"}
+local aliases={ol="oil",ole="oil",huile="oil",aceite="oil",oleo="oil",town="resting",city="resting",inn="resting",ding="sound",chime="sound",ask="request",bigger="size",larger="size",tiny="size",small="size",boxes="grid",back="restore",dispel="cleanse",decurse="cleanse",oils="oil",dungeons="dungeon",raids="raid",names="names",specialization="spec"}
+local stop={a=true,an=true,the=true,["for"]=true,to=true,["in"]=true,my=true,i=true,how=true,can=true,only=true,stop=true,bring=true,show=true,buff=true,buffs=true,settings=true}
+local folds={{"Ä","a"},{"ä","a"},{"Ö","o"},{"ö","o"},{"Ü","u"},{"ü","u"},{"ß","ss"},{"É","e"},{"é","e"},{"È","e"},{"è","e"},{"Ê","e"},{"ê","e"},{"Ë","e"},{"ë","e"},{"À","a"},{"à","a"},{"Â","a"},{"â","a"},{"Á","a"},{"á","a"},{"Ã","a"},{"ã","a"},{"Å","a"},{"å","a"},{"Ç","c"},{"ç","c"},{"Î","i"},{"î","i"},{"Ï","i"},{"ï","i"},{"Í","i"},{"í","i"},{"Ô","o"},{"ô","o"},{"Ó","o"},{"ó","o"},{"Õ","o"},{"õ","o"},{"Ù","u"},{"ù","u"},{"Û","u"},{"û","u"},{"Ú","u"},{"ú","u"},{"Ñ","n"},{"ñ","n"}}
+local function normalized(s)
+ s=tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):gsub("|T.-|t","")
+ for _,pair in ipairs(folds) do s=s:gsub(pair[1],pair[2]) end
+ return s:lower():gsub("[%p%c]"," "):gsub("%s+"," ")
+end
+local function hit(text,token)
+ local found=(" "..text):find(" "..token,1,true) or (#token>=5 and text:find(token,1,true))
+ if found then return found end
+ -- English singular/plural alternatives; do not stem arbitrary UTF-8 words.
+ if #token>4 and token:match("^[a-z]+s$") and token:sub(-2)~="ss" then
+  local singular=token:sub(1,-2)
+  return (" "..text):find(" "..singular,1,true)
+ end
+end
+local nearbyRequirements={["nearby.buff"]="buffs",["nearby.rest"]="actions",["nearby.short"]="short",["nearby.rank"]="upgrades",["nearby.favor"]="buffs",["nearby.mana"]="actions",["nearby.pvp"]="actions"}
+local function applicable(e)
+ if e.tab==14 and not B:CanCleanseAnything() then return false end
+ if (e.tab==2 or e.tab==3) and not e.id:match("^page%.") and not B:HasTargetedGroupBuffs() then return false end
+ if (e.id=="groups.pets" or e.id=="groups.ready") and A.Class("player")=="PALADIN" then return false end
+ if e.tab==1 and e.id:match("^buffs%.") and not B:HasPersonalReminderBuffs() then return false end
+ local needed=nearbyRequirements[e.id]
+ if needed and not B:NearbyCapabilities()[needed] then return false end
+ local class=A.Class("player")
+ if e.applies=="smartshift" then return class=="DRUID" or class=="SHAMAN" end
+ if e.applies=="pet" then return class=="HUNTER" or class=="WARLOCK" end
+ if e.applies=="treasure" then return B.helperWindow and B.helperWindow.treasure and B.helperWindow.treasure:IsShown() end
+ return not e.applies or e.applies==class
+end
+local function resolve(path)
+ if not path then return nil end
+ local f=B.options
+ local alternatives={groupEnable=f.groupEnable or f.blessingGroupEnable,smartGroup=f.smartGroup or f.blessingSmart,groupNeedSlider=f.groupNeedSlider or f.blessingThreshold,assignmentListTitle=f.assignmentListTitle or f.blessingIntro,groupSharedTitle=f.groupSharedTitle or f.blessingIntro,roleGuess=f.roleGuess or f.blessingRoleGuess}
+ if alternatives[path] then return alternatives[path] end
+ local node=f
+ local first=path:match("^[^.]+")
+ if first=="helpers" then node=B.helperWindow; path=path:sub(9)
+ elseif first=="context" then node=B.contextControls; path=path:sub(9) end
+ for key in path:gmatch("[^.]+") do
+  if not node then return nil end
+  node=node[tonumber(key) or key]
+ end
+ return node
+end
+local function resultNote(e)
+ local note=e.note and L(e.note) or L("Opens settings. Your choices stay unchanged.")
+ local control=resolve(e.anchor)
+ if control and control.IsEnabled and not control:IsEnabled() then note=L("Currently unavailable. Check the feature switch and requirements on this page.").." "..note end
+ return note
+end
+local booleanValues={["weap.rest"]="weaponsPauseResting",["cons.rest"]="consumablesPauseResting",["helpers.rest"]="pauseResting",["look.nearby.quiet"]="quietStatusText",["helpers.quick"]="helperQuick"}
+function B:SettingsResultValue(e)
+ local key=booleanValues[e.id]
+ if key then return L("Current: %s",L(self.db[key]==true and "On" or "Off")) end
+ local category=e.id=="weap.location" and "weapons" or e.id:match("^cons%.") and "consumables"
+ if not category then return nil end
+ local value
+ if category=="weapons" then value=self:EditorSettings(category).weaponLocation
+ else
+  local familyIndex=({["cons.food"]=1,["cons.flask"]=2,["cons.elixir"]=3,["cons.utility"]=4})[e.id]
+  local row=familyIndex and self.options.consumableRows[familyIndex]
+  if not row then return nil end
+  value=self:ConsumableLocation(row.family,self:EditorSettings(category))
+ end
+ local context=self:EditorContext(category)
+ local scope=L(({solo="Solo",party="Party",raid="Raid"})[context])
+ if self:SpecEnabled() then scope=scope.." / "..L("Spec %d",self:EditSpec()) end
+ return L("Editing %s: %s",scope,L(value=="instances" and "Dungeons and raids" or "Everywhere"))
+end
+local function visibleAnchor(e)
+ local anchor=resolve(e.anchor)
+ if anchor and anchor.IsVisible and anchor:IsVisible() then return anchor end
+ local f=B.options
+ -- Conditional/dynamic controls deliberately fall back to their visible pane, never an invisible target.
+ if e.tab==8 then return f.appearancePanes[e.view or f.appearanceView] end
+ if e.tab==14 and e.view then return f.cleansePanes[e.view] end
+ return f.pages[e.tab]
+end
+function B:SettingsDestinations() return registry end
+function B:SettingsFinderLabels() return pages,views end
+function B:SettingsDestinationAnchor(entry) return resolve(entry.anchor) end
+function B:SettingsDestinationApplies(entry) return applicable(entry) end
+function B:FindSettings(query)
+ if not self.settingsIndex then
+  self.settingsIndex={}
+  for _,e in ipairs(registry) do
+   local prefix=e.id:match("^([^.]+)")
+   local section=prefix=="thanks" and "Solo thanks" or prefix=="requests" and "Buff requests" or (e.tab==9 and "Conveniences")
+   local path=L(pages[e.tab])..(e.view and " > "..L(views[e.view] or e.view) or section and " > "..L(section) or "")
+   local anchor=resolve(e.anchor); local help=anchor and anchor.searchTitle
+   local groupedTerms=""
+   for title,ids in pairs(helpGroups) do for _,id in ipairs(ids) do if id==e.id then groupedTerms=groupedTerms.." "..title.." "..L(title); break end end end
+   local classTerms=""
+   if e.id=="groups.paladin" or e.id=="groups.exceptions" or e.id=="target.blessings" then
+    for _,token in ipairs({"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}) do classTerms=classTerms.." "..token.." "..((LOCALIZED_CLASS_NAMES_MALE or {})[token] or token) end
+   end
+   self.settingsIndex[#self.settingsIndex+1]={entry=e,path=path,exact=normalized(e.title),localized=normalized(L(e.title)),label=normalized(e.title.." "..L(e.title).." "..(type(help)=="string" and help or "")),terms=normalized(e.terms.." "..classTerms.." "..groupedTerms),words=normalized((domain[e.tab] or "").." "..pages[e.tab].." "..path.." "..(e.view and L(views[e.view]) or ""))}
+  end
+ end
+ local needle=normalized(query):match("^%s*(.-)%s*$")
+ if #needle<2 then return {} end
+ local tokens={}
+ for word in needle:gmatch("%S+") do
+  if not stop[word] and not word:match("^%d+$") then tokens[#tokens+1]=aliases[word] or word end
+ end
+ if #tokens==0 then tokens={needle} end
+ local results={}
+ for order,row in ipairs(self.settingsIndex) do
+  if applicable(row.entry) then
+   local score,ok=0,true
+   for _,token in ipairs(tokens) do
+    local label=hit(row.label,token)
+    local terms=hit(row.terms,token)
+    local context=hit(row.words,token)
+    if not label and not terms and not context then ok=false; break end
+    score=score+(label and 12 or 0)+(terms and 6 or 0)+(context and 3 or 0)
+   end
+   if ok then
+    if row.exact==needle or row.localized==needle then score=score+80 end
+    if row.entry.id:match("^page%.") then score=score-2 end
+    results[#results+1]={entry=row.entry,path=row.path,score=score,order=order}
+   end
+  end
+ end
+ table.sort(results,function(x,y) if x.score~=y.score then return x.score>y.score end; return x.order<y.order end)
+ while #results>8 do table.remove(results) end
+ return results
+end
+local function hideHighlight()
+ local f=B.options
+ if f and f.settingsHighlight then f.settingsHighlight:Hide(); f.settingsHighlight:SetParent(f) end
+end
+function B:ClearSettingsBack()
+ local f=self.options; if not f then return end
+ f.settingsBack=nil
+ if f.settingsBackButton then f.settingsBackButton:Hide() end
+ if f.settingsNoticePanel then f.settingsNoticePanel:Hide() end
+end
+function B:ClearSettingsHighlight() hideHighlight() end
+-- Called when building search fails: hide whatever was built and keep every page working.
+function B:DisableSettingsFinder(err)
+ self.settingsFinderFailed=true
+ local f=self.options
+ if f then
+  for _,key in ipairs({"settingsSearch","settingsSearchHint","settingsResults","settingsBackButton","settingsNoticePanel"}) do
+   local part=f[key]; if part and part.Hide then part:Hide() end
+  end
+  f.settingsSearch=nil
+ end
+ if not self.settingsFinderReported then
+  self.settingsFinderReported=true
+  self.Print(self:Text("Settings search is unavailable (please report): %s",tostring(err)))
+ end
+end
+function B:CloseSettingsFinder(clear)
+ local f=self.options; if not f or not f.settingsSearch or not f.settingsResults then return end
+ f.settingsSearch:ClearFocus(); f.settingsResults:Hide()
+ if f.activeSelector==f.settingsResults then f.activeSelector=nil end
+ if clear then f.settingsSearch:SetText("") end
+end
+function B:OpenSettingsDestination(id)
+ if A.Combat() or not self.options or not self.options:IsShown() then return false end
+ local e
+ for _,v in ipairs(registry) do if v.id==id then e=v; break end end
+ -- Without search parts (build failed), shortcuts still open the right page.
+ if self.settingsFinderFailed or not self.options.settingsNotice then
+  if e and applicable(e) then self.options.selectTab(e.tab); return true end
+  return false
+ end
+ if not e or not applicable(e) then return false end
+ local f=self.options
+ -- Preserve only view state for Back, never a settings/profile/setup snapshot to overwrite later.
+ f.settingsBack={tab=f.activeTab,appearance=f.appearanceView,cleanse=self.cleanseView,helpers=self.buffsHelpersView}
+ self:CloseSettingsFinder(false); hideHighlight()
+ if e.tab==1 then self.buffsHelpersView=e.view=="helpers" or self:MyBuffsCompact(); self:UpdateContextControls() end
+ f.finderNavigating=true
+ local ok,err=pcall(function()
+  f.selectTab(e.tab)
+  if e.tab==8 and e.view then self:SetAppearanceView(e.view) end
+  if e.tab==14 and e.view then self:SetCleanseView(e.view) end
+ end)
+ f.finderNavigating=nil
+ if not ok then self:ClearSettingsBack(); error(err,0) end
+ local anchor=visibleAnchor(e)
+ if anchor then
+  local glow=f.settingsHighlight
+  if not glow then
+   glow=CreateFrame("Frame",nil,f,"BackdropTemplate"); glow:EnableMouse(false)
+   glow:SetBackdrop({edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=2}); f.settingsHighlight=glow
+  end
+  local parent=anchor.GetFrameLevel and anchor or anchor:GetParent()
+  glow:SetParent(parent); glow:ClearAllPoints(); glow:SetPoint("TOPLEFT",anchor,"TOPLEFT",-3,3); glow:SetPoint("BOTTOMRIGHT",anchor,"BOTTOMRIGHT",3,-3)
+  glow:SetFrameLevel(parent:GetFrameLevel()+10); glow:SetBackdropBorderColor(unpack(T.accent)); glow:Show()
+  f.settingsHighlightToken=(f.settingsHighlightToken or 0)+1; local token=f.settingsHighlightToken
+  if C_Timer and C_Timer.After then C_Timer.After(2,function() if B.options==f and f.settingsHighlightToken==token then hideHighlight() end end) end
+ end
+ f.settingsNotice:SetText(resultNote(e)); f.settingsBackButton:Show()
+ local control=resolve(e.anchor)
+ local meaningful=e.note~=nil or (control and control.IsEnabled and not control:IsEnabled())
+ local panel=f.settingsNoticePanel; panel:Hide()
+ if meaningful and anchor then
+  self:PlaceSettingsNotice(anchor)
+ end
+ f.settingsNoticeToken=(f.settingsNoticeToken or 0)+1; local noticeToken=f.settingsNoticeToken
+ if panel:IsShown() and C_Timer and C_Timer.After then C_Timer.After(5,function() if B.options==f and f.settingsNoticeToken==noticeToken then f.settingsNoticePanel:Hide() end end) end
+ return true
+end
+local function screenVertical(frame)
+ local top,bottom=frame:GetTop(),frame:GetBottom()
+ local scale=frame:GetEffectiveScale()
+ if type(top)~="number" or type(bottom)~="number" then return nil end
+ scale=type(scale)=="number" and scale or 1
+ return top*scale,bottom*scale,scale
+end
+function B:PlaceSettingsNotice(anchor)
+ local f=self.options; local panel=f.settingsNoticePanel
+ local top,bottom=screenVertical(anchor)
+ local ft,fb=screenVertical(f)
+ if not top or not ft then panel:Hide(); return false end
+ local lower=(top+bottom)/2<fb+(ft-fb)*.42
+ panel:ClearAllPoints()
+ panel:SetPoint(lower and "TOPLEFT" or "BOTTOMLEFT",f,lower and "TOPLEFT" or "BOTTOMLEFT",202,lower and -232 or 42)
+ local pt,pb=screenVertical(panel)
+ if not pt or (bottom<pt and top>pb) then panel:Hide(); return false end
+ panel:Show(); return true
+end
+function B:BuildSettingsFinder()
+ local f=self.options; local ui=self.refinedUI
+ if f.settingsSearch then return end
+ local box=CreateFrame("EditBox",nil,f,"InputBoxTemplate"); f.settingsSearch=box
+ box:SetSize(154,24); box:SetPoint("TOPLEFT",22,-132); box:SetAutoFocus(false); box:SetMaxLetters(100); box:SetTextInsets(7,7,0,0); T.EditFocus(box)
+ local hint=ui.label(box,"Find a setting",5,-6,"GameFontDisableSmall",146); f.settingsSearchHint=hint
+ local popup=CreateFrame("Frame",nil,f,"BackdropTemplate"); f.settingsResults=popup
+ popup:SetPoint("TOPLEFT",202,-130); popup:SetSize(706,460); popup:SetFrameLevel(f:GetFrameLevel()+50); popup:EnableMouse(true)
+ popup:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1}); T.Surface(popup,"menu")
+ local title=ui.label(popup,"Find a setting",16,-14,T.fonts.Section,550); T.SectionTitle(title)
+ ui.button(popup,"Close",612,-8,78,function() B:CloseSettingsFinder(false) end)
+ local help=ui.label(popup,"Type a setting or task. Results open settings without changing them.",16,-42,"GameFontDisableSmall",670)
+ popup.rows={}
+ for i=1,8 do
+  local row=ui.button(popup,"",12,-68-(i-1)*60,682,function() end); row:SetHeight(58)
+  -- The client creates no FontString for a Button given empty text; never assume one exists.
+  local rowText=row:GetFontString(); if rowText then rowText:Hide() end
+  row.title=ui.label(row,"",10,-5,"GameFontHighlightSmall",656); row.title:SetWordWrap(false)
+  row.path=ui.label(row,"",10,-23,"GameFontDisableSmall",656); row.path:SetWordWrap(false)
+  row.note=ui.label(row,"",10,-39,"GameFontDisableSmall",656); row.note:SetWordWrap(false)
+  row:SetScript("OnClick",function() if row.result then B:OpenSettingsDestination(row.result.entry.id) end end)
+  row:HookScript("OnEnter",function() if row.result then T.Tooltip(row,L(row.result.entry.title),resultNote(row.result.entry)) end end)
+  row:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  popup.rows[i]=row
+ end
+ popup.empty=ui.label(popup,"No matching setting. Try food, sound or resting.",18,-76,"GameFontDisableSmall",658)
+ popup:SetScript("OnShow",function() popup:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
+ popup:SetScript("OnHide",function() popup:UnregisterEvent("GLOBAL_MOUSE_DOWN") end)
+ popup:SetScript("OnEvent",function() if not popup:IsMouseOver() and not box:IsMouseOver() then B:CloseSettingsFinder(false) end end)
+ popup:Hide()
+ local back
+ back=ui.button(f,"Back",20,-742,156,function()
+  if A.Combat() or not f.settingsBack then return end
+  local state=f.settingsBack; B:CloseSettingsFinder(true); hideHighlight()
+  B.buffsHelpersView=state.helpers; B:UpdateContextControls(); f.selectTab(state.tab)
+  if state.appearance then B:SetAppearanceView(state.appearance) end
+  if state.cleanse then B:SetCleanseView(state.cleanse) end
+  f.settingsNotice:SetText(""); f.settingsBack=nil; back:Hide()
+ end); f.settingsBackButton=back; back:Hide()
+ -- Bounded, click-through context note; the live gameplay footer remains untouched.
+ local notice=CreateFrame("Frame",nil,f,"BackdropTemplate"); f.settingsNoticePanel=notice
+ notice:SetPoint("BOTTOMLEFT",202,42); notice:SetSize(706,58); notice:SetFrameLevel(f:GetFrameLevel()+40); notice:EnableMouse(false)
+ notice:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1}); T.Surface(notice,"menu")
+ f.settingsNotice=ui.label(notice,"",14,-10,"GameFontHighlightSmall",678); notice:Hide()
+ back:SetScript("OnEnter",function() T.Tooltip(back,L("Search result"),f.settingsNotice:GetText()) end)
+ back:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+ local function render()
+  hint:SetShown((box:GetText() or "")=="" and not box:HasFocus())
+  if not box:HasFocus() or A.Combat() then popup:Hide(); return end
+  local results=B:FindSettings(box:GetText()); popup.matches=results; popup.selected=1
+  for i,row in ipairs(popup.rows) do
+   row.result=results[i]; row:SetShown(results[i]~=nil)
+   if results[i] then row.title:SetText(L(results[i].entry.title)); local value=B:SettingsResultValue(results[i].entry); row.path:SetText(results[i].path..(value and " · "..value or "")); row.note:SetText(resultNote(results[i].entry)); T.Navigation(row,i==1) end
+  end
+  popup.empty:SetText(#normalized(box:GetText())<2 and L("Type a setting or task. Results open settings without changing them.") or L("No matching setting. Try food, sound or resting."))
+  popup.empty:SetShown(#results==0); popup:SetHeight(78+math.max(1,#results)*60)
+  if f.activeSelector and f.activeSelector~=popup then f.activeSelector:Hide() end
+  f.activeSelector=popup; popup:Show()
+ end
+ f.renderSettingsResults=render
+ box:SetScript("OnTextChanged",render); box:SetScript("OnEditFocusGained",render)
+ box:SetScript("OnEditFocusLost",function() hint:SetShown((box:GetText() or "")=="") end)
+ box:SetScript("OnEscapePressed",function() B:CloseSettingsFinder(true) end)
+ box:SetScript("OnEnterPressed",function() local item=popup.matches and popup.matches[popup.selected or 1]; if item then B:OpenSettingsDestination(item.entry.id) end end)
+ local function move(delta)
+  local count=popup.matches and #popup.matches or 0; if count==0 then return end
+  popup.selected=((popup.selected or 1)-1+delta)%count+1
+  for i,row in ipairs(popup.rows) do T.Navigation(row,i==popup.selected) end
+ end
+ box:SetScript("OnArrowPressed",function(_,key) if key=="UP" then move(-1) elseif key=="DOWN" then move(1) end end)
+ box:SetScript("OnTabPressed",function() move(IsShiftKeyDown and IsShiftKeyDown() and -1 or 1) end)
+ -- Reuse the options menu lifecycle; no global keyboard hook or perpetual update handler.
+ local onHide=f:GetScript("OnHide")
+ f:SetScript("OnHide",function(...) if onHide then onHide(...) end; B:CloseSettingsFinder(true); hideHighlight(); B:ClearSettingsBack() end)
+end
+
+
+-- Help coverage is explicit: an actual anchor/subtree, a documented group, or an exclusion.
+helpGroups={
+ ["Blessing priority order"]={"groups.paladin","target.blessings"},
+ ["Custom blessing priorities"]={"groups.paladin","target.blessings"},
+ ["Move earlier"]={"buffs.list","groups.paladin","target.blessings"},
+ ["Move later"]={"buffs.list","groups.paladin","target.blessings"},
+ ["Add entries"]={"black.copy"},
+ ["Add guild"]={"black.add"},
+ ["Add player"]={"black.add"},
+ ["Allow on friendly targets"]={"target.spells"},
+ ["Also on me"]={"groups.buff"},
+ ["Buff recipient"]={"look.buff.text"},
+ ["Buff requests"]={"requests.enable"},
+ ["By class"]={"groups.buff"},
+ ["Class helpers"]={"helpers.tracking"},
+ ["Classes"]={"groups.buff"},
+ ["Consumable mode"]={"cons.food","cons.flask","cons.elixir","cons.utility"},
+ ["Desired stock"]={"sup.stock"},
+ ["Effect color"]={"look.buff.effect","look.camp.effect","look.supply.effect"},
+ ["Effect speed"]={"look.buff.effect","look.camp.effect","look.supply.effect"},
+ ["Elixirs"]={"cons.elixir"},
+ ["Flash once, then settle"]={"look.buff.effect"},
+ ["Follow my minimap choice"]={"helpers.tracking"},
+ ["Group count"]={"look.buff.text"},
+ ["Healers"]={"groups.buff"},
+ ["Healers in this class"]={"groups.exceptions"},
+ ["Hover choices"]={"helpers.quick"},
+ ["Label color"]={"look.buff.text"},
+ ["Maintain this consumable buff"]={"cons.food","cons.flask","cons.elixir","cons.utility"},
+ ["Mark target role"]={"groups.role"},
+ ["Override target refresh timing"]={"target.refresh"},
+ ["Player exceptions"]={"groups.exceptions"},
+ ["Ready-check supply summary"]={"sup.chat"},
+ ["Remaining time"]={"look.buff.text"},
+ ["Remember"]={"groups.exceptions"},
+ ["Remind me to enable tracking"]={"helpers.tracking"},
+ ["Reset thank-you message"]={"thanks.message"},
+ ["Show reminder button"]={"look.buff.layout"},
+ ["Soulstone target"]={"helpers.soulstone"},
+ ["Stop tracking"]={"sup.stock"},
+ ["Tanks"]={"groups.buff"},
+ ["Tanks in this class"]={"groups.exceptions"},
+ ["Text outline"]={"look.buff.text"},
+ ["Text size"]={"look.buff.text"},
+ ["Urgency colour"]={"look.buff.effect"},
+ ["Utility"]={"cons.utility"},
+ ["Warn below"]={"sup.stock"},
+}
+helpExclusions={["Preview appearance"]="Non-casting visual preview lifecycle, reached through appearance settings.",["Close"]="Window lifecycle, not a configurable setting.",["Select all"]="Report text selection, reached through Diagnostics."}
+function B:SettingsHelpCoverage()
+ local anchors={}
+ for _,e in ipairs(registry) do if e.anchor then local control=resolve(e.anchor); if control then anchors[control]=e.id end end end
+ local known={}; for _,e in ipairs(registry) do known[e.id]=true end
+ local missing={}; local count=0
+ for control,title in pairs(self.optionHelpControls or {}) do
+  count=count+1; local found=false; local node=control
+  if control.searchCoverageId then found=known[control.searchCoverageId]==true end
+  if type(control.searchCoverageExclusion)=="string" and control.searchCoverageExclusion~="" then found=true end
+  for _=1,40 do
+   if not node then break end
+   if anchors[node] then found=true; break end
+   node=node.GetParent and node:GetParent() or nil
+  end
+  if not found then
+   for key,ids in pairs(helpGroups) do
+    if title==key or title==L(key) then
+     found=true
+     for _,id in ipairs(ids) do local exists=false; for _,e in ipairs(registry) do if e.id==id then exists=true; break end end; if not exists then found=false end end
+     break
+    end
+   end
+  end
+  if not found then for key,reason in pairs(helpExclusions) do if (title==key or title==L(key)) and reason~="" then found=true;break end end end
+  if not found then missing[#missing+1]=title end
+ end
+ table.sort(missing); return missing,count
+end
+
+function B:OpenSettingsSearch(query)
+ if A.Combat() then return false end
+ self:Options()
+ local f=self.options; if not f or not f:IsShown() then return false end
+ if self.settingsFinderFailed or not f.settingsSearch or not f.renderSettingsResults then self.Print(self:Text("Settings search is unavailable. The settings window still works.")); return false end
+ f.settingsSearch:SetText(type(query)=="string" and query:sub(1,100) or "")
+ f.settingsSearch:SetFocus(); f.renderSettingsResults(); return true
+end

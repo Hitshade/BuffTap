@@ -1,3 +1,29 @@
+# BuffTap 1.31.0
+
+## Added
+- Local SettingsFinder with explicit destinations, localized labels/task aliases, class filters, bounded results, keyboard navigation, breadcrumbs, Back and destination highlighting. Sidebar search and `/bt find` navigate without invoking controls or changing setup/spec/profile. Selected-value previews use explicit read-only readers. Index construction is lazy, with no network search or added gameplay polling.
+- Food/Flask Auto order: catalog order (default), lowest total carried count, or lowest cached requirement level. Counts tie by level, levels tie by count, then catalog order; unknown requirements sort last. Totals are per item ID, not individual bag stacks.
+- Character-owned `consumableAutoOrder` applies across setups and is normalized on load. Explicit selections retain priority; Elixir/Utility checklists are unchanged. Existing use/click validation remains in place.
+
+## Fixes and refinements
+- Guard empty Button FontStrings and isolate search startup failures so they cannot abort options construction. Mocks reproduce native empty-text Button behavior; options smoke tests cover all nine classes.
+- Auto previews/manual projections skip known over-level candidates, preserving usable alternatives. Explicit unavailable choices remain visible without substitution.
+- Nearby/appearance links, Consumables hover-choice shortcut, visible location labels, clearer resting/restore/dismissal and cleanse-sound scope, active/edited spec labels and Paladin player-exception wording.
+- My buffs status reads active personal selections. Blacklist transfer explains full-profile scope. Search notes avoid targets; lazy/dynamic controls have section fallbacks. Weapons refresh keeps its location label beside the selector.
+- Updated deDE, esES, frFR and ptBR dictionaries.
+
+## Compatibility and limits
+- No window enlargement, combat navigation or protected-action eligibility changes. Search covers settings rather than the item/spell catalog; short localized or English phrases work best.
+- Stock/level ordering is optional and may choose a weaker consumable. Existing defaults and explicit selections retain their behavior; older builds ignore the added map.
+- Automated checks use mocked game APIs, not native-client verification. Local beta history is retained in docs/reviews.
+
+## Thanks
+- Thank you, Fastpoke, for suggesting settings search.
+- Thank you, chinibop, for requesting lowest-stock food selection. Lowest-level ordering was an additional owner suggestion.
+
+## Validation
+- Full mocked release suite: **4,103 PASS / 0 FAIL**, exit 0, before publication. Evidence: `docs/reviews/1.31.0-full-suite.txt`. Focused 353/0 overlaps this run. All 56 TOC modules compile as Lua 5.1; exactly ten in-game note versions retained.
+
 # BuffTap 1.30.16
 
 ### Added

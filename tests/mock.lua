@@ -68,7 +68,9 @@ function methods:RegisterEvent(e) self.registered[e]=true end
 function methods:CreateTexture() local v=visual(); v.GetParent=function() return self end; v.GetVertexColor=function() return 1,1,1 end; return v end
 function methods:CreateFontString() return visual() end
 function methods:ClearBindings() bindings={} end
-function methods:SetText(s) self.text=s end
+-- Like the client: a Button gets a FontString only once it is given non-empty text
+-- (or one is attached with SetFontString). SetText("") on a fresh Button leaves none.
+function methods:SetText(s) self.text=s; if self.kind=='Button' and type(s)=='string' and s~='' and not self.fontString then self.fontString=visual() end; if self.kind=='Button' and self.fontString then self.fontString.text=s end end
 function methods:GetText() return self.text end
 function methods:SetChecked(v) self.checked=v end
 function methods:GetChecked() return self.checked end
@@ -133,7 +135,7 @@ items={}; bags={[17021]=20,[17026]=20,[21177]=20}; countCalls=0; equipped={}; we
 C_Container={GetContainerNumSlots=function(id) return id==0 and 16 or 0 end}
 C_Item={
  GetItemCount=function(id,bank,uses,reagent,account) assert(not bank and not reagent and not account); countCalls=countCalls+1; return bags[id] or 0 end,
- GetItemInfo=function(id) local i=items[id]; if i and i.loaded~=false then return i.name,'item:'..id,1,1,1,'Consumable','',20,'',i.icon end end,
+ GetItemInfo=function(id) local i=items[id]; if i and i.loaded~=false then return i.name,'item:'..id,1,1,i.minLevel or 1,'Consumable','',20,'',i.icon end end,
  GetItemInfoInstant=function(id)
   local i=items[id]
   if i and i.weapon then return id,'Weapon','Sword',i.equipLoc or 'INVTYPE_WEAPON',i.icon,2,7 end
@@ -219,7 +221,8 @@ function methods:GetRegions() return end
 function methods:GetChildren() return end
 function methods:GetScale() return 1 end
 function methods:GetEffectiveScale() return 1 end
-function methods:GetFontString() self.fontString=self.fontString or visual(); return self.fontString end
+function methods:GetFontString() if self.kind=='Button' then return self.fontString end; self.fontString=self.fontString or visual(); return self.fontString end
+function methods:SetFontString(fs) self.fontString=fs end
 function methods:HasFocus() return false end
 function methods:IsEnabled() return self.enabled~=false end
 function methods:SetEnabled(v) self.enabled=not not v end

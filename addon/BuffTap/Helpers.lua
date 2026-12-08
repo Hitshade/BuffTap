@@ -91,6 +91,11 @@ function B:HelperSuppressionReason(action)
   if retry then return "cast retry: "..tostring(retry.reason).." | remaining="..math.ceil(math.max(0,retry.untilTime-GetTime())).."s" end
   return "suppression reason unavailable"
 end
+function B:DismissHelpText()
+  local minutes=tonumber(self.db and self.db.helperDismissMinutes) or 0
+  return minutes>0 and self:Text("Right-click: dismiss for %d min or until a zone change (restore in Helpers).",minutes) or self:Text("Right-click: dismiss until zone change (restore in Helpers).")
+end
+
 function B:DismissHelper(action,reason)
   if A.Combat() or not action then return end
   self.helperDismissed=self.helperDismissed or {}

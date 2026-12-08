@@ -1,3 +1,6 @@
+__import__('test_settings_finder_1310')
+__import__('test_options_smoke_1310')
+__import__('test_consumable_auto_order_1310')
 __import__('test_weapon_locations_1316')
 __import__('test_nearby_retry_1315')
 __import__('test_contributions_1314')

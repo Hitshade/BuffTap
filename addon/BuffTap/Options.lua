@@ -167,6 +167,8 @@ end
 
 local function addHelp(frame,title,body)
   if not frame or type(frame.SetScript)~="function" then return end
+  frame.searchTitle=title
+  B.optionHelpControls=B.optionHelpControls or setmetatable({},{__mode="k"}); B.optionHelpControls[frame]=title
   frame:SetScript("OnEnter",function(self)
     if not GameTooltip then return end
     T.Tooltip(self,L(title),body and body~="" and L(body) or nil)
@@ -450,6 +452,7 @@ local function blessingPick(parent,x,y,width,getChoice,setChoice,player)
       option:SetText(name..(learned and "" or (" ("..unlearnedText()..")")))
       option.icon:SetTexture(def and blessingIcon(key) or (key=="skip" and "Interface\\Buttons\\UI-GroupLoot-Pass-Up" or "Interface\\Buttons\\UI-OptionsButton")); option.icon:Show()
       option.selected:SetShown((control.getChoice() or "inherit")==key); fitButtonText(option,262)
+      option.searchCoverageId=player=="target" and "target.blessings" or "groups.paladin"
       addHelp(option,name,player=="target" and "Choose a blessing for this target class. Automatic follows enabled target priorities and class suitability. A selected first choice is enabled for targets independently of personal buffs. Unlearned choices fall back to Automatic; Skip offers no blessing. Group assignments take precedence for group members." or learned and "Sets the blessing this Paladin maintains. Each application still needs your input." or "This choice stays saved, but BuffTap cannot apply it until you learn it. No silent substitution.")
     end
     menu:Show()
@@ -913,7 +916,7 @@ function B:UpdateBlessingOptions()
         for _,key in ipairs(values) do if key~="skip" and not seen[key] and #keys<4 then keys[#keys+1]=key; seen[key]=true end end
       end end
       for j,icon in ipairs(c.icons) do icon:SetShown(not excluded and keys[j]~=nil); if keys[j] then icon:SetTexture(blessingIcon(keys[j])) end end
-      addHelp(c,L("Raid group %d",group),excluded and "Not buffing this group. Its assignments remain saved." or summary..". "..(self.db.blessingGroupOverrides[group] and "Custom group assignments." or "Inherited from raid defaults.").." Click to inspect or edit.")
+      c.searchCoverageId="groups.coverage"; addHelp(c,L("Raid group %d",group),excluded and "Not buffing this group. Its assignments remain saved." or summary..". "..(self.db.blessingGroupOverrides[group] and "Custom group assignments." or "Inherited from raid defaults.").." Click to inspect or edit.")
     end
   end
   f.blessingSelected:SetShown(raid and scope>0); f.blessingSelected:SetChecked(scope>0 and self:GroupEditorSettings().raidGroups[scope] or false)
@@ -955,7 +958,7 @@ function B:UpdateBlessingOptions()
     local entries={}; for _,entry in ipairs(roster) do if entry.class==row.class and f.blessingContext==self:BlessingContext() and (not raid or scope==0 or entry.group==scope) then entries[#entries+1]=entry end end
     local exceptions=0
     for _,entry in ipairs(entries) do local value=self:GetBlessingPlayer(A.Call(UnitGUID,entry.unit),f.blessingContext); if value and value.choice then exceptions=exceptions+1 end end
-    row.players:SetText(exceptions>0 and L(exceptions==1 and "%d exception" or "%d exceptions",exceptions) or L("Players"))
+    row.players:SetText(exceptions>0 and L(exceptions==1 and "%d exception" or "%d exceptions",exceptions) or L("Player exceptions"))
     row.players:SetBackdropColor(exceptions>0 and .16 or 0,exceptions>0 and .14 or 0,exceptions>0 and .06 or 0,exceptions>0 and 1 or 0)
     -- Remembered players of this class keep the panel reachable even with none of them in the group.
     local remembered=false
@@ -1120,7 +1123,7 @@ function B:BuildSupplyOptions(parent)
   f.supplyScroll:ClearAllPoints(); f.supplyScroll:SetPoint("TOPRIGHT",f.supplyList,"TOPRIGHT",-2,-34)
   f.supplyEmpty=label(p,"",34,-206,"GameFontHighlightSmall",640)
   f.supplySnooze=button(p,L("Snooze 10 min"),18,-478,122,function() B:SnoozeSupplies() end)
-  button(p,L("Restore alerts"),150,-478,118,function() B:RestoreSupplies() end)
+  f.supplyRestore=button(p,L("Restore alerts"),150,-478,118,function() B:RestoreSupplies() end)
   button(p,L("Check supplies"),554,-478,126,function() B:ReportSupplies() end)
   f.supplyHint=label(p,"Drag any item from your bags onto the list to track it. Warnings do not block your buff queue.",18,-444,"GameFontDisableSmall",660)
 end
@@ -1154,6 +1157,7 @@ function B:UpdateSupplyOptions()
       if not row.minimum:HasFocus() then row.minimum:SetText(tostring(entry.settings.minimum)) end
       if not row.target:HasFocus() then row.target:SetText(tostring(entry.settings.target)) end
       row.shortfall:SetText(entry.shortfall~=nil and tostring(entry.shortfall) or "?")
+      row.searchCoverageId="sup.stock"
       addHelp(row,entry.name,L(entry.detail).."\n"..L("Carried: %s. Unreadable counts never trigger a shortage warning.",tostring(entry.carried or "?"))..
         (entry.mappingMismatch and "\n"..L("An item effect differs from BuffTap's supported catalog and is excluded.") or ""))
     end
@@ -1295,7 +1299,7 @@ function B:BuildHelperPage(parent)
   local th,gr,tr,q=section(),section(),section(),section()
   f.helperSections={thanks=th,grid=gr,tracking=tr,requests=q}
   local settings={
-    {"helperDismiss",L("Dismiss a reminder for now"),L("Right-click a buff or item reminder to skip it until you change zones. Restore reminders above brings it back sooner.")},
+    {"helperDismiss",L("Dismiss a reminder for now"),L("Right-click a buff or item reminder to skip it for the chosen duration, or until a zone change. Restore reminders brings it back sooner.")},
     {"helperBounce",L("Stop repeated stronger-buff errors"),L("If your BuffTap click fails because a stronger buff is active, hide that reminder until a zone change or manual restore.")},
     {"helperQuick",L("Choose consumables from the icon"),L("Hover the main consumable reminder or a separate Manual food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice.")},
     {"helperCoverage",L("Show missing party buffs"),L("Shows buffs your five-player party may be missing and who might provide them. Information only: no casting or chat messages.")},
@@ -1321,7 +1325,7 @@ function B:BuildHelperPage(parent)
     if A.Combat() then return end
     setAndRefresh("pauseResting",c:GetChecked()==true); B:InvalidateSupplies(false); B:Refresh(false); B:Options()
   end)
-  addHelp(parent.pauseResting,"Pause reminders while resting","Hide buff reminders and quiet automatic stock alerts in cities and inns. Settings remain accessible.")
+  addHelp(parent.pauseResting,"Pause reminders while resting","Pauses ordinary buff reminders and automatic stock alerts in cities and inns. Consumables, Weapons, Nearby and thanks have their own resting choices. Shared by characters using this profile.")
   parent.pvpProtection=check(gr,"Prevent accidental PvP flagging",370,-546,function(c)
     if A.Combat() then return end
     setAndRefresh("pvpProtection",c:GetChecked()==true); B:Refresh(false); B:Options()
@@ -1415,6 +1419,7 @@ function B:BuildHelperPage(parent)
   end)
   f.requestMessage:SetScript("OnEscapePressed",function(s) s:ClearFocus(); B:Options() end)
   addHelp(f.requestMessage,L("Message"),L("%s is replaced with the buff names. Clear the box and press Enter to restore the default."))
+  f.requestBuffsAnchor=CreateFrame("Frame",nil,q); f.requestBuffsAnchor:SetPoint("TOPLEFT",24,-396); f.requestBuffsAnchor:SetSize(664,72); f.requestBuffsAnchor:EnableMouse(false)
   f.requestChecks={}
   -- Nine request buffs fill three rows of three; the provider switch takes the start of a fourth row.
   for i,def in ipairs(B:RequestDefinitions()) do
@@ -1598,6 +1603,7 @@ function B:BuildHelperPage(parent)
   f.restoreButton=button(f,L("Restore reminders"),402,-38,146,function() B:RestoreHelpers(); B:Options() end)
   f.reportButton=button(f,L("View discovery report"),556,-38,148,function() B:ShowDiscoveryReport() end)
   f.restoreButton:SetHeight(24); f.reportButton:SetHeight(24)
+  addHelp(f.restoreButton,"Restore reminders","Restores dismissed reminders and stronger-buff suppressions. Camp snooze: Camping > Resume reminder. Stock snooze: Supplies > Restore alerts. Global pause: minimap menu > Resume reminders.")
 end
 
 function B:UpdateHelperOptions()
@@ -1780,7 +1786,7 @@ function B:ShowQuickChoices(action,page,anchor)
     if item then
       local info=self:ConsumableItemInfo(item.id,item)
       row.itemID=item.id; row:SetText(""); row.itemName:SetText(info.name); row.stock:SetText(tostring(self:ConsumableCount(item.id)))
-      row.icon:SetTexture(info.texture); addHelp(row,info.name,"Select preference only. Use the main icon to apply; all normal validation still applies."); row:Show()
+      row.icon:SetTexture(info.texture); row.searchCoverageExclusion="Quick-choice item rows are data, reached through hover choices."; addHelp(row,info.name,"Select preference only. Use the main icon to apply; all normal validation still applies."); row:Show()
     else row.itemID=nil; row:Hide() end
   end
   f:Show()
@@ -1816,11 +1822,20 @@ function B:ChooseConsumable(family,anchor,situation)
     f.category=selector(f,L("Category: All"),20,-88,606,
       function() return f.categoryChoices or {{key="all",name="All"}} end,
       function(key) f.categoryKey=key; f.offset=0; B:UpdateConsumablePicker() end,"scroll")
-    f.auto=flatButton(f,"",20,-120,606,function()
+    f.auto=flatButton(f,"",20,-120,330,function()
       if A.Combat() then return end
       if f.situation then B:SetSituationValue(f.situation,"consumables","consumableChoices",nil,f.family.key) else B:SetConsumableChoice(f.family,nil); B:InvalidateConsumables(); B:RequestRefresh("auto selected",0) end; B:Options(); B:UpdateConsumablePicker()
     end)
     addHelp(f.auto,"Auto - first usable supported item","Auto is the default selection mode. Choose a specific item to replace it. To stop reminders, turn off this item family on the Consumables page.")
+    -- Auto order: which carried item Auto reaches for first. Saved per character, for all setups.
+    f.autoOrder=selector(f,L("Auto order: %s",L("List order")),360,-120,266,
+      function() return {{key="list",name="List order"},{key="smallest",name="Lowest stock first"},{key="lowest",name="Lowest level first"}} end,
+      function(key) if A.Combat() or not f.family then return end
+        B:SetConsumableAutoOrder(f.family,key); B:InvalidateConsumables(); B:RequestRefresh("auto order",0); B:UpdateConsumablePicker()
+      end)
+    f.autoOrder.getSelection=function() return f.family and B:ConsumableAutoOrder(f.family) or "list" end
+    f.autoOrder.searchCoverageExclusion="Auto order lives in the Food and Flask item chooser; search finds those rows."
+    addHelp(f.autoOrder,"Auto order","Changes only which carried item Auto uses first. A chosen item always wins.\n\nList order: the catalog order (default).\nLowest stock first: compares total carried stock per item, not individual bag stacks; ties go to the lower level.\nLowest level first: uses lower level items first; equal levels go to the lower stock.\n\nWarning: both options can use a weaker item before a better one. Items above your level are always skipped. Applies to all setups on this character.")
     label(f,L("Item and benefit"),66,-157,"GameFontNormalSmall"); label(f,L("In bags"),518,-157,"GameFontNormalSmall")
     f.rows={}
     for i=1,8 do
@@ -1923,7 +1938,13 @@ function B:UpdateConsumablePicker()
   f.title:SetText(L("Choose %s",L(family.name))..(f.situation and " - "..L(({solo="Solo",party="Party",raid="Raid"})[f.situation]) or ""))
   f.auto:SetShown(not family.explicitChoice and not family.multi)
   if f.clear then f.clear:SetShown(family.multi==true) end
-  f.auto:SetText(L("Auto - first usable supported item")..(not selected and ("  |cffff6b13"..L("(selected)").."|r") or ""))
+  local autoOrder=self.ConsumableAutoOrder and self:ConsumableAutoOrder(family) or "list"
+  local orderApplies=self.ConsumableAutoOrderApplies and self:ConsumableAutoOrderApplies(family)
+  f.auto:SetWidth(orderApplies and 330 or 606)
+  f.autoOrder:SetShown(orderApplies and true or false)
+  f.autoOrder:SetText(L("Auto order: %s",L(({list="List order",smallest="Lowest stock first",lowest="Lowest level first"})[autoOrder])))
+  local autoText=({smallest="Auto - lowest stock first",lowest="Auto - lowest level first"})[autoOrder] or "Auto - first usable supported item"
+  f.auto:SetText(L(autoText)..(not selected and ("  |cffff6b13"..L("(selected)").."|r") or ""))
   for i,row in ipairs(f.rows) do
     local item=list[f.offset+i]
     if item then
@@ -1942,6 +1963,7 @@ function B:UpdateConsumablePicker()
       row.icon:SetTexture((info and info.texture) or item.icon or 134400)
       row:SetBackdropColor(rowSel and 0.16 or 0.065,rowSel and 0.12 or 0.085,rowSel and 0.08 or 0.10,1)
       row.tick:SetChecked(rowSel and true or false); row.tick:SetAlpha(blockedBy and .45 or 1)
+      row.searchCoverageExclusion="Item catalog data is reached through the family chooser, not individual name search."
       addHelp(row,item.name,item.note or "Supported item; availability is checked again before use."); row:Show()
     else row.itemID=nil; row:Hide() end
   end
@@ -1955,6 +1977,9 @@ function B:UpdateConsumablePicker()
   local note=family.protectPresent and L("One elixir choice. Existing elixir buffs are preserved until expiry.") or L("One choice at a time. Your selection stays saved when out of stock.")
   if family.multi then note=L("Tick as many as you like. Each one gets its own reminder. Your choices stay saved when out of stock.")
   else for _,item in ipairs(family.items or {}) do if item.id==selected and item.note then note=note.."\n"..item.note; break end end end
+  if not family.multi and not selected and autoOrder~="list" and (family.key~="food" or (f.situation and f.situation~=self.situationCurrent)) then
+    note=note.."\n"..L("Auto order can use a weaker item before a better one.")
+  end
   if family.key=="food" and self.FoodPreferenceStatus then
     -- Live aura state belongs to the setup you are in now, never to a previewed one.
     if f.situation and f.situation~=self.situationCurrent then note=note.."\n"..L("Live food status is shown only for your current setup.")
@@ -2007,6 +2032,9 @@ function B:Options()
     f.tabs={}; f.pages={}
     local names=TAB_NAMES
     local function setTab(index)
+      if B.CloseSettingsFinder then B:CloseSettingsFinder(false) end
+      if B.ClearSettingsBack and not f.finderNavigating then B:ClearSettingsBack() end
+      if B.ClearSettingsHighlight then B:ClearSettingsHighlight() end
       f.activeTab=index
       if B.StopOptionsPreviews then B:StopOptionsPreviews() end
       if f.activeSelector then f.activeSelector:Hide() end
@@ -2040,7 +2068,7 @@ function B:Options()
     end
     for i,name in ipairs(names) do
       local idx=i
-      local t=flatButton(f,name,10,-136-((slots[i] or 1)-1)*38,177,function() setTab(idx) end)
+      local t=flatButton(f,name,10,-170-((slots[i] or 1)-1)*38,177,function() setTab(idx) end)
       if not slots[i] then t:Hide(); t.navHidden=true end
       t:SetSize(177,34); t.navStyle="sidebar"; f.tabs[i]=t
       t.icon=t:CreateTexture(nil,"ARTWORK"); t.icon:SetSize(18,18); t.icon:SetPoint("LEFT",14,0); t.icon:SetTexture(T.media.."Nav"..navIcons[i])
@@ -2068,7 +2096,7 @@ function B:Options()
     f.buffPriorityHeader=label(buffs,L("Priority"),12+600,-70,"GameFontDisableSmall",84); f.buffPriorityHeader:SetJustifyH("CENTER")
     local scroll=CreateFrame("ScrollFrame",nil,buffs,"UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT",12,-90); scroll:SetPoint("BOTTOMLEFT",12,222); scroll:SetWidth(692)
-    local child=CreateFrame("Frame",nil,scroll); child:SetSize(692,1); scroll:SetScrollChild(child); f.buffChild=child; f.buffRows={}
+    local child=CreateFrame("Frame",nil,scroll); child:SetSize(692,1); scroll:SetScrollChild(child); f.buffScroll=scroll; f.buffChild=child; f.buffRows={}
 
     f.emptyBuffs=label(child,"No supported aura buffs for this class.",8,-12,"GameFontDisableSmall",610)
     self:BuildContextControls(buffsPage,"buffs",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check})
@@ -2132,9 +2160,10 @@ function B:Options()
     f.weaponRestPause=check(weapons,L("Pause while resting"),380,-412,function(c) if not A.Combat() then B.db.weaponsPauseResting=c:GetChecked()==true; B:RequestRefresh("weapon resting pause",0) end end)
     f.weaponSkipEmpty=check(weapons,L("Skip when I have none"),380,-440,function(c) if not A.Combat() then B.db.weaponSkipEmpty=c:GetChecked()==true; B:RequestRefresh("weapon skip empty",0) end end)
     addHelp(f.weaponSkipEmpty,"Skip when I have none","No reminder for an oil, sharpening stone or poison you have run out of, the same way buff food works. Class imbues are not affected.")
-    addHelp(f.weaponRestPause,"Pause while resting","Skip weapon buff reminders in cities and inns. Buff reminders continue as usual.")
+    addHelp(f.weaponRestPause,"Pause while resting","Pauses weapon reminders in cities and inns for this character, across all setups. Ordinary buffs and consumables have separate resting choices.")
     addHelp(f.weaponReplace,"Replacing an existing weapon buff","Off by default. Enable only if you want your preferred buff to replace another recognized buff. Unknown coating data always uses a manual fallback.")
-    f.weaponLocation=selector(weapons,"",34,-452,344,function()
+    f.weaponLocationLabel=label(weapons,L("Where to remind"),34,-449,"GameFontDisableSmall",110)
+    f.weaponLocation=selector(weapons,"",154,-452,224,function()
       return {{key="everywhere",name=L("Everywhere")},{key="instances",name=L("Dungeons and raids")}}
     end,function(value)
       if A.Combat() then return end
@@ -2251,7 +2280,7 @@ function B:Options()
         c:SetSize(46,24)
         local dash=c:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
         dash:SetPoint("CENTER",c,"CENTER",0,1); dash:SetText("-"); dash:SetTextColor(1,0.82,0.1); dash:Hide(); dash:SetAlpha(0); c.mixedDash=dash
-        addHelp(c,L("Raid group %d",i),"Checked or unchecked applies to every buff. A gold dash means this group has mixed per-buff assignments.")
+        c.searchCoverageId="groups.coverage"; addHelp(c,L("Raid group %d",i),"Checked or unchecked applies to every buff. A gold dash means this group has mixed per-buff assignments.")
         f.groupChecks[i]=c
       end
       f.groupThresholdLabel=label(shared,L("Group threshold"),377,-118,"GameFontHighlight",110)
@@ -2385,8 +2414,9 @@ function B:Options()
     -- Tiles sit behind the two rules and the footer, anchored to the controls so page shifts keep them aligned.
     local function tileBehind(control,dx,dy,w,h) local t=T.Tile(consume,0,0,w,h); t:ClearAllPoints(); t:SetPoint("TOPLEFT",control,"TOPLEFT",dx,dy); return t end
     f.consumeTiles={rules=tileBehind(f.consumableRestPause,-6,6,692,36)}
-    label(consume,L("Choose where each category reminds you."),352,-63,"GameFontDisableSmall",330)
-    addHelp(f.consumableRestPause,"Pause while resting","Skip food, flask, elixir and utility reminders in cities and inns, so you do not use them while resting. Buff reminders continue as usual.")
+    f.hoverChoiceLink=button(consume,L("Hover choices"),524,-58,158,function() if B.OpenSettingsDestination then B:OpenSettingsDestination("helpers.quick") end end); f.hoverChoiceLink:SetHeight(22)
+    addHelp(f.hoverChoiceLink,"Hover choices","Open Helpers to enable choosing consumables from their reminder icons.")
+    addHelp(f.consumableRestPause,"Pause while resting","Pauses all consumable categories in cities and inns for this character, across all setups. Ordinary buffs and weapons have separate resting choices.")
     line(consume,-108)
     f.consumableRows={}
     local visibleFamilies={}
@@ -2413,7 +2443,8 @@ function B:Options()
       local modeHelp="Auto: offered by BuffTap's normal binding. Manual: shown below the icon; click its small icon to use it. Never uses your BuffTap binding."
       addHelp(row.auto,"Consumable mode",modeHelp); addHelp(row.manual,"Consumable mode",modeHelp)
       row.choice=label(row,"Auto",82,-29,"GameFontHighlightSmall",420)
-      row.location=selector(row,"",82,-49,210,function()
+      label(row,L("Where:"),82,-54,"GameFontDisableSmall",56)
+      row.location=selector(row,"",144,-49,200,function()
         return {{key="everywhere",name=L("Everywhere")},{key="instances",name=L("Dungeons and raids")}}
       end,function(value)
         if A.Combat() then return end
@@ -2421,7 +2452,7 @@ function B:Options()
         B:InvalidateAura("player"); B:RequestRefresh("consumable location",0); B:Options()
       end)
       row.location.getSelection=function() return B:ConsumableLocation(family,B:EditorSettings("consumables")) end
-      addHelp(row.location,L("Where to remind"),L("Choose where this category appears. Applies to Auto and Manual reminders. Pause while resting still applies. Party, Raid and spec choices can be edited separately."))
+      addHelp(row.location,L("Where to remind"),L("Applies to Auto and Manual reminders. Pause while resting still applies. Solo, Party and Raid are group setups; this chooses the place. Setup and spec choices can differ."))
       row.prev=button(row,L("Choose"),592,-8,86,function(btn) B:ChooseConsumable(btn:GetParent().family,btn,B:EditorContext("consumables")) end)
       row.inventory=label(row,"",450,-11,"GameFontHighlightSmall",120)
       label(row,family.protectPresent and (family.key=="utility" and "Preserve active utility; remind after expiry" or "Preserve active elixirs; remind after expiry") or "Rebuff at",350,-57,"GameFontDisableSmall",family.protectPresent and 320 or 62)
@@ -2650,7 +2681,7 @@ function B:Options()
       end)
       black:HookScript("OnShow",function() if not A.Combat() then B:UpdateBlacklistTarget() end end)
     end
-    card(black,12,-212,692,100); noTile(black,22,-244,672,36)
+    card(black,12,-212,692,120); noTile(black,22,-244,672,36)
     T.SectionTitle(label(black,L("Sharing & profile copy"),28,-226,T.fonts.Section))
     f.blackShared=check(black,L("Share across all characters"),36,-250,function(c)
       if B:SetBlacklistAccountWide(c:GetChecked()==true) then B:Options(); B:UpdateBlacklistPage() end
@@ -2667,36 +2698,37 @@ function B:Options()
       local ok,count=B:CopyBlacklistFromProfile(f.blackCopySource)
       if ok then f.blackCopyNotice=L("Added %d new blacklist entries. Existing entries were kept.",count); B:UpdateBlacklistPage() end
     end)
-    addHelp(f.blackCopy,"Add entries","Adds the selected profile's player and guild blacklist entries to the active list. Duplicates are skipped. Other settings and the source profile stay unchanged.")
+    addHelp(f.blackCopy,"Add entries","Adds the selected profile's player and guild blacklist entries to the active list. Duplicates are skipped. Other settings and the source profile stay unchanged. Profiles > Share settings transfers broader settings and may replace values; it is not a blacklist-only import.")
     f.blackScopeHint=label(black,"",36,-290,"GameFontDisableSmall",650)
-    card(black,12,-328,692,118); noTile(black,22,-360,331,36); noTile(black,363,-360,331,36); noTile(black,22,-402,331,36)
-    T.SectionTitle(label(black,L("Rules"),28,-342,T.fonts.Section))
-    f.blackIgnored=check(black,L("Also skip players on my ignore list"),36,-366,function(c)
+    f.blackTransferHint=label(black,"Profiles > Share settings transfers more than blacklist names.",36,-308,"GameFontDisableSmall",650)
+    card(black,12,-348,692,118); noTile(black,22,-380,331,36); noTile(black,363,-380,331,36); noTile(black,22,-422,331,36)
+    T.SectionTitle(label(black,L("Rules"),28,-362,T.fonts.Section))
+    f.blackIgnored=check(black,L("Also skip players on my ignore list"),36,-386,function(c)
       if A.Combat() then return end
       B.db.blockIgnored=c:GetChecked()==true; B:ApplyBlacklist()
     end)
     addHelp(f.blackIgnored,"Also skip players on my ignore list","Players on your game ignore list are treated as blacklisted. They are not added to the lists below.")
-    f.blackTargets=check(black,L("Apply to players I target myself"),377,-366,function(c)
+    f.blackTargets=check(black,L("Apply to players I target myself"),377,-386,function(c)
       if A.Combat() then return end
       B.db.blacklistTargets=c:GetChecked()==true; B:ApplyBlacklist()
     end)
     addHelp(f.blackTargets,"Apply to players I target myself","On: friendly target buffing skips blacklisted players too. Off: the blacklist only affects the Nearby window.")
-    f.blackInstances=check(black,L("Ignore the blacklist in dungeons and raids"),36,-408,function(c)
+    f.blackInstances=check(black,L("Ignore the blacklist in dungeons and raids"),36,-428,function(c)
       if A.Combat() then return end
       B.db.blacklistInInstances=c:GetChecked()~=true; B:ApplyBlacklist()
     end)
     addHelp(f.blackInstances,"Ignore the blacklist in dungeons and raids","Useful when a blacklisted player ends up in your dungeon or raid. Your own group is never affected either way.")
-    label(black,"Your own party and raid are never affected.",377,-414,"GameFontDisableSmall",310)
+    label(black,"Your own party and raid are never affected.",377,-434,"GameFontDisableSmall",310)
     f.blackLists={}
     for i,kind in ipairs({"player","guild"}) do
       local x=i==1 and 12 or 364
-      card(black,x,-462,340,216)
+      card(black,x,-482,340,196)
       local list={kind=kind,rows={}}
-      list.title=label(black,"",x+16,-476,T.fonts.Section); list.title.sectionRight=x+324; list.title.sectionKey=kind=="guild" and "guilds" or "players"; T.SectionTitle(list.title)
+      list.title=label(black,"",x+16,-496,T.fonts.Section); list.title.sectionRight=x+324; list.title.sectionKey=kind=="guild" and "guilds" or "players"; T.SectionTitle(list.title)
       list.scroll=CreateFrame("ScrollFrame",nil,black,"UIPanelScrollFrameTemplate")
-      list.scroll:SetPoint("TOPLEFT",x+12,-500); list.scroll:SetSize(296,166); list.scroll:Show()
+      list.scroll:SetPoint("TOPLEFT",x+12,-520); list.scroll:SetSize(296,146); list.scroll:Show()
       list.child=CreateFrame("Frame",nil,list.scroll); list.child:SetSize(296,166); list.scroll:SetScrollChild(list.child)
-      list.empty=label(black,kind=="player" and L("No players blacklisted.") or L("No guilds blacklisted."),x+18,-506,"GameFontDisable",300)
+      list.empty=label(black,kind=="player" and L("No players blacklisted.") or L("No guilds blacklisted."),x+18,-526,"GameFontDisable",300)
       f.blackLists[i]=list
     end
     function f.blackRow(list,index)
@@ -2813,6 +2845,11 @@ function B:Options()
       end
     end)
     self:BuildRefinedOptions({label=label,button=button,flatButton=flatButton,check=check,selector=selector,card=card,editbox=editbox,slider=compactSlider,help=addHelp},TAB)
+    -- Search is optional: a failure there must never stop the window from being built and filled in.
+    if self.BuildSettingsFinder then
+      local ok,err=pcall(self.BuildSettingsFinder,self)
+      if not ok and self.DisableSettingsFinder then self:DisableSettingsFinder(err) end
+    end
     setTab(1)
   end
 
@@ -2947,6 +2984,7 @@ function B:Options()
             B:RequestRefresh("buff class assignment",0); B:Options()
           end)
           c:SetSize(20,20)
+          c.searchCoverageId="groups.buff"
           addHelp(c,className,"Party/raid recipients must match both the selected group and class. Personal buffs and explicit friendly targets ignore these filters. Class does not identify the tank role.")
           row.classes[token]=c
         end
@@ -3135,7 +3173,7 @@ function B:Options()
           row.inventory:SetText(#ticked==0 and "" or carried>0 and ("|cff88dd88"..L("%d in bags",carried).."|r") or ("|cffffbb44"..L("Out of stock").."|r"))
           if gearSelected>0 then
             local gearText=gearEquipped>0 and L("Equipped: %d",gearEquipped) or L("not equipped")
-            row.inventory:SetText((bagSelected>0 and ((carried>0 and L("%d in bags",carried) or L("Out of stock")).." · ") or "")..gearText)
+            row.inventory:SetText((bagSelected>0 and ((carried>0 and L("%d in bags",carried) or L("Out of stock")).." Â· ") or "")..gearText)
           end
           row.choice:SetText(#names==0 and L("None selected") or L("%d selected",#names))
           row.icon:SetTexture(first or 134400)
@@ -3228,7 +3266,8 @@ function B:Options()
   local timingY=(weaponClass and -382 or -256)+(offAllowed and 0 or 48)
   place(f.weaponTimingCard,12,timingY); f.weaponTimingCard:SetHeight(140); place(f.weaponTimingLabel,34,timingY-18)
   place(f.weaponTiming,228,timingY-14); place(f.weaponReplace,34,timingY-58); place(f.weaponRestPause,408,timingY-58); place(f.weaponSkipEmpty,408,timingY-100)
-  place(f.weaponLocation,34,timingY-100)
+  -- The label and its dropdown share the lower-left row, clear of Replace above.
+  place(f.weaponLocationLabel,34,timingY-106); place(f.weaponLocation,154,timingY-100)
   f.weaponLocation:SetText(L(self:EditorSettings("weapons").weaponLocation=="instances" and "Dungeons and raids" or "Everywhere"))
   local function tile(t,x,y) t:ClearAllPoints(); t:SetPoint("TOPLEFT",x,y) end
   local W=f.weaponTiles
@@ -3278,6 +3317,7 @@ function B:Options()
       row.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
       local incompatible=choiceKey and B:ItemImbueClass(choice.class) and B:CoatingWeaponMatches(16,choice)~=true
       row:SetText(choice.name..(choiceKey and (incompatible and L(" (incompatible weapon)") or source and (source.count and L(" (in bags: %d)",source.count) or L(" (learned)")) or L(" (unavailable)")) or "")); fitButtonText(row,420); row:Show()
+      row.searchCoverageId="weap.main"
       addHelp(row,choice.name,why or "Select this buff for this hand. Highest available rank is used.")
     end
     pick.menu.child:SetHeight(#choices*28)
@@ -3308,6 +3348,7 @@ function B:Options()
       local status=choice.key and (matches~=true and " (incompatible weapon)" or source and " (uses: "..source.count..")" or " (unavailable)") or ""
       row:SetText(choice.name..status); fitButtonText(row,420)
       row.icon:SetTexture(source and source.icon or (choice.key and self:WeaponChoiceIcon(choice)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+      row.searchCoverageId="weap.coating"
       addHelp(row,choice.name,why or "Choose this temporary coating. Highest carried usable stone rank is selected. Other enchant categories are preserved.")
     end
     pick.menu.child:SetHeight(#choices*28)

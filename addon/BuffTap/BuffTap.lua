@@ -238,7 +238,7 @@ function B:CreateButton()
       if action.rangeSource then GameTooltip:AddLine("Range check: "..action.rangeSource,0.75,0.75,0.75) end
     end
     if action.source=="cleanse" then GameTooltip:AddLine(L("Right-click: never offer to cleanse %s (undo on the Cleanse page).",action.debuffName or "?"),0.8,0.8,0.8,true)
-    elseif B:HelperEnabled("helperDismiss") then GameTooltip:AddLine(L("Right-click: dismiss until zone change (restore in Helpers)."),0.8,0.8,0.8,true) end
+    elseif B:HelperEnabled("helperDismiss") then GameTooltip:AddLine(B:DismissHelpText(),0.8,0.8,0.8,true) end
     if B:HelperEnabled("helperQuick") and action.source=="consumable" then B:ShowQuickChoices(action) end
     local mute=B:BuffAlertMuteReason(action)
     if mute then GameTooltip:AddLine(mute,.85,.85,.85,true) end
@@ -1185,6 +1185,7 @@ SlashCmdList.BUFFTAP=function(text)
   end
   if A.Combat() then say("Settings and refresh are available after combat."); return end
   if cmd=="" or cmd=="config" then B:Options(); return
+  elseif cmd=="find" then B:OpenSettingsSearch(arg); return
   elseif cmd=="camp" then B:ToggleCampTray(); return
   elseif cmd=="setup" then B:ShowOnboarding(true); return
   elseif cmd=="helpers" then B:HelperOptions(); return

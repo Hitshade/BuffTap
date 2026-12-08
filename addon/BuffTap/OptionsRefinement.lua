@@ -200,7 +200,7 @@ function B:BuildReminderEditor(parent,kind,ui)
     ui.label(parent,title,x,y-3,"GameFontHighlightSmall",120)
     local s=ui.slider(parent,min,max,step,width or 228,function(v) return tostring(v) end,function(_,v) change(key,multiplier and v/multiplier or v) end)
     s:SetPoint("TOPLEFT",x+126,y); s.visualKey=key; s.visualMultiplier=multiplier; if unit then s:SetUnit(unit) end
-    f.refinedSliders[#f.refinedSliders+1]=s; return s
+    f.refinedSliders[#f.refinedSliders+1]=s; f.finderVisual=f.finderVisual or {}; f.finderVisual[key]=s; return s
   end
   local size=slider(camp and K("campSize") or "size","Icon size (px)",26,-48,24,camp and 96 or 160,1,228)
   local opacity=slider(camp and K("campOpacity") or "opacity","Opacity (%)",26,-84,camp and 25 or 0,100,1,228,100)
@@ -316,6 +316,7 @@ function B:BuildRefinedOptions(ui,tabs)
     local kind=entry[3]
     local field=({reminder="reminderSound",supply="supplySound",camp="campAlertSound",cleanse="cleanseSound",social="socialSound"})[kind]
     entry[1].getSelection=function() return B.db[field] end
+    if kind=="cleanse" then ui.help(entry[1],"Cleanse sound","Out-of-combat reminders only. Combat cleansing frames are silent.") end
     ui.button(binding,"Preview",510,y,124,function() B:PlayAlert(kind,true) end)
     local toggle=ui.button(binding,"",644,y,44,function() B:SetAlertCategoryEnabled(kind,not B:AlertCategoryEnabled(kind)); B:Options() end)
     toggle.glyph=toggle:CreateTexture(nil,"ARTWORK"); toggle.glyph:SetSize(18,18); toggle.glyph:SetPoint("CENTER")
@@ -454,7 +455,8 @@ function B:RefineCampingPage(ui,tabs)
   ui.label(p,"Outdoors, missing or expiring benefits can show a separate reminder. Right-click that icon to snooze it.",28,-458,"GameFontDisableSmall",650)
   -- Setup: open the tray; status and resume sit beside it.
   section(ui,p,"Setup & appearance",12,-510,692,92)
-  T.Variant(ui.button(p,"Open setup tray",28,-546,190,function() B:ToggleCampTray() end),"primary")
+  f.campingTrayButton=ui.button(p,"Open setup tray",28,-546,190,function() B:ToggleCampTray() end)
+  T.Variant(f.campingTrayButton,"primary")
   place(f.campingPause,p,236,-554,260)
   place(f.campingResume,p,516,-546,172,26)
   ui.label(p,"Use camp items and your sleeping bag from the setup tray. Food preferences stay under Consumables.",28,-582,"GameFontDisableSmall",650)
@@ -495,6 +497,7 @@ function B:RefineNearbyPage(ui,tabs)
   local f=self.options; local p=f.pages[tabs.Nearby]; clearPage(p)
   headerSwitch(f.nearbyEnable,p)
   f.nearbySettingsCard=section(ui,p,"Player list",12,-72,692,216)
+  f.nearbyLookLink=ui.button(p,"Window appearance",520,-80,168,function() if A.Combat() then return end; f.selectTab(tabs.Appearance); B:SetAppearanceView("nearby") end); f.nearbyLookLink:SetHeight(20)
   -- Left column: who and when you buff. Right column: how the list looks.
   place(f.nearbyBuffing,p,26,-112); place(f.nearbyAll,p,374,-112)
   f.nearbyFullNames=ui.check(p,"Show full names",374,-140,function(c)
@@ -565,11 +568,12 @@ end
 function B:BuildNearbyAppearance(ui,p)
   local f=self.options
   section(ui,p,"Window appearance",12,-12,692,296)
+  f.nearbySettingsLink=ui.button(p,"Nearby settings",520,-20,168,function() if not A.Combat() then f.selectTab(4) end end); f.nearbySettingsLink:SetHeight(20)
   for i,spec in ipairs({{"nearbyScale","Scale",70,150,5,100,"%"},{"nearbyRows","Visible rows",2,40,1},{"nearbyWidth","Width",180,360,5,nil,"px"},{"nearbyOpacity","Background",0,100,5,100,"%"}}) do
     local key=spec[1]; local y=-56-(i-1)*44
     ui.label(p,spec[2],26,y-3,"GameFontHighlightSmall",182)
     local s=ui.slider(p,spec[3],spec[4],spec[5],462,tostring,function(_,v) B:VisualSetting(key,spec[6] and v/spec[6] or v) end)
-    s:SetPoint("TOPLEFT",226,y); s.visualKey=key; s.visualMultiplier=spec[6]; if spec[7] then s:SetUnit(spec[7]) end; s:SetFieldWidth(80); f.refinedSliders[#f.refinedSliders+1]=s
+    s:SetPoint("TOPLEFT",226,y); s.visualKey=key; f.finderVisual=f.finderVisual or {}; f.finderVisual[key]=s; s.visualMultiplier=spec[6]; if spec[7] then s:SetUnit(spec[7]) end; s:SetFieldWidth(80); f.refinedSliders[#f.refinedSliders+1]=s
   end
   -- Button side sits in the slider column as a fifth row, split evenly across the slider width.
   ui.label(p,"Invite and request buttons",26,-235,"GameFontHighlightSmall",190)
@@ -822,7 +826,11 @@ end
 -- Pages with nothing to switch on have no light.
 function B:NavStatus(index)
   local f,d=self.options,self.db
-  if index==1 then if not self:HasPersonalReminderBuffs() then return nil end; return d.enabled==true
+  if index==1 then
+    if not self:HasPersonalReminderBuffs() then return nil end
+    if d.enabled~=true then return false end
+    for _,buff in ipairs(self:ClassList()) do if not buff.singleKey and self:Supported(buff) and self:Enabled(buff) then return true end end
+    return false
   elseif index==14 then return d.cleanseEnabled==true
   elseif index==2 then if not self:HasTargetedGroupBuffs() then return nil end; local c=f.blessingGroupEnable or f.groupEnable; if c then return c:GetChecked()==true end; return d.group==true
   elseif index==3 then if not self:HasTargetedGroupBuffs() then return nil end; return d.friendlyTarget==true
@@ -844,7 +852,7 @@ function B:UpdateNavStatus()
         tab:HookScript("OnEnter",function(s)
           if s.statusOn==nil then return end
           if s.statusWarning then T.Tooltip(s,s:GetText() or "",B:Text(s.statusWarning)); return end
-          T.Tooltip(s,s:GetText() or "",B:Text(s.statusOn and "Turned on" or "Turned off"))
+          T.Tooltip(s,s:GetText() or "",i==1 and B:Text("Shows personal buff choices in the active setup. Untick buffs in My buffs to stop their reminders. The main Enable BuffTap switch controls every feature.") or B:Text(s.statusOn and "Turned on" or "Turned off"))
         end)
         tab:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
       end

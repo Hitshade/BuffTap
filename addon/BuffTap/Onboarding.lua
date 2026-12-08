@@ -449,6 +449,7 @@ function B:OnboardingFeaturesPage()
   local binding=#self.db.keys>0 and table.concat(self.db.keys,", ") or self:Text("none: click the reminder")
   local lines={
     self:Text("How to buff: when a reminder appears, press your binding (%s) or click the icon.",binding),
+    "Find settings with the sidebar search, or type /bt find followed by a few words.",
     "Nearby: buff players passing by, invite them, or whisper for a buff you are missing. Right-click a name to blacklist a player or guild. A separate Nearby key and a Mana reserve are optional.",
     "Groups: buffs top up at ready checks, and roles can send a buff to tanks or healers only, like Thorns on the tank.",
     "Right-click a reminder to dismiss it for a while. Right-click the minimap icon for quick controls and pause.",

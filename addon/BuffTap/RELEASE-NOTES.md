@@ -1,3 +1,28 @@
+# BuffTap 1.31.0
+
+## Find your settings
+Search above My buffs, or type `/bt find` followed by a few words. Try "food hover", "oil dungeon" or "hide nearby text". Results show where the setting lives, open its page and highlight the relevant control. Arrow keys browse, Enter opens, Escape closes, and Back returns to your previous page.
+
+Some results preview the current choice and setup being edited. Search does not enable features or change your settings. It covers settings rather than every item/spell name and remains unavailable during combat.
+
+Thank you, **Fastpoke**, for suggesting settings search!
+
+## Use up remaining food stock
+Open **Consumables > Food > Choose**, then use **Auto order**:
+
+- **List order** keeps the existing default.
+- **Lowest stock first** prefers the food type with the lowest total carried count; equal counts prefer the lower-level item.
+- **Lowest level first** prefers lower-level items; equal levels prefer the lower stock.
+
+Flask offers the same choices. These compare the total supply of each item, not individual bag stacks, and can choose a weaker buff before a better one. The chooser includes a warning. Known over-level items are skipped, and a specifically chosen item still takes priority. The order applies across setups on that character; Elixir and Utility checklists keep their existing behavior.
+
+Thank you, **chinibop**, for the food-stock suggestion!
+
+## Shorter paths and clearer explanations
+Nearby and its appearance settings now link to each other; Consumables links to hover choices. Location selectors have visible labels. Dismissal and restore help explain their scope, spec controls identify the active spec, and the My buffs indicator follows active personal choices. Blacklist sharing explains broader profile transfers.
+
+The familiar window size is unchanged. This release includes beta fixes for empty settings pages, search startup and the Weapons label overlap, plus German, Spanish, French and Brazilian Portuguese updates.
+
 # BuffTap 1.30.16
 
 ### Choose where weapon reminders appear

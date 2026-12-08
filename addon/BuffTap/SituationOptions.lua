@@ -21,6 +21,7 @@ function B:BuildContextControls(parent,category,ui)
       B:Options()
     end)
     button:SetSize(78,26); group.buttons[context]=button
+    button.searchCoverageId=category..".context"
     ui.addHelp(button,names[context],context=="solo" and "Solo is the baseline. Party and Raid follow these preferences until you change individual choices in those setups." or (context=="party" and "Applied automatically when you join a party. Unchanged preferences follow Solo." or "Applied automatically while you are in a raid. Unchanged preferences follow Solo."))
   end
   group.active=ui.label(parent,"",298,-15,"GameFontDisableSmall",220); group.active:Hide() -- the window header already shows the active setup
@@ -58,6 +59,7 @@ function B:BuildContextControls(parent,category,ui)
       -- Green dot: the spec you are in now.
       button.activeDot=button:CreateTexture(nil,"OVERLAY"); button.activeDot:SetSize(7,7); button.activeDot:SetPoint("RIGHT",-8,0)
       button.activeDot:SetColorTexture(.35,.85,.45,1); button.activeDot:Hide()
+      button.searchCoverageId=category..".spec"
       ui.addHelp(button,B:Text("Spec %d",i),"Choose which spec you are editing. The green dot marks the spec you are in now.")
     end
   end
@@ -169,7 +171,7 @@ function B:UpdateContextControls()
     if body then
       body:ClearAllPoints(); body:SetPoint("TOPLEFT",0,showBar and -20 or (category=="consumables" and 4 or 0)); body:SetPoint("BOTTOMRIGHT",0,0)
     end
-    if specOn then group.status:SetText(self:Text("Editing Spec %d. Used in every setup.",self:EditSpec()))
+    if specOn then group.status:SetText(self:Text("Editing Spec %d; active Spec %d.",self:EditSpec(),self:SpecGroup()))
     elseif compact then elseif helpers then group.status:SetText("") else group.status:SetText(self:Text(context=="solo" and "Solo preferences. Party and Raid follow unchanged settings." or custom and (context=="party" and "Applied automatically in a party. Other settings still follow Solo." or "Applied automatically in a raid. Other settings still follow Solo.") or (context=="party" and "Following Solo settings. Change a setting to customize Party." or "Following Solo settings. Change a setting to customize Raid."))) end
   end
   self:ApplyClassHelpersView()

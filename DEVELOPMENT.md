@@ -1,5 +1,12 @@
 # BuffTap development record
 
+## 1.31.0 release prepared after independent review (2026-12-08)
+- Owner authorized review, full validation, stable packaging/publication and named replies to search/food requesters. Reviewed Claude beta7; corrected stock wording (per-item total, not physical bag stacks), known over-level Auto previews/manual candidates, exact tooltip translations and live-verified credit spelling chinibop. Runtime mode smallest preserved for beta compatibility.
+- Full stable-source suite 4103 PASS/0 FAIL, exit0, BEFORE publication; docs/reviews/1.31.0-full-suite.txt. Focused353/0 overlaps. One earlier interrupted run caught a revised tooltip-key mismatch, corrected before this final full run. No independent native game verification claimed.
+- Exactly ten in-game versions; all56 TOC Lua modules compile;152 package files byte-verified. Package SHA256 3e9f236fec09553a79e9c6cd45b368ebee55bb57ed9537a59ceab3c94b6a1165. Used previous stable allowlist plus SettingsFinder; unused local sounds excluded, existing beta packages preserved.
+- GitHub preflight: no open issues/PRs. Stable notes consolidated independently for players/GitHub/CF. Publishing/replies pending; do not infer completion from this entry.
+
+
 ## 1.30.16 publication complete and full validation passed (2026-12-08)
 - Source179b496b9b4458c36aa463886eba7406917e1ef2 pushedmain. GitHub release473435235 v1.30.16 public https://github.com/Hitshade/BuffTap/releases/tag/v1.30.16 . Assetdigestverified e50d481afaa1590c55e8c8e6b52a3e95579ee6cbdbc32591b8486b23b6a74d81 (151files,3,768,974bytes). Runtimeidenticalacceptedbeta; no subsequentcodechanges.
 - Fullmockedrelease completed3995 PASS/0 FAIL, exit0, docs/reviews/1.30.16-full-release.txt. RuncompletedAFTERinitialGitHub/CFsubmission; donotpretenditprecededpublication. Ownerexplicitlysaidfinishthispublishsincecommitted. PolicyAGENTS.mdnowrequiresfullsuiteBEFOREeveryfuturepublicreleaseunlessownerexplicitlywaivesforthatpublication. Initialfocused169/0overlapsfull.

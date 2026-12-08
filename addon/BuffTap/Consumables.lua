@@ -212,6 +212,71 @@ function B:SetConsumableChoice(family,itemID)
   self.db.consumableChoices[family.key]=nil
 end
 
+-- Auto order (1.31): only reorders what Auto picks in a single-choice family with several items
+-- (Food, Flask). A chosen item always wins, and checklists (Elixirs, Utility) have no Auto pick.
+function B:ConsumableAutoOrderApplies(family)
+  return type(family)=="table" and not family.multi and not family.explicitChoice and not family.parent
+    and not family.hidden and type(family.items)=="table" and #family.items>1
+end
+
+function B:ConsumableAutoOrder(family)
+  if not self:ConsumableAutoOrderApplies(family) then return "list" end
+  local map=self.db and self.db.consumableAutoOrder
+  local value=type(map)=="table" and map[family.key]
+  if value=="smallest" or value=="lowest" then return value end
+  return "list"
+end
+
+function B:SetConsumableAutoOrder(family,value)
+  if not self.db or not self:ConsumableAutoOrderApplies(family) then return end
+  if type(self.db.consumableAutoOrder)~="table" then self.db.consumableAutoOrder={} end
+  self.db.consumableAutoOrder[family.key]=(value=="smallest" or value=="lowest") and value or nil
+  if self.InvalidateSupplies then self:InvalidateSupplies(false) end
+end
+
+-- family.items in Auto order. Read-only: uses the existing bag counts and item cache, never requests data.
+-- Smallest: fewest carried first, ties to the lower level. Lowest: lowest required level first, ties to
+-- the smaller stack. Unknown level sorts last among equals.
+-- Ties keep catalog order, so the result is stable.
+-- Display/Manual Auto candidates skip known over-level items without querying extra metadata.
+-- Explicit preferences remain visible even when unavailable; actual use keeps its normal validation.
+function B:ConsumableAutoLevelEligible(item)
+  local meta=self.itemMeta and self.itemMeta[item.id]
+  local level=A.Call(UnitLevel,"player")
+  return not (meta and A.Number(meta.minLevel) and A.Number(level) and level<meta.minLevel)
+end
+
+function B:OrderedConsumableItems(family,counts)
+  local items=family and family.items or {}
+  local mode=self:ConsumableAutoOrder(family)
+  if mode=="list" then return items end
+  if not counts then local cache=self:RebuildConsumableCache(false); counts=cache and cache.counts or {} end
+  local rows={}
+  for index,item in ipairs(items) do
+    local count=counts[item.id]
+    local meta=self.itemMeta and self.itemMeta[item.id]
+    rows[#rows+1]={item=item,index=index,count=A.Number(count) and count or math.huge,
+      level=meta and A.Number(meta.minLevel) and meta.minLevel or nil}
+  end
+  local function byLevel(a,b)
+    if a.level==nil then return false elseif b.level==nil then return true end
+    return a.level<b.level
+  end
+  table.sort(rows,function(a,b)
+    if mode=="lowest" then
+      if a.level~=b.level then return byLevel(a,b) end
+      if a.count~=b.count then return a.count<b.count end
+    else
+      if a.count~=b.count then return a.count<b.count end
+      if a.level~=b.level then return byLevel(a,b) end
+    end
+    return a.index<b.index
+  end)
+  local ordered={}
+  for i,row in ipairs(rows) do ordered[i]=row.item end
+  return ordered
+end
+
 function B:InvalidateConsumables(itemID)
   self.consumableDirty=true
   self.consumableCoverage=nil
@@ -368,7 +433,12 @@ function B:FoodPreferenceStatus(settings)
   if A.Combat() then return "unknown",self:Text("Food buffs will be checked after combat.") end
   if not self:ConsumableFamilyEnabled(family,settings) then return "disabled",self:Text("Food reminders are turned off.") end
   local chosen=self:ConsumableChoiceID(family,settings)
-  if not chosen then return "auto",self:Text("First usable food is selected; BuffTap does not choose the best stats.") end
+  if not chosen then
+    local order=self:ConsumableAutoOrder(family)
+    if order=="smallest" then return "auto",self:Text("Auto uses your lowest food stock first. This can use a weaker food before a better one.") end
+    if order=="lowest" then return "auto",self:Text("Auto uses your lowest level food first. Lower level food usually gives a weaker buff.") end
+    return "auto",self:Text("First usable food is selected; BuffTap does not choose the best stats.")
+  end
   local preferredIDs,knownIDs,genericIDs,genericNames={},{},{},{}
   for _,item in ipairs(family.items or {}) do
     for _,id in ipairs(item.auraIDs or {}) do
@@ -514,7 +584,7 @@ function B:PreferredConsumableItem(family,settings)
     end
     return nil,"preferred item no longer supported"
   end
-  for _,item in ipairs(family.items or {}) do if (cache.counts[item.id] or 0)>0 then return item end end
+  for _,item in ipairs(self:OrderedConsumableItems(family,cache.counts)) do if (cache.counts[item.id] or 0)>0 and self:ConsumableAutoLevelEligible(item) then return item end end
   return nil,"no supported item in bags"
 end
 
@@ -630,7 +700,8 @@ function B:ResolveConsumable(family,manual)
   local chosen=self:ConsumableChoiceID(family)
   if family.explicitChoice and not chosen then return nil,"choose an item in options" end
   local reason="no supported item in bags"
-  for _,item in ipairs(family.items or {}) do
+  local candidates=chosen and (family.items or {}) or self:OrderedConsumableItems(family)
+  for _,item in ipairs(candidates) do
     if not chosen or chosen==item.id then
       local count=self:ConsumableCount(item.id)
       if count>0 then

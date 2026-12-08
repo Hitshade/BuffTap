@@ -73,8 +73,9 @@ function B:ManualConsumableProjection(auras,cache)
       if missing~=false then
         local chosen=self:ConsumableChoiceID(family)
         local item,unknown
-        for _,candidate in ipairs(family.items or {}) do
-          if not chosen or chosen==candidate.id then
+        local candidates=chosen and (family.items or {}) or self:OrderedConsumableItems(family,cache and cache.counts)
+        for _,candidate in ipairs(candidates) do
+          if (not chosen and self:ConsumableAutoLevelEligible(candidate)) or chosen==candidate.id then
             item=item or candidate
             local count=cache and cache.counts and cache.counts[candidate.id]
             if count==nil then unknown=true end

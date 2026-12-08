@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.30.16"
+B.version = "1.31.0"
 B.API = {}
 local A = B.API
 
@@ -142,7 +142,7 @@ function B:InitDB()
     nearbyRankUpgrades=false,nearbyProviderSort=false,
     groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={},
     pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
-    pickerBagsOnly=true, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={},
+    pickerBagsOnly=true, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={},
     suppliesEnabled=false, suppliesChat=false, suppliesSound=false, suppliesReadyCheck=false, supplySettings={},
     weaponReminder=true, weaponMainHand=true, weaponOffHand=true,
     consumablesPauseResting=false, weaponsPauseResting=false, weaponLocation="everywhere", weaponSkipEmpty=false, helperTrackingFollow=true,
@@ -257,6 +257,14 @@ function B:InitDB()
     if not family or family.hidden or (value~="auto" and value~="manual") then self.db.consumableModes[key]=nil end
   end
   if type(self.db.consumableChoices) ~= "table" then self.db.consumableChoices = {} end
+  -- Auto order: "list" is the default and is never stored; unknown families and values are dropped.
+  if type(self.db.consumableAutoOrder)~="table" then self.db.consumableAutoOrder={} end
+  for key,value in pairs(self.db.consumableAutoOrder) do
+    local family=self.ConsumableFamily and self:ConsumableFamily(key)
+    if not family or not (self.ConsumableAutoOrderApplies and self:ConsumableAutoOrderApplies(family)) or (value~="smallest" and value~="lowest") then
+      self.db.consumableAutoOrder[key]=nil
+    end
+  end
   if type(self.db.consumableSeconds) ~= "table" then self.db.consumableSeconds = {} end
   -- Removed in 1.0.0: inventory-only potion tracking. Preserve other choices.
   self.db.consumableFamilies["potion-stock"]=nil

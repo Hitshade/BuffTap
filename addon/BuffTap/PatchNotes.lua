@@ -2,6 +2,15 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.31.0",title="Find your settings",items={
+  "Find a setting: type in the search box at the top of the sidebar, or use /bt find followed by a few words. Results open the right page and highlight the setting without changing anything. Try food hover, oil dungeon or hide nearby text.",
+  "Some results also show your current choice, such as where weapon reminders appear or whether a resting pause is on.",
+  "Nearby and its window appearance settings now link to each other, and Consumables has a Hover choices shortcut to the matching Helpers option.",
+  "Location choices on Weapons and Consumables now have visible labels. Resting pauses, Restore buttons and dismiss tips explain exactly what they cover.",
+  "The My buffs light shows whether any personal buffs are selected, and the spec bar names the spec you are in. Blacklist explains what Profiles > Share settings transfers.",
+  "Food and Flask can use up older stock: in the item chooser, set Auto order to Lowest stock first or Lowest level first. Either may use a weaker item before a better one. Items above your level are still skipped, a chosen item always wins, and List order stays the default.",
+  "Thank you, chinibop, for suggesting the option to use up your remaining food stock first!",
+  "Thank you, Fastpoke, for suggesting settings search!"}},
  {version="1.30.16",title="Weapon reminders where you want them",items={
   "Weapons now offers Everywhere or Dungeons and raids in its settings card. Applies to oils, stones, poisons and class imbues, with separate Party, Raid and spec choices. Everywhere keeps the previous behavior. Thanks, robotrex71457!"}},
  {version="1.30.15",title="A second chance nearby",items={
@@ -30,8 +39,7 @@ B.PatchNotes={
   "Sleeping-bag XP now warns before it expires even away from camp. Missing buffs and incomplete stacks still follow your Warn away from camp preference, and your usual pause and sound choices still apply. Thanks to B-nayas for reporting this."}},
  {version="1.30.8",title="Ask for the blessings you need",items={
   "Receiving one blessing no longer hides requests for other selected blessings you are missing. The three-minute wait between requests to the same player remains. Thanks to moe0110 for reporting this."}},
- {version="1.30.7",title="A couple of useful extras",items={
-  "Headmaster's Charge and Admiral's Hat are optional choices under Consumables > Utility > Choose. Select either alongside Arcane Censer and your other Utility effects. Equipment reminders only work while the item is equipped; BuffTap never swaps your gear. Thanks to user_wd9jcv476g95ecdl for asking about Headmaster's Charge."}},
+
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version
