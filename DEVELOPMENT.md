@@ -1,5 +1,13 @@
 # BuffTap development record
 
+## 1.30.16 publication complete and full validation passed (2026-12-08)
+- Source179b496b9b4458c36aa463886eba7406917e1ef2 pushedmain. GitHub release473435235 v1.30.16 public https://github.com/Hitshade/BuffTap/releases/tag/v1.30.16 . Assetdigestverified e50d481afaa1590c55e8c8e6b52a3e95579ee6cbdbc32591b8486b23b6a74d81 (151files,3,768,974bytes). Runtimeidenticalacceptedbeta; no subsequentcodechanges.
+- Fullmockedrelease completed3995 PASS/0 FAIL, exit0, docs/reviews/1.30.16-full-release.txt. RuncompletedAFTERinitialGitHub/CFsubmission; donotpretenditprecededpublication. Ownerexplicitlysaidfinishthispublishsincecommitted. PolicyAGENTS.mdnowrequiresfullsuiteBEFOREeveryfuturepublicreleaseunlessownerexplicitlywaivesforthatpublication. Initialfocused169/0overlapsfull.
+- CF10131905 submittedRelease/1.60.1/autopublish/embeddedLibDBIcon; lastobservedUploading,notApproved. https://www.curseforge.com/wow/addons/bufftap/files/10131905 . Prior1.30.15confirmedApproved. NoopenPRs/newissuesinpreflight; noissueclosure.
+- Namedrobotrex71457replyposted/visiblyverified Comments168->169: useonlydesiredfeatures, disableotherpagefeatures/untickMybuffs, leaveglobalEnableon; codestillloadsbutdisabledfeaturesstopnormalreminderwork. ExplainednewWeaponsdropdownandCFapprovalpending. Nozero-resourcepromise.
+- Stableinstalledoverbeta,backupandall151hashesverified,WTF/SavedVariablesuntouched./reloadrequired. Receiptsandindependentnotes../releases/receipts/BuffTap-1.30.16*. PublishedZIPnotesreflectprevalidationstate; GitHubwebnotesgetvalidationaddendumratherthanreplacingthealreadyuploadedZIP. All55modulesload;tenin-gameversions. Owneracceptedplacement, noindependentnativegameplayclaim.
+
+
 ## 1.30.15 published and Fastpoke replied (2026-12-06)
 - Owner authorized exception-cleanup fix/publication/reply. Source48b5140fbdb7e623b217c52da6ff75bdb7d60fe0 pushedmain. GitHub release471814018 v1.30.15 public https://github.com/Hitshade/BuffTap/releases/tag/v1.30.15 . Uploaded asset digest verified a604879f0e9b840c8d250c4584068d659fed7286a0528380764d4d4b5f875b0a (151files,3,767,755bytes). Earlier Claudepackagehash obsolete.
 - Final exception-safe probe fix263 focused PASS/0 FAIL; prior Claude full3971/0 beforecleanup, no fullrepeat or implied postcleanupfullrun. All55modulesload,tenin-gameversions. Three cleanup regressions registered. Stronger-buff persistentstall remainsunreproduced; no claimedfix.

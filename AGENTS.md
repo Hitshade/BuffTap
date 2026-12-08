@@ -35,6 +35,7 @@ Show and allow configuration of class-applicable spells regardless of level or l
 Plan, code and test for WoW Forever. The second value of `UnitName` is a surname, not a realm. Buffs are hidden from addons in combat. Never touch WTF or SavedVariables.
 
 ## Tests and evidence
+- Owner rule (2026-12-08): every public release must pass the full release suite BEFORE publication, unless the owner explicitly waives it for that specific publication. Focused checks are appropriate for local betas. Do not infer a waiver from earlier requests to save compute, small scope, visual acceptance or passing beta tests.
 - Commit new regression tests with the fix and import new test modules in `tests/run_release.py`. A release note may only quote a test result that a committed run produced.
 - Do not claim live WoW Forever testing unless it happened. Say what was only checked against the mocked game API.
 
