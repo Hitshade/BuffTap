@@ -1,5 +1,13 @@
 # BuffTap development record
 
+## 1.31.1 published on GitHub; CurseForge submitted (2026-12-08)
+- Owner requested frugal quick review using Claude's full suite; no tests rerun. Reviewed SoloPolicy isolation/default/fallback, Engine/Profiles integration and search; no immediate blocker. Claude's4320PASS/0FAIL/0moduleerrors evidence committed docs/reviews/1.31.1-full-suite.txt. Runtime files unchanged from tested candidate.
+- Consolidated technical and CF notes into stable1.31.1 records; preserved beta history in docs/reviews/1.31.1-beta-history.md and original Claude ZIP as ../releases/betas/BuffTap-1.31.1-Claude-prepublication.zip. Rebuilt notes-only ZIP153files3805357bytes SHA2569cee028fa66900da372d47a0d04b56bdbe11570a7e1df2c609e117c94df85fc6. Old Claude manifest/hash at release root is superseded by ../releases/receipts/BuffTap-1.31.1-package.json.
+- Source51c39bfaac507937a2a8833d3331cf0f429eaf3e pushedmain; GitHub release474537729 public https://github.com/Hitshade/BuffTap/releases/tag/v1.31.1 ; uploaded asset digest verified. No open GitHub issues/PRs at preflight.
+- CurseForge10153175 submittedRelease/1.60.1/automaticpublication/embeddedLibDBIcon. Last observed Uploading, not Approved: https://www.curseforge.com/wow/addons/bufftap/files/10153175 . Prior1.31.0 Approved.
+- Personal named reply to user_dkdbsgmt265ag8vb posted and visibly verified Comments174->175: yes possible, MybuffsSolo>Solo group spells>Prefer group versions; party/raidGreaterthreshold1; existingassignmentsandfallbackpreserved; thanked for prompting improvement. No other replies needed. No install this turn; local beta3 remains installed.
+
+
 ## 1.31.0 publication completed; CurseForge awaiting approval (2026-12-08)
 - Source e26770a3454ed35d47f7b9c7c79edff1713d6ffa committed/pushed main; GitHub release474249213 is public: https://github.com/Hitshade/BuffTap/releases/tag/v1.31.0 . Asset size/checksum verified:3787754 bytes, SHA2563e9f236fec09553a79e9c6cd45b368ebee55bb57ed9537a59ceab3c94b6a1165.152files,56Lua modules,tenin-gameversions.
 - Full mocked suite4103 PASS/0 FAIL completed BEFORE publication, committed evidence docs/reviews/1.31.0-full-suite.txt. Focused353/0 overlaps. Owner accepted beta layouts earlier; no independent native-game claim.
