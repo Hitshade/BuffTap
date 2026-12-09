@@ -1,3 +1,23 @@
+# BuffTap 1.31.1
+
+## Added
+- SoloPolicy.lua adds character-owned soloGroupVersion (group/single; absent or invalid follows Party). Profiles includes it in class-owned exports and prevents cross-class import. No destructive migration or default change.
+- Druid/Mage/Priest/Paladin can independently prefer the learned group version for selected personal buffs while genuinely ungrouped. This bypasses only Party enable/smart/coverage/threshold for the player, retaining personal selection, priority, aura, rank, resource, reagent, cooldown, dismissal, stronger-effect and PreClick validation. Existing scoped GroupFallback handles failures and normal singles remain the fallback. Unknown group state, grouped play, BG/arena and other recipients do not activate the override.
+- Diagnostics identify the solo policy and fallback decision; the main action carries a group badge. Secondary queue previews retain existing single-target behavior.
+
+## Usability
+- Solo group spells opener on My buffs Solo; direct group-policy openers on My buffs Party/Raid. Group popups identify edited context and mirror prerequisite switches using shared handlers, including Paladin exclusion side effects. Threshold overrides and coverage remain explicit.
+- SettingsFinder includes a class-filtered solo destination, additional task/spell terms and a bounded Related settings fallback only after strict matching fails. Navigation never changes options. Food/Flask rows show non-default Auto order.
+- Clarified resting/recovery/PvP-mirror/request/blacklist/manual-thanks help. Retry remains item-loading/effect-pause recovery, distinct from dismiss/snooze restoration. Four locale dictionaries updated; layout overlaps and Paladin button edge corrected.
+
+## Compatibility and limits
+- Follow Party settings preserves published behavior. Solo policy is character-wide, not per-spec. Existing secure/combat/BG restrictions remain unchanged. No new gameplay polling or external search.
+- Owner visually checked beta2/beta3. Automated evidence is mocked game APIs, not independent native combat validation.
+
+## Validation
+- Claude completed every run_release.py module: **4,320 PASS / 0 FAIL / 0 module errors**, before publication. Evidence committed at docs/reviews/1.31.1-full-suite.txt. Codex reviewed source, confirmed package bytes against source and reused that full run at the owner's request; no duplicate full run.
+- New registered regressions: test_solo_version_policy, test_settings_discovery_beta2, test_beta2_popups_updates. Local beta history retained in docs/reviews/1.31.1-beta-history.md.
+
 # BuffTap 1.31.0
 
 ## Added

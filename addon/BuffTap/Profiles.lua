@@ -16,7 +16,7 @@ local shared={quietStatusText=true,nearbyInCombat=true,nearbyInCombatRule=true,m
 local classKeys={"groupContextSettings","situationSettings","seconds","rebuffVersion","buffs","priorities","buffSeconds","buffCharges","buffAlerts","group","smartGroup","groupNeed","blessingNeed",
   "salvationVersion","salvationMigration","friendlyTarget","targetSeconds","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities",
   "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","blessingRoleChoices","blessingRolePriorities","roleGuess","targetBuffs","targetBuffSeconds","targetClasses","raidGroups",
-  "blessingSelf","blessingSaved","consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableAutoOrder","supplyCustom","supplyReminder","supplyAnywhere","pickerBagsOnly","suppliesEnabled","suppliesChat","suppliesSound","suppliesReadyCheck","supplySettings",
+  "blessingSelf","blessingSaved","consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableAutoOrder","soloGroupVersion","supplyCustom","supplyReminder","supplyAnywhere","pickerBagsOnly","suppliesEnabled","suppliesChat","suppliesSound","suppliesReadyCheck","supplySettings",
   "weaponLocation","weaponReminder","weaponMainHand","weaponOffHand","weaponApply","weaponReplace","weaponSkipEmpty","helperTrackingFollow","weaponChoices","weaponCoatings","weaponSeconds","weaponsPauseResting","consumablesPauseResting","consumablesInstanceOnly","consumableLocations","buffPets",
   "helperTracking","helperTreasure","helperTracker","helperCoverage","helperPet","helperHealthstone","helperSoulstone","helperOath","oathAssigned","helperDemon","soulstoneParty","soulstoneRaid","soulstoneAssigned","soulstoneAssignedGUID","cleanseFirst","combatCleanse","combatCleanseGroup","combatGrid","smartShift","smartPreset"}
 local function clone(value,seen,depth)
@@ -268,7 +268,7 @@ function B:ExportSettings(private)
   return "BuffTap1:"..tostring(token() or "NONE")..":"..table.concat(out)
 end
 -- Settings tied to one class's spells. Everything else in the class setup applies to any class.
-local classSpellKeys={blessingSelf=true,blessingSaved=true,buffs=true,priorities=true,buffSeconds=true,buffCharges=true,buffAlerts=true,salvationVersion=true,salvationMigration=true,targetClassBlessings=true,
+local classSpellKeys={soloGroupVersion=true,blessingSelf=true,blessingSaved=true,buffs=true,priorities=true,buffSeconds=true,buffCharges=true,buffAlerts=true,salvationVersion=true,salvationMigration=true,targetClassBlessings=true,
   targetBlessingFallback=true,targetBlessingClasses=true,targetBlessingPriorities=true,blessingGroupOverrides=true,blessingRaidDefaults=true,
   blessingPartyMode=true,blessingPartyUniform=true,blessingPartyExcluded=true,groupBlessingPriorities=true,blessingAssignments=true,
   blessingClasses=true,buffGroups=true,buffClasses=true,buffGroupNeed=true,buffRoles=true,buffSelf=true,blessingRoleChoices=true,targetBuffs=true,

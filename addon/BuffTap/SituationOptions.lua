@@ -65,7 +65,7 @@ function B:BuildContextControls(parent,category,ui)
   end
   if category=="buffs" then
     -- Class helpers sit beside Solo / Party / Raid but are not a setup: pet, Healthstone, Soulstone, Oath and tracking apply everywhere.
-    group.helpers=ui.flatButton(parent,"Class helpers",306,-8,172,function()
+    group.helpers=ui.flatButton(parent,"Class helpers",306,-8,152,function()
       if A.Combat() then return end
       local f=B.options
       if f then
@@ -74,7 +74,24 @@ function B:BuildContextControls(parent,category,ui)
       end
       B.buffsHelpersView=true; B:Options()
     end)
-    group.helpers:SetSize(172,26)
+    local class=A.Class("player")
+    if class=="DRUID" or class=="MAGE" or class=="PRIEST" or class=="PALADIN" then
+      B.soloUI=ui
+      group.groupSpell=ui.button(parent,"Solo group spells...",466,-8,234,function()
+        B:OpenSoloVersionSettings()
+      end)
+      group.groupSpell.searchCoverageId="buffs.solo-version"
+      ui.addHelp(group.groupSpell,"Solo group spells","Choose whether your selected personal buffs use the group version or the single-target version while you are alone. This does not enable buffing other players.")
+    end
+    -- Party and Raid: reach the group spell settings from here (Groups page popup) and keep the reset beside it.
+    group.groupLink=ui.button(parent,"Group spells...",466,-8,98,function()
+      local ctx=B:EditorContext("buffs")
+      B:OpenPartyGroupSpellSettings(ctx=="raid" and "Raid" or "Party")
+    end)
+    group.groupLink.searchCoverageId="groups.threshold"
+    ui.addHelp(group.groupLink,"Group spells","Opens the Group spells settings for this setup: when a group spell replaces several single buffs. Your own choice while alone is on the Solo tab.")
+    group.reset:ClearAllPoints(); group.reset:SetPoint("TOPLEFT",parent,"TOPLEFT",570,-8); group.reset:SetSize(130,26)
+    group.helpers:SetSize(152,26)
     -- Same wand as the Helpers page in the sidebar; Navigation tints it with the tab.
     local theme=B.OptionsTheme
     group.helpers.icon=group.helpers:CreateTexture(nil,"ARTWORK"); group.helpers.icon:SetSize(16,16); group.helpers.icon:SetPoint("LEFT",14,0)
@@ -141,6 +158,8 @@ function B:UpdateContextControls()
     end
     local custom=self:SituationValues(context,category)
     group.active:SetText(self:SituationBadge())
+    if group.groupSpell then group.groupSpell:SetShown(context=="solo" and not helpers and not compact) end
+    if group.groupLink then group.groupLink:SetShown(context~="solo" and not helpers and not compact) end
     group.reset:SetShown(context~="solo" and not helpers); group.reset:SetEnabled(context~="solo" and not A.Combat())
     if compact then
       -- Nothing to switch between: no Solo / Party / Raid, no tab strip. The Tracking controls fill the page.

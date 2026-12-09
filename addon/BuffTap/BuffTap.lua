@@ -99,7 +99,7 @@ function B:UpdateOverlay()
   if b.label then b.label:SetText(self.db.showTargetName and action.targetName or "") end
   if b.groupLabel then
     if action.manual then b.groupLabel:SetText("!")
-    else b.groupLabel:SetText(self.db.showGroupBadge and action.groupCast and (action.groupCount and ("×"..tostring(action.groupCount)) or "G") or "") end
+    else b.groupLabel:SetText(self.db.showGroupBadge and action.groupCast and (action.groupCount and not action.soloVersion and ("×"..tostring(action.groupCount)) or "G") or "") end
   end
   if b.swipe then
     local threshold=A.Number(action.threshold) and action.threshold or nil
@@ -805,6 +805,7 @@ function B:DiagnosticsLines()
   else out[#out+1]="Next: none" end
   out[#out+1]="Solo thanks: "..tostring(self.helperThankStatus or "not observed")
   if self.GroupFallbackSummary then out[#out+1]=self:GroupFallbackSummary() end
+  if self.SoloVersionSummary then out[#out+1]=self:SoloVersionSummary() end
   if self.SoloThanksDiagnostics then for _,line in ipairs(self:SoloThanksDiagnostics()) do out[#out+1]=line end end
   out[#out+1]="Resting pause: "..tostring(self.db.pauseResting==true).." | resting read: "..tostring(A.Call(IsResting))
   if self.lastAlertInfo then

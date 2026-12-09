@@ -548,7 +548,7 @@ function B:RefineNearbyPage(ui,tabs)
     if A.Combat() then return end
     B.db.pvpProtection=c:GetChecked()==true; B.nearbySnapshot=nil; B:Refresh(false); B:Options()
   end)
-  f.nearbyPvp:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Prevent accidental PvP flagging"),B:Text("Skip flagged or unreadable recipients while unflagged or leaving PvP. Includes group spells. Battlegrounds and arenas are exempt.").."\n"..B:Text("Only while you are unflagged. Same switch as on Helpers.")) end)
+  f.nearbyPvp:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Prevent accidental PvP flagging"),B:Text("Skip flagged or unreadable recipients outdoors while unflagged or leaving PvP. Includes everyone reached by group spells. Dungeons, raids, battlegrounds and arenas are exempt. This is one setting; the same switch is on the Helpers page.")) end)
   f.nearbyPvp:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   f.nearbyFavor=ui.check(p,"Return the favor",374,-196,function(c)
     B.db.nearbyReturnFavor=c:GetChecked()==true; B.nearbySnapshot=nil; B.nearbyNeedCache=nil; B:Refresh(false)
@@ -749,11 +749,11 @@ function B:StandardizeOptionsPages(ui,tabs)
       -- Header line, top right. Consumables and Weapons keep their switch at the right edge, so the button sits just left of it.
       -- (The Solo / Party / Raid row needs its right end for "Use Solo settings".)
       title:SetWordWrap(false)
-      page.customizeLook=ui.button(page,"Customize look",566,-40,138,function() f.selectTab(tabs.Appearance); B:SetAppearanceView(index==6 and "camp" or index==15 and "supply" or "buff") end); page.customizeLook:SetHeight(20)
+      page.customizeLook=ui.button(page,"Customize look",566,-37,138,function() f.selectTab(tabs.Appearance); B:SetAppearanceView(index==6 and "camp" or index==15 and "supply" or "buff") end); page.customizeLook:SetHeight(20)
     end
     if index==tabs.Nearby then
       -- Buff requests live on Helpers but are offered from the Nearby window, so link them here.
-      page.requestsShortcut=ui.button(page,"Buff requests",566,-40,138,function() f.selectTab(tabs.Helpers) end); page.requestsShortcut:SetHeight(20)
+      page.requestsShortcut=ui.button(page,"Buff requests",566,-37,138,function() f.selectTab(tabs.Helpers) end); page.requestsShortcut:SetHeight(20)
       page.openWindow=ui.button(page,"Open window",420,-40,138,function() B:ShowNearbySetup() end); page.openWindow:SetHeight(20)
       description:SetWidth(340)
     end
@@ -766,7 +766,7 @@ function B:StandardizeOptionsPages(ui,tabs)
     if group.helpers then reparent(group.helpers,page.refinedCanvas) end
     for _,control in ipairs({group.specCheck,group.specLabel,group.specButtons and group.specButtons[1],group.specButtons and group.specButtons[2]}) do if control then reparent(control,page.refinedCanvas) end end
   end
-  f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-40,138,function() f.selectTab(tabs.Helpers) end)
+  f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-37,138,function() f.selectTab(tabs.Helpers) end)
   f.pages[2].requestsShortcut:SetHeight(20)
   local groupPage=f.pages[2]; local party=f.partyView or f.groupParty; local raid=f.raidView or f.groupRaid
   place(party,groupPage.refinedCanvas,18,-8,78,26); place(raid,groupPage.refinedCanvas,102,-8,78,26)

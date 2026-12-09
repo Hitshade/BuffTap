@@ -45,8 +45,8 @@ add("cleanse.move",14,"combat","Move frames","combatGridUI.move","combat cleanse
 add("cleanse.follow",14,"combat","Follow my buff icon","combatGridUI.follow","combat cleanse grid position follow",nil,nil)
 add("cleanse.reset",14,"combat","Reset frames","combatGridUI.reset","combat cleanse grid defaults reset",nil,nil)
 add("groups.enable",2,nil,"Enable party / raid","groupEnable","party raid group enable",nil,nil)
-add("groups.smart",2,nil,"Use group spells automatically","smartGroup","prayer brilliance greater threshold",nil,nil)
-add("groups.threshold",2,nil,"Group threshold","groupNeedSlider","three players threshold",nil,nil)
+add("groups.smart",2,nil,"Use group spells automatically","smartGroup","prayer brilliance greater threshold group version spell arcane gift of the wild fortitude spirit shadow protection kings wisdom might sanctuary",nil,nil)
+add("groups.threshold",2,nil,"Group threshold","groupCasting","one player solo self greater minimum three players threshold group version spell","Open the settings button to choose the minimum number of players.",nil)
 add("groups.coverage",2,nil,"Default coverage","groupSharedTitle","subgroup raid recipients",nil,nil)
 add("groups.buff",2,nil,"Per-buff customization","assignmentListTitle","class tank healer role self recipients",nil,nil)
 add("groups.pets",2,nil,"Buff pets","buffPets","pet group",nil,nil)
@@ -54,7 +54,7 @@ add("groups.ready",2,nil,"Top up at ready checks","readyTopUp","ready check grou
 add("groups.role",2,nil,"Guess tanks from stance","roleGuess","tank healer role stance",nil,nil)
 add("groups.paladin",2,nil,"Party blessings","blessingIntro","paladin class blessing kings wisdom might",nil,"PALADIN")
 add("groups.exceptions",2,nil,"Player exceptions","blessingIntro","paladin wisdom blessing exception remember player","Expand a class row to choose a player's blessing and Remember it.","PALADIN")
-add("groups.greater",2,nil,"Use Greater Blessings","blessingSmart","paladin greater reagent",nil,"PALADIN")
+add("groups.greater",2,nil,"Use Greater Blessings","blessingSmart","paladin greater reagent blessing kings wisdom might sanctuary group version",nil,"PALADIN")
 add("groups.follow",2,nil,"Use Buffs settings","followBuffSettings","paladin assignment reset",nil,"PALADIN")
 add("target.enable",3,nil,"Enable friendly target buffing","friendlyTarget","target player buff",nil,nil)
 add("target.refresh",3,nil,"Default target refresh","targetDefaultSlider","target seconds refresh",nil,nil)
@@ -77,8 +77,8 @@ add("nearby.pvp",4,nil,"Prevent accidental PvP flagging","nearbyPvp","pvp flag p
 add("nearby.guide",4,nil,"How Nearby works","nearbyGuideToggle","guide help icons",nil,nil)
 add("cons.enable",5,nil,"Enable consumable reminders","consumablesEnable","food flask elixir utility",nil,nil)
 add("cons.rest",5,nil,"Pause while resting","consumableRestPause","food consumable town inn resting","All consumable categories, across this character's setups.",nil)
-add("cons.food",5,nil,"Food","consumableRows.1.location","food where location dungeon raid everywhere auto manual choose order priority smallest stack lowest level leftovers use up","Location follows the edited setup. Enable the category and consumable reminders to use it.",nil)
-add("cons.flask",5,nil,"Flask","consumableRows.2.location","flask where location dungeon raid auto manual choose order priority smallest stack lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
+add("cons.food",5,nil,"Food","consumableRows.1.location","food where location dungeon raid everywhere auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Location follows the edited setup. Enable the category and consumable reminders to use it.",nil)
+add("cons.flask",5,nil,"Flask","consumableRows.2.location","flask where location dungeon raid auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
 add("cons.elixir",5,nil,"Elixirs","consumableRows.3.location","elixir where location dungeon raid auto manual choose multiple",nil,nil)
 add("cons.utility",5,nil,"Utility","consumableRows.4.location","utility equipment censer headmaster where location choose multiple",nil,nil)
 add("cons.retry",5,nil,"Retry reminders","consumeRetry","consumable retry restore",nil,nil)
@@ -110,10 +110,10 @@ add("weap.empty",7,nil,"Skip when I have none","weaponSkipEmpty","weapon oil sto
 add("weap.location",7,nil,"Where to remind","weaponLocation","weapon oil stone poison imbue dungeon raid instance everywhere location","Dungeons and raids is one combined filter, not raid-only. Setup and spec choices can differ.",nil)
 add("weap.retry",7,nil,"Retry reminders","weaponRetry","weapon retry restore",nil,nil)
 add("black.add",13,nil,"Add to blacklist","blackInput","blacklist block ignore player guild",nil,nil)
-add("black.share",13,nil,"Share across all characters","blackShared","blacklist ignore guild account shared",nil,nil)
-add("black.copy",13,nil,"Copy from profile...","blackSource","blacklist import copy add entries merge","Copy adds blacklist entries. Profiles imports full settings, not only the blacklist.",nil)
+add("black.share",13,nil,"Share across all characters","blackShared","blacklist ignore blocked players characters guild account shared",nil,nil)
+add("black.copy",13,nil,"Copy from profile...","blackSource","blacklist import copy share add entries merge blocked players","Copy adds blacklist entries. Profiles imports full settings, not only the blacklist.",nil)
 add("black.ignore",13,nil,"Also skip players on my ignore list","blackIgnored","blacklist ignore",nil,nil)
-add("black.target",13,nil,"Apply to players I target myself","blackTargets","blacklist target",nil,nil)
+add("black.target",13,nil,"Honor the blacklist for targets I pick","blackTargets","blacklist blocked target manual friendly selection apply players i target myself",nil,nil)
 add("black.instance",13,nil,"Ignore the blacklist in dungeons and raids","blackInstances","blacklist dungeon raid",nil,nil)
 add("look.nearby.size",8,"nearby","Window appearance","finderVisual.nearbyScale","nearby list scale size width rows background",nil,nil)
 add("look.nearby.font",8,"nearby","Font","nearbyFontButton","nearby names text font bigger size outline",nil,nil)
@@ -125,7 +125,7 @@ add("look.nearby.header",8,"nearby","Hide the title bar until the mouse is over 
 add("look.nearby.line",8,"nearby","Keep the hairline","nearbyKeepLine","nearby header line",nil,nil)
 add("look.nearby.animate",8,"nearby","Animated list","nearbyAnimate","nearby motion animation",nil,nil)
 add("look.nearby.result",8,"nearby","Show whether each cast worked","nearbyCastResult","nearby success error result",nil,nil)
-add("look.nearby.quiet",8,"nearby","Hide idle and paused text","quietStatus","nearby empty paused quiet status text","Nearby status text only. Player rows, invites and requests stay available.",nil)
+add("look.nearby.quiet",8,"nearby","Hide idle and paused text","quietStatus","nearby empty paused quiet status text idle blank no message hide","Nearby status text only. Player rows, invites and requests stay available.",nil)
 add("look.nearby.reset",8,"nearby","Restore window defaults","nearbyResetLook","nearby reset defaults",nil,nil)
 add("binding.main",8,"binding","Set binding","bindingText","key mouse scroll hotkey normal",nil,nil)
 add("binding.nearby",8,"binding","Set Nearby key","nearbyBindingText","nearby key mouse scroll hotkey",nil,nil)
@@ -152,11 +152,11 @@ add("thanks.manual",9,nil,"Offer a manual thank-you","helpers.manualThanks","tha
 add("thanks.message",9,nil,"Thank-you message","helpers.thankMessage","thank message whisper %s",nil,nil)
 add("thanks.emote",9,nil,"Solo response emote","helpers.thankEmote","thank salute emote",nil,nil)
 add("thanks.delay",9,nil,"Delay","helpers.thankDelay","thank delay seconds",nil,nil)
-add("requests.enable",9,nil,"Buff requests","helpers.requestEnable","request ask party raid buffs",nil,nil)
+add("requests.enable",9,nil,"Offer buff requests in Nearby","helpers.requestEnable","request ask party raid buffs enable switch",nil,nil)
 add("requests.group",9,nil,"Party and raid","helpers.groupRequestEnable","request ask party group raid buffs",nil,nil)
 add("requests.chat",9,nil,"Dungeon chat","helpers.groupRequestPartyChat","request dungeon chat",nil,nil)
 add("requests.message",9,nil,"Message","helpers.requestMessage","request ask message whisper",nil,nil)
-add("requests.buffs",9,nil,"Buff requests","helpers.requestBuffsAnchor","request blessing kings wisdom might thorns desired",nil,nil)
+add("requests.buffs",9,nil,"Buffs to request","helpers.requestBuffsAnchor","request buff buffs choose which blessing kings wisdom might thorns desired",nil,nil)
 add("requests.provider",9,nil,"Show potential providers","helpers.providerSort","request nearby providers",nil,nil)
 add("helpers.dismiss",9,nil,"Dismiss a reminder for now","helpers.checks.helperDismiss","dismiss right click duration",nil,nil)
 add("helpers.duration",9,nil,"Dismiss lasts","helpers.dismissMinutes","dismiss seconds minutes duration",nil,nil)
@@ -174,7 +174,7 @@ add("profile.copy",10,nil,"Copy from profile","profiles.copy","profile copy clas
 add("profile.reset",10,nil,"Reset profile","profiles.reset","profile reset defaults",nil,nil)
 add("profile.delete",10,nil,"Delete profile","profiles.delete","profile delete remove",nil,nil)
 add("profile.share",10,nil,"Share settings","profiles.exportButton","profile export import full settings","Transfers more than blacklist entries. Review the import before applying it.",nil)
-add("diag.full",11,nil,"Full check-up","diagCheckup","debug report log stuck diagnostic",nil,nil)
+add("diag.full",11,nil,"Full check-up","diagCheckup","debug report log stuck diagnostic blocked paused reminder missing why reason",nil,nil)
 add("diag.debug",11,nil,"Debug","diagText","debug status report",nil,nil)
 add("diag.private",11,nil,"Hide player names","diagHideNames","privacy names report",nil,nil)
 add("diag.pause",11,nil,"Explain pauses in chat","diagPauseNotes","pause debug chat",nil,nil)
@@ -182,6 +182,7 @@ add("diag.profile",11,nil,"Measure refresh cost","profileCheck","performance pro
 add("diag.inspect",11,nil,"Inspect buffs","inspectBuffs","inspect aura debug",nil,nil)
 add("patch.notes",12,nil,"Patch notes","patchUnread","version release changelog",nil,nil)
 add("buffs.context",1,nil,"Solo / Party / Raid","context.buffs.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("buffs.solo-version",1,nil,"Solo group spells","context.buffs.groupSpell","solo alone version group single self personal lowest prefer greater arcane brilliance gift of the wild prayer of fortitude shadow protection spirit blessing kings wisdom might sanctuary just me only me","Shown when you edit the Solo setup. Choose group or single-target versions for yourself; this never enables buffing other players.","solosupport")
 add("buffs.solo",1,nil,"Use Solo settings","context.buffs.reset","use solo settings inherit copy","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
 add("buffs.spec",1,nil,"Different settings per spec","context.buffs.specCheck","spec specialization 2","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
 add("consumables.context",5,nil,"Solo / Party / Raid","context.consumables.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
@@ -247,6 +248,7 @@ local function applicable(e)
  if needed and not B:NearbyCapabilities()[needed] then return false end
  local class=A.Class("player")
  if e.applies=="smartshift" then return class=="DRUID" or class=="SHAMAN" end
+ if e.applies=="solosupport" then return B.SoloVersionSupported~=nil and B:SoloVersionSupported() end
  if e.applies=="pet" then return class=="HUNTER" or class=="WARLOCK" end
  if e.applies=="treasure" then return B.helperWindow and B.helperWindow.treasure and B.helperWindow.treasure:IsShown() end
  return not e.applies or e.applies==class
@@ -254,7 +256,7 @@ end
 local function resolve(path)
  if not path then return nil end
  local f=B.options
- local alternatives={groupEnable=f.groupEnable or f.blessingGroupEnable,smartGroup=f.smartGroup or f.blessingSmart,groupNeedSlider=f.groupNeedSlider or f.blessingThreshold,assignmentListTitle=f.assignmentListTitle or f.blessingIntro,groupSharedTitle=f.groupSharedTitle or f.blessingIntro,roleGuess=f.roleGuess or f.blessingRoleGuess}
+ local alternatives={groupEnable=f.groupEnable or f.blessingGroupEnable,smartGroup=f.smartGroup or f.blessingSmart,groupNeedSlider=f.groupNeedSlider or f.blessingThreshold,groupCasting=f.groupCasting or f.blessingCasting,assignmentListTitle=f.assignmentListTitle or f.blessingIntro,groupSharedTitle=f.groupSharedTitle or f.blessingIntro,roleGuess=f.roleGuess or f.blessingRoleGuess}
  if alternatives[path] then return alternatives[path] end
  local node=f
  local first=path:match("^[^.]+")
@@ -348,6 +350,25 @@ function B:FindSettings(query)
  end
  table.sort(results,function(x,y) if x.score~=y.score then return x.score>y.score end; return x.order<y.order end)
  while #results>8 do table.remove(results) end
+ if #results>0 then return results end
+ -- Conservative fallback: only when the strict search found nothing. Needs at least two distinct
+ -- query words and most of them present in one destination; it is bounded and always labelled.
+ local distinct,seen={},{}
+ for _,token in ipairs(tokens) do if not seen[token] and #token>=3 then seen[token]=true; distinct[#distinct+1]=token end end
+ if #distinct<2 or #distinct>6 then return results end
+ local need=math.max(2,math.ceil(#distinct*.6))
+ for order,row in ipairs(self.settingsIndex) do
+  if applicable(row.entry) and not row.entry.id:match("^page%.") then
+   local matched,strong=0,false
+   for _,token in ipairs(distinct) do
+    local inLabel=hit(row.label,token)
+    if inLabel or hit(row.terms,token) then matched=matched+1; if inLabel or #token>=5 then strong=true end end
+   end
+   if matched>=need and strong then results[#results+1]={entry=row.entry,path=row.path,score=matched,order=order,related=true} end
+  end
+ end
+ table.sort(results,function(x,y) if x.score~=y.score then return x.score>y.score end; return x.order<y.order end)
+ while #results>3 do table.remove(results) end
  return results
 end
 local function hideHighlight()
@@ -500,7 +521,7 @@ function B:BuildSettingsFinder()
   local results=B:FindSettings(box:GetText()); popup.matches=results; popup.selected=1
   for i,row in ipairs(popup.rows) do
    row.result=results[i]; row:SetShown(results[i]~=nil)
-   if results[i] then row.title:SetText(L(results[i].entry.title)); local value=B:SettingsResultValue(results[i].entry); row.path:SetText(results[i].path..(value and " · "..value or "")); row.note:SetText(resultNote(results[i].entry)); T.Navigation(row,i==1) end
+   if results[i] then row.title:SetText(L(results[i].entry.title)); local value=B:SettingsResultValue(results[i].entry); row.path:SetText((results[i].related and L("Related settings").." · " or "")..results[i].path..(value and " · "..value or "")); row.note:SetText(resultNote(results[i].entry)); T.Navigation(row,i==1) end
   end
   popup.empty:SetText(#normalized(box:GetText())<2 and L("Type a setting or task. Results open settings without changing them.") or L("No matching setting. Try food, sound or resting."))
   popup.empty:SetShown(#results==0); popup:SetHeight(78+math.max(1,#results)*60)

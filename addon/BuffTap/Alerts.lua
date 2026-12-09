@@ -200,6 +200,7 @@ end
 function B:BuffAlertContext(action)
   if not action or (action.source and action.source~="spell") or action.nearby or action.quickTarget then return end
   if not self:FindBuff(action.key) then return end
+  if action.soloVersion then return "personal" end
   if action.groupCast then return self:ActiveGroupContext()=="Raid" and "raid" or "party" end
   if action.target=="player" or action.target=="pet" then return "personal" end
   if type(action.target)=="string" and (action.target:match("^party") or action.target:match("^raid")) then

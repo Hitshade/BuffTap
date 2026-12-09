@@ -859,7 +859,7 @@ function B:PolishOptionsSurfaces()
   for _,control in ipairs(f.targetBlessingPicks or {}) do T.Selector(control) end
   local helpers=self.helperWindow
   if helpers then T.Selector(helpers.soulTarget); T.Selector(helpers.demonChoice) end
-  for _,name in ipairs({"blessingMenu","blessingDetail","blessingCastingPanel","blessingFilters"}) do
+  for _,name in ipairs({"blessingMenu","blessingDetail","blessingCastingPanel","blessingFilters","groupCastingPanel","soloVersionPanel"}) do
     local surface=f[name]; if surface then T.Surface(surface,"menu") end
   end
 end

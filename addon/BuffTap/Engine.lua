@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.31.0"
+B.version = "1.31.1"
 B.API = {}
 local A = B.API
 
@@ -265,6 +265,8 @@ function B:InitDB()
       self.db.consumableAutoOrder[key]=nil
     end
   end
+  -- Personal solo version policy: absent or invalid always means "follow Party settings".
+  if self.db.soloGroupVersion~="group" and self.db.soloGroupVersion~="single" then self.db.soloGroupVersion=nil end
   if type(self.db.consumableSeconds) ~= "table" then self.db.consumableSeconds = {} end
   -- Removed in 1.0.0: inventory-only potion tracking. Preserve other choices.
   self.db.consumableFamilies["potion-stock"]=nil
@@ -2050,6 +2052,8 @@ function B:BlessingActionAllowed(action)
     return choice==nil or choice==(def.singleKey or def.key)
   end
   if not self:BlessingAssignmentsActive() then
+    -- An explicit personal solo choice is not a Party cast, so Party exclusion does not apply to it.
+    if action.soloVersion then return self.IsPersonallySolo~=nil and self:IsPersonallySolo() and A.Call(UnitIsUnit,action.target,"player")==true and not action.blessingAssigned end
     if not action.quickTarget and self.db.blessingPartyExcluded and self:BlessingContext()=="Party"
       and (action.groupCast or A.Call(UnitIsUnit,action.target,"player")~=true) then return false end
     return not action.blessingAssigned
@@ -2465,7 +2469,19 @@ function B:Select()
       -- Count only verified, in-range group-rank recipients. Restrict Greater
       -- Blessings to a class whose assigned members all belong to this family.
       local groupDef=b.groupKey and self:FindBuff(b.groupKey)
-      if not self.queuePass and self:GroupPreference("group") and self:GroupPreference("smartGroup") and groupDef and (self:Enabled(groupDef) or (blessingPlan and b.kind=="blessing")) then
+      -- Personal solo policy (SoloPolicy.lua): only while genuinely ungrouped and only for this player.
+      -- When it applies, Party enable/coverage/threshold are not consulted; otherwise nothing changes.
+      local soloMode=groupDef and self.SoloVersionFor and self:SoloVersionFor(b) or nil
+      if soloMode then
+        self:AddDiag("solo version: policy="..soloMode.." buff="..b.key)
+        if soloMode=="group" and not self.queuePass and self:Enabled(groupDef) then
+          local ga,soloWhy=self:SoloGroupAction(b,groupDef,missing,scans)
+          if ga then return ga,"ready" end
+          self:NoteSoloVersion("single "..b.key..": "..tostring(soloWhy))
+          self:AddDiag("solo version: "..groupDef.key.." not used -> "..tostring(soloWhy))
+        end
+      end
+      if not soloMode and not self.queuePass and self:GroupPreference("group") and self:GroupPreference("smartGroup") and groupDef and (self:Enabled(groupDef) or (blessingPlan and b.kind=="blessing")) then
         self:AddDiag(groupDef.key.." candidates="..#missing.." threshold="..self:BlessingGroupNeed(groupDef).." scope="..tostring(self:GroupCastScope(groupDef)))
         local buckets={}
         for _,need in ipairs(missing) do

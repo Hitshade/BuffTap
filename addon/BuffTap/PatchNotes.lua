@@ -2,6 +2,13 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.31.1",title="Usability upgrades",items={
+  "A round of changes to make BuffTap easier to understand. Nothing here changes how your buffs work unless you choose to change a setting.",
+  "Group spells are easier to find. My buffs > Party and Raid now have a Group spells button that opens the group spell settings directly, and the settings say whether you are editing Party or Raid.",
+  "Group spells while alone: for Druid, Mage, Priest and Paladin, the Solo tab button Solo group spells lets you pick the group spell (like Arcane Brilliance) or the single-target spell for yourself. It no longer needs Party buffing turned on, and the default keeps things as they were.",
+  "Search finds more of what you type, such as lowest stock, blocked players and group spell names. If nothing matches closely, a few Related settings may be suggested.",
+  "Clearer wording and tooltips for the resting pauses, Retry reminders, Restore, the blacklist checkbox and Buff requests. Food and Flask show their Auto order under the name.",
+  "Layout fixes: a few buttons that sat too close to the header line were moved, and the Auto order line no longer overlaps other text."}},
  {version="1.31.0",title="Find your settings",items={
   "Find a setting: type in the search box at the top of the sidebar, or use /bt find followed by a few words. Results open the right page and highlight the setting without changing anything. Try food hover, oil dungeon or hide nearby text.",
   "Some results also show your current choice, such as where weapon reminders appear or whether a resting pause is on.",
@@ -37,8 +44,6 @@ B.PatchNotes={
   "Hidden buffs use an unverified rebuff checklist, not live detection. Buffs from others, later expiry and dispels may go unseen. Leaving or reloading clears the checklist. Readable personal buffs still use normal checks and refresh timing. Thanks to user_qgcre5cpsukgxn3x for asking about battleground support."}},
  {version="1.30.9",title="A timely sleeping-bag reminder",items={
   "Sleeping-bag XP now warns before it expires even away from camp. Missing buffs and incomplete stacks still follow your Warn away from camp preference, and your usual pause and sound choices still apply. Thanks to B-nayas for reporting this."}},
- {version="1.30.8",title="Ask for the blessings you need",items={
-  "Receiving one blessing no longer hides requests for other selected blessings you are missing. The three-minute wait between requests to the same player remains. Thanks to moe0110 for reporting this."}},
 
 }
 function B:PatchNotesUnread()

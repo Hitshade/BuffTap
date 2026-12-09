@@ -1,3 +1,20 @@
+# BuffTap 1.31.1
+
+## Group spells for your own buffs
+Druid, Mage, Priest and Paladin can now open **My buffs > Solo > Solo group spells...** and choose **Prefer group versions** or **Use single-target versions**. This applies only to your selected personal buffs while you are alone; it does not enable buffing other players or change Party/Raid settings.
+
+**Follow Party settings** remains the default. Group versions still need to be learned and usable, and normal single-target buffs remain the fallback when the group version cannot be used. This personal preference does not apply in parties, raids or battlegrounds.
+
+For Paladins who want Greater Blessings on themselves, choose **Prefer group versions** here. You no longer need to enable party buffing to do that.
+
+## Easier to find and understand
+- My buffs Party and Raid tabs have a **Group spells...** shortcut. The popup names the context you are editing and explains its prerequisites.
+- Search recognizes more group-spell names and phrases such as lowest stock and blocked players. A few clearly labelled Related settings may appear after no close match.
+- Food and Flask rows display a non-default Auto order.
+- Resting, recovery, buff-request and blacklist help is clearer. Several small button and text overlaps are corrected.
+
+Your existing settings retain their behavior unless you choose a new option. German, Spanish, French and Brazilian Portuguese text is updated.
+
 # BuffTap 1.31.0
 
 ## Find your settings

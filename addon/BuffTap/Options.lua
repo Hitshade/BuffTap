@@ -176,6 +176,20 @@ local function addHelp(frame,title,body)
   frame:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
 end
 
+-- One summary of every resting pause, appended to each of their tooltips so none of them reads as the only switch.
+function B:RestingSummary()
+  local function state(paused) return L(paused and "paused" or "active") end
+  local db=self.db or {}
+  return L("While resting: buffs %s, consumables %s, weapons %s, Nearby %s, thanks %s.",state(db.pauseResting==true),state(db.consumablesPauseResting==true),state(db.weaponsPauseResting==true),state(db.nearbyWhileResting~=true),state(db.helperThanksResting~=true))
+end
+local function addRestingHelp(frame,title,body)
+  addHelp(frame,title,body)
+  if not frame or type(frame.SetScript)~="function" then return end
+  frame:SetScript("OnEnter",function(self)
+    if GameTooltip then T.Tooltip(self,L(title),L(body).."\n\n"..B:RestingSummary()) end
+  end)
+end
+
 local function markTargetRole()
   local role,name=B:CycleTargetRoleMark()
   if role==false or role==nil then B.Print(L("Select a friendly player first.")); return end
@@ -529,28 +543,22 @@ function B:BuildBlessingOptions(parent)
   end)
   f.blessingGroupEnable=check(p,"Enable party / raid",18,-59,function(c)
     if A.Combat() then return end
-    if f.blessingContext=="Party" then B.db.blessingPartyExcluded=c:GetChecked()~=true end
-    setAndRefresh("group",c:GetChecked()==true); B:Options()
+    B:SetEditedGroupEnabled(c:GetChecked()==true); B:Options()
   end)
-  f.blessingSmart=check(p,"Use Greater Blessings",330,-59,function(c) setAndRefresh("smartGroup",c:GetChecked()==true); B:Options() end)
-  f.blessingCasting=button(p,"Casting...",593,-59,110,function()
+  f.blessingSmart=check(p,"Use Greater Blessings",230,-59,function(c) B:SetEditedSmartGroup(c:GetChecked()==true); B:Options() end)
+  f.blessingCasting=button(p,"Greater Blessing settings...",480,-59,223,function()
     if A.Combat() then return end
     local d=f.blessingCastingPanel
     if f.activeSelector and f.activeSelector~=d then f.activeSelector:Hide() end
     f.activeSelector=d; d:SetShown(not d:IsShown())
   end)
-  local casting=CreateFrame("Frame","BuffTapBlessingCasting",p,"BackdropTemplate"); f.blessingCastingPanel=casting
-  casting:SetSize(460,154); casting:SetPoint("CENTER"); casting:SetFrameStrata("DIALOG"); casting:SetFrameLevel(p:GetFrameLevel()+60)
-  casting:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-  casting:SetBackdropColor(unpack(T.menu)); casting:SetBackdropBorderColor(unpack(T.border)); casting:EnableMouse(true); casting:SetClampedToScreen(true)
-  label(casting,"Greater Blessings",18,-16,"GameFontNormalLarge")
-  label(casting,"Use a Greater Blessing when this many recipients need it.",18,-43,"GameFontDisableSmall",424)
-  f.blessingThreshold=compactSlider(casting,1,5,1,180,function(v) return tostring(v).."+" end,function(_,v)
-    B:GroupEditorSettings().blessingNeed=v; B:NormalizeGroupNeeds(B:EditingGroupContext()); B:RequestRefresh("blessing threshold",0.08)
-  end); f.blessingThreshold:SetPoint("TOPLEFT",22,-72)
-  label(casting,"Same-class assignments must agree across the full group.",18,-100,"GameFontDisableSmall",424)
-  button(casting,"Done",332,-119,110,function() casting:Hide() end); casting:Hide()
-  if UISpecialFrames then table.insert(UISpecialFrames,"BuffTapBlessingCasting") end
+  f.blessingCasting.searchCoverageId="groups.threshold"
+  local casting=B:BuildGroupSpellPopup(f,{label=label,button=button,check=check,compactSlider=compactSlider,addHelp=addHelp},{
+    name="BuffTapBlessingCasting",level=p:GetFrameLevel()+60,title="Greater Blessings",enableText="Enable party buffing",smartText="Use Greater Blessings",paladin=true,
+    thresholdText="Minimum players of the same class needing the buff",
+    onChange=function(_,v) B:GroupEditorSettings().blessingNeed=v; B:NormalizeGroupNeeds(B:EditingGroupContext()); B:RequestRefresh("blessing threshold",0.08) end,
+    helpTitle="Greater Blessings",helpBody="Set to 1 to prefer the group version even when only you need the buff. Greater Blessings also need Enable party buffing, Use Greater Blessings and Include party, shown above. Useful with longer-lasting or reagent-free group buffs."})
+  f.blessingCastingPanel=casting; f.blessingThreshold=casting.slider
   for i=0,8 do
     local scope=i
     local x=i==0 and 18 or 18+((i-1)%4)*174
@@ -1325,12 +1333,12 @@ function B:BuildHelperPage(parent)
     if A.Combat() then return end
     setAndRefresh("pauseResting",c:GetChecked()==true); B:InvalidateSupplies(false); B:Refresh(false); B:Options()
   end)
-  addHelp(parent.pauseResting,"Pause reminders while resting","Pauses ordinary buff reminders and automatic stock alerts in cities and inns. Consumables, Weapons, Nearby and thanks have their own resting choices. Shared by characters using this profile.")
+  addRestingHelp(parent.pauseResting,"Pause reminders while resting","Pauses ordinary buff reminders and automatic stock alerts in cities and inns. Consumables, Weapons, Nearby and thanks have their own resting choices. Shared by characters using this profile.")
   parent.pvpProtection=check(gr,"Prevent accidental PvP flagging",370,-546,function(c)
     if A.Combat() then return end
     setAndRefresh("pvpProtection",c:GetChecked()==true); B:Refresh(false); B:Options()
   end)
-  addHelp(parent.pvpProtection,"Prevent accidental PvP flagging","Skip flagged or unreadable recipients outdoors while unflagged or leaving PvP. Includes everyone reached by group spells. Dungeons, raids, battlegrounds and arenas are exempt.")
+  addHelp(parent.pvpProtection,"Prevent accidental PvP flagging","Skip flagged or unreadable recipients outdoors while unflagged or leaving PvP. Includes everyone reached by group spells. Dungeons, raids, battlegrounds and arenas are exempt. This is one setting; the same switch is on the Nearby page.")
   f.thanksCard=card(th,12,-74,692,226)
   f.thanksScene=th:CreateTexture(nil,"ARTWORK"); local okFaction,faction=pcall(UnitFactionGroup,"player")
   f.thanksScene:SetTexture(T.media..((okFaction and faction=="Horde") and "ThanksSceneHorde" or "ThanksScene")); f.thanksScene:SetSize(215,224); f.thanksScene:SetPoint("TOPLEFT",13,-75)
@@ -1359,7 +1367,7 @@ function B:BuildHelperPage(parent)
     if A.Combat() then return end
     B.db.manualThanks=c:GetChecked()==true; B:UpdateManualThanks(); B:Options()
   end)
-  addHelp(f.manualThanks,"Offer a manual thank-you","If an incoming buff giver cannot be reached for automatic thanks, offer a thank-you whisper once their full name is known. Appears when no buff action is ready, expires after 15 seconds, and follows Keep thanking while resting. Works while mounted. Use your regular BuffTap binding or click to send; right-click to dismiss this thank-you.")
+  addHelp(f.manualThanks,"Offer a manual thank-you","If an incoming buff giver cannot be reached for automatic thanks, offer a thank-you whisper once their full name is known. Appears when no buff action is ready, expires after 15 seconds, and follows Keep thanking while resting. Works while mounted. Use your regular BuffTap binding or click to send; right-click to dismiss this thank-you. Needs Thank players who buff me solo to be on.")
   f.thankMessage=editbox(th,248,-268,358,false); f.thankMessage:SetFontObject(T.fonts.Small); f.thankMessage:SetJustifyH("LEFT"); f.thankMessage:SetMaxLetters(180)
   f.thankMessage:SetScript("OnEnterPressed",function(control)
     local ok,why=B:SetManualThanksMessage(control:GetText())
@@ -1603,7 +1611,7 @@ function B:BuildHelperPage(parent)
   f.restoreButton=button(f,L("Restore reminders"),402,-38,146,function() B:RestoreHelpers(); B:Options() end)
   f.reportButton=button(f,L("View discovery report"),556,-38,148,function() B:ShowDiscoveryReport() end)
   f.restoreButton:SetHeight(24); f.reportButton:SetHeight(24)
-  addHelp(f.restoreButton,"Restore reminders","Restores dismissed reminders and stronger-buff suppressions. Camp snooze: Camping > Resume reminder. Stock snooze: Supplies > Restore alerts. Global pause: minimap menu > Resume reminders.")
+  addHelp(f.restoreButton,"Restore reminders","Restores dismissed reminders and stronger-buff suppressions. It does not retry paused consumable effects; use Retry reminders on the Consumables page. Camp snooze: Camping > Resume reminder. Stock snooze: Supplies > Restore alerts. Global pause: minimap menu > Resume reminders.")
 end
 
 function B:UpdateHelperOptions()
@@ -2108,7 +2116,7 @@ function B:Options()
     f.weaponTitle=label(weapons,L("Weapon buffs"),18,-16,"GameFontNormalLarge")
     f.weaponHint=label(weapons,L("Maintain a preferred buff on each weapon using your normal BuffTap binding."),18,-42,"GameFontDisableSmall",660)
     f.weaponRetry=button(weapons,L("Retry reminders"),528,-16,154,function() B:RetryConsumableReminders(); B:Options() end)
-    addHelp(f.weaponRetry,L("Retry reminders"),L("Restarts item loading and paused consumable reminders. Changed item effects remain blocked."))
+    addHelp(f.weaponRetry,L("Retry reminders"),L("Restarts item loading and consumable reminders paused after an effect was not detected. It does not bring back dismissed reminders; use Restore reminders on the Helpers page for those. Changed item effects remain blocked. If reminders stay blocked, run Full check-up on the Diagnostics page."))
     f.weaponEnable=check(weapons,L("Enable weapon reminders"),18,-72,function(c) setAndRefresh("weaponReminder",c:GetChecked()==true); B:Options() end)
     f.weaponApply=selector(weapons,"",180,-72,502,function() return {{key=false,name="Remind only"},{key=true,name="Remind and apply"}} end,function(value) setAndRefresh("weaponApply",value) end)
     addHelp(f.weaponApply,"Weapon mode","Remind only shows missing weapon buffs without preparing an application. Remind and apply prepares your selected spell or item for your next scroll or click, out of combat. Every application still requires your input.")
@@ -2160,7 +2168,7 @@ function B:Options()
     f.weaponRestPause=check(weapons,L("Pause while resting"),380,-412,function(c) if not A.Combat() then B.db.weaponsPauseResting=c:GetChecked()==true; B:RequestRefresh("weapon resting pause",0) end end)
     f.weaponSkipEmpty=check(weapons,L("Skip when I have none"),380,-440,function(c) if not A.Combat() then B.db.weaponSkipEmpty=c:GetChecked()==true; B:RequestRefresh("weapon skip empty",0) end end)
     addHelp(f.weaponSkipEmpty,"Skip when I have none","No reminder for an oil, sharpening stone or poison you have run out of, the same way buff food works. Class imbues are not affected.")
-    addHelp(f.weaponRestPause,"Pause while resting","Pauses weapon reminders in cities and inns for this character, across all setups. Ordinary buffs and consumables have separate resting choices.")
+    addRestingHelp(f.weaponRestPause,"Pause while resting","Pauses weapon reminders in cities and inns for this character, across all setups. Ordinary buffs and consumables have separate resting choices.")
     addHelp(f.weaponReplace,"Replacing an existing weapon buff","Off by default. Enable only if you want your preferred buff to replace another recognized buff. Unknown coating data always uses a manual fallback.")
     f.weaponLocationLabel=label(weapons,L("Where to remind"),34,-449,"GameFontDisableSmall",110)
     f.weaponLocation=selector(weapons,"",154,-452,224,function()
@@ -2227,8 +2235,8 @@ function B:Options()
       f.groupParty=flatButton(groups,"Party",510,-13,92,function() if not A.Combat() then f.groupContext="Party"; B:Options() end end)
       f.groupRaid=flatButton(groups,"Raid",610,-13,92,function() if not A.Combat() then f.groupContext="Raid"; B:Options() end end)
       f.groupIntro=label(groups,"",18,-38,"GameFontDisableSmall",680)
-      f.groupEnable=check(groups,L("Enable party / raid"),18,-58,function(s) setAndRefresh("group",s:GetChecked()==true); B:Options() end)
-      f.smartGroup=check(groups,L("Use group spells automatically"),290,-58,function(s) setAndRefresh("smartGroup",s:GetChecked()==true); B:Options() end)
+      f.groupEnable=check(groups,L("Enable party / raid"),18,-58,function(s) B:SetEditedGroupEnabled(s:GetChecked()==true); B:Options() end)
+      f.smartGroup=check(groups,L("Use group spells automatically"),290,-58,function(s) B:SetEditedSmartGroup(s:GetChecked()==true); B:Options() end)
       addHelp(f.smartGroup,"Use group spells automatically","Group buffs cover the raid; Greater Blessings cover one class. Default class preferences decide who counts toward the threshold. Explicit exclusions can require single casts instead.")
       f.buffPets=check(groups,L("Buff pets"),540,-58,function(s) if not A.Combat() then B.db.buffPets=s:GetChecked()==true; B:InvalidateRoster(); B:RequestRefresh("buff pets",0) end end)
       addHelp(f.buffPets,"Buff pets","Offer single-target buffs such as Mark of the Wild to your pet and your group's pets. Blessings and group spells stay with players.")
@@ -2283,12 +2291,20 @@ function B:Options()
         c.searchCoverageId="groups.coverage"; addHelp(c,L("Raid group %d",i),"Checked or unchecked applies to every buff. A gold dash means this group has mixed per-buff assignments.")
         f.groupChecks[i]=c
       end
-      f.groupThresholdLabel=label(shared,L("Group threshold"),377,-118,"GameFontHighlight",110)
-      f.groupNeedSlider=compactSlider(shared,1,5,1,180,function(v) return tostring(v).."+" end,function(_,v)
-        B:GroupEditorSettings().groupNeed=v; B:NormalizeGroupNeeds(B:EditingGroupContext()); B:InitDB(); B:RequestRefresh("group threshold default",0.08)
+      f.groupCasting=button(shared,"Group spell settings...",377,-106,304,function()
+        if A.Combat() then return end
+        local d=f.groupCastingPanel
+        if f.activeSelector and f.activeSelector~=d then f.activeSelector:Hide() end
+        f.activeSelector=d; d:SetShown(not d:IsShown())
       end)
-      f.groupNeedSlider:SetScript("OnMouseUp",function() if not A.Combat() then B:Options() end end)
-      f.groupNeedSlider:SetPoint("TOPLEFT",495,-115)
+      f.groupCasting.searchCoverageId="groups.threshold"
+      local casting=B:BuildGroupSpellPopup(f,{label=label,button=button,check=check,compactSlider=compactSlider,addHelp=addHelp},{
+        name="BuffTapGroupCasting",level=groups:GetFrameLevel()+60,title="Group spells",enableText="Enable party / raid",smartText="Use group spells automatically",
+        thresholdText="Minimum players needing the buff",
+        onChange=function(_,v) B:GroupEditorSettings().groupNeed=v; B:NormalizeGroupNeeds(B:EditingGroupContext()); B:InitDB(); B:RequestRefresh("group threshold default",0.08) end,
+        onRelease=function() if not A.Combat() then B:Options() end end,
+        helpTitle="Group threshold",helpBody="Set to 1 to prefer a learned group buff even when only you need it. Group spells also need Enable party / raid, Use group spells automatically and Include party, shown above. Recipient rules and per-buff threshold overrides still apply. Party and Raid settings are separate."})
+      f.groupCastingPanel=casting; f.groupThresholdLabel=casting.thresholdLabel; f.groupNeedSlider=casting.slider
       f.assignmentListCard=card(groups,12,-270,194,300)
       f.assignmentListTitle=label(groups,L("Select a buff"),24,-282,T.fonts.Section); T.SectionTitle(f.assignmentListTitle)
       local listScroll=CreateFrame("ScrollFrame",nil,groups,"UIPanelScrollFrameTemplate")
@@ -2416,7 +2432,7 @@ function B:Options()
     f.consumeTiles={rules=tileBehind(f.consumableRestPause,-6,6,692,36)}
     f.hoverChoiceLink=button(consume,L("Hover choices"),524,-58,158,function() if B.OpenSettingsDestination then B:OpenSettingsDestination("helpers.quick") end end); f.hoverChoiceLink:SetHeight(22)
     addHelp(f.hoverChoiceLink,"Hover choices","Open Helpers to enable choosing consumables from their reminder icons.")
-    addHelp(f.consumableRestPause,"Pause while resting","Pauses all consumable categories in cities and inns for this character, across all setups. Ordinary buffs and weapons have separate resting choices.")
+    addRestingHelp(f.consumableRestPause,"Pause while resting","Pauses all consumable categories in cities and inns for this character, across all setups. Ordinary buffs and weapons have separate resting choices.")
     line(consume,-108)
     f.consumableRows={}
     local visibleFamilies={}
@@ -2443,6 +2459,8 @@ function B:Options()
       local modeHelp="Auto: offered by BuffTap's normal binding. Manual: shown below the icon; click its small icon to use it. Never uses your BuffTap binding."
       addHelp(row.auto,"Consumable mode",modeHelp); addHelp(row.manual,"Consumable mode",modeHelp)
       row.choice=label(row,"Auto",82,-29,"GameFontHighlightSmall",420)
+      -- Shown only when a non-default Auto order is saved and Auto (not a chosen item) is in effect.
+      row.orderNote=label(row,"",82,-80,"GameFontDisableSmall",260)
       label(row,L("Where:"),82,-54,"GameFontDisableSmall",56)
       row.location=selector(row,"",144,-49,200,function()
         return {{key="everywhere",name=L("Everywhere")},{key="instances",name=L("Dungeons and raids")}}
@@ -2479,7 +2497,7 @@ function B:Options()
     local consumeFooterY=-120-(#visibleFamilies)*116+8
 
         f.consumeRetry=button(consume,L("Retry reminders"),550,consumeFooterY-20,154,function() B:RetryConsumableReminders(); B:Options() end)
-    addHelp(f.consumeRetry,L("Retry reminders"),L("Restarts item loading and paused consumable reminders. Changed item effects remain blocked."))
+    addHelp(f.consumeRetry,L("Retry reminders"),L("Restarts item loading and consumable reminders paused after an effect was not detected. It does not bring back dismissed reminders; use Restore reminders on the Helpers page for those. Changed item effects remain blocked. If reminders stay blocked, run Full check-up on the Diagnostics page."))
     f.consumePauseStatus=label(consume,"",12,consumeFooterY-27,"GameFontHighlightSmall",510)
 
     self:BuildContextControls(consumePage,"consumables",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check})
@@ -2708,11 +2726,11 @@ function B:Options()
       B.db.blockIgnored=c:GetChecked()==true; B:ApplyBlacklist()
     end)
     addHelp(f.blackIgnored,"Also skip players on my ignore list","Players on your game ignore list are treated as blacklisted. They are not added to the lists below.")
-    f.blackTargets=check(black,L("Apply to players I target myself"),377,-386,function(c)
+    f.blackTargets=check(black,L("Honor the blacklist for targets I pick"),377,-386,function(c)
       if A.Combat() then return end
       B.db.blacklistTargets=c:GetChecked()==true; B:ApplyBlacklist()
     end)
-    addHelp(f.blackTargets,"Apply to players I target myself","On: friendly target buffing skips blacklisted players too. Off: the blacklist only affects the Nearby window.")
+    addHelp(f.blackTargets,"Honor the blacklist for targets I pick","On: when you select a friendly player yourself, BuffTap skips them if they are blacklisted. Off: the blacklist only affects the Nearby window.")
     f.blackInstances=check(black,L("Ignore the blacklist in dungeons and raids"),36,-428,function(c)
       if A.Combat() then return end
       B.db.blacklistInInstances=c:GetChecked()~=true; B:ApplyBlacklist()
@@ -2903,7 +2921,8 @@ function B:Options()
     end
     f.groupNeedSlider.silent=true; f.groupNeedSlider:SetValue(self:GroupEditorSettings().groupNeed); f.groupNeedSlider.valueText:SetText(tostring(self:GroupEditorSettings().groupNeed).."+"); f.groupNeedSlider.silent=false
     local smartAlpha=(self:GroupEditorSettings().group and self:GroupEditorSettings().smartGroup) and 1 or 0.45
-    if self:GroupEditorSettings().group and self:GroupEditorSettings().smartGroup then f.groupNeedSlider:Enable() else f.groupNeedSlider:Disable() end
+    -- The threshold stays adjustable so it can be prepared; the popup explains which switches are still off.
+    f.groupNeedSlider:Enable()
     f.groupNeedSlider:SetAlpha(smartAlpha)
 
     for _,r in ipairs(f.assignRows) do r:Hide() end
@@ -3117,6 +3136,9 @@ function B:Options()
         row.enable:SetChecked(self.ConsumableFamilySelected and self:ConsumableFamilySelected(family,self:EditorSettings("consumables")) or false)
         local choice,icon=consumableChoiceLabel(family)
         row.choice:SetText(choice)
+        local autoOrder=self.ConsumableAutoOrder and self:ConsumableAutoOrder(family) or "list"
+        local pinned=self.ConsumableChoiceID and self:ConsumableChoiceID(family,self:EditorSettings("consumables"))
+        row.orderNote:SetText((autoOrder~="list" and not pinned) and L("Auto order: %s",L(autoOrder=="smallest" and "Lowest stock first" or "Lowest level first")) or "")
         row.icon:SetTexture(icon or 134400)
         local preferred=self.PreferredConsumableItem and self:PreferredConsumableItem(family,self:EditorSettings("consumables"))
         local current=preferred and self:ConsumableCount(preferred.id) or 0
@@ -3473,7 +3495,7 @@ function B:Options()
     f.diagText.snapshotText=text; f.diagText:SetText(text)
     f.resizeDiagnostics()
   end
-  self:UpdateRefinedOptions(); self:UpdateGroupCapabilityOptions(); self:UpdateClassAwarePages(); f:Show(); f:Raise(); self:UpdateOptionsPreviews()
+  self:UpdateRefinedOptions(); self:UpdateGroupCapabilityOptions(); self:UpdateClassAwarePages(); self:RefreshGroupSpellPopup(); self:RefreshSoloVersionPopup(); f:Show(); f:Raise(); self:UpdateOptionsPreviews()
 end
 
 
@@ -3635,7 +3657,7 @@ function B:UpdateGroupCapabilityOptions()
     f.groupWeapons:SetText(L(c.broadcast and "Open My buffs" or "Open Weapons")); f.groupWeapons:Show()
     return
   end
-  f.smartGroup:SetShown(c.pairs); f.groupThresholdLabel:SetShown(c.pairs); T.CardShown(f.groupTiles[2],c.pairs); T.CardShown(f.groupTiles[3],c.pairs); T.CardShown(f.groupTiles[4],c.pets and true or false); T.CardShown(f.groupTiles[5],c.maintenance and true or false)
+  f.smartGroup:SetShown(c.pairs); f.groupCasting:SetShown(c.pairs); f.groupThresholdLabel:SetShown(c.pairs); T.CardShown(f.groupTiles[2],c.pairs); T.CardShown(f.groupTiles[3],c.pairs); T.CardShown(f.groupTiles[4],c.pets and true or false); T.CardShown(f.groupTiles[5],c.maintenance and true or false)
   f.groupNeedSlider:SetShown(c.pairs); f.groupNeedSlider.valueText:SetShown(c.pairs)
   f.buffPets:SetShown(c.pets); f.readyTopUp:SetShown(c.maintenance)
   f.roleGuess:SetShown(c.roles); f.roleMark:SetShown(c.roles)
