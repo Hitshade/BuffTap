@@ -61,8 +61,9 @@ for loc in ('deDE','esES','frFR','ptBR'):
 test('Paladin hides the Off hand switch too',offrow+"playerClass='PALADIN'; B:Options(); assert(B.options.weaponOff.shown==false)")
 test('Rogue shows the Off hand switch',offrow+"playerClass='ROGUE'; B:Options(); assert(B.options.weaponOff.shown~=false)")
 test('Blacklist list rules stop inside their cards',"local B=BuffTap; B:Options(); local f=B.options; for i,l in ipairs(f.blackLists) do local x=(i==1) and 12 or 364; assert(l.title.sectionRight==x+324); if type(l.title.width)=='number' then assert(l.title.width<=x+324-(x+16+22)+0.5,tostring(l.title.width)) end end")
-for cls,want in (('PALADIN',-478),('DRUID',-478)):
-    test('Combat expiry position '+cls,RECORD_PT+"playerClass='"+cls+"'; local B=BuffTap; B:Options(); local p=B.options.combatExpiry.__draw.points[1]; assert(p[5]==%d,tostring(p[5]))"%want)
+# 1.32: Combat expiry sits first in the feature-switch row under the list for every class.
+for cls in ('PALADIN','DRUID'):
+    test('Combat expiry position '+cls,RECORD_PT+"playerClass='"+cls+"'; local B=BuffTap; B:Options(); local p=B.options.combatExpiry.__draw.points[1]; assert(p[2]==16 and p[3]==-10,tostring(p[2])..','..tostring(p[3]))")
 test('Section icons also appear for translated titles',"local B=BuffTap; B.locale='deDE'; B.Locales.deDE={['How Nearby works']='So funktioniert Umgebung'}; assert(B.OptionsTheme.SectionIconFor({},'so funktioniert umgebung')=='Nearby'); assert(B.OptionsTheme.SectionIconFor({},'how nearby works')=='Nearby'); assert(B.OptionsTheme.SectionIconFor({sectionKey='guilds'},'gilden (0)')=='Groups')")
 gem="local B=BuffTap; playerClass='DRUID'; B.db.group=true; B:Options(); local f=B.options; "
 test('Groups card has an emblem tile',gem+"assert(f.groupEmblem and f.groupEmblemTile); assert(f.groupEmblem.texture and tostring(f.groupEmblem.texture):find('GroupParty'),tostring(f.groupEmblem.texture))")
@@ -71,5 +72,5 @@ for loc in ('deDE','esES','frFR','ptBR'):
     txt=open(ROOT/('addon/BuffTap/Locales/'+loc+'.lua'),encoding='utf-8').read()
     for k in ("One group spell instead of several singles.","Also buff your pet and your group's pets.","Players needed before a group spell is used.","Refresh low buffs at ready checks."):
         assert 'B.Locales.'+loc+'["'+k+'"]=' in txt, (loc,k)
-test('Groups card helper lines show for a class with group spells',gem+"assert(f.groupNotes.smart.shown~=false and f.groupNotes.need.shown~=false); assert(f.groupSharedCard.height==162,tostring(f.groupSharedCard.height))")
+test('Groups card helper lines show for a class with group spells',gem+"assert(f.smartGroup.shown~=false and f.groupCasting.shown~=false); assert(f.groupSharedCard.height==158,tostring(f.groupSharedCard.height))")
 

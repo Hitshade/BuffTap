@@ -565,15 +565,15 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleansePanes={}; f.cleanseViewButtons={}
   for i,spec in ipairs({{"cleansing","Cleansing"},{"combat","Combat cleansing"}}) do
     local key=spec[1]
-    local pane=CreateFrame("Frame",nil,page); pane:SetPoint("TOPLEFT",0,key=="cleansing" and -32 or 0); pane:SetSize(712,740); pane:Hide()
+    local pane=CreateFrame("Frame",nil,page); pane:SetPoint("TOPLEFT",0,key=="cleansing" and -32 or -4); pane:SetSize(712,740); pane:Hide()
     f.cleansePanes[key]=pane
-    local b=ui.flatButton(page,spec[2],186+(i-1)*174,-68,174,function() B:SetCleanseView(key) end)
-    b.navStyle="underline"; f.cleanseViewButtons[key]=b
+    -- Outlined segments, the same look as Party / Raid on Groups.
+    local b=ui.flatButton(page,spec[2],i==1 and 12 or 120,-72,i==1 and 98 or 148,function() B:SetCleanseView(key) end); b:SetHeight(26)
+    b.navStyle="segment"; f.cleanseViewButtons[key]=b
   end
-  T.Rule(page,12,-95,692)
   p=f.cleansePanes.cleansing
-  ui.card(p,12,-76,692,202)
-  T.SectionTitle(ui.label(p,"What to remove",252,-90,"GameFontNormalSmall",430))
+  f.cleanseWhatCard=ui.card(p,12,-76,692,202)
+  f.cleanseWhatTitle=ui.label(p,"What to remove",252,-90,T.fonts.Section,430); T.SectionTitle(f.cleanseWhatTitle)
   f.cleanseScene=p:CreateTexture(nil,"ARTWORK")
   local okFaction,faction=pcall(UnitFactionGroup,"player")
   f.cleanseScene:SetTexture(T.media..((okFaction and faction=="Horde") and "CleanseSceneHorde" or "CleanseScene"))
@@ -594,10 +594,13 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
       if A.Combat() then return end
       B.db.cleanseTypes[kind]=s:GetChecked()==true; B:RequestRefresh("cleanse types",0)
     end)
+    row.check:HookScript("OnEnter",function(s) if row.spell and row.spell.GetText then T.Tooltip(s,B:Text(kind),row.spell:GetText()) end end)
+    row.check:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     row.spell=ui.label(p,"",412,y-6,"GameFontDisableSmall",280)
     f.cleanseRows[i]=row
   end
   f.cleanseAbolishInfo=ui.label(p,"",252,-225,"GameFontDisableSmall",430)
+  f.cleanseUnavailable=ui.label(p,"",252,-225,"GameFontDisableSmall",430)
   f.cleanseTiles[#f.cleanseTiles+1]=noTile(p,22,-262,672,30)
   f.cleanseBorder=ui.check(p,"Border colour by type",268,-250,function(c)
     B.db.cleanseBorder=c:GetChecked()==true; B:UpdateOverlay(); B:UpdateCleansePage()
@@ -607,7 +610,7 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseBorderGlow=p:CreateTexture(nil,"OVERLAY"); f.cleanseBorderGlow:SetSize(20,20)
   f.cleanseBorderGlow:SetPoint("CENTER",f.cleanseBorderSwatch,"CENTER")
   f.cleanseBorderGlow:SetTexture(T.media.."ModernSquareGlowSoft")
-  section(ui,p,"Who",12,-294,692,72)
+  f.cleanseWhoCard=section(ui,p,"On who",12,-294,692,94)
   local who={{"cleanseSelf","You",30,190},{"cleanseGroup","Your group",228,140},{"cleanseTarget","Your target",376,140},{"cleanseNearby","Nearby players",524,178}}
   f.cleanseWho={}
   for _,entry in ipairs(who) do
@@ -621,14 +624,14 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseWho.cleanseNearby:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Nearby players"),B:Text("Also offer to cleanse players in the Nearby list. Uses the same safety rules as Nearby buffing.")) end)
   f.cleanseWho.cleanseNearby:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   -- The cleanse sound lives with the other sounds under Customization > Binding & sound.
-  f.cleanseSoundShortcut=ui.button(page,"Sound settings",566,-40,138,function() f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end); f.cleanseSoundShortcut:SetHeight(20)
+  f.cleanseSoundShortcut=ui.button(page,"Sound settings",566,-37,138,function() f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end); f.cleanseSoundShortcut:SetHeight(20)
   p=f.cleansePanes.cleansing
   -- Class applicability is separate from whether the spell has been learned.
   local class=A.Class("player"); local resurrectionApplies=class=="DRUID" or REVIVE[class or ""]~=nil
   f.cleanseRevivePane=CreateFrame("Frame",nil,p); f.cleanseRevivePane:SetPoint("TOPLEFT",0,0); f.cleanseRevivePane:SetSize(712,740)
   f.cleanseRevivePane:SetShown(resurrectionApplies); p=f.cleanseRevivePane
   -- Primary recipients first, secondary choices on their own row.
-  section(ui,p,"Resurrection",12,-380,692,90)
+  f.reviveCard=section(ui,p,"Resurrection",12,-400,692,132)
   for _,col in ipairs({{22,190},{220,140},{368,140},{516,178}}) do noTile(p,col[1],-410,col[2],32) end
   noTile(p,22,-436,330,32)
   f.reviveEnable=ui.check(p,"Offer resurrection",30,-409,function(c)
@@ -647,36 +650,40 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseFirst:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Cleanse before resurrection"),B:Text("When both are needed after a fight, offer a cleanse first. Leave off to offer resurrection first.")) end)
   f.cleanseFirst:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   p=f.cleansePanes.cleansing
-  local recovered=resurrectionApplies and 0 or 104
-  f.cleanseNeverPane=CreateFrame("Frame",nil,p); f.cleanseNeverPane:SetPoint("TOPLEFT",0,recovered); f.cleanseNeverPane:SetSize(712,740)
-  p=f.cleanseNeverPane
-  section(ui,p,"Never cleanse (shared by all your characters)",12,-484,692,206+recovered)
-  f.cleanseInput=ui.editbox(p,26,-522,260,false); f.cleanseInput:SetMaxLetters(80)
+  -- 1.32: the never-cleanse list lives in its own floating window, with room for a proper list.
+  local pop=CreateFrame("Frame","BuffTapCleanseNever",f,"BackdropTemplate"); f.cleanseNeverPane=pop
+  pop:SetSize(560,470); pop:SetPoint("CENTER"); pop:SetFrameStrata("DIALOG"); pop:SetFrameLevel(f:GetFrameLevel()+80); pop:SetClampedToScreen(true); pop:EnableMouse(true)
+  pop:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
+  pop:SetBackdropColor(unpack(T.menu)); pop:SetBackdropBorderColor(unpack(T.border)); T.Popup(pop,f); pop:Hide()
+  local popTitle=ui.label(pop,"Never cleanse",18,-18,"GameFontNormalLarge",420)
+  ui.label(pop,"Shared by all your characters",18,-46,"GameFontDisableSmall",420)
+  ui.button(pop,"Close",442,-16,100,function() pop:Hide() end)
+  f.cleanseInput=ui.editbox(pop,18,-82,372,false); f.cleanseInput:SetMaxLetters(80)
   local function add()
     local text=f.cleanseInput:GetText()
     if A.Text(text) then B:SetCleanseNever(text,true); f.cleanseInput:SetText(""); f.cleanseInput:ClearFocus(); B:UpdateCleansePage() end
   end
   f.cleanseInput:SetScript("OnEnterPressed",add)
   f.cleanseInput:SetScript("OnEscapePressed",function(s) s:ClearFocus() end)
-  ui.button(p,"Add",298,-520,90,add)
-  ui.label(p,"Type the debuff's name, or right-click a cleanse reminder to add it.",400,-526,"GameFontDisableSmall",290)
-  f.cleanseScroll=CreateFrame("ScrollFrame",nil,p,"UIPanelScrollFrameTemplate")
-  f.cleanseRestore=ui.button(p,"Restore built-in entries",486,-490,204,function()
+  ui.button(pop,"Add",402,-80,90,add)
+  ui.label(pop,"Type the debuff's name, or right-click a cleanse reminder to add it.",18,-118,"GameFontDisableSmall",520)
+  f.cleanseScroll=CreateFrame("ScrollFrame",nil,pop,"UIPanelScrollFrameTemplate")
+  f.cleanseRestore=ui.button(pop,"Restore built-in entries",18,-432,204,function()
     if A.Combat() then return end
     for id in pairs(B:CleanseBuiltInAllowed()) do B:SetCleanseBuiltInAllowed(id,false) end
     B:UpdateCleansePage()
   end)
-  f.cleanseRestore:SetHeight(20)
-  f.cleanseScroll:SetPoint("TOPLEFT",26,-554); f.cleanseScroll:SetSize(640,122+recovered)
-  f.cleanseList=CreateFrame("Frame",nil,f.cleanseScroll); f.cleanseList:SetSize(640,122+recovered); f.cleanseScroll:SetScrollChild(f.cleanseList)
+  f.cleanseRestore:SetHeight(24)
+  f.cleanseScroll:SetPoint("TOPLEFT",18,-146); f.cleanseScroll:SetSize(500,272)
+  f.cleanseList=CreateFrame("Frame",nil,f.cleanseScroll); f.cleanseList:SetSize(500,272); f.cleanseScroll:SetScrollChild(f.cleanseList)
   f.cleanseListRows={}
   function f.cleanseRow(index)
     local row=f.cleanseListRows[index]; if row then return row end
-    row=CreateFrame("Frame",nil,f.cleanseList); row:SetSize(640,28); row:SetPoint("TOPLEFT",0,-(index-1)*30)
-    row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(22,22); row.icon:SetPoint("LEFT",4,0); row.icon:SetTexCoord(.08,.92,.08,.92)
-    row.text=ui.label(row,"",34,-7,"GameFontHighlight",330)
-    row.note=ui.label(row,"",370,-8,"GameFontDisableSmall",160)
-    row.remove=ui.button(row,"Remove",540,-2,96,function()
+    row=CreateFrame("Frame",nil,f.cleanseList); row:SetSize(500,34); row:SetPoint("TOPLEFT",0,-(index-1)*38)
+    row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(24,24); row.icon:SetPoint("LEFT",4,0); row.icon:SetTexCoord(.08,.92,.08,.92)
+    row.text=ui.label(row,"",38,-9,"GameFontHighlight",230)
+    row.note=ui.label(row,"",276,-8,"GameFontDisableSmall",120)
+    row.remove=ui.button(row,"Remove",404,-4,90,function()
       if A.Combat() then return end
       if row.builtInID then B:SetCleanseBuiltInAllowed(row.builtInID,true)
       elseif row.name then B:SetCleanseNever(row.name,false) end
@@ -684,6 +691,93 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
     end)
     f.cleanseListRows[index]=row; return row
   end
+  page:HookScript("OnHide",function() pop:Hide() end)
+  f.cleanseNeverButton=ui.button(f.cleansePanes.cleansing,"Never cleanse",0,0,190,function() pop:SetShown(not pop:IsShown()) end)
+  f.cleanseNeverButton:SetHeight(24)
+  ui.help(f.cleanseNeverButton,B:Text("Never cleanse"),B:Text("Debuffs BuffTap should never offer to cleanse, such as ones that hurt you when removed. The list is shared by all your characters. Opens a window where you can add or remove entries."))
+  -- 1.32 layout (approved mockup): a slim art band, chips for what to remove and who, one row per resurrection
+  -- switch with a quiet value on the right. The never-cleanse list opens in its own window.
+  local pane=f.cleansePanes.cleansing
+  f.cleanseArtCard=ui.card(pane,12,-76,692,120)
+  f.cleanseScene:SetTexture(T.media..((okFaction and faction=="Horde") and "BannerCleanseHorde" or "BannerCleanse"))
+  f.cleanseScene:ClearAllPoints(); f.cleanseScene:SetPoint("TOPLEFT",13,-77); f.cleanseScene:SetSize(690,118)
+  f.cleanseScene:SetTexCoord(0,1,0,175/256)
+  if f.cleanseSceneEdge then f.cleanseSceneEdge:Hide() end
+  T.CardShown(f.cleanseWhatCard,true)
+  f.reviveValue=ui.label(f.cleanseRevivePane,"",430,0,"GameFontDisableSmall",260); f.reviveValue:SetJustifyH("RIGHT"); f.reviveValue:SetWordWrap(false)
+  f.cleanseRules={}
+  -- The revive and never panes sit at the cleansing pane's top-left, so parent-relative points line up.
+  local function at(o,x,y) if o then o:ClearAllPoints(); o:SetPoint("TOPLEFT",x,y) end end
+  f.cleanseTileObjs={}
+  local function tileFor(ctrl,parent,x,y,w,title,swatch)
+    local obj=f.cleanseTileObjs[ctrl]
+    if not obj then
+      obj={tile=T.Tile(parent,x,y,w,40),label=ui.label(parent,"",x+14,y-12,"GameFontHighlight",w-70)}
+      f.cleanseTileObjs[ctrl]=obj
+      if ctrl.Text then ctrl.Text:Hide() end
+      ctrl:SetHitRectInsets(0,0,0,0)
+    end
+    obj.tile:ClearAllPoints(); obj.tile:SetPoint("TOPLEFT",x,y); obj.tile:SetSize(w,40); T.CardShown(obj.tile,true)
+    local lx=swatch and x+34 or x+14
+    obj.label:ClearAllPoints(); obj.label:SetPoint("TOPLEFT",lx,y-12); obj.label:SetWidth(w-(lx-x)-52); obj.label:SetText(title or ""); obj.label:Show()
+    if swatch then swatch:ClearAllPoints(); swatch:SetPoint("TOPLEFT",x+14,y-15); swatch:Show() end
+    at(ctrl,x+w-46,y-8); ctrl:Show()
+  end
+  local function tileHide(ctrl) local o=f.cleanseTileObjs[ctrl]; if o then T.CardShown(o.tile,false); o.label:Hide() end; if ctrl then ctrl:Hide() end end
+  local function textOf(ctrl) return ctrl.Text and ctrl.Text.GetText and ctrl.Text:GetText() or "" end
+  function f.layoutCleanse()
+    local y=-206
+    local function at2(c,title,top) at(c,12,top); if c.edges then T.CardShown(c,true) end; local tx=title.sectionIcon and 50 or 28; at(title,tx,top-16); title:SetWidth(690-tx) end
+    -- What to remove: one tile per type your class can remove, then the border colour. Same recipe as Camping.
+    local top=y; at2(f.cleanseWhatCard,f.cleanseWhatTitle,top)
+    local items={}
+    for _,row in ipairs(f.cleanseRows) do
+      if row.classCan then items[#items+1]={ctrl=row.check,swatch=row.swatch,title=textOf(row.check)} else tileHide(row.check); row.swatch:Hide() end
+      row.spell:Hide()
+    end
+    items[#items+1]={ctrl=f.cleanseBorder,swatch=f.cleanseBorderSwatch,title=textOf(f.cleanseBorder)}
+    items[#items+1]={never=true}
+    for i,item in ipairs(items) do
+      local ix,iy=28+((i-1)%2)*334,top-40-math.floor((i-1)/2)*46
+      if item.never then at(f.cleanseNeverButton,ix,iy); f.cleanseNeverButton:SetSize(326,40)
+      else tileFor(item.ctrl,f.cleansePanes.cleansing,ix,iy,326,item.title,item.swatch) end
+    end
+    y=top-40-math.ceil(#items/2)*46+6
+    f.cleanseUnavailable:SetShown((f.cleanseUnavailable:GetText() or "")~="")
+    local noted=false
+    for _,note in ipairs({f.cleanseUnavailable,f.cleanseAbolishInfo}) do
+      if (note:GetText() or "")~="" and note:IsShown() then
+        if not noted then y=y-8; noted=true end
+        at(note,28,y-2); note:SetWidth(640); note:SetWordWrap(false); y=y-20
+      end
+    end
+    f.cleanseWhatCard:SetHeight(top-y+4); y=y-4-10
+    -- On who.
+    top=y; at2(f.cleanseWhoCard,f.cleanseWhoCard.sectionTitle,top)
+    for i,key in ipairs({"cleanseSelf","cleanseGroup","cleanseTarget","cleanseNearby"}) do
+      local c=f.cleanseWho[key]; tileFor(c,f.cleansePanes.cleansing,28+((i-1)%2)*334,top-40-math.floor((i-1)/2)*46,326,textOf(c))
+    end
+    f.cleanseWhoCard:SetHeight(40+2*46+0); y=top-(40+2*46)-10
+    -- Resurrection.
+    if f.cleanseRevivePane:IsShown() then
+      local rp=f.cleanseRevivePane
+      top=y; at(f.reviveCard,12,top); at(f.reviveCard.sectionTitle,50,top-16); f.reviveCard.sectionTitle:SetWidth(640)
+      local first=f.cleanseFirst.allowed
+      tileFor(f.reviveEnable,rp,28,top-40,first and 326 or 664,textOf(f.reviveEnable))
+      if first then tileFor(f.cleanseFirst,rp,362,top-40,326,textOf(f.cleanseFirst)) else tileHide(f.cleanseFirst) end
+      local rebirth=f.reviveRebirth.allowed
+      -- Three tiles share the same 660 px as the rows above, so every right edge lines up.
+      local w=rebirth and 215 or 326
+      tileFor(f.reviveGroup,rp,28,top-86,w,textOf(f.reviveGroup)); tileFor(f.reviveTarget,rp,rebirth and 251 or 362,top-86,w,textOf(f.reviveTarget))
+      if rebirth then tileFor(f.reviveRebirth,rp,474,top-86,214,textOf(f.reviveRebirth)) else tileHide(f.reviveRebirth) end
+      if f.reviveValue then f.reviveValue:Hide() end
+      f.reviveNote:Hide()
+      f.reviveCard:SetHeight(40+2*46); y=top-(40+2*46)-10
+    end
+    f.cleanseNeverPane:SetShown(f.cleanseNeverPane:IsShown())
+    if T.LayoutSectionRules then T.LayoutSectionRules() end
+  end
+  f.layoutCleanse(true)
   self:SetCleanseView(self.cleanseView or "cleansing")
 end
 
@@ -700,9 +794,10 @@ function B:SetCleanseView(key)
 end
 
 local function knownNames(self,kind)
-  local names={}
+  local names={}; local seen={}
   for _,spec in ipairs(self:CleanseClassSpells(kind) or {}) do
-    if known(spec[1]) then local name=spellInfo(spec[1]); if name then names[#names+1]=name end end
+    -- Ranks share a name: list each spell once.
+    if known(spec[1]) then local name=spellInfo(spec[1]); if name and not seen[name] then seen[name]=true; names[#names+1]=name end end
   end
   return names
 end
@@ -727,16 +822,34 @@ function B:UpdateCleansePage()
     f.reviveNote:SetText(note); f.reviveNote:SetShown(not druid)
     -- Only meaningful for a class that can both cleanse and resurrect; the saved choice is kept either way.
     local canCleanse=SPELLS[class or ""]~=nil
+    f.cleanseFirst.allowed=canCleanse and supported; f.reviveRebirth.allowed=druid
+    if f.reviveValue then
+      local g,t=d.reviveGroup~=false,d.reviveTarget~=false
+      f.reviveValue:SetText(not can and note or self:Text(g and t and "Group and target" or g and "Group only" or t and "Target only" or "Nobody chosen"))
+    end
     f.cleanseFirst:SetShown(canCleanse and supported); f.cleanseFirst:SetChecked(d.cleanseFirst==true); f.cleanseFirst:SetEnabled(not A.Combat())
   end
+  -- 1.32: only the types your class can remove get a row; the rest are named once on a quiet line below them.
+  local shown,unavailable=0,{}
   for _,row in ipairs(f.cleanseRows) do
     local classCan=self:CleanseClassSpells(row.kind)~=nil
     local names=classCan and knownNames(self,row.kind) or {}
     row.check:SetChecked(classCan and d.cleanseTypes[row.kind]~=false)
     row.check:SetEnabled(classCan)
-    row.swatch:SetAlpha(classCan and 1 or .3)
-    row.spell:SetText(not classCan and self:Text("Your class can't remove this") or #names==0 and self:Text("Not learned yet") or table.concat(names,", "))
+    row.spell:SetText(#names==0 and self:Text("Not learned yet") or table.concat(names,", "))
+    row.classCan=classCan
+    if classCan then shown=shown+1 else unavailable[#unavailable+1]=self:Text(row.kind) end
   end
+  if f.cleanseUnavailable then
+    f.cleanseUnavailable:SetText(#unavailable>0 and self:Text("Your class can't remove: %s",table.concat(unavailable,", ")) or "")
+  end
+  for _,tile in ipairs(f.cleanseTiles or {}) do if tile.Hide then tile:Hide() end end
+  do -- the Abolish note is read by the layout, so set it first
+    local who=A.Class("player")
+    f.cleanseAbolishInfo:SetShown(who=="DRUID" or who=="PRIEST")
+    f.cleanseAbolishInfo:SetText(self:Text(who=="PRIEST" and "Uses Abolish Disease when learned; otherwise Cure Disease." or "Uses Abolish Poison when learned; otherwise Cure Poison."))
+  end
+  if f.layoutCleanse then f.layoutCleanse(true) end
   if f.cleanseBorderGlow then
     local color=self.CleanseColors.Magic
     for _,kind in ipairs(TYPE_ORDER) do if self:CleanseClassSpells(kind) then color=self.CleanseColors[kind]; break end end
@@ -764,6 +877,7 @@ function B:UpdateCleansePage()
     row.text:SetText(entry.name); row.note:SetText(entry.note); row.remove:Show(); row:Show()
   end
   f.cleanseRestore:SetShown(anyAllowed)
+  f.cleanseNeverButton:SetText(self:Text("Never cleanse")..(#entries>0 and (" ("..#entries..")") or ""))
   for i=#entries+1,#f.cleanseListRows do f.cleanseListRows[i]:Hide() end
-  f.cleanseList:SetHeight(math.max(150,#entries*30))
+  f.cleanseList:SetHeight(math.max(272,#entries*38))
 end

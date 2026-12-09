@@ -138,7 +138,7 @@ function B:CleanSituationCategory(category,source)
             if family then
               if v==false or (key=="consumableFamilies" and v=="default") then clean[name]=v
               elseif key=="consumableFamilies" and type(v)=="boolean" then clean[name]=v
-              elseif key=="consumableLocations" and (v=="everywhere" or v=="instances") then clean[name]=v
+              elseif key=="consumableLocations" and (v=="everywhere" or v=="instances" or v=="groups" or v=="raids") then clean[name]=v
               elseif key=="consumableModes" and not family.hidden and (v=="auto" or v=="manual") then clean[name]=v
               elseif key=="consumableSeconds" then clean[name]=bounded(v,30,1800)
               elseif key=="consumableChoices" and A.Number(v) then
@@ -149,7 +149,7 @@ function B:CleanSituationCategory(category,source)
         end
       end
       if next(clean) then out[key]=clean end
-    elseif key=="weaponLocation" then if value=="everywhere" or value=="instances" then out[key]=value end
+    elseif key=="weaponLocation" then if value=="everywhere" or value=="instances" or value=="groups" or value=="raids" then out[key]=value end
     elseif limits[key] then out[key]=bounded(value,limits[key][1],limits[key][2])
     elseif type(value)=="boolean" then out[key]=value end
   end
@@ -207,6 +207,12 @@ function B:NormalizeSituations()
         end
       end
     end
+  end
+  -- 1.32: Party and Raid copies of My buffs, Weapons and Consumables are cleared once, so one set of
+  -- choices applies everywhere. What was there is kept aside (not used) in case it is ever needed.
+  if self.db.situationsRetired~=1 then
+    if next(out.party) or next(out.raid) then self.db.situationRetiredBackup={party=out.party,raid=out.raid} end
+    out.party={}; out.raid={}; self.db.situationsRetired=1
   end
   self.db.situationSettings=out; self.situationDirty=true
 end
@@ -269,6 +275,13 @@ function B:SyncSituation()
     self.situationInitialized=true
   end
   self:UpdateSituationStatus(); return changed and true or false
+end
+
+-- Party and Raid copies of My buffs, Weapons and Consumables are retired: one set of choices, split by spec only.
+-- Characters that already saved Party or Raid changes keep them working, and the page shows the setup tabs
+-- (with Reset to Solo) until those older changes are cleared.
+function B:SituationLegacy(category)
+  return self:SituationValues("party",category)~=nil or self:SituationValues("raid",category)~=nil
 end
 
 function B:SituationValues(context,category)
@@ -416,7 +429,7 @@ function B:SituationSummary()
 end
 
 function B:SituationBadge()
-  return self:Text("Active setup: %s",self:Text(({party="Party",raid="Raid"})[self.situationCurrent] or "Solo"))
+  return self:Text("Now using: %s",self:Text(({party="Party",raid="Raid"})[self.situationCurrent] or "Solo"))
 end
 
 

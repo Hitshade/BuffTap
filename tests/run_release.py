@@ -1,3 +1,4 @@
+__import__('test_redesign_132')
 __import__('test_solo_version_policy')
 __import__('test_settings_discovery_beta2')
 __import__('test_beta2_popups_updates')

@@ -48,7 +48,6 @@ function B:ClassGroupCapabilities()
 end
 function B:HasTargetedGroupBuffs() return self:ClassGroupCapabilities().targeted end
 function B:HasGroupSpellPairs() return self:ClassGroupCapabilities().pairs end
-function B:HasPetEligibleBuffs() return self:ClassGroupCapabilities().pets end
 function B:DefaultGroupEnabled() return self:ClassGroupCapabilities().maintenance==true end
 
 function B:NearbyCapabilities()

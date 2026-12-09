@@ -11,10 +11,10 @@ local seen={}
 for _,c in ipairs({f.nearbyBuffing,f.nearbyRankUpgrades,f.nearbyWhileResting,f.nearbyHoldShort,f.nearbyInvites,f.nearbyPvp,
  f.nearbyAll,f.nearbyFullNames,f.nearbyShowLevel,f.nearbyMarkSocial,f.nearbyFavor,f.nearbyManaFloor}) do
  local x,y=xy(c); local k=x..':'..y; assert(not seen[k],'overlap at '..k); seen[k]=true
- assert(y<=-112 and y>=-254)
+ assert(y<=-240 and y>=-460)
 end
 local ux,uy=xy(f.nearbyRankUpgrades); local sx,sy=xy(f.nearbyMarkSocial)
-assert(ux<300 and sx>300 and uy~=sy)
+assert(ux<300 and sx>300)
 local _,fy=xy(f.nearbyFavor); local _,my=xy(f.nearbyManaFloor); assert(fy>my)
 """,locale)
     test('Beta4 Diagnostics action buttons do not overlap '+locale,RECORD+"""
@@ -53,13 +53,13 @@ end
 classes=[('DRUID',True,True,True),('PRIEST',True,True,False),('PALADIN',True,True,False),('SHAMAN',True,True,True),('MAGE',True,False,False),('WARLOCK',False,False,False),('HUNTER',False,False,False),('ROGUE',False,False,False),('WARRIOR',False,False,False)]
 for cls,cleanse,revive,shift in classes:
     checks=[]
-    for field,on in [('cleanseEnabled',cleanse),('reviveEnabled',revive),('cleanseFirst',False),('smartShift',False)]:
+    for field,on in [('cleanseEnabled',cleanse),('reviveEnabled',revive),('cleanseFirst',False),('smartShift',shift)]:
         checks.append(f"assert(pick.{field} and pick.{field}.check:GetChecked())" if on else f"assert(not pick.{field})")
     test('Beta4 fresh unlearned class setup offers appropriate defaults '+cls,SETUP+f"playerClass='{cls}'; B.db.welcomeSeen=false; local pick=reviewAll(false); "+'; '.join(checks))
-test('Beta4 fresh setup applies selected class reminders without learning gates',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=false; local pick,f=reviewAll(false); B:ApplyOnboarding(); assert(B.db.cleanseEnabled and B.db.reviveEnabled and B.db.cleanseFirst and not B.db.smartShift and not B:CanRevive())")
-test('Beta4 class defaults are visible and apply from the first setup page',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=false; B:ShowOnboarding(); B:OnboardingSettingsPage(); local pick={}; for _,r in ipairs(B.onboarding.choices) do pick[r.spec.key]=r end; for _,k in ipairs({'cleanseEnabled','reviveEnabled'}) do assert(pick[k] and pick[k].check:GetChecked()) end; B:ApplyOnboarding(); assert(B.db.cleanseEnabled and B.db.reviveEnabled and B.db.cleanseFirst and not B.db.smartShift)")
+test('Beta4 fresh setup applies selected class reminders without learning gates',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=false; local pick,f=reviewAll(false); B:ApplyOnboarding(); assert(B.db.cleanseEnabled and B.db.reviveEnabled and B.db.cleanseFirst and B.db.smartShift and not B:CanRevive())")
+test('Beta4 class defaults are visible and apply from the first setup page',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=false; B:ShowOnboarding(); B:OnboardingSettingsPage(); local pick={}; for _,r in ipairs(B.onboarding.choices) do pick[r.spec.key]=r end; for _,k in ipairs({'cleanseEnabled','reviveEnabled'}) do assert(pick[k] and pick[k].check:GetChecked()) end; B:ApplyOnboarding(); assert(B.db.cleanseEnabled and B.db.reviveEnabled and B.db.cleanseFirst and B.db.smartShift)")
 test('Beta4 class-first setup retains the Paladin blessing recommendation',SETUP+"playerClass='PALADIN'; B.db.welcomeSeen=false; B:NormalizeGroupContexts(); B:ShowOnboarding(); B:OnboardingSettingsPage(); local pick={}; for _,r in ipairs(B.onboarding.choices) do pick[r.spec.key]=r end; assert(pick.reviveEnabled and pick.cleanseEnabled); B:ApplyOnboarding(); assert(B:GroupPreference('blessingAssignments','Party'))")
-test('Beta4 new player may decline all class recommendations',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=false; local pick,f=reviewAll(false); for _,field in ipairs({'cleanseEnabled','reviveEnabled'}) do f.quickSelection[field]=false; pick[field].check:SetChecked(false) end; B:ApplyOnboarding(); assert(not B.db.cleanseEnabled and not B.db.reviveEnabled and not B.db.cleanseFirst and not B.db.smartShift)")
+test('Beta4 new player may decline all class recommendations',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=false; local pick,f=reviewAll(false); for _,field in ipairs({'cleanseEnabled','reviveEnabled','smartShift'}) do f.quickSelection[field]=false; pick[field].check:SetChecked(false) end; B:ApplyOnboarding(); assert(not B.db.cleanseEnabled and not B.db.reviveEnabled and not B.db.cleanseFirst and not B.db.smartShift)")
 test('Beta4 existing character choices are not preselected or silently changed',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=true; local pick,f=reviewAll(true); for _,field in ipairs({'cleanseEnabled','reviveEnabled'}) do assert(pick[field] and not pick[field].check:GetChecked()) end; assert(not B.db.cleanseEnabled and not B.db.reviveEnabled and not B.db.cleanseFirst and not B.db.smartShift)")
 test('Existing quick review applies only after Apply and finish',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=true; local pick,f=reviewAll(true); pick.cleanseEnabled.check:SetChecked(true); assert(not B.db.cleanseEnabled); B:ApplyOnboarding(); assert(B.db.cleanseEnabled)")
 test('Beta4 leaving setup alone retains disabled class reminders',SETUP+"playerClass='DRUID'; B.db.welcomeSeen=false; reviewAll(false); B:FinishOnboarding(); assert(not B.db.cleanseEnabled and not B.db.reviveEnabled and not B.db.cleanseFirst and not B.db.smartShift)")

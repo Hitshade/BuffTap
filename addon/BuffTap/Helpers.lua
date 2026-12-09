@@ -93,7 +93,7 @@ function B:HelperSuppressionReason(action)
 end
 function B:DismissHelpText()
   local minutes=tonumber(self.db and self.db.helperDismissMinutes) or 0
-  return minutes>0 and self:Text("Right-click: dismiss for %d min or until a zone change (restore in Helpers).",minutes) or self:Text("Right-click: dismiss until zone change (restore in Helpers).")
+  return minutes>0 and self:Text("Right-click: dismiss for %d min or until a zone change (restore in Conveniences).",minutes) or self:Text("Right-click: dismiss until zone change (restore in Conveniences).")
 end
 
 function B:DismissHelper(action,reason)

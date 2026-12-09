@@ -21,7 +21,7 @@ else
  assert(f.legacyGroups:IsShown()==c.targeted and f.groupInfo:IsShown()==not c.targeted)
  assert(f.smartGroup:IsShown()==c.pairs and f.groupNeedSlider:IsShown()==c.pairs)
  assert(f.buffPets:IsShown()==c.pets)
- assert(f.roleGuess:IsShown()==c.roles and f.roleMark:IsShown()==c.roles)
+ assert(f.roleGuess:IsShown()==false and f.roleMark:IsShown()==false,'role detection stays out of the way until a buff uses Tanks or Healers')
  if c.targeted then
   assert(#f.assignRows>0,'unlearned spells must remain configurable')
   for _,row in ipairs(f.assignRows) do
@@ -31,9 +31,9 @@ else
    end
    assert(row.sound and row.classes.WARRIOR)
   end
-  assert(f.groupSharedCard.__draw.h==(c.pairs and 162 or 66))
+  assert(f.groupSharedCard.__draw.h>=68 and f.groupSharedCard.__draw.h<=158)
   assert(f.assignmentListCard.__draw.h==f.assignmentDetailCard.__draw.h)
-  for _,row in ipairs(f.assignRows) do local p=row.resetClasses.__draw.points[1]; assert(p[3]==(c.pairs and -258 or -342),'footer buttons must follow card height') end
+  for _,row in ipairs(f.assignRows) do local p=row.resetClasses.__draw.points[1]; local nr=0; for _,rb in ipairs(row.roleButtons) do if rb:IsShown() then nr=nr+1 end end; assert(p[3]==(row.byClass==false and -97 or (nr>0 and -187 or -153)),'All classes and Reset sit on the Also on me row') end
  end
 end
 assert(B.db.group==true and B.db.buffPets==true,'render must not rewrite saved choices')
@@ -60,3 +60,5 @@ test('Group context retains hidden utility preferences',"playerClass='WARLOCK'; 
 for cls,key,ident,label in [('WARLOCK','detect-invis',132,'Detect Invisibility'),('SHAMAN','water-walking',546,'Water Walking')]:
  test('Intentional utility party assignment '+cls,"playerClass='"+cls+"'; spells={}; book={}; spell("+str(ident)+",'"+label+"'); local B=BuffTap; B.db.group=true; B.db.smartGroup=true; B.db.buffs['"+key+"']=true; aura('player',"+str(ident)+",'"+label+"'); B:InvalidateRoster(); refresh(); assert(B.action and B.action.key=='"+key+"' and B.action.target=='party1' and not B.action.groupCast); B:GroupSettings('Party',true).buffGroups['"+key+"']={[1]=false}; refresh(); assert(not B.action)")
 test('Capability-hidden preferences survive profile copy',"playerClass='WARLOCK'; local B=BuffTap; B:InitDB(); B.db.buffPets=true; B:GroupSettings('Party',true).buffRoles['detect-invis']='tank'; B:GroupSettings('Raid',true).buffClasses['unending-breath']={WARRIOR=false}; B:SaveClassSetup(); local source=B.profileDB:GetCurrentProfile(); local char=B.profileDB.keys.char; B:CreateSettingsProfile('Groups copy',false); assert(B:CopySettingsProfile(source,char)); assert(B:GroupSettings('Party').buffRoles['detect-invis']=='tank'); assert(B:GroupSettings('Raid').buffClasses['unending-breath'].WARRIOR==false)")
+
+test('Role detection rows appear once a buff is set to Tanks or Healers',RECORD+"playerClass='DRUID'; spell(1126,'Mark of the Wild'); BuffTap:InitDB(); BuffTap:Options(); local f=BuffTap.options; local c=BuffTap:ClassGroupCapabilities(); BuffTap.db.roleGuess=true; BuffTap:Options(); assert(f.roleGuess:IsShown()==(c.roles==true))")

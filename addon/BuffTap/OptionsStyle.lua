@@ -6,19 +6,24 @@ local _,B=...
 local WHITE="Interface\\Buttons\\WHITE8X8"
 local MEDIA="Interface\\AddOns\\BuffTap\\Media\\"
 local T={
-  window={.034,.040,.050,1}, sidebar={.034,.040,.050,1}, panel={0,0,0,0}, card={.071,.081,.099,1},
-  control={.105,.118,.140,1}, field={.040,.047,.058,1}, menu={.058,.066,.081,.99}, border={1,1,1,.10},
-  row={.088,.100,.121,1}, rowAlt={.078,.089,.108,1},
+  -- 1.32 "calm" palette: surfaces separate by a step in tone rather than by outlines, so pages read as
+  -- a few soft panels instead of boxes inside boxes. Outlines remain on controls you can press or type in.
+  window={.032,.037,.047,1}, sidebar={.028,.033,.042,1}, panel={0,0,0,0}, card={.058,.066,.082,1},
+  control={.100,.112,.134,1}, field={.038,.044,.055,1}, menu={.084,.096,.120,.995}, border={1,1,1,.085},
+  row={.078,.088,.108,1}, rowAlt={.070,.080,.098,1},
   gold={.91,.71,.36,1}, muted={.55,.59,.64,1}, text={.86,.88,.91,1}, accent={.91,.71,.36,1},
 }
-T.frameBorder={1,1,1,.065}
-T.rule={1,1,1,.07}
+T.frameBorder={1,1,1,.035}
+T.rule={1,1,1,.055}
 T.media=MEDIA
 B.OptionsTheme=T
 
 local tracked=setmetatable({}, {__mode="k"})
 function T.Track(control,kind) tracked[control]=kind end
 local function accent() return T.accent[1],T.accent[2],T.accent[3] end
+-- Pale accents (Priest white, Rogue yellow, a light custom colour) need dark marks on top to stay readable.
+local function paleAccent() local r,g,b=accent(); return .2126*r+.7152*g+.0722*b>.6 end
+T.PaleAccent=paleAccent
 -- Sound controls share one state-aware glyph and repaint with the active theme.
 function T.SoundSpeaker(control,on)
   control.soundOn=on==true
@@ -58,7 +63,7 @@ font("ButtonLeft","Medium",12,T.text,"LEFT"); font("ButtonLeftHover","Medium",12
 font("ButtonDark","Bold",12,DARK,"CENTER",true)
 font("ButtonFit","Medium",11,T.text,"CENTER"); font("ButtonFitHover","Medium",11,WHITE_TEXT,"CENTER"); font("ButtonFitDisabled","Medium",11,T.muted,"CENTER")
 font("Nav","Medium",13,IDLE); font("NavActive","SemiBold",13,WHITE_TEXT)
-font("Tab","Medium",12,IDLE,"CENTER"); font("TabActive","SemiBold",12,WHITE_TEXT,"CENTER")
+font("NavHeading","Bold",12,{.76,.80,.86,1}); font("Tab","Medium",12,IDLE,"CENTER"); font("TabActive","SemiBold",12,WHITE_TEXT,"CENTER")
 local FONT_NAMES={
   GameFontNormalLarge="Sub", GameFontHighlightLarge="Sub", GameFontNormalHuge="Title",
   GameFontNormal="Heading", GameFontHighlight="Body", ChatFontNormal="Body",
@@ -284,7 +289,7 @@ function T.Variant(button,variant)
   end
 end
 
-local SURFACE_RADIUS={control=5,menu=6,panel=8,card=8,window=10,field=5}
+local SURFACE_RADIUS={control=6,menu=6,panel=10,card=10,window=10,field=6}
 function T.Surface(frame,kind)
   if not frame then return end
   kind=kind or "panel"
@@ -297,7 +302,22 @@ function T.Surface(frame,kind)
   local color=T[kind] or T.panel
   frame:SetBackdropColor(unpack(color))
   frame:SetBackdropBorderColor(unpack((kind=="panel" or kind=="card") and T.frameBorder or T.border))
-  if kind=="menu" then T.Shadow(frame,14,.5) end
+  if kind=="menu" then
+    -- Pop-ups sit a step lighter than the page, with a faint accent edge and a deeper shadow, so they read as separate.
+    local a=T.accent or {.91,.71,.36}
+    frame:SetBackdropBorderColor(a[1],a[2],a[3],.42)
+    T.Shadow(frame,18,.72)
+  end
+end
+-- A larger dialog: the same lift, plus a soft dim over the window behind it.
+function T.Popup(frame,over)
+  if not frame then return end
+  T.Surface(frame,"menu")
+  if over and not frame.popupScrim and frame.CreateTexture then
+    local scrim=frame:CreateTexture(nil,"BACKGROUND",nil,-8); scrim:SetColorTexture(0,0,0,.34)
+    scrim:SetPoint("TOPLEFT",over,"TOPLEFT"); scrim:SetPoint("BOTTOMRIGHT",over,"BOTTOMRIGHT"); scrim.optionsDecoration=true
+    frame.popupScrim=scrim
+  end
 end
 
 -- Section boxes. Returns an invisible anchor texture; the rounded box follows it.
@@ -309,6 +329,19 @@ function T.Card(parent,x,y,width,height)
   for _,t in ipairs(box.all) do t.optionsDecoration=true end
   anchor.edges=box.all; anchor.box=box; anchor.visualCard=true
   return anchor
+end
+-- The page banner every item page opens with: a 692 x 120 card holding a widescreen painting (1024 x 256 texture,
+-- the picture in its top 175 rows). Returns the card anchor and the picture.
+function T.Banner(parent,name,y)
+  y=y or -74
+  local card=T.Card(parent,12,y,692,120)
+  local art=parent:CreateTexture(nil,"ARTWORK"); art:SetPoint("TOPLEFT",13,y-1); art:SetSize(690,118)
+  art:SetTexture(T.media..name); art:SetTexCoord(0,1,0,175/256); art.optionsDecoration=true
+  -- A class with nothing to configure on a page still shows the banner; only the controls are swapped for a note.
+  art.optionsBanner=true; card.optionsBanner=true
+  -- The painting sits in the normal framed card; its soft edges fade into the card tone.
+  for _,edge in ipairs(card.edges or {}) do edge.optionsBanner=true end
+  return card,art
 end
 -- A tile sits inside a card: slightly lighter fill and a faint outline.
 function T.Tile(parent,x,y,width,height)
@@ -325,18 +358,52 @@ function T.CardShown(card,shown)
   for _,edge in ipairs(card.edges or {}) do edge:SetShown(shown) end
 end
 -- One tooltip style everywhere: white title, wrapped body, optional muted note.
+-- Scrolling moves a control out from under a still pointer without an OnLeave, and a hidden page never sends one.
+-- A small watcher closes our tooltip the moment its owner is no longer under the pointer or no longer shown.
+local tooltipWatch
+local function drawTooltip(owner,tip)
+  GameTooltip:SetOwner(owner,"ANCHOR_RIGHT")
+  if GameTooltip.SetAlpha then GameTooltip:SetAlpha(1) end
+  GameTooltip:SetText(tip[1] or "",1,1,1)
+  if tip[2] and tip[2]~="" then GameTooltip:AddLine(tip[2],.80,.82,.86,true) end
+  if tip[3] and tip[3]~="" then GameTooltip:AddLine(tip[3],.55,.58,.64,true) end
+  GameTooltip:Show()
+end
+-- The watcher keeps an eye on the owner for a second after the pointer leaves: it closes the tooltip once the pointer
+-- has been away a moment, and brings it straight back if the pointer returns without the game sending a new OnEnter.
+local function watchTooltip(owner,tip)
+  if not CreateFrame then return end
+  tooltipWatch=tooltipWatch or CreateFrame("Frame")
+  tooltipWatch.owner=owner; tooltipWatch.tip=tip; tooltipWatch.away=0; tooltipWatch.gone=0
+  tooltipWatch:SetScript("OnUpdate",function(self,elapsed)
+    local o=self.owner
+    if not o then self:SetScript("OnUpdate",nil); return end
+    local visible=not o.IsVisible or o:IsVisible()
+    local over=not o.IsMouseOver or o:IsMouseOver()
+    local ours=GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(o)
+    if over and visible then
+      self.away=0; self.gone=0
+      if not ours and not o.tipSuppressed and not (GameTooltip.IsShown and GameTooltip:IsShown()) then drawTooltip(o,self.tip) end
+      return
+    end
+    elapsed=elapsed or 0
+    if not visible then if ours then GameTooltip:Hide() end; self.owner=nil; self:SetScript("OnUpdate",nil); return end
+    self.away=self.away+elapsed; self.gone=self.gone+elapsed
+    if ours and self.away>.08 then GameTooltip:Hide() end
+    if self.gone>1 then self.owner=nil; self:SetScript("OnUpdate",nil) end
+  end)
+end
 function T.Tooltip(owner,title,body,note)
   if not GameTooltip or not owner then return end
-  GameTooltip:SetOwner(owner,"ANCHOR_RIGHT")
-  GameTooltip:SetText(title or "",1,1,1)
-  if body and body~="" then GameTooltip:AddLine(body,.80,.82,.86,true) end
-  if note and note~="" then GameTooltip:AddLine(note,.55,.58,.64,true) end
-  GameTooltip:Show()
+  owner.tipSuppressed=nil
+  local tip={title,body,note}
+  drawTooltip(owner,tip)
+  watchTooltip(owner,tip)
 end
 
 -- List rows: soft fill, faint outline, brighter outline on hover. Hover is polled only while the pointer is over the row,
 -- so child controls (checkboxes, sliders) keep the row highlighted.
-local ROW_EDGE={1,1,1,.06}
+local ROW_EDGE={1,1,1,0} -- rows sit on the card by tone alone; hover still draws the accent outline
 -- The outline belongs to the theme: later backdrop calls (for example a template resetting its border to white) are ignored.
 function T.LockBorder(frame,r,g,b,a)
   if not frame or not frame.visualRound then return end
@@ -520,15 +587,16 @@ local function syncCheck(control)
   if v.chip then
     -- Pill-shaped choice: filled with the accent when on, outlined when off, dashed gold when mixed.
     local mixed=control.mixedDash and control.mixedDash:IsShown()
-    if on then v.box:SetFill(r,g,b,alpha); v.box:SetBorder(r,g,b,alpha)
+    -- Selected chips are tinted, not solid: a row of solid accent pills read like a row of loud buttons.
+    if on then v.box:SetFill(r*.22+T.field[1],g*.22+T.field[2],b*.22+T.field[3],alpha); v.box:SetBorder(r,g,b,alpha*.85)
     else v.box:SetFill(T.field[1],T.field[2],T.field[3],enabled and 1 or .5); if mixed then v.box:SetBorder(.91,.71,.30,alpha) else v.box:SetBorder(1,1,1,enabled and (control.visualHover and .4 or .24) or .1) end end
-    if control.Text then if on then control.Text:SetTextColor(.05,.06,.075,alpha) elseif mixed then control.Text:SetTextColor(.91,.71,.30,alpha) else control.Text:SetTextColor(unpack(enabled and T.text or T.muted)) end end
+    if control.Text then if on then control.Text:SetTextColor(math.min(1,r*.35+.68),math.min(1,g*.35+.68),math.min(1,b*.35+.68),alpha) elseif mixed then control.Text:SetTextColor(.91,.71,.30,alpha) else control.Text:SetTextColor(unpack(enabled and T.text or T.muted)) end end
     return
   end
   if v.toggle then
     if on then v.track:Color(r,g,b,alpha) else v.track:Color(1,1,1,enabled and .16 or .07) end
     v.knob:ClearAllPoints(); v.knob:SetPoint("LEFT",control,"LEFT",on and 16 or 2,0)
-    if on then v.knob:SetVertexColor(1,1,1,alpha) else v.knob:SetVertexColor(.80,.82,.86,enabled and (control.visualHover and 1 or .9) or .45) end
+    if on then if paleAccent() then v.knob:SetVertexColor(.07,.08,.10,alpha) else v.knob:SetVertexColor(1,1,1,alpha) end else v.knob:SetVertexColor(.80,.82,.86,enabled and (control.visualHover and 1 or .9) or .45) end
   else
     if on then v.box:SetFill(r,g,b,alpha); v.box:SetBorder(r,g,b,alpha)
     else v.box:SetFill(T.field[1],T.field[2],T.field[3],enabled and 1 or .5); v.box:SetBorder(1,1,1,enabled and (control.visualHover and .4 or .24) or .1) end
@@ -566,7 +634,7 @@ function T.Check(control)
     end
   end
   if v.chip then
-    v.box=newBox(control,"BACKGROUND",0,8); v.box:Place(control)
+    v.box=newBox(control,"BACKGROUND",0,control.chipRadius or 8); v.box:Place(control)
   elseif v.toggle then
     v.track=newPill(control,"BACKGROUND",0); v.track:Set(control,0,0,32,18)
     v.knob=control:CreateTexture(nil,"ARTWORK"); v.knob:SetTexture(MEDIA.."UIKnob"); v.knob:SetSize(14,14)
@@ -758,6 +826,7 @@ function T.Refresh()
     if kind=="label" then
       if control.optionsSection then control:SetTextColor(r,g,b)
       elseif control.optionsTitle then control:SetTextColor(1,1,1,1)
+      elseif control.optionsNavHeading then control:SetTextColor(.76,.80,.86,1)
       elseif control.optionsMuted then control:SetTextColor(unpack(T.muted)) else control:SetTextColor(unpack(T.text)) end
     elseif kind=="navigation" then T.Navigation(control,control.navSelected)
     elseif kind=="check" then syncCheck(control)
@@ -789,8 +858,14 @@ function T.StyleSlider(s,low,high,step,onChange)
   track:SetPoint("LEFT",62,0); track:SetPoint("RIGHT",-2,0); track:SetHeight(18); track:SetOrientation("HORIZONTAL")
   -- Unit shown inside the value field (sec, px, %), so every slider says what it measures.
   local unitText=edit:CreateFontString(nil,"OVERLAY"); unitText:SetFontObject(T.fonts.Muted); unitText:SetPoint("RIGHT",-8,0); unitText:Hide(); s.visualUnitText=unitText
+  -- Durations read like a player says them: 300 seconds shows as "5 min". Whole minutes only; 45 stays "45 sec".
+  local function shownUnit(value)
+    if s.visualUnit=="sec" and B.API.Number(value) and value>=60 and value%60==0 then return "min",value/60 end
+    return s.visualUnit,value
+  end
+  s.visualShownUnit=s.visualUnit
   local function layout()
-    local unit=s.visualUnit; local reserve=0
+    local unit=s.visualShownUnit or s.visualUnit; local reserve=0
     if unit then
       unitText:SetText(B:Text(unit)); unitText:Show()
       local w=unitText:GetStringWidth(); reserve=(type(w)=="number" and w or 18)+6
@@ -804,7 +879,7 @@ function T.StyleSlider(s,low,high,step,onChange)
     if unit then edit:SetJustifyH("RIGHT"); edit:SetTextInsets(6,reserve+8,0,0) else edit:SetJustifyH("CENTER"); edit:SetTextInsets(0,0,0,0) end
     track:ClearAllPoints(); track:SetPoint("LEFT",width+12,0); track:SetPoint("RIGHT",-2,0)
   end
-  s.SetUnit=function(self,unit) self.visualUnit=unit; layout() end
+  s.SetUnit=function(self,unit) self.visualUnit=unit; self.visualShownUnit=unit; layout() end
   -- A shared field width lines up the tracks of stacked sliders.
   s.SetFieldWidth=function(self,width) self.visualFieldWidth=width; layout() end
   track:SetMinMaxValues(low,high); track:SetValueStep(step); if track.SetObeyStepOnDrag then track:SetObeyStepOnDrag(true) end
@@ -813,7 +888,11 @@ function T.StyleSlider(s,low,high,step,onChange)
   local function update(_,value)
     value=value or s:GetValue() or low
     if not B.API.Number(value) then return end
-    if not edit.unsaved and not edit:HasFocus() then edit:SetText(tostring(value)) end
+    if not edit.unsaved and not edit:HasFocus() then
+      local unit,shown=shownUnit(value)
+      if unit~=s.visualShownUnit then s.visualShownUnit=unit; layout() end
+      edit:SetText(tostring(shown))
+    end
     track.syncing=true; track:SetValue(value); track.syncing=nil
     local width=track:GetWidth(); width=type(width)=="number" and math.max(THUMB,width) or 40
     rail:Set(track,0,0,width,4); rail:Color(1,1,1,.10)
@@ -832,10 +911,27 @@ function T.StyleSlider(s,low,high,step,onChange)
   for _,control in ipairs({edit,track}) do control:SetScript("OnEnter",enter); control:SetScript("OnLeave",function() GameTooltip:Hide() end) end
   s:HookScript("OnValueChanged",update)
   track:SetScript("OnSizeChanged",function() update(s,s:GetValue() or low) end)
-  track:SetScript("OnValueChanged",function(_,value) if not track.syncing then s:SetValue(value) end end)
+  -- Dragging a time past 2 minutes lands on whole minutes, so the field keeps saying "5 min" instead of
+  -- flickering through 4:45, 4:50... in seconds. Typed values are kept exactly as entered.
+  track:SetScript("OnValueChanged",function(_,value)
+    if track.syncing then return end
+    if s.visualUnit=="sec" and B.API.Number(value) and value>=120 then
+      local snapped=math.floor(value/60+.5)*60
+      if snapped>high then snapped=math.floor(high/60)*60 end
+      if snapped~=value then track.syncing=true; track:SetValue(snapped); track.syncing=nil; value=snapped end
+    end
+    s:SetValue(value)
+  end)
   local function commit()
     if B.API.Combat() then edit:ClearFocus(); return end
-    local value=tonumber(edit:GetText())
+    local raw=tostring(edit:GetText() or ""):lower():gsub("%s+","")
+    local number,suffix=raw:match("^([%d%.]+)(%a*)$")
+    local value=tonumber(number)
+    if value and s.visualUnit=="sec" then
+      -- "5m" or "5min" means minutes, "90s" seconds; a bare number uses the unit the field was showing.
+      local minutes=suffix:match("^m") or (suffix=="" and s.visualShownUnit=="min")
+      if minutes then value=value*60 end
+    end
     if B.API.Number(value) then value=math.max(low,math.min(high,math.floor(value/step+.5)*step)); s:SetValue(value) end
     edit.unsaved=nil; edit:ClearFocus(); update(s,s:GetValue() or low)
   end
@@ -867,10 +963,10 @@ end
 local SECTION_ICONS={["what to remove"]="Cleanse",["never cleanse"]="Blacklist",["who"]="Groups",["resurrection"]="Helpers",
   ["binding"]="Customization",["default sounds"]="Customization",["quick access"]="Helpers",["effect"]="Customization",["icon"]="Customization",
   ["layout"]="Customization",["text"]="Customization",["position"]="Customization",["visible labels"]="Customization",["title bar"]="Customization",
-  ["window appearance"]="Customization",["interface"]="Customization",["how nearby works"]="Nearby",["player list"]="Nearby",
+  ["window appearance"]="Customization",["interface"]="Customization",["how nearby works"]="Nearby",["player list"]="Nearby",["the list"]="Nearby",["current benefits"]="Camping",["all buffs"]="Groups",["on who"]="Groups",["thank-yous"]="Helpers",["everyday helpers"]="Helpers",["combat cleansing"]="Cleanse",["preview"]="Customization",["appearance"]="Customization",["class readiness"]="Buffs",["blessings by class"]="Buffs",["spell availability"]="Buffs",["independent target"]="Buffs",["each buff"]="Buffs",["buffing nearby"]="Nearby",
   ["reminders"]="Buffs",["setup"]="Customization",["oils and stones"]="Weapons",["poisons"]="Weapons",["add to blacklist"]="Blacklist",["sharing"]="Profiles",["rules"]="Customization",
   ["players"]="Groups",["guilds"]="Groups",["default target"]="Customization",["spell availability"]="Target",["default refresh"]="Buffs",
-  ["solo thanks"]="Groups",["buff requests"]="Nearby",["conveniences"]="Helpers",["class helpers"]="Buffs",["pet and tracking"]="Buffs",["tracking"]="Target"}
+  ["solo thanks"]="Groups",["buff requests"]="Nearby",["conveniences"]="Helpers",["class helpers"]="Buffs",["pet and tracking"]="Buffs",["tracking"]="Target",["track / supply"]="Supplies",["timing and rules"]="Weapons"}
 T.sectionTitles={}
 -- Rules need a measured string width, so they are placed once the text can be measured.
 function T.LayoutSectionRules()
@@ -879,9 +975,12 @@ function T.LayoutSectionRules()
     if type(width)=="number" and width>0 and fs.sectionParent then
       local rule=rawget(fs,"sectionRule")
       if not rule then
-        rule=fs.sectionParent:CreateTexture(nil,"BORDER"); rule:SetColorTexture(unpack(T.rule)); rule.optionsDecoration=true; T.Track(rule,"rule")
+        rule=fs.sectionParent:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(unpack(T.rule)); rule.optionsDecoration=true; T.Track(rule,"rule")
         rule:SetHeight(1); fs.sectionRule=rule
       end
+      -- The rule follows its title: pages move their contents into a canvas after the titles are made.
+      local home=fs.GetParent and fs:GetParent()
+      if home and rule.SetParent and rule.GetParent and rule:GetParent()~=home then rule:SetParent(home) end
       rule:ClearAllPoints()
       rule:SetPoint("LEFT",fs,"TOPLEFT",width+12,-7); rule:SetPoint("RIGHT",fs,"TOPRIGHT",0,-7)
     end
@@ -908,7 +1007,7 @@ function T.SectionTitle(fs,rightEdge)
   if not fs then return end
   local text=fs:GetText()
   local key=type(text)=="string" and text:lower() or ""
-  if type(text)=="string" and not text:find("[\128-\255]") then fs:SetText(text:upper()) end
+  if type(text)=="string" and not text:gsub("\194\183",""):find("[\128-\255]") then fs:SetText(text:upper()) end
   fs.optionsSection=true
   -- Small accent icon before the title and a hairline running to the card's right edge.
   local icon=T.SectionIconFor(fs,key)

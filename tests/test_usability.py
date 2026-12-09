@@ -74,9 +74,11 @@ CreateFrame=function(...)
  return f
 end
 BuffTap:Options(); local f=BuffTap.options
-for _,control in ipairs({f.resetConfirm,f.reminderSoundButton,f.supplySoundButton,f.channelButton,f.soundInterval}) do
+for _,control in ipairs({f.reminderSoundButton,f.supplySoundButton,f.channelButton,f.soundInterval}) do
  assert(-control.points[3]+control.height<=624 and control.points[2]+control.width<=724)
 end
+-- Reset all settings lives on Diagnostics now; its confirmation sits above the bottom row inside that page.
+assert(-f.resetConfirm.points[3]+f.resetConfirm.height<=724 and f.resetConfirm.points[2]+f.resetConfirm.width<=724)
 ''')
 
 print(f'ALL {len(tests)} SCENARIOS PASSED')

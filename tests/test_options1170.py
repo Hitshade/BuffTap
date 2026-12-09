@@ -30,17 +30,19 @@ end
 for cls in ['DRUID','PALADIN','MAGE','PRIEST','HUNTER','WARLOCK','SHAMAN','ROGUE','WARRIOR']:
  test('Sidebar and weapon layout stay aligned for '+cls,probe+"playerClass='"+cls+"'; "+'''
  BuffTap:Options(); local f=BuffTap.options
- -- 1.18 window: 900 tall with the banner header; sidebar items are 177 wide on a 38 px rhythm.
- assert(f.w==932 and f.h==900 and #f.tabs==15)
- assert(f.pages[1].position[2]==208 and f.pages[1].position[3]==-132)
- local order={1,14,2,3,4,5,15,6,7,13,8,9,10,11,12}; local slot={}; local n=0; for _,i in ipairs(order) do if not f.tabs[i].navHidden then n=n+1; slot[i]=n end end; assert((f.tabs[14].navHidden==true)==(not BuffTap:CanCleanseAnything()))
- for i,t in ipairs(f.tabs) do if slot[i] then assert(t.w==177 and t.h==34 and t.position[2]==10 and t.position[3]==-170-(slot[i]-1)*38) end; f.selectTab(i); assert(f.pages[i].shown) end
+ -- 1.32 window: 900 tall with the slimmer 86 px banner; sidebar items are 177 wide on a 36 px rhythm in three labelled groups.
+ assert(f.w==932 and f.h==900 and #f.tabs==15 and #f.navSections==3)
+ assert(f.pages[1].position[2]==208 and f.pages[1].position[3]==-98)
+ local groups={{1,2,3,4,14},{5,7,15,6},{9,8,13,10,11,12}}; local expected={}; local y=-134
+ for _,group in ipairs(groups) do y=y-24; for _,i in ipairs(group) do if not f.tabs[i].navHidden then expected[i]=y; y=y-36 end end; y=y-4 end
+ assert((f.tabs[14].navHidden==true)==(not BuffTap:CanCleanseAnything()))
+ for i,t in ipairs(f.tabs) do if expected[i] then assert(t.w==177 and t.h==32 and t.position[2]==10 and t.position[3]==expected[i]) end; f.selectTab(i); assert(f.pages[i].shown) end
  local imbue=BuffTap:WeaponReminderClass()~=nil
  assert(f.weaponClassCard.shown==imbue and f.weaponSectionHeading.shown==imbue)
  for _,edge in ipairs(f.weaponClassCard.edges) do assert(edge.shown==imbue) end
- local y=imbue and -242 or -116 -- 1.27 weapon cards
- assert(f.coatingPickers.main.position[3]==y-38 and f.coatingPickers.off.position[3]==y-86)
- if not imbue then assert(math.abs(f.weaponMain.position[3]-(y-35))<=1 and math.abs(f.weaponOff.position[3]-(y-83))<=1) end
+ local y=imbue and (-98-(playerClass=='ROGUE' and 118 or 84)-10) or -98 -- 1.32 weapon cards under the banner, after the resting row
+ assert(f.coatingPickers.main.position[3]==y-44 and f.coatingPickers.off.position[3]==y-80)
+ if not imbue then assert(math.abs(f.weaponMain.position[3]-(y-41))<=1 and math.abs(f.weaponOff.position[3]-(y-77))<=1) end
  assert(f.closeButton.backdrop and f.closeButton.glyph,'1.18: themed Close button with a drawn glyph')
  ''')
 

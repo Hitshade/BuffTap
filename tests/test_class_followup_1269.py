@@ -11,14 +11,14 @@ assert(f.nearbyPvp.shown==c.actions and f.nearbyManaFloor.shown==c.actions)
 assert(f.nearbyManaFloor.valueText.shown==c.actions and f.nearbyWhileResting.shown==c.actions)
 assert(f.nearbyRankUpgrades.shown==c.upgrades and f.nearbyHoldShort.shown==(c.buffs and c.short))
 assert(f.nearbyAll.shown~=false and f.nearbyInvites.shown~=false and f.nearbyFullNames.shown~=false,'base controls: '..tostring(f.nearbyAll.shown)..'/'..tostring(f.nearbyInvites.shown)..'/'..tostring(f.nearbyFullNames.shown))
-assert(f.nearbySettingsCard.__draw.h==(c.actions and 216 or 138))
+assert(f.nearbySettingsCard.retired and f.nearbyBuffCard.__draw.h==f.nearbyListCard.__draw.h)
 local noTarget=playerClass=='WARRIOR' or playerClass=='HUNTER' or playerClass=='ROGUE'
 assert(f.pages[3].classEmpty.shown==noTarget,'target applicability')
 assert(f.pages[1].classEmpty.shown~=true and f.pages[1].classHidden==nil,'My buffs stays open for every class: the Tracking tab lives there')
 assert(B.db.nearbyManaFloor==50 and B.db.nearbyReturnFavor==true,'hidden prefs retained')
 if not c.actions then
- local p=f.nearbyInvites.__draw.points[1]; assert(p[2]==374 and p[3]==-112)
- assert(f.nearbyGuide.__draw.points[1][3]==-292,'guide must move with compact card')
+ local p=f.nearbyInvites.__draw.points[1]; assert(p[2]==400)
+ assert(f.nearbyGuide.__draw.points[1][3]<f.nearbyBuffCard.__draw.points[1][3]-f.nearbyBuffCard.__draw.h-200,'guide sits below Buff requests')
  IsResting=function() return true end; B.db.pauseResting=false; B.ManaFloorReached=function() error('no meaningless mana read') end
  assert(not B:NearbyPauseReason(),'browsing should not be paused for unusable casting preferences')
  B.db.nearbyEnabled=true; B:CreateNearbyWindow(); B:UpdateNearbyWindow(); assert(not B.nearbyFrame.resting.shown)

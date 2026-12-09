@@ -8,7 +8,7 @@ function B:BuildContextControls(parent,category,ui)
   local group={buttons={},category=category}; self.contextControls[category]=group
   for i,context in ipairs({"solo","party","raid"}) do
     local selected=context
-    local button=ui.flatButton(parent,names[context],18+(i-1)*84,-8,78,function()
+    local button=ui.flatButton(parent,names[context],12+(i-1)*102,-8,90,function()
       if A.Combat() then return end
       -- Discard unfinished input before a context change; never save it into another setup.
       local f=B.options
@@ -20,18 +20,32 @@ function B:BuildContextControls(parent,category,ui)
       if category=="buffs" then B.buffsHelpersView=nil end -- back from Class helpers to the buff list
       B:Options()
     end)
-    button:SetSize(78,26); group.buttons[context]=button
+    button:SetSize(90,26); group.buttons[context]=button
     button.searchCoverageId=category..".context"
     ui.addHelp(button,names[context],context=="solo" and "Solo is the baseline. Party and Raid follow these preferences until you change individual choices in those setups." or (context=="party" and "Applied automatically when you join a party. Unchanged preferences follow Solo." or "Applied automatically while you are in a raid. Unchanged preferences follow Solo."))
   end
   group.active=ui.label(parent,"",298,-15,"GameFontDisableSmall",220); group.active:Hide() -- the window header already shows the active setup
-  group.reset=ui.button(parent,"Use Solo settings",540,-8,160,function()
-    B:CustomizeSituation(B:EditorContext(category),category,false); B:Options()
+  -- Shown only when Party or Raid has its own changes: a small link at the end of the status sentence
+  -- ("Party has its own changes. Reset to Solo") that drops them so the tab follows Solo again.
+  group.reset=CreateFrame("Button",nil,parent); group.reset:SetSize(110,16)
+  group.reset.text=group.reset:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); group.reset.text:SetPoint("LEFT",0,0)
+  group.reset:SetFontString(group.reset.text); group.reset:SetText(B:Text("Reset to Solo"))
+  local function paintReset(hover) local a=B.OptionsTheme and B.OptionsTheme.accent or {1,1,1}; local k=hover and 1 or .85; local t=group.reset.text; if t and t.SetTextColor then t:SetTextColor(a[1]*k,a[2]*k,a[3]*k) end end
+  group.reset:SetScript("OnClick",function()
+    if A.Combat() then return end
+    B:CustomizeSituation(B:EditorContext(category),category,false)
+    -- Once no older Party or Raid changes remain, the tabs disappear: go back to the one set of choices.
+    if not B:SituationLegacy(category) then B.editContexts=B.editContexts or {}; B.editContexts[category]="solo" end
+    B:Options()
   end)
+  group.reset.searchCoverageId=category..".solo"
+  ui.addHelp(group.reset,"Reset to Solo","Drops the changes made on this tab for this page. The tab then follows your Solo settings again. Other pages are not changed.")
+  group.reset:HookScript("OnEnter",function() paintReset(true) end); group.reset:HookScript("OnLeave",function() paintReset(false) end)
+  group.paintReset=paintReset
   group.status=ui.label(parent,"",18,-40,"GameFontDisableSmall",680)
   -- Dual spec: one switch per character, shared by every page. Shown for every character so Spec 2 can be prepared early.
   if ui.check then
-    group.specCheck=ui.check(parent,"Different settings per spec",18,-36,function(c)
+    group.specCheck=ui.check(parent,"Different settings per spec",12,-36,function(c)
       if A.Combat() or not B:SetSpecEnabled(c:GetChecked()==true) then c:SetChecked(B:SpecEnabled()) return end
       B:Options()
     end)
@@ -65,7 +79,7 @@ function B:BuildContextControls(parent,category,ui)
   end
   if category=="buffs" then
     -- Class helpers sit beside Solo / Party / Raid but are not a setup: pet, Healthstone, Soulstone, Oath and tracking apply everywhere.
-    group.helpers=ui.flatButton(parent,"Class helpers",306,-8,152,function()
+    group.helpers=ui.flatButton(parent,"Class helpers",318,-8,152,function()
       if A.Combat() then return end
       local f=B.options
       if f then
@@ -77,27 +91,23 @@ function B:BuildContextControls(parent,category,ui)
     local class=A.Class("player")
     if class=="DRUID" or class=="MAGE" or class=="PRIEST" or class=="PALADIN" then
       B.soloUI=ui
-      group.groupSpell=ui.button(parent,"Solo group spells...",466,-8,234,function()
+      group.groupSpell=ui.button(parent,"Solo group spells...",470,-8,234,function()
         B:OpenSoloVersionSettings()
       end)
       group.groupSpell.searchCoverageId="buffs.solo-version"
       ui.addHelp(group.groupSpell,"Solo group spells","Choose whether your selected personal buffs use the group version or the single-target version while you are alone. This does not enable buffing other players.")
     end
     -- Party and Raid: reach the group spell settings from here (Groups page popup) and keep the reset beside it.
-    group.groupLink=ui.button(parent,"Group spells...",466,-8,98,function()
+    group.groupLink=ui.button(parent,"Group spells...",470,-8,115,function()
       local ctx=B:EditorContext("buffs")
       B:OpenPartyGroupSpellSettings(ctx=="raid" and "Raid" or "Party")
     end)
     group.groupLink.searchCoverageId="groups.threshold"
     ui.addHelp(group.groupLink,"Group spells","Opens the Group spells settings for this setup: when a group spell replaces several single buffs. Your own choice while alone is on the Solo tab.")
-    group.reset:ClearAllPoints(); group.reset:SetPoint("TOPLEFT",parent,"TOPLEFT",570,-8); group.reset:SetSize(130,26)
     group.helpers:SetSize(152,26)
-    -- Same wand as the Helpers page in the sidebar; Navigation tints it with the tab.
-    local theme=B.OptionsTheme
-    group.helpers.icon=group.helpers:CreateTexture(nil,"ARTWORK"); group.helpers.icon:SetSize(16,16); group.helpers.icon:SetPoint("LEFT",14,0)
-    if theme and theme.media then group.helpers.icon:SetTexture(theme.media.."NavHelpers") end
+    -- A plain pill like Solo, Party and Raid: no icon, text centred.
     local text=group.helpers.GetFontString and group.helpers:GetFontString()
-    if text then text:ClearAllPoints(); text:SetPoint("LEFT",36,0); text:SetPoint("RIGHT",-10,0); text:SetJustifyH("CENTER") end
+    if text then text:ClearAllPoints(); text:SetPoint("LEFT",10,0); text:SetPoint("RIGHT",-10,0); text:SetJustifyH("CENTER") end
     -- The rule sits midway between Raid and the tab.
     group.helpersRule=group.helpers:CreateTexture(nil,"ARTWORK"); group.helpersRule:SetColorTexture(.30,.33,.40,1)
     group.helpersRule:SetSize(1,22); group.helpersRule:SetPoint("RIGHT",group.helpers,"LEFT",-21,0)
@@ -147,6 +157,7 @@ end
 
 function B:UpdateContextControls()
   for category,group in pairs(self.contextControls or {}) do
+    local legacy=self:SituationLegacy(category) or self:EditorContext(category)~="solo"
     local context=self:EditorContext(category)
     local compact=category=="buffs" and self:MyBuffsCompact()
     if compact then self.buffsHelpersView=true end
@@ -160,7 +171,9 @@ function B:UpdateContextControls()
     group.active:SetText(self:SituationBadge())
     if group.groupSpell then group.groupSpell:SetShown(context=="solo" and not helpers and not compact) end
     if group.groupLink then group.groupLink:SetShown(context~="solo" and not helpers and not compact) end
-    group.reset:SetShown(context~="solo" and not helpers); group.reset:SetEnabled(context~="solo" and not A.Combat())
+    group.reset:SetShown(context~="solo" and custom and not helpers and true or false); group.reset:SetEnabled(not A.Combat())
+    if group.groupLink then group.groupLink:SetWidth(234) end
+    group.status:Show()
     if compact then
       -- Nothing to switch between: no Solo / Party / Raid, no tab strip. The Tracking controls fill the page.
       for _,button in pairs(group.buttons) do button:Hide() end
@@ -169,10 +182,42 @@ function B:UpdateContextControls()
       for _,button in pairs(group.buttons) do button:Show() end
       if group.helpers then group.helpers:Show() end
     end
+    -- Without older Party or Raid changes there is nothing to switch between: My buffs keeps a two-tab strip
+    -- (Buffs / Class helpers); Weapons and Consumables have no tab strip at all.
+    if not compact then
+      group.buttons.party:SetShown(legacy); group.buttons.raid:SetShown(legacy)
+      group.buttons.solo:SetText(self:Text(legacy and "Solo" or "Buffs"))
+      group.buttons.solo:SetShown(legacy or category=="buffs")
+      if group.helpers then
+        group.helpers:ClearAllPoints(); group.helpers:SetPoint("TOPLEFT",legacy and 318 or 114,-8)
+        if group.helpersRule then group.helpersRule:SetShown(legacy) end
+      end
+      -- The tab row hangs off the banner's own edge, so it is flush with the banner and the cards whatever the page offset.
+      local page=self.options and self.options.pages[category=="buffs" and 1 or category=="weapons" and 7 or 5]
+      local banner=page and page.bannerCard
+      if banner then
+        local solo,party,raid=group.buttons.solo,group.buttons.party,group.buttons.raid
+        solo:ClearAllPoints(); solo:SetPoint("TOPLEFT",banner,"BOTTOMLEFT",0,-12)
+        party:ClearAllPoints(); party:SetPoint("TOPLEFT",solo,"TOPRIGHT",12,0)
+        raid:ClearAllPoints(); raid:SetPoint("TOPLEFT",party,"TOPRIGHT",12,0)
+        if group.helpers then group.helpers:ClearAllPoints(); group.helpers:SetPoint("TOPLEFT",legacy and raid or solo,"TOPRIGHT",12,0) end
+      end
+    end
     -- The spec bar also lets single-spec characters prepare Spec 2; never on Class helpers.
     local showBar=group.specCheck~=nil and not compact and not helpers and self:SpecApplies(category)
     local specOn=showBar and self:SpecEnabled()
+    -- Weapons and Consumables without a tab strip: the spec row and the page body move up into its place.
+    local lift=(not legacy and category~="buffs") and 28 or 0
     if group.specCheck then
+      if group.liftApplied~=lift then
+        group.liftApplied=lift
+        -- Consumables: in line with the switch in the pill below; elsewhere flush with the banner.
+        local page=self.options and self.options.pages[category=="buffs" and 1 or category=="weapons" and 7 or 5]
+        group.specCheck:ClearAllPoints()
+        if page and page.bannerCard then group.specCheck:SetPoint("TOPLEFT",page.bannerCard,"BOTTOMLEFT",category=="buffs" and 1 or 6,-40+lift) else group.specCheck:SetPoint("TOPLEFT",12,-36+lift) end
+        group.specLabel:ClearAllPoints(); group.specLabel:SetPoint("TOPLEFT",470,-43+lift)
+        for i,button in ipairs(group.specButtons) do button:ClearAllPoints(); button:SetPoint("TOPLEFT",540+(i-1)*82,-38+lift) end
+      end
       group.specCheck:SetShown(showBar==true); group.specCheck:SetChecked(specOn==true)
       group.specLabel:SetShown(specOn==true)
       for i,button in ipairs(group.specButtons) do
@@ -181,17 +226,24 @@ function B:UpdateContextControls()
         button.activeDot:SetShown(specOn==true and self:SpecGroup()==i)
       end
       local parentFrame=group.status:GetParent()
-      group.status:ClearAllPoints(); group.status:SetPoint("TOPLEFT",parentFrame,"TOPLEFT",showBar and 232 or 18,-40)
+      group.status:ClearAllPoints(); group.status:SetPoint("TOPLEFT",parentFrame,"TOPLEFT",showBar and 232 or 18,-40+lift)
       group.status:SetWidth(specOn and 230 or (showBar and 468 or 680)); group.status:SetWordWrap(false)
     end
     -- Weapons and Consumables start right under the status row, so they step down to make room for the bar.
     local f=self.options
     local body=f and (category=="weapons" and f.weaponContent or category=="consumables" and f.consumableBody)
     if body then
-      body:ClearAllPoints(); body:SetPoint("TOPLEFT",0,showBar and -20 or (category=="consumables" and 4 or 0)); body:SetPoint("BOTTOMRIGHT",0,0)
+      body:ClearAllPoints(); body:SetPoint("TOPLEFT",0,(showBar and -20 or (category=="consumables" and 4 or 0))+lift); body:SetPoint("BOTTOMRIGHT",0,0)
     end
     if specOn then group.status:SetText(self:Text("Editing Spec %d; active Spec %d.",self:EditSpec(),self:SpecGroup()))
-    elseif compact then elseif helpers then group.status:SetText("") else group.status:SetText(self:Text(context=="solo" and "Solo preferences. Party and Raid follow unchanged settings." or custom and (context=="party" and "Applied automatically in a party. Other settings still follow Solo." or "Applied automatically in a raid. Other settings still follow Solo.") or (context=="party" and "Following Solo settings. Change a setting to customize Party." or "Following Solo settings. Change a setting to customize Raid."))) end
+    elseif compact then elseif helpers then group.status:SetText("") elseif not legacy then group.status:SetText("") else group.status:SetText(self:Text(context=="solo" and "Party or Raid still has its own older choices. Open them to review or reset." or custom and (context=="party" and "Party has its own changes." or "Raid has its own changes.") or (context=="party" and "Following Solo. Change anything here to give Party its own." or "Following Solo. Change anything here to give Raid its own."))) end
+    -- The reset link reads as the end of the status sentence.
+    if group.reset:IsShown() then
+      local w=group.status.GetStringWidth and group.status:GetStringWidth() or 0
+      if type(w)~="number" then w=0 end
+      group.reset:ClearAllPoints(); group.reset:SetPoint("LEFT",group.status,"LEFT",math.min(w,380)+8,0)
+      if group.paintReset then group.paintReset(false) end
+    end
   end
   self:ApplyClassHelpersView()
 end

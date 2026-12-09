@@ -1,3 +1,101 @@
+# BuffTap 1.32.0
+
+Final release of the 1.32 redesign. The sections below list what changed in each beta; this section lists the last changes before release.
+
+## Changed since beta8
+- Patch notes: the "Recent updates only" note no longer overlaps the last lines of the scrolling list (the list now ends 152 px above the page bottom).
+- Onboarding: one switches page (Finish setup, Open all settings, Copy settings from another character), Esc and the close button apply the current switches, then a tiles page (Change binding, Reminder look, Sounds, Set up supplies, How BuffTap works, Open all settings). Friendly-target buffing is off but offered; solo thank-yous on; weapon buffs remind and apply with empty hands skipped; Nearby friend and guild alert on; class colours; per-class readiness switches for Hunter, Warlock and Paladin.
+- Diagnostics: Why nothing shows (plain-line health check, also in the full check-up); Reset all settings moved here from Binding & sound.
+- Groups: Own group threshold link replaces the always-visible per-buff Group spell at row.
+- Engine: an aspect only counts another aspect as covering it when the player has that aspect enabled (Hawk is shown while an unchosen Cheetah is active).
+- Customization: even row spacing, compact Camping and Supplies cards (preview 200 px, one action row across both columns), accent colour row, custom colour controls only for Custom colour, Move Nearby window, Preview header rule fixed, Effect and Text cards no longer clip their last control.
+- Cleanup: removed six unused functions, the unused More options bar and its stale comments. Locales: new strings in deDE, esES, frFR and ptBR.
+
+# BuffTap 1.32.0-beta8
+
+## Changed since beta7
+- Every page uses one recipe: a 120 px banner (Consumables, Weapons, Supplies, Camping and Nearby new, Conveniences and Cleanse kept), titled cards, one switch per row with a quiet value on the right, and no More options bars. Explanations moved into tooltips.
+- Consumables: rows are 76 px (106 for the multi-choice row), always showing Where, refresh timing and the order note. Weapons: class, coating and timing cards stack under the banner; timing always visible.
+- Conveniences: always open, rows 30 px apart. Cleanse: What to remove and On who share one card.
+- Nearby, Supplies, Camping: rebuilt under their banners; the Nearby guide hides the two cards while open.
+- Groups: All buffs card (coverage, group spells with a quiet "N+ players" value, pets, ready checks) and an Each buff card (list with a who-gets-it line, segment, class chips, Also on me, Group spell at, raid groups link).
+- Popups, menus and the item picker are lighter with an accent border and a dimmed window behind.
+- The My buffs sidebar tip is shorter and closes on click.
+- Cleanse: switches instead of chips (two columns), tabs moved into the header so the banner sits where it does on every page. Groups: tabs clear of the first card, "Use the shared groups" link, list titles no longer wrap. Nearby: Window appearance sits in the list title row.
+- Locales: new strings in deDE, esES, frFR and ptBR.
+
+# BuffTap 1.32.0-beta7
+
+## Changed since beta5 (approved mockup)
+- Conveniences: art band (tavern art cropped to 690x52), "Thank-yous" and "Everyday helpers" cards with one switch per 32 px row, hairlines and quiet right-side values (emote and delay, resting exceptions, dismiss length). More options adds outsiders, resting, emote/delay, message, unrecognized items and the dismiss length selector. The beta5 explanation lines are gone.
+- Cleanse & revive: art band; What to remove and On who are chips (spell names in the chip tooltip, unavailable types named after the chips); border colour row; Resurrection rows with a quiet "Group and target" value, targets on one row. No More options bar on this page. Spell names are listed once across ranks.
+- Nearby: two cards (Buffing nearby players, The list) with one switch per 30 px row; Buff requests below; How Nearby works last.
+- Locales: new strings in deDE, esES, frFR and ptBR.
+
+# BuffTap 1.32.0-beta5
+
+## Changed since beta4
+- Situations: one-time migration (`situationsRetired=1`) clears saved Party/Raid values for My buffs, Weapons and Consumables; the old values are kept in `situationRetiredBackup` and not used. Later Party/Raid data (an imported profile) still shows the tabs with Reset to Solo.
+- Class crests: placed from the control's left edge (switch track is 32 px even on 20 px controls), 18 px, label 7 px after. "Also on me" label clears its switch.
+- Groups per-buff card: link at -50; class choices move up 30 px when the buff has no own group switches; rows 27 px apart; list and detail cards are sized to the content (list keeps room for every buff). Cards start 16 px higher.
+- Conveniences: Solo thanks in two columns beside the art with one-line notes; emote and delay share a row above the message. Conveniences card is two columns of switches with notes (226 px). More options bar at -542.
+- Cleanse: Who switches each have a note; Resurrection is three columns with notes and the "Uses ..." note in the title row. Never-cleanse list section 150 px.
+- Locales: new strings in deDE, esES, frFR and ptBR.
+
+# BuffTap 1.32.0-beta4
+
+## Changed since beta3
+- Situations: Party and Raid copies of My buffs, Weapons and Consumables are retired from the UI. `B:SituationLegacy(category)` is true when saved Party/Raid values exist; only then are the Solo/Party/Raid tabs and Reset to Solo shown. Existing Party/Raid values still apply at runtime. Reset returns the editor to Solo once nothing is left. My buffs keeps a "Buffs" tab beside Class helpers; Weapons and Consumables lift the spec row and body 28 px into the empty tab row.
+- New location values `groups` (any party or raid) and `raids` for `weaponLocation` and `consumableLocations`, via `B:LocationPause`, `B:LocationName`, `B:LocationChoices`. Normalizers and situation cleaning accept them.
+- Class crests beside every class switch: Groups per-buff recipient classes, the blessing recipient popup, class-aware target blessings.
+- Groups: per-buff raid group / party switches hidden behind "+ Different raid groups for this buff" unless a group differs.
+- My buffs: More options bar, Reset default timings and Review class setup removed; switch row on a card. Class setup moved to Diagnostics as "Run initial setup".
+- Reset to Solo is an inline accent link after the status sentence.
+- Conveniences: More options (thank-you message, emote, delay, outsiders, resting, dismiss) with a one-line thanks summary when closed.
+- Cleanse: rows only for types your class can remove, plus "Your class can't remove: ..."; Never-cleanse list and border colour behind More options.
+- Locales: all new strings in deDE, esES, frFR and ptBR.
+
+# BuffTap 1.32.0-beta3
+
+## Changed since beta2
+- More options is now a full-width bar (accent title, summary of what it holds, Show/Hide, chevron) placed directly under the content it extends.
+- My buffs: Combat expiry warning no longer re-anchored over the list by the options refresh; feature switches in three even columns; Default timings and Review class setup open from the bar; the list, switch row and bar stack bottom-up with no overlap in either state.
+- Weapons: the timing card is hidden with its controls when More options is closed (it had stayed as an empty card).
+- Locales: Show, Hide and three summaries.
+
+# BuffTap 1.32.0-beta2
+
+Redesign, presentation only. New saved key `moreOptions` (per-page open state, character profile). Mocked tests only; not committed, pushed or published.
+
+## Changed since beta1
+- `T.MoreToggle(parent,key,onToggle)`: per-page "More options / Fewer options" link stored in `db.moreOptions[key]`.
+- My buffs: feature switches (Combat expiry warning, Rebuff after BG deaths, SmartShift) in one row under the list; Default refresh timings in More options; Review class setup bottom right. The list ends above them (fixes the overlap from beta1's taller page).
+- Consumables: rows collapse to 56 px (80 with the elixir strip); Where, refresh timing, auto order, Pause while resting and Hover choices show with More options (`f.layoutConsumables`).
+- Weapons: refresh timing card (timing, replace, resting pause, where, skip) and the hands note show with More options.
+- Seconds sliders snap to whole minutes from 120 s while dragging.
+- Tooltips: `T.Tooltip` watches its owner and hides as soon as the owner is not under the pointer or not visible (scrolling, page changes).
+- Keybind and Click have separate tooltips; consumable timing label is "Refresh".
+- My buffs Party/Raid: Group spells... and Reset to Solo are equal width (115).
+- Theme: calmer palette, card outlines .035, row outlines removed (hover outline kept), radius 10 for cards, 6 for controls.
+
+# BuffTap 1.32.0-beta1
+
+Redesign step 1 (presentation only). No saved-variable schema change. Mocked tests only; not committed, pushed or published.
+
+## Changed
+- Header: banner art 340 px wide in an 86 px header (was 120). `B.OptionsPageTop` -132 -> -98; search box and results popup moved up 32-34 px. "Active setup" -> "Now using", placed left of the Enable switch.
+- Sidebar: three labelled groups (Buffing: My buffs, Groups, Target, Nearby, Cleanse; Items: Consumables, Weapons, Supplies, Camping; Settings: Conveniences, Customization, Blacklist, Profiles, Diagnostics, Patch notes). Items 32 px tall on a 36 px rhythm; `f.navSections` holds the headings.
+- Helpers page renamed Conveniences (tab name, title, description, cross-references in tooltips and search). The Buff requests section frame (`helperWindow.requests`) is reparented to the Nearby page between Player list and How Nearby works; the open guide replaces it while shown. Conveniences cards below Solo thanks move up 200 px. Finder entries `requests.*` now point at tab 4. The Nearby header shortcut is removed; the Groups shortcut opens Nearby.
+- Theme: seconds sliders show whole minutes as "N min" and accept `Nm`/`Ns` input (a bare number uses the unit shown). Selected chips are accent-tinted instead of solid. Switch knobs turn dark when the accent is pale.
+- Wording: consumable mode buttons Keybind/Click with a new tooltip; "Auto: X" -> "Best available: X"; My buffs and consumable timing headers -> "Refresh before expiry"; "not learned yet" in grey; Paladin "Use Buffs settings" -> "Follow My buffs", "Buffs recipient filters" -> "Recipient filters"; "Open setup tray" -> "Open camp tray"; Profiles description says profiles.
+- Situations: "Use Solo settings" -> "Reset to Solo", shown only when the Party/Raid tab is customized, with a tooltip. The status line is re-shown after the page-head cleanup (it had been hidden) and reads "Following Solo..." or "... has its own changes...". On My buffs, Group spells... widens when Reset is hidden.
+- Groups: the per-buff threshold label reads "Own threshold" when the buff overrides the shared value.
+- Locales: new strings in deDE, esES, frFR and ptBR.
+- PatchNotes: 1.32.0-beta1 entry added; oldest entry dropped to keep ten.
+
+## Tests
+- Updated for the new design: sidebar geometry (test_options1170, test_blessings), unlearned colour (test_visual_status), situation reset visibility and status text (test_situation_controls_1269, test_class_helpers_tab).
+
 # BuffTap 1.31.1
 
 ## Added

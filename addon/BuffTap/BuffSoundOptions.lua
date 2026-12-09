@@ -61,7 +61,7 @@ function B:OpenBuffSoundEditor(context,def)
     p=CreateFrame("Frame","BuffTapBuffSoundEditor",self.options,"BackdropTemplate"); self.buffSoundEditor=p
     p:SetSize(588,454); p:SetPoint("CENTER"); p:SetFrameStrata("DIALOG"); p:SetFrameLevel(self.options:GetFrameLevel()+80); p:SetClampedToScreen(true); p:EnableMouse(true)
     p:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-    p:SetBackdropColor(unpack(T.menu)); p:SetBackdropBorderColor(unpack(T.border)); T.Surface(p,"menu")
+    p:SetBackdropColor(unpack(T.menu)); p:SetBackdropBorderColor(unpack(T.border)); T.Popup(p,self.options)
     p.title=ui.label(p,"",18,-18,"GameFontNormalLarge",550)
     p.enabled=ui.check(p,"Play reminder sound",18,-53,function(c)
       if B:SetBuffAlertEnabled(p.context,p.key,c:GetChecked()==true) then B:RenderBuffSoundEditor(false) end

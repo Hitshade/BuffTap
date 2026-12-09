@@ -888,9 +888,6 @@ function B:RequestDefinitions()
   for _,def in ipairs(self.Buffs) do if keys[def.key] or REQUEST_EXTRA[def.key] then list[#list+1]=def end end
   return list
 end
-function B:RequestBuffChoices()
-  return self:RequestDefinitions()
-end
 function B:RequestableBuffs(entry,scope)
   local group=scope=="group" or (scope==nil and entry and self:NearbyGroupMember(entry.unit))
   if not self.db.enabled or A.Combat() or not entry or not A.Text(entry.class) then return nil end
@@ -1242,7 +1239,7 @@ function B:CreateNearbyWindow()
     self.nearbySnapshot=nil; self:RequestRefresh("nearby resting",0); self:UpdateNearbyWindow()
     if self.options and self.options.nearbyWhileResting then self.options.nearbyWhileResting:SetChecked(self.db.nearbyWhileResting) end
   end)
-  hint(f.resting,function() return self:Text(self.db.nearbyWhileResting and "Buffing in cities and inns" or "Paused in cities and inns") end,self:Text("Click to switch. Gold: Nearby buffs players in cities and inns. Grey: it pauses there. Your own reminders follow the Helpers resting pause."))
+  hint(f.resting,function() return self:Text(self.db.nearbyWhileResting and "Buffing in cities and inns" or "Paused in cities and inns") end,self:Text("Click to switch. Gold: Nearby buffs players in cities and inns. Grey: it pauses there. Your own reminders follow the Conveniences resting pause."))
   hint(f.allPlayers,function() return self.db.nearbyShowAll and "Show only players needing buffs" or "Show all nearby players" end,"Grey: only players who need your buffs. Gold: everyone nearby. Every listed player has an invite button.")
   f.status=label(c,"",6,-31); f.status:SetWidth(198); f.status:SetJustifyH("LEFT"); f.status:SetWordWrap(true)
   f.statusButton=CreateFrame("Button",nil,c); f.statusButton:SetPoint("TOPLEFT",4,-25); f.statusButton:SetSize(198,34)

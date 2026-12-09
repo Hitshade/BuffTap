@@ -3,7 +3,7 @@
 local _,B=...
 local A,T=B.API,B.OptionsTheme
 local function L(s,...) return B:Text(s,...) end
-local pages={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Helpers","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies"}
+local pages={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies"}
 local views={buff="Buff reminder",camp="Camping",supply="Supplies",nearby="Nearby window",binding="Binding & sound",interface="Interface",cleansing="Cleansing",combat="Combat cleansing",helpers="Class helpers"}
 local registry={}
 local helpGroups,helpExclusions
@@ -13,23 +13,23 @@ local function add(id,tab,view,title,anchor,terms,note,applies)
 end
 add("buffs.list",1,nil,"My buffs","buffScroll","personal self class buff priorities refresh seconds sound",nil,nil)
 add("buffs.expiry",1,nil,"Combat expiry warning","combatExpiry","expire combat warning",nil,nil)
-add("buffs.bg",1,nil,"Rebuff after BG deaths","bgRecovery","battleground recovery death",nil,nil)
+add("buffs.bg",1,nil,"Rebuff after BG deaths","bgRecovery","battleground recovery death personal buffs bg",nil,nil)
 add("buffs.form",1,nil,"SmartShift: restore previous form","smartShift","form ghost wolf",nil,"smartshift")
-add("buffs.timings",1,nil,"Reset default timings","resetBuffsButton","reset default seconds",nil,nil)
-add("helpers.tracking",1,"helpers","Tracking","helpers.trackerPick","tracking minimap herbs mining","Class helpers are shared by this character's setups.",nil)
+add("diag.setup",11,nil,"Run initial setup","classSetup","review class setup onboarding walkthrough wizard first time start again",nil,nil)
+add("helpers.tracking",1,"helpers","Tracking","helpers.trackerPick","tracking minimap herbs mining pet and tracking class helpers","Class helpers are shared by this character's setups.",nil)
 add("helpers.treasure",1,"helpers","Keep Find Treasure active","helpers.treasure","dwarf treasure racial",nil,"treasure")
-add("helpers.pet",1,"helpers","Keep my pet ready","helpers.petCheck","hunter warlock demon pet",nil,"pet")
-add("helpers.healthstone",1,"helpers","Prepare a personal Healthstone","helpers.stoneCheck","warlock healthstone",nil,"WARLOCK")
-add("helpers.soulstone",1,"helpers","Keep a Soulstone up","helpers.soulCheck","warlock soulstone healer assigned",nil,"WARLOCK")
-add("helpers.oath",1,"helpers","Maintain assigned Oath","helpers.oathCheck","paladin oath",nil,"PALADIN")
+add("helpers.pet",1,"helpers","Keep my pet ready","helpers.petCheck","hunter warlock demon pet class readiness",nil,"pet")
+add("helpers.healthstone",1,"helpers","Prepare a personal Healthstone","helpers.stoneCheck","warlock healthstone class readiness",nil,"WARLOCK")
+add("helpers.soulstone",1,"helpers","Keep a Soulstone up","helpers.soulCheck","warlock soulstone healer assigned target class readiness",nil,"WARLOCK")
+add("helpers.oath",1,"helpers","Maintain assigned Oath","helpers.oathCheck","paladin oath class readiness",nil,"PALADIN")
 add("cleanse.enable",14,"cleansing","Enable cleansing","cleanseEnable","cleanse dispel decurse debuff",nil,nil)
 add("cleanse.types",14,"cleansing","What to remove","cleanseTypesAnchor","magic poison disease curse removal",nil,nil)
 add("cleanse.border",14,"cleansing","Border colour by type","cleanseBorder","border outline glow color",nil,nil)
 add("cleanse.who",14,"cleansing","Who","cleanseWho.cleanseSelf","self group target nearby",nil,nil)
 add("cleanse.revive",14,"cleansing","Offer resurrection","reviveEnable","resurrect revive rebirth healer","Your class must have a resurrection ability.",nil)
 add("cleanse.order",14,"cleansing","Cleanse before resurrection","cleanseFirst","order revive cleanse",nil,nil)
-add("cleanse.never",14,"cleansing","Never cleanse","cleanseInput","ignore blacklist debuff dangerous injection","Shared by all characters.",nil)
-add("cleanse.restore",14,"cleansing","Restore built-in entries","cleanseRestore","reset dangerous exclusion",nil,nil)
+add("cleanse.never",14,"cleansing","Never cleanse","cleanseNeverButton","ignore blacklist debuff dangerous injection","Shared by all characters.",nil)
+add("cleanse.restore",14,"cleansing","Restore built-in entries","cleanseNeverButton","reset dangerous exclusion",nil,nil)
 add("cleanse.self",14,"combat","Yourself (main icon)","combatCleanse","combat cleanse self solo click left right","Prepared self clicks use your main icon's size and position.",nil)
 add("cleanse.preview",14,"combat","Self preview","combatCleansePreviewButton","combat cleanse preview",nil,nil)
 add("cleanse.group",14,"combat","Party and raid","combatGridUI.enabled","combat cleanse group grid frames boxes","Prepared group clicks are independent of the main icon. No reminder sounds.",nil)
@@ -46,21 +46,29 @@ add("cleanse.follow",14,"combat","Follow my buff icon","combatGridUI.follow","co
 add("cleanse.reset",14,"combat","Reset frames","combatGridUI.reset","combat cleanse grid defaults reset",nil,nil)
 add("groups.enable",2,nil,"Enable party / raid","groupEnable","party raid group enable",nil,nil)
 add("groups.smart",2,nil,"Use group spells automatically","smartGroup","prayer brilliance greater threshold group version spell arcane gift of the wild fortitude spirit shadow protection kings wisdom might sanctuary",nil,nil)
-add("groups.threshold",2,nil,"Group threshold","groupCasting","one player solo self greater minimum three players threshold group version spell","Open the settings button to choose the minimum number of players.",nil)
-add("groups.coverage",2,nil,"Default coverage","groupSharedTitle","subgroup raid recipients",nil,nil)
-add("groups.buff",2,nil,"Per-buff customization","assignmentListTitle","class tank healer role self recipients",nil,nil)
+add("groups.threshold",2,nil,"Group threshold","groupCasting","one player solo self greater minimum needing three players threshold group version spell","Open the settings button to choose the minimum number of players.",nil)
+add("groups.coverage",2,nil,"Default coverage","groupSharedTitle","include my party subgroup raid groups recipients coverage",nil,nil)
+add("groups.buff",2,nil,"Per-buff customization","assignmentListTitle","class tank healer role self recipients who gets this buff single target when gone allow",nil,nil)
 add("groups.pets",2,nil,"Buff pets","buffPets","pet group",nil,nil)
 add("groups.ready",2,nil,"Top up at ready checks","readyTopUp","ready check group",nil,nil)
 add("groups.role",2,nil,"Guess tanks from stance","roleGuess","tank healer role stance",nil,nil)
-add("groups.paladin",2,nil,"Party blessings","blessingIntro","paladin class blessing kings wisdom might",nil,"PALADIN")
+add("groups.paladin",2,nil,"Party blessings","blessingIntro","paladin class blessing kings wisdom might same everyone by class follow raid defaults group tank healer role order priority",nil,"PALADIN")
 add("groups.exceptions",2,nil,"Player exceptions","blessingIntro","paladin wisdom blessing exception remember player","Expand a class row to choose a player's blessing and Remember it.","PALADIN")
 add("groups.greater",2,nil,"Use Greater Blessings","blessingSmart","paladin greater reagent blessing kings wisdom might sanctuary group version",nil,"PALADIN")
-add("groups.follow",2,nil,"Use Buffs settings","followBuffSettings","paladin assignment reset",nil,"PALADIN")
+add("groups.follow",2,nil,"Follow My buffs","followBuffSettings","paladin assignment reset use buffs settings follow",nil,"PALADIN")
+add("groups.filters",2,nil,"Recipient filters","blessingFilterButton","paladin exclude skip players class filter recipients blessing",nil,"PALADIN")
+add("groups.copy",2,nil,"Copy party assignments","copyPartyBlessings","paladin raid copy party blessings groups assignments",nil,"PALADIN")
+add("groups.group",2,nil,"Buff this group","blessingSelected","paladin raid group subgroup enable skip blessing",nil,"PALADIN")
+add("groups.sounds",2,nil,"Buff sounds","blessingSoundsButton","sound ding blessing buff mute",nil,"PALADIN")
+add("cleanse.rebirth",14,"cleansing","Also use Rebirth","reviveRebirth","druid rebirth resurrect combat revive",nil,"DRUID")
+add("thanks.heading",9,nil,"Thank-yous","helpers.checks.helperThanks","thank thanks yous emote whisper",nil,nil)
+add("helpers.heading",9,nil,"Everyday helpers","pauseResting","everyday helpers conveniences resting pvp dismiss",nil,nil)
+add("buffs.charges",1,nil,"Refresh at charges",nil,"shield lightning water earth charges stacks refresh",nil,"SHAMAN")
 add("target.enable",3,nil,"Enable friendly target buffing","friendlyTarget","target player buff",nil,nil)
-add("target.refresh",3,nil,"Default target refresh","targetDefaultSlider","target seconds refresh",nil,nil)
+add("target.refresh",3,nil,"Default target refresh","targetDefaultSlider","target seconds refresh default timings",nil,nil)
 add("target.blessings",3,nil,"Class-aware target blessings","targetClassAware","paladin priority kings wisdom might fallback",nil,"PALADIN")
 add("target.fallback",3,nil,"Allow fallback to the next blessing","targetBlessingFallback","paladin fallback priority",nil,"PALADIN")
-add("target.spells",3,nil,"Spell availability & refresh timing","targetHeaders","target class spells override",nil,nil)
+add("target.spells",3,nil,"Spell availability & refresh timing","targetHeaders","target class spells override timing allow availability",nil,nil)
 add("nearby.enable",4,nil,"Enable nearby window","nearbyEnable","nearby list names",nil,nil)
 add("nearby.all",4,nil,"Show all nearby players","nearbyAll","list everyone",nil,nil)
 add("nearby.buff",4,nil,"Offer nearby buffs","nearbyBuffing","nearby buff offers",nil,nil)
@@ -77,8 +85,8 @@ add("nearby.pvp",4,nil,"Prevent accidental PvP flagging","nearbyPvp","pvp flag p
 add("nearby.guide",4,nil,"How Nearby works","nearbyGuideToggle","guide help icons",nil,nil)
 add("cons.enable",5,nil,"Enable consumable reminders","consumablesEnable","food flask elixir utility",nil,nil)
 add("cons.rest",5,nil,"Pause while resting","consumableRestPause","food consumable town inn resting","All consumable categories, across this character's setups.",nil)
-add("cons.food",5,nil,"Food","consumableRows.1.location","food where location dungeon raid everywhere auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Location follows the edited setup. Enable the category and consumable reminders to use it.",nil)
-add("cons.flask",5,nil,"Flask","consumableRows.2.location","flask where location dungeon raid auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
+add("cons.food",5,nil,"Food","consumableRows.1.location","food where location dungeon raid everywhere group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up",nil,nil)
+add("cons.flask",5,nil,"Flask","consumableRows.2.location","flask where location dungeon raid group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
 add("cons.elixir",5,nil,"Elixirs","consumableRows.3.location","elixir where location dungeon raid auto manual choose multiple",nil,nil)
 add("cons.utility",5,nil,"Utility","consumableRows.4.location","utility equipment censer headmaster where location choose multiple",nil,nil)
 add("cons.retry",5,nil,"Retry reminders","consumeRetry","consumable retry restore",nil,nil)
@@ -97,17 +105,17 @@ add("camp.away",6,nil,"Warn away from camp","campingAnywhere","camp where locati
 add("camp.warning",6,nil,"Warning time","campingWarning","camp expiry seconds",nil,nil)
 add("camp.sound",6,nil,"Sound","campingSound","camp sound",nil,nil)
 add("camp.resume",6,nil,"Resume reminder","campingResume","camp bring back snoozed resume restore","Appears while the camp reminder is snoozed.",nil)
-add("camp.tray",6,nil,"Open setup tray","campingTrayButton","camp setup tray",nil,nil)
+add("camp.tray",6,nil,"Open camp tray","campingTrayButton","camp setup tray",nil,nil)
 add("weap.enable",7,nil,"Enable weapon reminders","weaponEnable","weapon oil stone poison imbue",nil,nil)
 add("weap.mode",7,nil,"Application mode","weaponApply","weapon oil stone remind apply",nil,nil)
-add("weap.main",7,nil,"Main hand","weaponMain","weapon poison imbue main",nil,nil)
+add("weap.main",7,nil,"Main hand","weaponMain","weapon poison imbue main hand hands maintain",nil,nil)
 add("weap.off",7,nil,"Off hand","weaponOff","weapon poison imbue off",nil,nil)
 add("weap.coating",7,nil,"Oils and stones","coatingHeading","weapon oil stone coating choose",nil,nil)
 add("weap.timing",7,nil,"Refresh before expiry","weaponTiming","weapon seconds refresh",nil,nil)
 add("weap.replace",7,nil,"Replace a different buff with my preference","weaponReplace","weapon overwrite replace",nil,nil)
 add("weap.rest",7,nil,"Pause while resting","weaponRestPause","weapon oil town inn resting","Weapon reminders only, across this character's setups.",nil)
 add("weap.empty",7,nil,"Skip when I have none","weaponSkipEmpty","weapon oil stock missing",nil,nil)
-add("weap.location",7,nil,"Where to remind","weaponLocation","weapon oil stone poison imbue dungeon raid instance everywhere location","Dungeons and raids is one combined filter, not raid-only. Setup and spec choices can differ.",nil)
+add("weap.location",7,nil,"Where to remind","weaponLocation","weapon oil stone poison imbue dungeon raid instance everywhere location group raids only","Everywhere, dungeons and raids, any group, or raids only. Spec choices can differ.",nil)
 add("weap.retry",7,nil,"Retry reminders","weaponRetry","weapon retry restore",nil,nil)
 add("black.add",13,nil,"Add to blacklist","blackInput","blacklist block ignore player guild",nil,nil)
 add("black.share",13,nil,"Share across all characters","blackShared","blacklist ignore blocked players characters guild account shared",nil,nil)
@@ -115,7 +123,7 @@ add("black.copy",13,nil,"Copy from profile...","blackSource","blacklist import c
 add("black.ignore",13,nil,"Also skip players on my ignore list","blackIgnored","blacklist ignore",nil,nil)
 add("black.target",13,nil,"Honor the blacklist for targets I pick","blackTargets","blacklist blocked target manual friendly selection apply players i target myself",nil,nil)
 add("black.instance",13,nil,"Ignore the blacklist in dungeons and raids","blackInstances","blacklist dungeon raid",nil,nil)
-add("look.nearby.size",8,"nearby","Window appearance","finderVisual.nearbyScale","nearby list scale size width rows background",nil,nil)
+add("look.nearby.size",8,"nearby","Window appearance","finderVisual.nearbyScale","nearby list scale size width visible rows background",nil,nil)
 add("look.nearby.font",8,"nearby","Font","nearbyFontButton","nearby names text font bigger size outline",nil,nil)
 add("look.nearby.side",8,"nearby","Invite and request buttons","nearbySide.1","nearby invite button side",nil,nil)
 add("look.nearby.lock",8,"nearby","Lock window position","nearbyLock","nearby lock move position",nil,nil)
@@ -137,10 +145,10 @@ add("sound.social",8,"binding","Friend sound","socialSoundButton","friend guild 
 add("sound.friend",8,"binding","Alert me when a friend or guildmate appears in Nearby","socialAlert","friend guild social",nil,nil)
 add("sound.channel",8,"binding","Audio channel","channelButton","sound master sfx channel",nil,nil)
 add("sound.interval",8,"binding","Minimum interval","soundInterval","sound spam cooldown interval",nil,nil)
-add("access.minimap",8,"binding","Minimap button","minimapCheck","minimap launcher",nil,nil)
+add("access.minimap",8,"binding","Minimap button","minimapCheck","minimap launcher quick access",nil,nil)
 add("access.broker",8,"binding","Broker display","brokerCheck","broker launcher",nil,nil)
-add("reset.all",8,"binding","Reset all settings","resetAllButton","reset defaults all",nil,nil)
-add("interface.accent",8,"interface","Accent colour","accentMode","theme color colour",nil,nil)
+add("reset.all",11,nil,"Reset all settings","resetAllButton","reset defaults all start over",nil,nil)
+add("interface.accent",8,"interface","Accent colour","accentMode","theme color colour active custom saved hex",nil,nil)
 add("interface.scale",8,"interface","Window scale","optionsScaleSlider","interface options size scale",nil,nil)
 add("interface.motion",8,"interface","Reduce animation","reduceMotion","motion animation",nil,nil)
 add("interface.language",8,"interface","Language","languageChoice","english translation locale","All characters. Reload to apply. Spell and item names keep the game's language.",nil)
@@ -152,13 +160,13 @@ add("thanks.manual",9,nil,"Offer a manual thank-you","helpers.manualThanks","tha
 add("thanks.message",9,nil,"Thank-you message","helpers.thankMessage","thank message whisper %s",nil,nil)
 add("thanks.emote",9,nil,"Solo response emote","helpers.thankEmote","thank salute emote",nil,nil)
 add("thanks.delay",9,nil,"Delay","helpers.thankDelay","thank delay seconds",nil,nil)
-add("requests.enable",9,nil,"Offer buff requests in Nearby","helpers.requestEnable","request ask party raid buffs enable switch",nil,nil)
-add("requests.group",9,nil,"Party and raid","helpers.groupRequestEnable","request ask party group raid buffs",nil,nil)
-add("requests.chat",9,nil,"Dungeon chat","helpers.groupRequestPartyChat","request dungeon chat",nil,nil)
-add("requests.message",9,nil,"Message","helpers.requestMessage","request ask message whisper",nil,nil)
-add("requests.buffs",9,nil,"Buffs to request","helpers.requestBuffsAnchor","request buff buffs choose which blessing kings wisdom might thorns desired",nil,nil)
-add("requests.provider",9,nil,"Show potential providers","helpers.providerSort","request nearby providers",nil,nil)
-add("helpers.dismiss",9,nil,"Dismiss a reminder for now","helpers.checks.helperDismiss","dismiss right click duration",nil,nil)
+add("requests.enable",4,nil,"Offer buff requests in Nearby","helpers.requestEnable","request ask party raid buffs enable switch",nil,nil)
+add("requests.group",4,nil,"Party and raid","helpers.groupRequestEnable","request ask party group raid buffs",nil,nil)
+add("requests.chat",4,nil,"Dungeon chat","helpers.groupRequestPartyChat","request dungeon chat",nil,nil)
+add("requests.message",4,nil,"Message","helpers.requestMessage","request ask message whisper",nil,nil)
+add("requests.buffs",4,nil,"Buffs to request","helpers.requestBuffsAnchor","request buff buffs choose which blessing kings wisdom might thorns desired",nil,nil)
+add("requests.provider",4,nil,"Show potential providers","helpers.providerSort","request nearby providers",nil,nil)
+add("helpers.dismiss",9,nil,"Right-click to dismiss a reminder","helpers.checks.helperDismiss","dismiss right click duration",nil,nil)
 add("helpers.duration",9,nil,"Dismiss lasts","helpers.dismissMinutes","dismiss seconds minutes duration",nil,nil)
 add("helpers.restore",9,nil,"Restore reminders","helpers.restoreButton","restore dismissed buff stronger suppression","Camp snooze and stock alerts have separate restore controls.",nil)
 add("helpers.bounce",9,nil,"Stop repeated stronger-buff errors","helpers.checks.helperBounce","stronger rank error suppress",nil,nil)
@@ -180,27 +188,28 @@ add("diag.private",11,nil,"Hide player names","diagHideNames","privacy names rep
 add("diag.pause",11,nil,"Explain pauses in chat","diagPauseNotes","pause debug chat",nil,nil)
 add("diag.profile",11,nil,"Measure refresh cost","profileCheck","performance profiler",nil,nil)
 add("diag.inspect",11,nil,"Inspect buffs","inspectBuffs","inspect aura debug",nil,nil)
+add("diag.why",11,nil,"Why nothing shows","whyNothing","why no reminder nothing showing missing blank not working stuck paused hidden",nil,nil)
 add("patch.notes",12,nil,"Patch notes","patchUnread","version release changelog",nil,nil)
 add("buffs.context",1,nil,"Solo / Party / Raid","context.buffs.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
 add("buffs.solo-version",1,nil,"Solo group spells","context.buffs.groupSpell","solo alone version group single self personal lowest prefer greater arcane brilliance gift of the wild prayer of fortitude shadow protection spirit blessing kings wisdom might sanctuary just me only me","Shown when you edit the Solo setup. Choose group or single-target versions for yourself; this never enables buffing other players.","solosupport")
-add("buffs.solo",1,nil,"Use Solo settings","context.buffs.reset","use solo settings inherit copy","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("buffs.solo",1,nil,"Reset to Solo","context.buffs.reset","use solo settings reset to solo inherit copy follow","Shown only while Party or Raid still has older separate choices. It drops them so one set of choices applies everywhere.")
 add("buffs.spec",1,nil,"Different settings per spec","context.buffs.specCheck","spec specialization 2","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
 add("consumables.context",5,nil,"Solo / Party / Raid","context.consumables.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
-add("consumables.solo",5,nil,"Use Solo settings","context.consumables.reset","use solo settings inherit copy","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("consumables.solo",5,nil,"Reset to Solo","context.consumables.reset","use solo settings reset to solo inherit copy follow","Shown only while Party or Raid still has older separate choices. It drops them so one set of choices applies everywhere.")
 add("consumables.spec",5,nil,"Different settings per spec","context.consumables.specCheck","spec specialization 2","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
 add("weapons.context",7,nil,"Solo / Party / Raid","context.weapons.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
-add("weapons.solo",7,nil,"Use Solo settings","context.weapons.reset","use solo settings inherit copy","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("weapons.solo",7,nil,"Reset to Solo","context.weapons.reset","use solo settings reset to solo inherit copy follow","Shown only while Party or Raid still has older separate choices. It drops them so one set of choices applies everywhere.")
 add("weapons.spec",7,nil,"Different settings per spec","context.weapons.specCheck","spec specialization 2","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
 add("look.buff.layout",8,"buff","Layout","finderVisual.size","buff reminder size opacity icon style")
-add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color")
+add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing")
 add("look.buff.effect",8,"buff","Effect","effectButton","buff reminder glow pulse color speed")
 add("look.buff.position",8,"buff","Move reminders",nil,"buff reminder move position strata top reset")
 add("look.camp.layout",8,"camp","Layout","finderVisual.campSize","camp reminder size opacity icon style")
-add("look.camp.text",8,"camp","Text","campingTextFont","camp reminder font names labels size outline color")
+add("look.camp.text",8,"camp","Text","campingTextFont","camp reminder font names labels size outline color colour spacing")
 add("look.camp.effect",8,"camp","Effect","campingEffect","camp reminder glow pulse color speed")
 add("look.camp.position",8,"camp","Move reminders",nil,"camp reminder move position strata top reset")
 add("look.supply.layout",8,"supply","Layout","finderVisual.supplySize","supply reminder size opacity icon style")
-add("look.supply.text",8,"supply","Text","supplyTextFont","supply reminder font names labels size outline color")
+add("look.supply.text",8,"supply","Text","supplyTextFont","supply reminder font names labels size outline color colour spacing")
 add("look.supply.effect",8,"supply","Effect","supplyEffect","supply reminder glow pulse color speed")
 add("look.supply.position",8,"supply","Move reminders",nil,"supply reminder move position strata top reset")
 add("page.1",1,nil,"My buffs",nil,"page")
@@ -211,7 +220,7 @@ add("page.5",5,nil,"Consumables",nil,"page")
 add("page.6",6,nil,"Camping",nil,"page")
 add("page.7",7,nil,"Weapons",nil,"page")
 add("page.8",8,nil,"Customization",nil,"page")
-add("page.9",9,nil,"Helpers",nil,"page")
+add("page.9",9,nil,"Conveniences",nil,"page helpers extras everyday conveniences")
 add("page.10",10,nil,"Profiles",nil,"page")
 add("page.11",11,nil,"Diagnostics",nil,"page")
 add("page.12",12,nil,"Patch notes",nil,"page")
@@ -289,9 +298,11 @@ function B:SettingsResultValue(e)
   value=self:ConsumableLocation(row.family,self:EditorSettings(category))
  end
  local context=self:EditorContext(category)
- local scope=L(({solo="Solo",party="Party",raid="Raid"})[context])
- if self:SpecEnabled() then scope=scope.." / "..L("Spec %d",self:EditSpec()) end
- return L("Editing %s: %s",scope,L(value=="instances" and "Dungeons and raids" or "Everywhere"))
+ local legacy=self.SituationLegacy and self:SituationLegacy(category)
+ if not legacy and not self:SpecEnabled() then return L("Current: %s",L(self:LocationName(value))) end
+ local scope=legacy and L(({solo="Solo",party="Party",raid="Raid"})[context]) or nil
+ if self:SpecEnabled() then scope=(scope and scope.." / " or "")..L("Spec %d",self:EditSpec()) end
+ return L("Editing %s: %s",scope,L(self:LocationName(value)))
 end
 local function visibleAnchor(e)
  local anchor=resolve(e.anchor)
@@ -306,6 +317,57 @@ function B:SettingsDestinations() return registry end
 function B:SettingsFinderLabels() return pages,views end
 function B:SettingsDestinationAnchor(entry) return resolve(entry.anchor) end
 function B:SettingsDestinationApplies(entry) return applicable(entry) end
+-- Names that come from the game data are indexed from the data itself, so a new oil, food or spell is findable
+-- without anyone typing it into the registry above. Both the English and the localized name are searchable.
+local dataTermsCache
+local function nameTerms(list)
+ local out={}
+ for _,name in ipairs(list) do out[#out+1]=name; out[#out+1]=L(name) end
+ return table.concat(out," ")
+end
+local function buildDataTerms()
+ local terms={}
+ local function put(id,text) terms[id]=(terms[id] and terms[id].." " or "")..text end
+ local weapons={}
+ for _,choice in ipairs(B.WeaponChoices or {}) do weapons[#weapons+1]=choice.name end
+ for _,choice in ipairs(B.CoatingChoices or {}) do weapons[#weapons+1]=choice.name end
+ local weaponText=nameTerms(weapons)
+ for _,id in ipairs({"weap.coating","weap.main","weap.off","sup.add","sup.stock"}) do put(id,weaponText) end
+ -- Warlock stones and Mage scrolls are created or conjured, so those words lead to the main-hand choice.
+ put("weap.main","create conjure make firestone spellstone stones warlock mage scroll imbue")
+ put("weap.coating","create conjure make firestone spellstone")
+ local byFamily={food={},flask={},elixir={},utility={}}
+ for _,family in ipairs(B.ConsumableFamilies or {}) do
+  local group=family.key=="food" and "food" or family.key=="flask" and "flask" or tostring(family.key):match("^elixir") and "elixir" or "utility"
+  for _,item in ipairs(family.items or {}) do if item.name then local list=byFamily[group]; list[#list+1]=item.name end end
+ end
+ for group,list in pairs(byFamily) do
+  local text=nameTerms(list)
+  put("cons."..group,text); put("sup.add",text); put("sup.stock",text)
+ end
+ local spells,tracking={},{}
+ for _,buff in ipairs(B.Buffs or {}) do
+  if buff.name then
+   local list=buff.kind=="tracking" and tracking or spells
+   list[#list+1]=buff.name
+  end
+ end
+ local spellText=nameTerms(spells)
+ for _,id in ipairs({"buffs.list","groups.buff","requests.buffs","target.spells","groups.threshold","groups.smart"}) do put(id,spellText) end
+ put("helpers.tracking",nameTerms(tracking))
+ local camp={}
+ for _,item in ipairs(B.CampingItems or {}) do if item.name then camp[#camp+1]=item.name end end
+ if B.SleepingBag and B.SleepingBag.name then camp[#camp+1]=B.SleepingBag.name end
+ local campText=nameTerms(camp).." campfire kit cooking fire"
+ put("camp.tray",campText); put("camp.enable",campText); put("camp.benefit",campText)
+ put("helpers.healthstone","create conjure make stone"); put("helpers.soulstone","create conjure make stone")
+ return terms
+end
+local function dataTermsFor(id)
+ if not dataTermsCache then dataTermsCache=buildDataTerms() end
+ return dataTermsCache[id] or ""
+end
+function B:SettingsDataTerms(id) return dataTermsFor(id) end
 function B:FindSettings(query)
  if not self.settingsIndex then
   self.settingsIndex={}
@@ -320,7 +382,7 @@ function B:FindSettings(query)
    if e.id=="groups.paladin" or e.id=="groups.exceptions" or e.id=="target.blessings" then
     for _,token in ipairs({"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}) do classTerms=classTerms.." "..token.." "..((LOCALIZED_CLASS_NAMES_MALE or {})[token] or token) end
    end
-   self.settingsIndex[#self.settingsIndex+1]={entry=e,path=path,exact=normalized(e.title),localized=normalized(L(e.title)),label=normalized(e.title.." "..L(e.title).." "..(type(help)=="string" and help or "")),terms=normalized(e.terms.." "..classTerms.." "..groupedTerms),words=normalized((domain[e.tab] or "").." "..pages[e.tab].." "..path.." "..(e.view and L(views[e.view]) or ""))}
+   self.settingsIndex[#self.settingsIndex+1]={entry=e,path=path,exact=normalized(e.title),localized=normalized(L(e.title)),label=normalized(e.title.." "..L(e.title).." "..(type(help)=="string" and help or "")),terms=normalized(e.terms.." "..classTerms.." "..groupedTerms.." "..dataTermsFor(e.id)),words=normalized((domain[e.tab] or "").." "..pages[e.tab].." "..path.." "..(e.view and L(views[e.view]) or ""))}
   end
  end
  local needle=normalized(query):match("^%s*(.-)%s*$")
@@ -473,10 +535,14 @@ function B:BuildSettingsFinder()
  local f=self.options; local ui=self.refinedUI
  if f.settingsSearch then return end
  local box=CreateFrame("EditBox",nil,f,"InputBoxTemplate"); f.settingsSearch=box
- box:SetSize(154,24); box:SetPoint("TOPLEFT",22,-132); box:SetAutoFocus(false); box:SetMaxLetters(100); box:SetTextInsets(7,7,0,0); T.EditFocus(box)
- local hint=ui.label(box,"Find a setting",5,-6,"GameFontDisableSmall",146); f.settingsSearchHint=hint
+ box:SetSize(154,24); box:SetPoint("TOPLEFT",22,-100); box:SetAutoFocus(false); box:SetMaxLetters(100); box:SetTextInsets(7,7,0,0); T.EditFocus(box)
+ local hint=ui.label(box,"Search...",8,-6,"GameFontHighlightSmall",140); f.settingsSearchHint=hint
+ -- The idle box needs to read as a field: a lighter outline and a hint that is not as dim as the sidebar labels.
+ hint:SetTextColor(.74,.77,.82,1)
+ local function outline() if box.SetBackdropBorderColor then box:SetBackdropBorderColor(1,1,1,.3) end end
+ outline(); box:HookScript("OnEditFocusLost",outline); box:HookScript("OnShow",outline)
  local popup=CreateFrame("Frame",nil,f,"BackdropTemplate"); f.settingsResults=popup
- popup:SetPoint("TOPLEFT",202,-130); popup:SetSize(706,460); popup:SetFrameLevel(f:GetFrameLevel()+50); popup:EnableMouse(true)
+ popup:SetPoint("TOPLEFT",202,-96); popup:SetSize(706,460); popup:SetFrameLevel(f:GetFrameLevel()+50); popup:EnableMouse(true)
  popup:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1}); T.Surface(popup,"menu")
  local title=ui.label(popup,"Find a setting",16,-14,T.fonts.Section,550); T.SectionTitle(title)
  ui.button(popup,"Close",612,-8,78,function() B:CloseSettingsFinder(false) end)
@@ -562,7 +628,7 @@ helpGroups={
  ["By class"]={"groups.buff"},
  ["Class helpers"]={"helpers.tracking"},
  ["Classes"]={"groups.buff"},
- ["Consumable mode"]={"cons.food","cons.flask","cons.elixir","cons.utility"},
+ ["Keybind"]={"cons.food","cons.flask","cons.elixir","cons.utility"}, ["Click"]={"cons.food","cons.flask","cons.elixir","cons.utility"},
  ["Desired stock"]={"sup.stock"},
  ["Effect color"]={"look.buff.effect","look.camp.effect","look.supply.effect"},
  ["Effect speed"]={"look.buff.effect","look.camp.effect","look.supply.effect"},

@@ -112,13 +112,6 @@ function B:ApplyBlacklist()
   self:RequestRefresh("blacklist changed",0)
   if self.options and self.options:IsShown() and self.options.activeTab==13 then self:UpdateBlacklistPage() end
 end
-function B:BlockedList()
-  local out={}
-  for name in pairs(self:BlacklistStore("player")) do out[#out+1]={kind="player",name=name} end
-  for name in pairs(self:BlacklistStore("guild")) do out[#out+1]={kind="guild",name=name} end
-  table.sort(out,function(a,b) if a.kind~=b.kind then return a.kind=="player" end; return a.name<b.name end)
-  return out
-end
 
 -- Mana floor: buffing and cleansing players outside your group waits until mana is back above
 -- the floor (plus a 5% margin once saving, so it doesn't flicker on and off).
@@ -354,6 +347,63 @@ function B:BuffInspectorLines()
   return out
 end
 
+-- "Why nothing is showing": the first answer a player needs when no reminder appears.
+-- Reads only state BuffTap already holds; it casts nothing and changes no setting.
+local WHY_REASONS={
+  ["disabled"]="BuffTap is switched off (Conveniences or /bt on).",
+  ["loading"]="BuffTap is still settling after a load or zone change; it clears in a few seconds.",
+  ["temporary pause"]="A short pause is active after a recent action.",
+  ["editing reminder"]="The reminder is being moved; it returns when editing ends.",
+  ["mounted"]="You are mounted, and reminders pause while mounted.",
+  ["resting"]="You are resting in a city or inn, and reminders pause there (Nearby can still offer buffs if Buff while resting is on).",
+  ["stealthed"]="You are stealthed; any cast would break it.",
+  ["dead / ghost / player unavailable"]="You are dead, a ghost, or the game is not reporting your character.",
+  ["casting / channeling"]="You are casting or channeling right now.",
+  ["eating"]="You are eating or drinking; reminders wait until it ends.",
+  ["nothing actionable"]="Every buff you track is up, or nothing you track applies right now. This is the normal quiet state.",
+  ["not enough mana"]="A buff is due, but you do not have the mana for it.",
+  ["waiting for cooldown"]="A buff is due, but its spell is on cooldown.",
+}
+function B:WhyNothingLines()
+  local out={}
+  local function line(text) out[#out+1]=text end
+  local function row(ok,good,bad) line((ok and "OK     " or "CHECK  ")..(ok and good or bad)) end
+  local db=self.db
+  if not db then return {"Settings are not loaded yet."} end
+  local inCombat=A.Combat()==true
+  local reason=self.reason
+  if inCombat then
+    line("Right now: you are in combat. BuffTap reads nothing and changes nothing until combat ends.")
+  elseif self.action then
+    line("Right now: a reminder is available ("..tostring(self.action.name or "unknown")..").")
+    if db.showReminder==false then line("But the reminder icon is hidden: turn on Show reminder under Customization.") end
+  else
+    local why=WHY_REASONS[tostring(reason)]
+    line("Right now: "..(why or ("no reminder. Last reason: "..tostring(reason or "none yet")..".")))
+  end
+  line("")
+  row(db.enabled==true,"BuffTap is on.","BuffTap is switched off. Turn it on from Conveniences or /bt on.")
+  row(db.showReminder~=false,"The reminder icon is allowed to show.","Show reminder is off, so an available reminder stays hidden.")
+  local pause=self:ReminderPauseReason()
+  row(not pause,"No pause is active.","Paused: "..tostring(pause)..".")
+  row(A.Call(UnitIsDeadOrGhost,"player")==false,"Your character is alive.","Your character is dead, a ghost, or unreadable.")
+  row(not self.setupError,"Reminder button is set up.","Setup problem: "..tostring(self.setupError))
+  row(not self.bookIssue,"Spellbook read is complete.","Spellbook is not fully read yet: "..tostring(self.bookIssue))
+  row(not self.buffDataUnavailable,"The game is sharing buff information.","The game is not sharing buff information here, so missing buffs cannot be assumed.")
+  row(not self.ownershipUnavailable,"Blessing ownership is readable.","Blessing ownership is unreadable, so replacing your own blessing is blocked.")
+  row(not self.pvpBlocked,"PvP protection is not blocking anyone.","PvP protection blocked a flagged or unknown-status recipient.")
+  row(not self.deferredBlocked,"No recipient is waiting on a retry.","A recipient failed recently; BuffTap retries automatically.")
+  row(not self.manaBlocked,"Mana is not blocking a buff.","A buff is due but mana is too low.")
+  row(not self.cooldownBlocked,"No buff is waiting on a cooldown.","A buff is due but its spell is on cooldown.")
+  row(not self.lastError,"No error recorded.","Last error: "..tostring(self.lastError))
+  local okList,list=pcall(self.ClassList,self)
+  local count=okList and type(list)=="table" and #list or 0
+  row(count>0,count.." buffs exist for your class.","No class buffs are loaded for your class yet.")
+  local group=A.Call(IsInRaid)==true and "raid" or A.Call(IsInGroup)==true and "party" or "solo"
+  line("INFO   Grouping: "..group.." | group casts "..(db.group==false and "off" or "on").." | Nearby "..(db.nearbyEnabled and "on" or "off").." | friendly target "..(db.friendlyTarget and "on" or "off"))
+  return out
+end
+
 -- Full check-up: every report BuffTap has, in one box, so a bug report needs one copy.
 function B:CheckupLines()
   local out={}
@@ -374,6 +424,7 @@ function B:CheckupLines()
     "Friendly nameplates "..tostring(self.FriendlyPlatesState and self:FriendlyPlatesState())})
   local function safe(fn) local ok,lines=pcall(fn); if ok then return lines end; return {"(unavailable: "..tostring(lines)..")"} end
   if not A.Combat() then pcall(self.Refresh,self,true) end
+  add("Why nothing is showing",safe(function() return self:WhyNothingLines() end))
   add("Diagnostics",safe(function() return self:DiagnosticsLines() end))
   add("Active buffs",safe(function() return self:BuffInspectorLines() end))
   add("Debug",safe(function() return self:CaptureOutput(function() B:Status(true) end) end))
@@ -396,12 +447,13 @@ function B:ReportText(kind,hideNames)
   elseif kind=="supplies" then lines=self:CaptureOutput(function() B:ReportSupplies() end)
   elseif kind=="nearby" then lines=self:NearbyDiagnosticsLines()
   elseif kind=="buffs" then lines=self:BuffInspectorLines()
+  elseif kind=="why" then lines=self:WhyNothingLines()
   elseif kind=="live" then lines=self:DiagnosticsLines()
   else
     if not A.Combat() then self:Refresh(true) end
     lines=self:DiagnosticsLines()
   end
-  local text="BuffTap "..tostring(self.version).." | "..L(kind=="checkup" and "Full check-up" or kind=="status" and "Status" or kind=="debug" and "Debug" or kind=="supplies" and "Supplies" or kind=="nearby" and "Nearby" or kind=="buffs" and "Active buffs" or "Diagnostics").."\n"..table.concat(lines or {},"\n")
+  local text="BuffTap "..tostring(self.version).." | "..L(kind=="checkup" and "Full check-up" or kind=="status" and "Status" or kind=="debug" and "Debug" or kind=="supplies" and "Supplies" or kind=="nearby" and "Nearby" or kind=="buffs" and "Active buffs" or kind=="why" and "Why nothing is showing" or "Diagnostics").."\n"..table.concat(lines or {},"\n")
   text=text:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")
   if hideNames then
     -- Whole words only, so a short name like "Bo" does not rewrite "Boss".

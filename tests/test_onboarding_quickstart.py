@@ -5,17 +5,26 @@ APPLY="assert(B:ApplyFirstRunSetup(B.onboarding.quickSelection)); "
 
 test('Quick start enables only the intended extras in one action',FRESH+
      "local chime=B.db.reminderSound; local keys=table.concat(B.db.keys,','); "+APPLY+
-     "assert(B.db.nearbyEnabled and B.db.nearbyIntroSeen and B.db.sound and B.db.pauseResting and B.db.helperBounce); assert(B.db.cleanseEnabled and B.db.reviveEnabled and B.db.cleanseFirst); assert(not B.db.helperThanks and not B.db.smartShift and not B.db.reviveRebirth and not B.db.nearbyRequests); assert(B.db.campSound and B.db.suppliesSound and B.db.cleanseSoundEnabled and B.db.socialSoundEnabled and B.db.reminderSound==chime and table.concat(B.db.keys,',')==keys); assert(not B.db.consumablesEnabled and not B.db.weaponApply and not B.db.helperPet and not B.db.helperSoulstone); assert(not B.onboarding.shown and not (B.nearbyIntro and B.nearbyIntro.shown) and not B:OnboardingPending())")
-test('Welcome includes Get started and no mandatory second page',FRESH+
-     "local found; for _,r in ipairs(B.onboarding.pageRegions) do if r.text=='Get started' then found=r end end; assert(found); found.scripts.OnClick(); assert(B.db.welcomeSeen and B.db.nearbyEnabled and not B.onboarding.shown)")
-test('Customize Back stages choices without writing settings',FRESH+
-     "B:OnboardingSettingsPage(); for _,v in ipairs(B.onboarding.choices) do if v.spec.key=='nearby' then v.check:SetChecked(false); v.check.scripts.OnClick(v.check); break end end; B:OnboardingWelcomePage(); assert(not B.db.nearbyEnabled and not B.db.sound and not B.db.welcomeSeen); assert(not B.onboarding.quickSelection.nearby)")
-test('Customize applies explicit deselections and opt-in solo thanks',FRESH+
-     "B:OnboardingSettingsPage(); for _,v in ipairs(B.onboarding.choices) do if v.spec.key=='nearby' or v.spec.key=='sounds' then v.check:SetChecked(false) elseif v.spec.key=='thanks' then v.check:SetChecked(true) end end; assert(B:ApplyOnboarding()); assert(not B.db.nearbyEnabled and not B.db.sound and B.db.helperThanks)")
-test('Keep current settings and explicit X suppress all welcome cards',FRESH+
-     "local keep; for _,r in ipairs(B.onboarding.pageRegions) do if r.text=='Keep current settings' then keep=r end end; assert(keep); keep.scripts.OnClick(); assert(not B.db.nearbyEnabled and not B.db.sound); B:ScheduleWelcome(); advance(4); assert(not B.onboarding.shown and not (B.welcome and B.welcome.shown))")
-test('Escape dismisses without committing staged choices',FRESH+
-     "B.onboarding.scripts.OnKeyDown(B.onboarding,'ESCAPE'); assert(B.db.welcomeSeen and not B.db.sound and not B.db.nearbyEnabled)")
+     "assert(B.db.nearbyEnabled and B.db.nearbyIntroSeen and B.db.sound and B.db.pauseResting and B.db.helperBounce); assert(B.db.cleanseEnabled and B.db.reviveEnabled and B.db.cleanseFirst); assert(B.db.helperThanks and B.db.smartShift and not B.db.reviveRebirth and not B.db.nearbyRequests and not B.db.friendlyTarget); assert(B.db.weaponApply and B.db.weaponSkipEmpty and B.db.nearbySocialAlert and B.db.optionsAccentMode=='class'); assert(B.db.campSound and B.db.suppliesSound and B.db.cleanseSoundEnabled and B.db.socialSoundEnabled and B.db.reminderSound==chime and table.concat(B.db.keys,',')==keys); assert(not B.db.consumablesEnabled and not B.db.helperPet and not B.db.helperSoulstone); assert(not B.onboarding.shown and not (B.nearbyIntro and B.nearbyIntro.shown) and not B:OnboardingPending())")
+test('Welcome shows every switch and one Finish setup button',FRESH+
+     "local found; for _,r in ipairs(B.onboarding.pageRegions) do if r.text=='Finish setup' then found=r end; assert(r.text~='Get started' and r.text~='Customize first' and r.text~='Keep current settings') end; assert(found and #B.onboarding.choices>=7); found.scripts.OnClick(); assert(B.db.welcomeSeen and B.db.nearbyEnabled and B.onboarding.shown and B.onboarding.stage=='tiles')")
+test('Step two is optional and Done closes it',FRESH+
+     "assert(B:ApplyOnboarding()); local done; for _,r in ipairs(B.onboarding.pageRegions) do if r.text=='Done' then done=r end end; assert(done); done.scripts.OnClick(); assert(not B.onboarding.shown and not B:OnboardingPending())")
+test('Switching a choice off stages it without writing settings',FRESH+
+     "for _,v in ipairs(B.onboarding.choices) do if v.spec.key=='nearby' then v.check:SetChecked(false); v.check.scripts.OnClick(v.check); break end end; assert(not B.db.nearbyEnabled and not B.db.sound and not B.db.welcomeSeen); assert(not B.onboarding.quickSelection.nearby)")
+test('Switches apply explicit deselections and the opt-in friendly target',FRESH+
+     "for _,v in ipairs(B.onboarding.choices) do if v.spec.key=='nearby' or v.spec.key=='sounds' or v.spec.key=='thanks' then v.check:SetChecked(false) elseif v.spec.key=='target' then v.check:SetChecked(true) end end; assert(B:ApplyOnboarding()); assert(not B.db.nearbyEnabled and not B.db.sound and not B.db.helperThanks and B.db.friendlyTarget)")
+test('Friendly target buffing is offered but not preselected',FRESH+
+     "local found; for _,v in ipairs(B.onboarding.choices) do if v.spec.key=='target' then found=v end end; assert(found and not found.check:GetChecked() and not B.onboarding.quickSelection.target)")
+test('Open all settings applies the switches and opens Options',FRESH+
+     "local open; for _,r in ipairs(B.onboarding.pageRegions) do if r.text=='Open all settings' then open=r end end; assert(open); open.scripts.OnClick(); assert(B.db.welcomeSeen and B.db.nearbyEnabled and B.options and B.options.shown and not B.onboarding.shown)")
+test('Finishing suppresses all welcome cards',FRESH+
+     "assert(B:ApplyOnboarding(true)); B:ScheduleWelcome(); advance(4); assert(not B.onboarding.shown and not (B.welcome and B.welcome.shown))")
+test('Escape on a new character keeps the recommended switches',FRESH+
+     "B.onboarding.scripts.OnKeyDown(B.onboarding,'ESCAPE'); assert(B.db.welcomeSeen and B.db.sound and B.db.nearbyEnabled and B.db.weaponApply and not B.onboarding.shown)")
+test('Escape keeps a switch the player turned off',FRESH+
+     "for _,v in ipairs(B.onboarding.choices) do if v.spec.key=='sounds' then v.check:SetChecked(false); v.check.scripts.OnClick(v.check) end end; B.onboarding.scripts.OnKeyDown(B.onboarding,'ESCAPE'); assert(B.db.welcomeSeen and not B.db.sound and B.db.nearbyEnabled)")
+test('Escape in a review changes nothing',"local B=BuffTap; B.db.welcomeSeen=true; B.db.sound=false; B:ShowOnboarding(true); B.onboarding.scripts.OnKeyDown(B.onboarding,'ESCAPE'); assert(not B.db.sound and not B.onboarding.shown)")
 test('Loading-screen hide does not finish first run',FRESH+
      "B.onboarding:Hide(); assert(B:OnboardingPending() and not B.db.welcomeSeen)")
 test('Returning and completed legacy characters never replay setup',
@@ -56,7 +65,7 @@ test('Nearby waiting warning remains after setup and Thanks has no hard plate ga
 
 for cls in ('MAGE','PALADIN','DRUID','SHAMAN','WARLOCK','WARRIOR','PRIEST','HUNTER','ROGUE'):
  test('Quick-start class spot check '+cls,FRESH+"playerClass='"+cls+"'; B:NormalizeGroupContexts(); B.onboarding.quickSelection=nil; B:OnboardingWelcomePage(); "+APPLY+
-      "assert(not B.db.weaponApply and not B.db.helperPet and not B.db.helperHealthstone and not B.db.helperSoulstone and not B.db.helperOath and not B.db.smartShift and not B.db.helperThanks and not B.db.nearbyRequests and not B.db.reviveRebirth); assert(B.db.cleanseEnabled==(B:CanCleanseAnything() and true or false)); assert(B.db.reviveEnabled==(B:CanConfigureRevive() and true or false))")
+      "assert(B.db.weaponApply and B.db.helperThanks and not B.db.friendlyTarget and not B.db.nearbyRequests and not B.db.reviveRebirth); assert(B.db.helperPet==('"+cls+"'=='HUNTER' or '"+cls+"'=='WARLOCK') and B.db.helperHealthstone==('"+cls+"'=='WARLOCK') and B.db.helperSoulstone==('"+cls+"'=='WARLOCK') and B.db.helperOath==('"+cls+"'=='PALADIN') and B.db.smartShift==('"+cls+"'=='DRUID' or '"+cls+"'=='SHAMAN')); assert(B.db.cleanseEnabled==(B:CanCleanseAnything() and true or false)); assert(B.db.reviveEnabled==(B:CanConfigureRevive() and true or false))")
 test('Fresh Paladin reuses adaptive plan without replacing configured blessings',FRESH+
      "playerClass='PALADIN'; B.db.blessingClasses={WARRIOR='bow'}; B:NormalizeGroupContexts(); B.onboarding.quickSelection=nil; B:OnboardingWelcomePage(); "+APPLY+"assert(B.db.blessingClasses.WARRIOR=='bow')")
 COPY_BUTTON=FRESH+"local current=B.profileDB:GetCurrentProfile(); assert(B:CreateSettingsProfile('Copy source',false)); B.db.sound=false; B:SaveClassSetup(); B:SelectSettingsProfile(current); B:ShowOnboarding(); local original=CreateFrame; local buttons={}; CreateFrame=function(...) local f=original(...); buttons[#buttons+1]=f; return f end; B:OnboardingCopyPage(); CreateFrame=original; local choice; for _,f in ipairs(buttons) do if f.text=='Copy source' then choice=f end end; assert(choice); "
@@ -66,7 +75,7 @@ test('Copy failure keeps the dialog open and never falls back to quick start',CO
      "B.CopySettingsProfile=function() return false end; choice.scripts.OnClick(choice); assert(B.onboarding.shown and not B.db.sound and not B.db.welcomeSeen)")
 test('Fresh Paladin role-only preferences are never replaced',FRESH+
      "playerClass='PALADIN'; B.db.blessingRolePriorities.Party={HEALER={PRIEST={'bom'}}}; B:NormalizeGroupContexts(); B.onboarding.quickSelection=nil; B:OnboardingWelcomePage(); "+APPLY+"assert(B.db.blessingRolePriorities.Party.HEALER.PRIEST[1]=='bom')")
-test('Explicit close button keeps all staged changes unapplied',
-     "local B=BuffTap; B.db.onboardingVersion=nil; B.db.welcomeSeen=false; local original=CreateFrame; local buttons={}; CreateFrame=function(...) local f=original(...); buttons[#buttons+1]=f; return f end; B:ShowOnboarding(); CreateFrame=original; local close; for _,f in ipairs(buttons) do if f.glyph then close=f end end; assert(close); close.scripts.OnClick(close); assert(B.db.welcomeSeen and not B.db.sound and not B.db.nearbyEnabled)")
+test('Explicit close button keeps the recommended switches as they stand',
+     "local B=BuffTap; B.db.onboardingVersion=nil; B.db.welcomeSeen=false; local original=CreateFrame; local buttons={}; CreateFrame=function(...) local f=original(...); buttons[#buttons+1]=f; return f end; B:ShowOnboarding(); CreateFrame=original; local close; for _,f in ipairs(buttons) do if f.glyph then close=f end end; assert(close); close.scripts.OnClick(close); assert(B.db.welcomeSeen and B.db.sound and B.db.nearbyEnabled)")
 test('Quick-start completion persists after database normalization',FRESH+APPLY+
      "B:InitDB(); B:ScheduleWelcome(); advance(4); assert(B.db.sound and B.db.nearbyEnabled and not B:OnboardingPending() and not B.onboarding.shown)")

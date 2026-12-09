@@ -65,10 +65,10 @@ end
 function B:CreateOptionsPreview(parent,kind,ui)
   -- Right column order: Icon, Preview, Effect. The preview is compact and ends level with Effect's top.
   local holder=CreateFrame("Frame",nil,parent,"BackdropTemplate"); local campLike=kind=="camp" or kind=="supply"
-  holder:SetSize(260,campLike and 328 or 204); holder:SetPoint("TOPLEFT",444,campLike and -104 or -216); T.Surface(holder,"card")
+  holder:SetSize(260,campLike and 200 or 204); holder:SetPoint("TOPLEFT",444,campLike and -104 or -216); T.Surface(holder,"card")
   -- The buff and camp editors share one page; without this the taller buff Icon card would inset the camp preview.
   holder.visualInsetX=444
-  local heading=ui.label(holder,"PREVIEW",16,-16,T.fonts.Section,228); T.SectionTitle(heading)
+  local heading=ui.label(holder,"PREVIEW",16,-16,T.fonts.Section,228); heading.sectionRight=244; T.SectionTitle(heading)
   local icon=CreateFrame("Frame",nil,holder); icon:SetPoint("CENTER",holder,"CENTER",0,campLike and 0 or 24); icon:SetSize(64,64)
   icon.icon=icon:CreateTexture(nil,"ARTWORK"); icon.icon:SetAllPoints(); icon.icon:SetTexCoord(.07,.93,.07,.93)
   icon.glow=icon:CreateTexture(nil,"OVERLAY"); icon.glow:SetAllPoints(); icon.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight"); icon.glow:SetBlendMode("ADD")
@@ -188,11 +188,11 @@ function B:BuildReminderEditor(parent,kind,ui)
   local function K(campKey) return sup and (campKey:gsub("^camp","supply")) or campKey end
   section(ui,parent,"Layout",12,-12,416,102)
   local textShift=camp and 88 or 158
-  section(ui,parent,"Text",12,-130-textShift,416,camp and 316 or 248)
+  section(ui,parent,"Text",12,-130-textShift,416,camp and 246 or 234)
   -- Buff reminder: Icon card (with Show icon as its first row), Preview, then Effect.
   -- Icon, Preview and Effect must end above the status bar (about -630).
   local ey=camp and 0 or 2
-  section(ui,parent,"Effect",444,camp and -448 or -436,260,camp and 170 or 182)
+  section(ui,parent,"Effect",444,camp and -318 or -436,260,camp and 146 or 190)
   local function change(key,value) self:VisualSetting(key,value) end
   local function slider(key,title,x,y,min,max,step,width,multiplier)
     -- "Icon size (px)" becomes the label "Icon size" with "px" shown inside the value field.
@@ -206,18 +206,18 @@ function B:BuildReminderEditor(parent,kind,ui)
   local opacity=slider(camp and K("campOpacity") or "opacity","Opacity (%)",26,-84,camp and 25 or 0,100,1,228,100)
   if not camp then f.sizeEdit=size.valueEdit; f.opacityEdit=opacity.valueEdit end
   local font=sup and f.supplyTextFont or camp and f.campingTextFont or f.fontButton
-  ui.label(parent,"Font",26,-169-textShift,"GameFontHighlightSmall",110); place(font,parent,152,-164-textShift,228,26)
-  slider(camp and K("campTextSize") or "labelSize","Text size (px)",26,camp and -312 or -210-textShift,8,20,1,228)
-  slider(camp and K("campTextGap") or "labelGap","Text spacing (px)",26,camp and -372 or -250-textShift,0,20,1,228)
+  ui.label(parent,"Font",26,-171-textShift,"GameFontHighlightSmall",110); place(font,parent,152,-164-textShift,228,26)
+  slider(camp and K("campTextSize") or "labelSize","Text size (px)",26,camp and -300 or -208-textShift,8,20,1,228)
+  slider(camp and K("campTextGap") or "labelGap","Text spacing (px)",26,camp and -340 or -248-textShift,0,20,1,228)
   local outline=sup and f.supplyTextOutline or camp and f.campingTextOutline or f.labelOutlineButton
   local color=sup and f.supplyTextColor or camp and f.campingTextColor or f.colorButton
-  ui.label(parent,"Outline",26,camp and -438 or -292-textShift,"GameFontHighlightSmall",110); place(outline,parent,152,camp and -432 or -286-textShift,228,26)
-  ui.label(parent,"Text colour",26,camp and -498 or -330-textShift,"GameFontHighlightSmall",110); place(color,parent,152,camp and -492 or -324-textShift,228,26)
+  ui.label(parent,"Outline",26,camp and -384 or -296-textShift,"GameFontHighlightSmall",110); place(outline,parent,152,camp and -376 or -288-textShift,228,26)
+  ui.label(parent,"Text colour",26,camp and -424 or -336-textShift,"GameFontHighlightSmall",110); place(color,parent,152,camp and -416 or -328-textShift,228,26)
   local effect=sup and f.supplyEffect or camp and f.campingEffect or f.effectButton
   local effectColor=sup and f.supplyColor or camp and f.campingColor or f.effectColorButton
   local speed=sup and f.supplySpeed or camp and f.campingSpeed or f.effectSpeedButton
-  place(effect,parent,458,camp and -480 or -468,232,26); place(effectColor,parent,458,camp and -526 or -498,232,26); place(speed,parent,458,camp and -572 or -528,232,26)
-  if not camp then place(f.effectUrgency,parent,458,-562); place(f.effectOnce,parent,458,-586) end
+  place(effect,parent,458,camp and -356 or -472,232,26); place(effectColor,parent,458,camp and -392 or -502,232,26); place(speed,parent,458,camp and -428 or -532,232,26)
+  if not camp then place(f.effectUrgency,parent,458,-566); place(f.effectOnce,parent,458,-596) end
   section(ui,parent,"Visible labels",12,-130,416,camp and 72 or 142)
   if sup then
     place(f.supplyShowName,parent,26,-162); place(f.supplyShowCount,parent,208,-162)
@@ -226,9 +226,9 @@ function B:BuildReminderEditor(parent,kind,ui)
   else
     place(f.buffNameCheck,parent,26,-162); place(f.targetNameCheck,parent,208,-162)
     place(f.timerCheck,parent,26,-192); place(f.groupBadgeCheck,parent,208,-192)
-    place(f.showReminderCheck,parent,458,-40,184,24); f.showReminderCheck.Text:SetText(self:Text("Show icon"))
+    place(f.showReminderCheck,parent,458,-46,184,24); f.showReminderCheck.Text:SetText(self:Text("Show icon"))
   end
-  local actionY=-592
+  local actionY=camp and -496 or -592
   local move=ui.button(parent,"Move reminders",26,actionY,184,function() B:MoveAllFrames(sup and "supply" or camp and "camp" or "buff") end)
   if not camp then f.moveReminders=move; place(f.resetLookButton,parent,230,actionY,184,26); f.resetLookButton:SetText(self:Text("Reset look & position")) end
   if sup then T.Confirm(ui.button(parent,"Reset look & position",230,actionY,184,function()
@@ -239,10 +239,9 @@ function B:BuildReminderEditor(parent,kind,ui)
     for k,v in pairs({campOnTop=false,campSize=40,campOpacity=1,campIconStyle="classic",campEffectStyle="soft",campEffectColor="gold",campEffectSpeed="normal",campTextFont="default",campTextSize=0,campTextColor="white",campTextOutline="outline",campTextGap=4,campShowCountdown=true,campShowStacks=true}) do B.db[k]=v end
     B:ResetReminderPosition("camp"); B:NormalizeCamping(); B:UpdateCamping(); B:Options()
   end)) end
-  if camp then ui.label(parent,"Preview only; live reminder stays put.",26,-554,"GameFontDisableSmall",180) end
   local layerKey=sup and "supplyOnTop" or camp and "campOnTop" or "reminderOnTop"
   f.overlayLayers=f.overlayLayers or {}
-  local layerSwitch=ui.check(parent,"Keep above other windows",230,-554,function(c) B:VisualSetting(layerKey,c:GetChecked()==true) end)
+  local layerSwitch=ui.check(parent,"Keep above other windows",camp and 458 or 230,camp and -497 or -554,function(c) B:VisualSetting(layerKey,c:GetChecked()==true) end)
   f.overlayLayers[layerKey]=layerSwitch
   layerSwitch:HookScript("OnEnter",function(control)
     T.Tooltip(control,B:Text("Keep above other windows"),B:Text(camp and "Off: normal game windows open above this reminder. On: this reminder uses a higher layer. Changes are applied outside combat." or "Off: normal game windows open above the reminder. On: it uses a higher layer. Also applies to buff queue icons, consumable icons (including detached icons) and combat expiry warnings. Changes are applied outside combat."))
@@ -338,22 +337,20 @@ function B:BuildRefinedOptions(ui,tabs)
   ui.label(binding,"Default sounds for each category. Per-buff switches control whether they play.",26,-460,"GameFontDisableSmall",650)
   -- Quick access and the buff reminder position share one card: icons and reset on the first row, coordinates on the second.
   section(ui,binding,"Quick access",12,-504,692,118); place(f.minimapCheck,binding,26,-544); place(f.brokerCheck,binding,200,-544)
-  place(f.resetAllButton,binding,510,-540,178,26); reparent(f.resetConfirm,binding); f.resetConfirm:ClearAllPoints(); f.resetConfirm:SetPoint("TOPLEFT",16,-544); f.resetConfirm:Hide()
   local interface=f.appearancePanes.interface
-  section(ui,interface,"Interface",12,-12,692,384)
+  section(ui,interface,"Interface",12,-12,692,416)
   ui.label(interface,"Accent colour",26,-62,"GameFontHighlightSmall",180)
   f.accentMode=ui.selector(interface,"",226,-56,462,function() return {{key="gold",name="BuffTap gold"},{key="class",name="My class"},{key="custom",name="Custom colour"}} end,function(v) B:VisualSetting("optionsAccentMode",v) end)
-  ui.label(interface,"Saved custom colour (hex)",26,-106,"GameFontHighlightSmall",180)
+  f.accentRowLabel=ui.label(interface,"Active accent",26,-106,"GameFontHighlightSmall",190)
   -- The input box draws its frame 5 px left of its anchor; offset it so its left edge lines up with the rows above and below.
-  f.accentHex=ui.editbox(interface,231,-100,107,false); f.accentHex:SetHeight(26)
+  f.accentHex=ui.editbox(interface,231,-100,107,false); f.accentHex:SetHeight(26); f.accentHex:SetFontObject(T.FontName("GameFontHighlightSmall"))
   f.accentHex:SetScript("OnEnterPressed",function(s) local value=(s:GetText() or ""):gsub("#",""); if value:match("^%x%x%x%x%x%x$") then B:VisualSetting("optionsAccentColor",value); B:VisualSetting("optionsAccentMode","custom") end; s:ClearFocus(); B:Options() end)
   f.accentHex:SetScript("OnEscapePressed",function(s) s:ClearFocus(); B:Options() end)
   f.accentPick=ui.button(interface,"Pick colour",354,-100,158,function() B:OpenAccentPicker() end)
-  ui.label(interface,"Active accent",576,-88,"GameFontDisableSmall",112)
   -- Swatch: the accent colour currently in use.
   f.accentSwatch=CreateFrame("Frame",nil,interface,"BackdropTemplate"); f.accentSwatch:SetSize(40,26); f.accentSwatch:SetPoint("TOPLEFT",526,-100)
   f.accentSwatch:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"}); T.Round(f.accentSwatch,5,"surface"); T.LockBorder(f.accentSwatch,1,1,1,.25)
-  f.accentSwatchText=ui.label(interface,"",576,-106,"GameFontDisableSmall",112); f.accentSwatchText:SetJustifyH("RIGHT")
+  f.accentSwatchText=ui.label(interface,"",576,-98,"GameFontDisableSmall",112); f.accentSwatchText:SetJustifyH("LEFT")
   ui.label(interface,"Window scale",26,-154,"GameFontHighlightSmall",180)
   f.optionsScaleSlider=ui.slider(interface,65,125,5,462,tostring,function(_,v) B:VisualSetting("optionsScale",v/100) end); f.optionsScaleSlider:SetPoint("TOPLEFT",226,-150); f.optionsScaleSlider:SetUnit("%"); f.optionsScaleSlider.visualKey="optionsScale"; f.optionsScaleSlider.visualMultiplier=100; f.refinedSliders[#f.refinedSliders+1]=f.optionsScaleSlider
   f.reduceMotion=ui.check(interface,"Reduce animation",26,-198,function(c) B:VisualSetting("optionsReduceMotion",c:GetChecked()==true) end)
@@ -363,7 +360,7 @@ function B:BuildRefinedOptions(ui,tabs)
   f.languageChoice:SetText(B:LanguagePreference()=="enUS" and "English" or B:Text("Automatic (game language)"))
   ui.label(interface,"All characters. Reload to apply. Spell and item names keep the game's language.",26,-330,"GameFontDisableSmall",458)
   f.languageReload=ui.button(interface,"Reload UI",510,-328,178,function() if not B.API.Combat() and ReloadUI then ReloadUI() end end)
-  local restoreInterface=ui.button(interface,"Restore interface defaults",462,-412,230,function() B.db.optionsAccentMode="gold"; B.db.optionsAccentColor="75c8da"; B.db.optionsScale=1; B.db.optionsReduceMotion=false; B:Options() end)
+  local restoreInterface=ui.button(interface,"Restore interface defaults",462,-380,230,function() B.db.optionsAccentMode="gold"; B.db.optionsAccentColor="75c8da"; B.db.optionsScale=1; B.db.optionsReduceMotion=false; B:Options() end)
   T.Variant(restoreInterface,"danger")
   -- Keep the sidebar status lights in step with each page switch.
   for _,control in ipairs({f.friendlyTarget,f.weaponEnable,f.consumablesEnable,f.supplyEnable,f.campingEnable,f.nearbyEnable,f.groupEnable,f.blessingGroupEnable}) do
@@ -384,10 +381,6 @@ function B:BuildSupplyAppearance(parent,ui)
   self:BuildReminderEditor(parent,"supply",ui)
   parent:HookScript("OnShow",function() B:UpdateSupplyBadge() end)
   parent:HookScript("OnHide",function() if not A.Combat() then B:UpdateSupplyBadge() end end)
-end
-function B:SupplyOptionsShown()
-  local f=self.options
-  return f and f.appearancePanes and f.appearancePanes.supply and f.appearancePanes.supply:IsVisible() or false
 end
 local function clearPage(page)
   for _,child in ipairs({page:GetChildren()}) do if child~=page.NineSlice then child:Hide() end end
@@ -412,25 +405,23 @@ end
 function B:RefineCampingPage(ui,tabs)
   local f=self.options; local p=f.pages[tabs.Camping]; clearPage(p)
   headerSwitch(f.campingEnable,p)
-  -- Current benefits: a night-camp picture on the left, the two timers beside it.
-  ui.card(p,12,-72,692,138)
-  local scene=p:CreateTexture(nil,"ARTWORK"); scene:SetTexture(CAMP_MEDIA.."CampScene"); scene:SetSize(215,136); scene:SetPoint("TOPLEFT",13,-73)
-  scene:SetTexCoord(0,430/512,0,272/512); scene.optionsDecoration=true
-  local sceneEdge=p:CreateTexture(nil,"OVERLAY"); sceneEdge:SetColorTexture(unpack(T.rule)); sceneEdge:SetSize(1,136); sceneEdge:SetPoint("TOPLEFT",228,-73); sceneEdge.optionsDecoration=true; T.Track(sceneEdge,"rule")
-  T.SectionTitle(ui.label(p,"Current benefits",248,-88,T.fonts.Section,300))
+  -- Current benefits: the camp banner, then the two timers side by side in their own card.
+  T.Banner(p,"BannerCamping")
+  ui.card(p,12,-204,692,132)
+  T.SectionTitle(ui.label(p,"Current benefits",28,-220,T.fonts.Section,300))
   f.campTiles={}
   for i,spec in ipairs({{"CampFlame","Camp benefits"},{"CampMoon","Sleeping bag XP"}}) do
-    local x=248+(i-1)*222
-    T.Tile(p,x,-112,210,86)
-    campGlyph(p,spec[1],x+12,-124,16)
-    ui.label(p,spec[2],x+34,-124,"GameFontDisableSmall",160)
-    local value=ui.label(p,"",x+12,-146,"GameFontNormalLarge",190); value:SetTextColor(1,1,1,1)
-    local note=ui.label(p,"",x+12,-176,"GameFontDisableSmall",190)
+    local x=28+(i-1)*334
+    T.Tile(p,x,-246,326,78)
+    campGlyph(p,spec[1],x+12,-256,16)
+    ui.label(p,spec[2],x+34,-256,"GameFontDisableSmall",160)
+    local value=ui.label(p,"",x+12,-276,"GameFontNormalLarge",190); value:SetTextColor(1,1,1,1)
+    local note=ui.label(p,"",x+12,-302,"GameFontDisableSmall",190)
     f.campTiles[i]={value=value,note=note}
   end
   f.campTiles[2].pips={}
   for i=1,3 do
-    local pip=p:CreateTexture(nil,"OVERLAY"); pip:SetSize(14,6); pip:SetPoint("TOPLEFT",470+210-12-(4-i)*18,-128); pip.optionsDecoration=true; f.campTiles[2].pips[i]=pip
+    local pip=p:CreateTexture(nil,"OVERLAY"); pip:SetSize(14,6); pip:SetPoint("TOPLEFT",362+326-12-(4-i)*18,-260); pip.optionsDecoration=true; f.campTiles[2].pips[i]=pip
   end
   f.campingStatus:Hide(); f.sleepingStatus:Hide()
   -- The timers count down while the page is open.
@@ -443,23 +434,20 @@ function B:RefineCampingPage(ui,tabs)
     end)
   end
   -- Reminders: four switches, then how early to warn.
-  section(ui,p,"Reminders",12,-226,692,268)
-  campTile(ui,p,f.campingTrack,28,-266,"CampFlame","Camp benefits","Remind me when camp benefits are missing or about to end.")
-  campTile(ui,p,f.sleepingTrack,362,-266,"CampMoon","Sleeping bag XP","Remind me when the sleeping bag bonus is missing or about to end.")
-  campTile(ui,p,f.campingSound,28,-330,"UISpeaker","Sound","Play a sound with camp reminders.")
-  campTile(ui,p,f.campingAnywhere,362,-330,"CampPin","Warn away from camp","Also warn when you are outside your camp.")
-  T.Rule(p,28,-402,660)
-  campGlyph(p,"CampClock",28,-418,16)
-  ui.label(p,"Warn before expiry",52,-420,"GameFontHighlightSmall",220)
-  place(f.campingWarning,p,456,-414,232,26)
-  ui.label(p,"Outdoors, missing or expiring benefits can show a separate reminder. Right-click that icon to snooze it.",28,-458,"GameFontDisableSmall",650)
+  section(ui,p,"Reminders",12,-346,692,226)
+  campTile(ui,p,f.campingTrack,28,-386,"CampFlame","Camp benefits","Remind me when camp benefits are missing or about to end.")
+  campTile(ui,p,f.sleepingTrack,362,-386,"CampMoon","Sleeping bag XP","Remind me when the sleeping bag bonus is missing or about to end.")
+  campTile(ui,p,f.campingSound,28,-450,"UISpeaker","Sound","Play a sound with camp reminders.")
+  campTile(ui,p,f.campingAnywhere,362,-450,"CampPin","Warn away from camp","Also warn when you are outside your camp.")
+  T.Rule(p,28,-520,660)
+  campGlyph(p,"CampClock",28,-538,16)
+  ui.label(p,"Warn before expiry",52,-540,"GameFontHighlightSmall",220)
+  place(f.campingWarning,p,456,-534,232,26)
   -- Setup: open the tray; status and resume sit beside it.
-  section(ui,p,"Setup & appearance",12,-510,692,92)
-  f.campingTrayButton=ui.button(p,"Open setup tray",28,-546,190,function() B:ToggleCampTray() end)
-  T.Variant(f.campingTrayButton,"primary")
-  place(f.campingPause,p,236,-554,260)
-  place(f.campingResume,p,516,-546,172,26)
-  ui.label(p,"Use camp items and your sleeping bag from the setup tray. Food preferences stay under Consumables.",28,-582,"GameFontDisableSmall",650)
+  section(ui,p,"Setup & appearance",12,-582,692,80)
+  f.campingTrayButton=ui.button(p,"Open camp tray",28,-618,190,function() B:ToggleCampTray() end)
+  place(f.campingPause,p,236,-626,260)
+  place(f.campingResume,p,516,-618,172,26)
 end
 -- Paint the two benefit tiles from the live camping state.
 local baseUpdateCamping=B.UpdateCampingOptions
@@ -498,6 +486,10 @@ function B:RefineNearbyPage(ui,tabs)
   headerSwitch(f.nearbyEnable,p)
   f.nearbySettingsCard=section(ui,p,"Player list",12,-72,692,216)
   f.nearbyLookLink=ui.button(p,"Window appearance",520,-80,168,function() if A.Combat() then return end; f.selectTab(tabs.Appearance); B:SetAppearanceView("nearby") end); f.nearbyLookLink:SetHeight(20)
+  -- Friend alerts and their sound live under Customization > Default sounds; this is the way there from the list.
+  f.nearbyFriendSound=ui.button(p,"Friend sound",520,-110,120,function() if A.Combat() then return end; f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end); f.nearbyFriendSound:SetHeight(24)
+  ui.help(f.nearbyFriendSound,B:Text("Friend and guildmate alert"),B:Text("Plays the friend sound and briefly highlights their row the first time a friend or guild member shows up in the Nearby list. At most once per player an hour, never in combat or instances, and not for people in your group."))
+  f.nearbyFriendSound.searchCoverageExclusion="Shortcut to the friend alert settings under Customization; the setting itself is found there."
   -- Left column: who and when you buff. Right column: how the list looks.
   place(f.nearbyBuffing,p,26,-112); place(f.nearbyAll,p,374,-112)
   f.nearbyFullNames=ui.check(p,"Show full names",374,-140,function(c)
@@ -528,7 +520,7 @@ function B:RefineNearbyPage(ui,tabs)
   end)
   f.nearbyRankUpgrades:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Offer higher rank buffs"),B:Text("Offer a known higher rank when a Nearby player has a clearly identified lower rank and their level allows the upgrade. Unknown effects and group equivalents are left alone. Compares ranks, not talent bonuses. Each cast still needs your input.")) end)
   f.nearbyRankUpgrades:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyWhileResting:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Buff while resting"),B:Text("Buff nearby players in cities and inns. When off, Nearby pauses there. Also the zZ button on the Nearby window. Your own reminders follow the Helpers resting pause.")) end)
+  f.nearbyWhileResting:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Buff while resting"),B:Text("Buff nearby players in cities and inns. When off, Nearby pauses there. Also the zZ button on the Nearby window. Your own reminders follow the Conveniences resting pause.")) end)
   f.nearbyWhileResting:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   place(f.nearbyInvites,p,26,-224)
   f.nearbyMarkSocial=ui.check(p,"Mark friends and guild members",374,-168,function(c)
@@ -548,7 +540,7 @@ function B:RefineNearbyPage(ui,tabs)
     if A.Combat() then return end
     B.db.pvpProtection=c:GetChecked()==true; B.nearbySnapshot=nil; B:Refresh(false); B:Options()
   end)
-  f.nearbyPvp:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Prevent accidental PvP flagging"),B:Text("Skip flagged or unreadable recipients outdoors while unflagged or leaving PvP. Includes everyone reached by group spells. Dungeons, raids, battlegrounds and arenas are exempt. This is one setting; the same switch is on the Helpers page.")) end)
+  f.nearbyPvp:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Prevent accidental PvP flagging"),B:Text("Skip flagged or unreadable recipients outdoors while unflagged or leaving PvP. Includes everyone reached by group spells. Dungeons, raids, battlegrounds and arenas are exempt. This is one setting; the same switch is on the Conveniences page.")) end)
   f.nearbyPvp:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   f.nearbyFavor=ui.check(p,"Return the favor",374,-196,function(c)
     B.db.nearbyReturnFavor=c:GetChecked()==true; B.nearbySnapshot=nil; B.nearbyNeedCache=nil; B:Refresh(false)
@@ -562,13 +554,29 @@ function B:RefineNearbyPage(ui,tabs)
   -- The tutorial starts folded away; the choice is remembered.
   f.nearbyGuideToggle=ui.button(p,"Show",588,-306,104,function() B.db.nearbyGuideOpen=not B.db.nearbyGuideOpen; B:UpdateClassAwarePages() end)
   f.nearbyClassHint=ui.label(p,"Your class can browse players, send invitations and request buffs here.",374,-150,"GameFontDisableSmall",294)
+  -- 1.32: Buff requests are made from the Nearby window, so their settings live here now instead of on Conveniences.
+  -- The whole section moves as one frame; its controls keep their names, so search and saved settings are unchanged.
+  local helpers=self.helperWindow
+  if helpers and helpers.requests then
+    local q=helpers.requests; q:SetParent(p); q:ClearAllPoints(); q:SetPoint("TOPLEFT",p,"TOPLEFT",0,12)
+    f.nearbyRequests=q
+  end
+  -- 1.32 layout: two cards side by side, one switch per row with hairlines between rows (the Conveniences style).
+  f.nearbySettingsCard.sectionTitle:Hide(); T.CardShown(f.nearbySettingsCard,false); f.nearbySettingsCard.retired=true
+  -- The retired card's title keeps an icon and rule of its own; they would otherwise sit on top of the banner.
+  do local title=f.nearbySettingsCard.sectionTitle; if T.LayoutSectionRules then T.LayoutSectionRules() end
+    for _,key in ipairs({"sectionIcon","sectionRule"}) do local part=rawget(title,key); if part then part:Hide() end end end
+  T.Banner(p,"BannerNearby")
+  f.nearbyBuffCard=section(ui,p,"Buffing nearby players",12,-204,360,268)
+  f.nearbyListCard=section(ui,p,"The list",384,-204,320,268)
+  f.nearbyRules={}
   self:BuildNearbyAppearance(ui,f.appearancePanes.nearby)
 end
 -- Customization > Nearby window: size, rows, text, button side and position.
 function B:BuildNearbyAppearance(ui,p)
   local f=self.options
   section(ui,p,"Window appearance",12,-12,692,296)
-  f.nearbySettingsLink=ui.button(p,"Nearby settings",520,-20,168,function() if not A.Combat() then f.selectTab(4) end end); f.nearbySettingsLink:SetHeight(20)
+  f.nearbySettingsLink=ui.button(p,"Nearby settings",520,-24,168,function() if not A.Combat() then f.selectTab(4) end end); f.nearbySettingsLink:SetHeight(20)
   for i,spec in ipairs({{"nearbyScale","Scale",70,150,5,100,"%"},{"nearbyRows","Visible rows",2,40,1},{"nearbyWidth","Width",180,360,5,nil,"px"},{"nearbyOpacity","Background",0,100,5,100,"%"}}) do
     local key=spec[1]; local y=-56-(i-1)*44
     ui.label(p,spec[2],26,y-3,"GameFontHighlightSmall",182)
@@ -625,7 +633,7 @@ function B:BuildNearbyAppearance(ui,p)
   end)
   f.nearbyInCombat:SetScript("OnEnter",function(s) T.Tooltip(s,B:Text("Keep open in combat"),B:Text("Off: Nearby hides while you are in combat. On: it stays open so you can still invite players or ask to join a group. Buffing waits until combat ends, and the list updates afterwards.")) end)
   f.nearbyInCombat:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  ui.button(p,"Move reminders",26,-404,190,function() B:MoveAllFrames("nearby") end)
+  ui.button(p,"Move Nearby window",26,-404,234,function() B:MoveAllFrames("nearby") end)
   f.nearbyResetLook=T.Confirm(ui.button(p,"Restore window defaults",450,-404,234,function()
     B.db.quietStatusText=false; B.db.nearbyOnTop=false; B.db.nearbyInCombat=true; B.db.nearbyScale=1; B.db.nearbyRows=5; B.db.nearbyWidth=240; B.db.nearbyOpacity=.5; B.db.nearbyX=240; B.db.nearbyY=0; B.db.nearbyButtonSide="left"; B.db.nearbyFont="default"; B.db.nearbyFontSize=0; B.db.nearbyFontOutline="none"
     if B.nearbyFrame then B.nearbyFrame.positionX=nil; B.nearbyFrame.positionY=nil; B:UpdateNearbyWindow() end; B:Options()
@@ -637,7 +645,7 @@ function B:BuildPatchNotesPage(ui,tabs)
   local f=self.options; local p=CreateFrame("Frame",nil,f,"BackdropTemplate"); p:Hide(); p:SetPoint("TOPLEFT",B.OptionsPageLeft,B.OptionsPageTop); p:SetPoint("BOTTOMRIGHT",B.OptionsPageRight,B.OptionsPageBottom); T.Surface(p,"panel"); f.pages[tabs.PatchNotes]=p
   f.patchDot=f.tabs[tabs.PatchNotes]:CreateTexture(nil,"OVERLAY"); f.patchDot:SetTexture(T.media.."UICornerFill"); f.patchDot:SetSize(7,7); f.patchDot:SetPoint("CENTER",f.tabs[tabs.PatchNotes],"RIGHT",-14,0); T.Track(f.patchDot,"accentIcon")
   f.patchUnread=ui.check(p,"Mark new patch notes",18,-74,function(c) B.db.optionsPatchDot=c:GetChecked()==true; B:UpdateRefinedOptions() end)
-  local scroll=CreateFrame("ScrollFrame",nil,p,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",18,-116); scroll:SetPoint("BOTTOMRIGHT",-34,122)
+  local scroll=CreateFrame("ScrollFrame",nil,p,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",18,-116); scroll:SetPoint("BOTTOMRIGHT",-34,152); f.patchScroll=scroll
   -- Smaller wheel steps: the template scrolls half a page per notch, too far with every release open.
   scroll:SetScript("OnMouseWheel",function(s,delta)
     local range=s:GetVerticalScrollRange() or 0; local now=s:GetVerticalScroll() or 0
@@ -671,7 +679,7 @@ function B:BuildPatchNotesPage(ui,tabs)
   for index,entry in ipairs(self.PatchNotes) do
     local item={lines={},dots={}}
     local header=CreateFrame("Button",nil,child,"BackdropTemplate"); header:SetHeight(36); item.header=header
-    header:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"}); header:SetBackdropColor(unpack(T.row)); T.Row(header,8)
+    header:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"}); header:SetBackdropColor(unpack(T.card)); T.Row(header,8)
     local version=header:CreateFontString(nil,"OVERLAY"); version:SetFontObject(T.fonts.Section); version:SetPoint("LEFT",16,0); version:SetText(entry.version)
     version.optionsSection=true; T.Track(version,"label")
     local title=header:CreateFontString(nil,"OVERLAY"); title:SetFontObject(T.fonts.Body); title:SetPoint("LEFT",96,0); title:SetPoint("RIGHT",-40,0); title:SetJustifyH("LEFT"); title:SetWordWrap(false); title:SetText(B:Text(entry.title))
@@ -687,15 +695,16 @@ function B:BuildPatchNotesPage(ui,tabs)
     entries[index]=item
   end
   relayout(); p:HookScript("OnShow",relayout)
-  ui.label(p,"Recent updates only. The complete history is available on GitHub.",26,-618,"GameFontDisableSmall",670)
+  -- The note sits below the scroll area (which ends 152 px above the page bottom), not over its last lines.
+  f.patchNote=ui.label(p,"Recent updates only. The complete history is available on GitHub.",26,-618,"GameFontDisableSmall",670)
   local link=ui.editbox(p,26,-650,664,false); link:SetFontObject("GameFontHighlightSmall"); link:SetJustifyH("LEFT"); link:SetTextInsets(8,8,0,0); link:SetText("https://github.com/Hitshade/BuffTap/releases"); link:SetScript("OnEditFocusGained",function(s) s:HighlightText() end); link:SetScript("OnEscapePressed",function(s) s:ClearFocus() end)
   link:SetScript("OnEnterPressed",function(s) s:ClearFocus() end)
   link:SetScript("OnTextChanged",function(s,user) if user then s:SetText("https://github.com/Hitshade/BuffTap/releases"); s:HighlightText() end end)
 end
 function B:StandardizeOptionsPages(ui,tabs)
   local f=self.options; f.pageHeaders={}
-  local titles={"My buffs","Party & raid buffing","Friendly target buffing","Nearby buffing & players","Consumables","Camping & sleeping bag","Weapon buffs","Customization","Helpers","Profiles","Diagnostics & performance","Patch notes","Blacklist","Cleanse & revive","Supplies"}
-  local descriptions={"Your class buffs: what to cast, when to refresh, and in what order.","Independent preferences for your five-player party and raid.","Offer selected single-target buffs to the friendly player you target.","Buff players around you, invite someone new, or browse the list.","Maintain your chosen food, flask, elixirs and special buffs.","Separate camp and sleeping-bag reminders, without blocking buffing.","Maintain your preferred weapon buffs with your normal binding.","Make your reminders and interface feel right for you.","Optional conveniences. Enable only the ones you find useful.","Save, switch and copy named setups between your characters.","Check what BuffTap is doing and collect information for a report.","A short, plain-language history of recent changes.","Players and guilds that BuffTap never offers buffs or invites to.","Out-of-combat reminders, prepared combat clicks, and resurrection settings.","Track anything you carry and get a warning when you run low."}
+  local titles={"My buffs","Party & raid buffing","Friendly target buffing","Nearby buffing & players","Consumables","Camping & sleeping bag","Weapon buffs","Customization","Conveniences","Profiles","Diagnostics & performance","Patch notes","Blacklist","Cleanse & revive","Supplies"}
+  local descriptions={"Your class buffs: what to cast, when to refresh, and in what order.","Independent preferences for your five-player party and raid.","Offer selected single-target buffs to the friendly player you target.","Buff players around you, invite someone new, or browse the list.","Maintain your chosen food, flask, elixirs and special buffs.","Separate camp and sleeping-bag reminders, without blocking buffing.","Maintain your preferred weapon buffs with your normal binding.","Make your reminders and interface feel right for you.","Small extras that make playing smoother. Turn on only what you like.","Save, switch and copy named profiles between your characters.","Check what BuffTap is doing and collect information for a report.","A short, plain-language history of recent changes.","Players and guilds that BuffTap never offers buffs or invites to.","Out-of-combat reminders, prepared combat clicks, and resurrection settings.","Track anything you carry and get a warning when you run low."}
   local contextPages={[1]=true,[2]=true,[5]=true,[7]=true}
   for index,page in ipairs(f.pages) do
     local function hideHead(container)
@@ -707,6 +716,14 @@ function B:StandardizeOptionsPages(ui,tabs)
       end
     end
     hideHead(page)
+    if index==3 then
+      -- Target: banner on top, the existing absolute layout moves down under it inside one canvas.
+      local children={page:GetChildren()}; local regions={page:GetRegions()}
+      local canvas=CreateFrame("Frame",nil,page); canvas:SetPoint("TOPLEFT",0,-132); canvas:SetPoint("BOTTOMRIGHT",0,0); page.refinedCanvas=canvas
+      for _,child in ipairs(children) do if child~=page.NineSlice then reparent(child,canvas); hideHead(child) end end
+      for _,region in ipairs(regions) do if region.optionsLabel or region.optionsDecoration then reparent(region,canvas) end end
+      T.Banner(page,"BannerTarget")
+    end
     if contextPages[index] then
       local children={page:GetChildren()}; local regions={page:GetRegions()}
       local canvas=CreateFrame("Frame",nil,page); canvas:SetPoint("TOPLEFT",0,-64); canvas:SetPoint("BOTTOMRIGHT",0,0); page.refinedCanvas=canvas
@@ -714,7 +731,12 @@ function B:StandardizeOptionsPages(ui,tabs)
       for _,region in ipairs(regions) do if region.optionsLabel or region.optionsDecoration then reparent(region,canvas) end end
       if index==1 or index==7 then
         local body=index==1 and f.buffContent or f.weaponContent; body:ClearAllPoints(); body:SetPoint("TOPLEFT",0,0); body:SetPoint("BOTTOMRIGHT",0,0)
+        page.bannerCard=T.Banner(page,index==1 and "BannerBuffs" or "BannerWeapons"); canvas:ClearAllPoints(); canvas:SetPoint("TOPLEFT",0,-198); canvas:SetPoint("BOTTOMRIGHT",0,0)
+      elseif index==2 then
+        -- Groups: banner on top; the cards below it are sized from the shorter canvas (see bannerShift).
+        T.Banner(page,"BannerGroups"); canvas:ClearAllPoints(); canvas:SetPoint("TOPLEFT",0,-198); canvas:SetPoint("BOTTOMRIGHT",0,0); page.bannerShift=134
       elseif index==5 then
+        page.bannerCard=T.Banner(page,"BannerConsumables"); canvas:ClearAllPoints(); canvas:SetPoint("TOPLEFT",0,-198); canvas:SetPoint("BOTTOMRIGHT",0,0)
         -- The consumable subpages retain their own fixed-height content below a shared setup toolbar.
         for _,child in ipairs({f.consumableBody:GetChildren()}) do
           if child~=nil and child:GetObjectType()=="Frame" then hideHead(child) end
@@ -744,18 +766,16 @@ function B:StandardizeOptionsPages(ui,tabs)
     local title=ui.label(page,titles[index],58,-8,T.fonts.PageTitle,420); title.optionsTitle=true
     local description=ui.label(page,descriptions[index],58,-35,"GameFontDisableSmall",(index==tabs.PatchNotes or index==tabs.Profiles) and 630 or 420)
     -- Shortcut to the reminder's look from pages whose reminders use it (Camping has its own).
-    if index==tabs.Helpers then description:SetWidth(320) end
-    if index==1 or index==5 or index==6 or index==7 or index==15 then
+    if index==tabs.Helpers then description:SetWidth(600) end
+        if index==1 or index==5 or index==6 or index==7 or index==15 then
       -- Header line, top right. Consumables and Weapons keep their switch at the right edge, so the button sits just left of it.
       -- (The Solo / Party / Raid row needs its right end for "Use Solo settings".)
       title:SetWordWrap(false)
       page.customizeLook=ui.button(page,"Customize look",566,-37,138,function() f.selectTab(tabs.Appearance); B:SetAppearanceView(index==6 and "camp" or index==15 and "supply" or "buff") end); page.customizeLook:SetHeight(20)
     end
     if index==tabs.Nearby then
-      -- Buff requests live on Helpers but are offered from the Nearby window, so link them here.
-      page.requestsShortcut=ui.button(page,"Buff requests",566,-37,138,function() f.selectTab(tabs.Helpers) end); page.requestsShortcut:SetHeight(20)
-      page.openWindow=ui.button(page,"Open window",420,-40,138,function() B:ShowNearbySetup() end); page.openWindow:SetHeight(20)
-      description:SetWidth(340)
+      page.openWindow=ui.button(page,"Open window",566,-37,138,function() B:ShowNearbySetup() end); page.openWindow:SetHeight(20)
+      description:SetWidth(500)
     end
     f.pageHeaders[index]={title=title,description=description}
   end
@@ -766,23 +786,27 @@ function B:StandardizeOptionsPages(ui,tabs)
     if group.helpers then reparent(group.helpers,page.refinedCanvas) end
     for _,control in ipairs({group.specCheck,group.specLabel,group.specButtons and group.specButtons[1],group.specButtons and group.specButtons[2]}) do if control then reparent(control,page.refinedCanvas) end end
   end
-  f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-37,138,function() f.selectTab(tabs.Helpers) end)
+  f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-37,138,function() f.selectTab(tabs.Nearby) end)
   f.pages[2].requestsShortcut:SetHeight(20)
   local groupPage=f.pages[2]; local party=f.partyView or f.groupParty; local raid=f.raidView or f.groupRaid
-  place(party,groupPage.refinedCanvas,18,-8,78,26); place(raid,groupPage.refinedCanvas,102,-8,78,26)
-  f.groupContextHint=ui.label(groupPage.refinedCanvas,"Applies automatically when you join a party or raid.",198,-15,"GameFontDisableSmall",f.partyView and 340 or 488)
+  -- Party and Raid are one segmented control: same size, same height, one shared rhythm with By class / Tanks / Healers.
+  party.navStyle="segment"; raid.navStyle="segment"
+  place(party,groupPage.refinedCanvas,12,-8,90,26); place(raid,groupPage.refinedCanvas,114,-8,90,26)
+  f.groupContextHint=ui.label(groupPage.refinedCanvas,"Applies automatically when you join a party or raid.",226,-15,"GameFontDisableSmall",f.partyView and 340 or 488)
   if f.partyView then f.blessingSoundsButton=ui.button(groupPage.refinedCanvas,"Buff sounds",571,-8,132,function() B:ToggleBlessingSounds() end) end
   local master=f.blessingGroupEnable or f.groupEnable
   if master then headerSwitch(master,groupPage) end
   headerSwitch(f.friendlyTarget,f.pages[3])
   headerSwitch(f.weaponEnable,f.pages[7])
   f.weaponRetryHome=f.weaponApply:GetParent()
-  place(f.weaponApply,f.weaponApply:GetParent(),180,-62,502,26)
-  ui.label(f.weaponApply:GetParent(),"Application mode",34,-68,"GameFontHighlightSmall",140)
+  -- The mode sits in the resting band, as Hover choices does on Consumables, so a full page keeps its room.
+  place(f.weaponApply,f.weaponApply:GetParent(),400,-57,292,26)
+  f.weaponApplyLabel=ui.label(f.weaponApply:GetParent(),"Application mode",290,-65,"GameFontDisableSmall",104); f.weaponApplyLabel:SetJustifyH("RIGHT")
   headerSwitch(f.consumablesEnable,f.pages[5])
   headerSwitch(f.supplyEnable,f.pages[15])
   -- Supplies has no Solo / Party / Raid row, so its body starts right under the page header.
-  f.supplyBody:ClearAllPoints(); f.supplyBody:SetPoint("TOPLEFT",0,-8); f.supplyBody:SetPoint("BOTTOMRIGHT",0,0)
+  T.Banner(f.pages[15],"BannerSupplies")
+  f.supplyBody:ClearAllPoints(); f.supplyBody:SetPoint("TOPLEFT",0,-140); f.supplyBody:SetPoint("BOTTOMRIGHT",0,0)
   -- Keep exact coordinates available without crowding the appearance editors.
   local binding=f.appearancePanes.binding
   ui.label(binding,"Buff reminder position",26,-586,"GameFontHighlightSmall",150)
@@ -792,19 +816,30 @@ function B:StandardizeOptionsPages(ui,tabs)
     edit:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Buff reminder position"),B:Text("Press Enter to save each coordinate.")) end)
     edit:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   end
-  T.Variant(ui.button(binding,"Move reminders",510,-580,178,function() B:MoveAllFrames("binding") end),"primary")
-  -- The page area is 34 px taller than before; the list grows and the footer follows its bottom-anchored controls.
-  local setupFooter=ui.card(f.buffContent,12,-462,692,82)
-  place(f.smartShift,f.buffContent,368,-510,320,24)
-  place(f.combatExpiry,f.buffContent,28,-478,340,24)
-  place(f.classSetup,f.buffContent,522,-476,166,28)
-  place(f.bgRecovery,f.buffContent,28,-510,340,24)
-  local rebuffFooter=ui.card(f.buffContent,12,-560,692,92)
-  f.timingLabel:ClearAllPoints(); f.timingLabel:SetPoint("TOPLEFT",f.buffContent,"TOPLEFT",28,-572)
-  f.timingLabel:SetFontObject(T.fonts.Section); T.SectionTitle(f.timingLabel); T.Track(f.timingLabel,"label")
-  f.timingHint:ClearAllPoints(); f.timingHint:SetPoint("TOPLEFT",f.buffContent,"TOPLEFT",28,-594)
-  f.resetBuffsButton:ClearAllPoints(); f.resetBuffsButton:SetPoint("BOTTOMRIGHT",rebuffFooter,"BOTTOMRIGHT",-14,14)
-  ui.card(f.pages[3],12,-174,692,498)
+  ui.button(binding,"Move reminders",510,-580,178,function() B:MoveAllFrames("binding") end)
+  -- 1.32: the buff list is the page, with one row of feature switches under it. Nothing else: per-buff timings
+  -- are set on each row, and the setup walkthrough lives on Diagnostics as "Run initial setup".
+  local switches=CreateFrame("Frame",nil,f.buffContent); switches:SetSize(692,44); f.buffSwitchRow=switches
+  f.buffSwitchCard=ui.card(switches,0,0,692,44)
+  switches:SetPoint("BOTTOMLEFT",f.buffContent,"BOTTOMLEFT",12,12)
+  place(f.combatExpiry,switches,16,-10,220,24)
+  place(f.bgRecovery,switches,244,-10,220,24)
+  place(f.smartShift,switches,16,-44,400,24) -- Druids and Shamans get a second row, so no label runs off the card
+  f.buffScroll:SetPoint("BOTTOMLEFT",12,64)
+  for _,old in ipairs({f.timingLabel,f.timingHint,f.resetBuffsButton}) do old:Hide(); old.retired=true end
+  local diag=f.pages[tabs.Diagnostics]
+  if diag and f.classSetup then
+    local holder=f.diagCheckup and f.diagCheckup:GetParent() or diag
+    place(f.classSetup,holder,18,-724,180,28); f.classSetup:SetText(B:Text("Run initial setup"))
+    f.classSetup.searchTitle="Run initial setup"
+    if f.whyNothing then place(f.whyNothing,holder,204,-724,170,28) end
+    -- Reset all settings is a start-over action: it sits with Run initial setup, not with the look and sound pages.
+    if f.resetAllButton then
+      place(f.resetAllButton,holder,390,-724,170,28); reparent(f.resetConfirm,holder); f.resetConfirm:ClearAllPoints(); f.resetConfirm:SetPoint("TOPLEFT",16,-640); f.resetConfirm:Hide()
+    end
+    f.classSetup:SetScript("OnEnter",function(c) T.Tooltip(c,B:Text("Run initial setup"),B:Text("Walks you through choosing your class buffs again, like the first time you installed BuffTap. Your current settings stay until you change them.")) end)
+    f.classSetup:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  end
   f.weaponHint:Hide()
   -- Class helpers: the pet, Healthstone, Soulstone, Oath and tracking controls are built with the Helpers page but
   -- shown here, in the area the buff list uses, when the Class helpers tab is selected.
@@ -852,9 +887,10 @@ function B:UpdateNavStatus()
         tab:HookScript("OnEnter",function(s)
           if s.statusOn==nil then return end
           if s.statusWarning then T.Tooltip(s,s:GetText() or "",B:Text(s.statusWarning)); return end
-          T.Tooltip(s,s:GetText() or "",i==1 and B:Text("Shows personal buff choices in the active setup. Untick buffs in My buffs to stop their reminders. The main Enable BuffTap switch controls every feature.") or B:Text(s.statusOn and "Turned on" or "Turned off"))
+          T.Tooltip(s,s:GetText() or "",i==1 and B:Text("Your personal buffs in the active setup.") or B:Text(s.statusOn and "Turned on" or "Turned off"))
         end)
         tab:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+        tab:HookScript("OnClick",function(self) self.tipSuppressed=true; if GameTooltip then GameTooltip:Hide() end end) -- the tip never rides along onto the new page header
       end
       tab.statusOn=on
       -- Nearby on but friendly nameplates off: it can't see anyone, so the light turns red.
@@ -873,11 +909,7 @@ function B:UpdateRefinedOptions()
     local upgrades=class=="DRUID" or class=="MAGE" or class=="PRIEST" or class=="PALADIN"
     self.options.nearbyRankUpgrades:SetShown(upgrades)
     self.options.nearbyRankUpgrades:SetChecked(self.db.nearbyRankUpgrades==true)
-    -- Collapse the hidden upgrade row without moving the bottom mana control.
-    for _,row in ipairs({{self.options.nearbyWhileResting,26,-168},{self.options.nearbyHoldShort,50,-196},
-      {self.options.nearbyInvites,26,-224},{self.options.nearbyPvp,26,-252}}) do
-      row[1]:ClearAllPoints(); row[1]:SetPoint("TOPLEFT",row[2],row[3]+(upgrades and 0 or 28))
-    end
+    -- Row positions belong to UpdateClassAwarePages; moving them here left Nearby scrambled after a theme or scale change.
   end
   if self.options and self.options.detachConsumables then
     self.options.detachConsumables:SetChecked(self.db.manualConsumablesDetached==true)
@@ -895,8 +927,19 @@ function B:UpdateRefinedOptions()
   end
   f.accentPick:SetEnabled(ColorPickerFrame and type(ColorPickerFrame.SetupColorPickerAndShow)=="function" or false)
   f.accentMode:SetText(self:Text(({gold="BuffTap gold",class="My class",custom="Custom colour"})[self.db.optionsAccentMode]))
-  if not f.accentHex:HasFocus() then f.accentHex:SetText(self.db.optionsAccentColor) end
-  do local a=T.accent; f.accentSwatch:SetBackdropColor(a[1],a[2],a[3],1); f.accentSwatchText:SetText(string.format("#%02X%02X%02X",math.floor(a[1]*255+.5),math.floor(a[2]*255+.5),math.floor(a[3]*255+.5))) end
+  if not f.accentHex:HasFocus() then f.accentHex:SetText("#"..tostring(self.db.optionsAccentColor):upper()) end
+  do
+    -- Gold and My class show only the colour in use. The hex box and Pick colour appear for Custom colour.
+    local a=T.accent; local custom=self.db.optionsAccentMode=="custom"
+    local hex=string.format("#%02X%02X%02X",math.floor(a[1]*255+.5),math.floor(a[2]*255+.5),math.floor(a[3]*255+.5))
+    f.accentSwatch:SetBackdropColor(a[1],a[2],a[3],1)
+    f.accentHex:SetShown(custom); f.accentPick:SetShown(custom)
+    f.accentRowLabel:SetText(self:Text(custom and "Custom colour (hex)" or "Active accent"))
+    f.accentSwatch:ClearAllPoints(); f.accentSwatch:SetPoint("TOPLEFT",custom and 526 or 226,-100)
+    f.accentSwatchText:ClearAllPoints()
+    if custom then f.accentSwatchText:SetPoint("TOPLEFT",576,-98); f.accentSwatchText:SetText(self:Text("Active accent").."\n"..hex)
+    else f.accentSwatchText:SetPoint("TOPLEFT",276,-106); f.accentSwatchText:SetText(hex) end
+  end
   local styles={classic="Classic",modern="Modern square"}; local positions={split="Split",above="Above icon",below="Below icon"}
   if f.iconStyleButton then f.iconStyleButton:SetText(self:Text(styles[self.db.iconStyle] or "Classic")) end
   if f.campIconStyleButton then f.campIconStyleButton:SetText(self:Text(styles[self.db.campIconStyle] or "Classic")) end

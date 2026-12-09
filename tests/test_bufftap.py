@@ -20,7 +20,7 @@ def test(name,code,locale=None):
   for f in [line.strip() for line in (ADDON/'BuffTap.toc').read_text().splitlines() if line.strip().endswith('.lua')]:
    lua.execute((ADDON/f).read_text(encoding='utf-8-sig'),'BuffTap',ns)
   # Older scenarios were written for the pre-1.20.0 defaults (party buffing and dismiss off); test_release_1194 covers the new ones.
-  lua.execute("if BuffTapDB==nil then BuffTapDB={group=false,groupDefaultVersion=1,helperDismiss=false,helperDismissMinutes=0} end")
+  lua.execute("if BuffTapDB==nil then BuffTapDB={group=false,groupDefaultVersion=1,helperDismiss=false,helperDismissMinutes=0,moreOptions={buffs=true,consumables=true,weapons=true}} end") # 1.32: older layout tests see every control; compact-layout tests clear moreOptions
   lua.execute('BuffTap:InitDB(); BuffTap:Refresh()')
   lua.execute(code)
  except Exception as exc:

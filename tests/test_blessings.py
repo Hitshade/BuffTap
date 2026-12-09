@@ -90,8 +90,8 @@ CreateFrame=function(...)
  return frame
 end
 BuffTap:Options(); local f=BuffTap.options
-local previousBottom=132
-local slots={1,3,4,5,6,8,9,11,12,13,14,15,10,2,7}; local ordered={}; for i,tab in ipairs(f.tabs) do ordered[slots[i]]=tab end
+local previousBottom=124 -- below the search box
+local ordered={}; for _,tab in ipairs(f.tabs) do if not tab.navHidden then ordered[#ordered+1]=tab end end; table.sort(ordered,function(a,b) return a.points[3]>b.points[3] end)
 for _,tab in ipairs(ordered) do
  local x,y=tab.points[2],tab.points[3]
  -- 1.18 sidebar: full-width nav items under the banner header, left of the page area.
@@ -100,7 +100,7 @@ for _,tab in ipairs(ordered) do
  previousBottom=-y+tab.height
 end
 assert(f.width==932 and #f.tabs==15)
-assert(f.height-132-40==728) -- 1.18 page area below the banner header and above the footer.
+assert(f.height-98-40==762) -- 1.32 page area below the slimmer banner header and above the footer.
 """)
 test('Header Close hides options and all tabs still select their own page',setup+"""
 BuffTap:Options(); local f=BuffTap.options

@@ -183,13 +183,6 @@ function B:ConsumableThreshold(family,settings)
   return family and family.defaultSeconds or 300
 end
 
-function B:SetConsumableThreshold(family,value)
-  if not family or not self.db then return end
-  value=math.max(30,math.min(1800,math.floor((tonumber(value) or family.defaultSeconds or 300)/30+0.5)*30))
-  if value==(family.defaultSeconds or 300) then self.db.consumableSeconds[family.key]=nil
-  else self.db.consumableSeconds[family.key]=value end
-end
-
 function B:ConsumableChoiceID(family,settings)
   if not family then return nil end
   local values=settings and settings.consumableChoices or self:Preference("consumableChoices")
@@ -721,7 +714,7 @@ function B:ConsumableLocation(family,settings)
   local key=type(family)=="table" and (family.parent and family.parent.key or family.key) or family
   local map=settings and settings.consumableLocations
   local value=type(map)=="table" and map[key]
-  if value=="everywhere" or value=="instances" then return value end
+  if value=="everywhere" or value=="instances" or value=="groups" or value=="raids" then return value end
   return self.db and self.db.consumablesInstanceOnly==true and "instances" or "everywhere"
 end
 

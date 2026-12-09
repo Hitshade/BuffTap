@@ -22,15 +22,11 @@ if f.groupInfo and f.groupInfo.shown then
  card(f.groupInfoCard,f.groupInfoTitle,f.groupInfoText,f.groupWeapons,f.groupNearby)
 end
 if not B:NearbyCapabilities().actions then
- local x,y=pos(f.nearbyAll); assert(x==26 and y==-112)
- x,y=pos(f.nearbyFullNames); assert(x==26 and y==-140)
- x,y=pos(f.nearbyShowLevel); assert(x==26 and y==-168)
- x,y=pos(f.nearbyInvites); assert(x==374 and y==-112)
- x,y=pos(f.nearbyMarkSocial); assert(x==374 and y==-140)
- x,y=pos(f.nearbyClassHint); assert(x==28 and y==-224 and f.nearbyClassHint.__draw.w==656)
- x,y=pos(f.nearbyGuideCard); assert(x==12 and y==-252)
- B.db.nearbyGuideOpen=true; B:UpdateClassAwarePages(); do local gx,gy=pos(f.nearbyGuideCard); assert(-gy+f.nearbyGuideCard.__draw.h<=720,'open How Nearby works card reaches the footer: '..tostring(-gy+f.nearbyGuideCard.__draw.h)) end; B.db.nearbyGuideOpen=false; B:UpdateClassAwarePages()
- x,y=pos(f.nearbyGuide); assert(x==26 and y==-292)
+ -- 1.32: the list switches stack in the right card; the class hint fills the left card.
+ for _,c in ipairs({f.nearbyAll,f.nearbyMarkSocial,f.nearbyInvites,f.nearbyFullNames,f.nearbyShowLevel}) do local x=pos(c); assert(x==400) end
+ local x,y=pos(f.nearbyClassHint); assert(x==28 and y==-244)
+ local _,gy=pos(f.nearbyGuideCard); assert(gy<-204-f.nearbyBuffCard.__draw.h-200,'Buff requests sit above the guide')
+ B.db.nearbyGuideOpen=true; B:UpdateClassAwarePages(); do local gx,gy=pos(f.nearbyGuideCard); assert(-gy+f.nearbyGuideCard.__draw.h<=762,'open How Nearby works card reaches the footer: '..tostring(-gy+f.nearbyGuideCard.__draw.h)) end; B.db.nearbyGuideOpen=false; B:UpdateClassAwarePages()
 end
 B:Options()
 if f.groupInfo and f.groupInfo.shown then accent(f.groupInfoTitle) end

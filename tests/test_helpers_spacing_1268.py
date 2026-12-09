@@ -5,30 +5,20 @@ for cls in ('DRUID','WARLOCK','HUNTER','PALADIN'):
   test('Helpers card separation '+cls+' '+locale,RECORD+"""
 playerClass='"""+cls+"""'; BuffTap:Options(); local f=BuffTap.helperWindow
 local function y(c) local p=c.__draw.points[#c.__draw.points]; return p[3] end
--- 1.28 order: Solo thanks (art), Buff requests, Conveniences, then the Class helpers pointer card, all 8 apart.
-local function bottom(c,section) return y(section)+y(c)-c.__draw.h end
-local thanksTop=y(f.helperSections.thanks)+y(f.thanksCard)
-local thanksBottom=bottom(f.thanksCard,f.helperSections.thanks)
-local requestTop=y(f.helperSections.requests)+y(f.requestCard)
-local requestBottom=bottom(f.requestCard,f.helperSections.requests)
-local convTop=y(f.helperSections.grid)+y(f.conveniencesCard)
-local convBottom=bottom(f.conveniencesCard,f.helperSections.grid)
-local pointerTop=y(f.classHelpersCard)
-assert(thanksBottom-requestTop==8,'thanks/request gap '..tostring(thanksBottom-requestTop))
-assert(requestBottom-convTop==8,'request/conveniences gap')
-assert(convBottom-pointerTop==8,'conveniences/pointer gap')
-assert(f.thanksCard.__draw.w==692 and f.requestCard.__draw.w==692 and f.conveniencesCard.__draw.w==692,'full width cards')
-assert(pointerTop-f.classHelpersCard.__draw.h>=-722,'footer clearance')
-assert(f.thanksScene and f.thanksScene.optionsDecoration==true and f.thanksSceneEdge,'thanks art')
-assert(y(f.thankEmote)>y(f.thankDelay) and y(f.thankDelay)>y(f.thankMessage),'emote, then delay, then the full-width message')
-assert(f.thankMessage.__draw.w>=350,'message spans the bottom')
+-- 1.32 order: Solo thanks (art), Conveniences, then the Class helpers pointer card, all 8 apart. Buff requests live on Nearby.
+-- 1.32 mockup: art band, Thank-yous card, Everyday helpers card, More options bar; 12 apart, rows 32 apart.
+local function bottom(c) return y(c)-c.__draw.h end
+assert(y(f.artCard)==-74 and f.artCard.__draw.h==120 and f.thanksScene.__draw.h==118,'widescreen art banner')
+assert(y(f.thanksCard)==-206 and bottom(f.thanksCard)-y(f.conveniencesCard)==10,'thanks/helpers gap')
+assert(y(f.checks.helperThanks)-y(f.manualThanks)==30,'rows 30 apart')
+assert(f.thanksCard.__draw.w==692 and f.conveniencesCard.__draw.w==692,'full width cards')
+assert(f.requests:GetParent()==BuffTap.options.pages[4],'buff requests moved to the Nearby page')
+BuffTap:Options()
+assert(f.convenienceMore==nil,'no More options bar on Conveniences')
+assert(f.thankEmote.shown and f.checks.helperDiscovery.shown and f.dismissMinutes.shown,'open: fine-tuning rows')
+assert(y(f.thankEmote)==y(f.thankDelay) and y(f.thankDelay)>y(f.thankMessage),'emote and delay side by side, message below')
 local mp=f.thankMessage.__draw.points[#f.thankMessage.__draw.points]; local rp=f.thankMessageReset.__draw.points[#f.thankMessageReset.__draw.points]
 assert(rp[2]-(mp[2]+f.thankMessage.__draw.w)==8,'message and Reset gap')
-local p=f.providerSort.__draw.points[#f.providerSort.__draw.points]
-assert(p[2]==28 and p[3]==-472 and f.providerSort:GetParent()==f.requests)
-assert(f.dismissMinutes.__draw.points[#f.dismissMinutes.__draw.points][2]+f.dismissMinutes.__draw.w==690,'dismiss right edge')
-assert(f.requestMessage.__draw.points[#f.requestMessage.__draw.points][2]+f.requestMessage.__draw.w==690,'message right edge')
-local bp=f.classHelpersOpen.__draw.points[#f.classHelpersOpen.__draw.points]
-assert(bp[3]-y(f.classHelpersCard)==-26,'pointer button sits clear of the title hairline')
+assert(bottom(f.conveniencesCard)-14>=-722,'footer clearance')
 assert((f.readiness:IsShown()==true)==(playerClass~='DRUID'))
 """,locale)

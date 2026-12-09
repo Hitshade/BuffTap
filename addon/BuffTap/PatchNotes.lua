@@ -2,6 +2,22 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.0",title="A calmer, clearer BuffTap",items={
+  "BuffTap has grown substantially since its release, and the settings started to look more intimidating than they should. This redesign keeps every tool and every option. It just makes them easier to find, read and use.",
+  "Every page follows the same recipe: a banner picture on top, titled cards, and one switch per row with its current value on the right. Pages show everything at once now, with no More options bars to open, and explanations live in tooltips.",
+  "A calmer look: softer panels, fewer outlines, a banner picture on each page, popups and menus that stand out from the window behind them, and a sidebar grouped into Buffing, Items and Settings. Helpers is now Conveniences, and Buff requests moved to the Nearby page.",
+  "Times read the way you say them: 5 min instead of 300 sec. Sliders snap to whole minutes past 2 minutes, and you can type 5m or 90s.",
+  "One set of choices: My buffs, Weapons and Consumables no longer keep separate Party and Raid copies, since group buffing already takes over when you group up. Different settings per spec still works. Older Party and Raid changes are cleared once when you update, so what you see on each page is what you get everywhere.",
+  "Weapons and each consumable can now remind Everywhere, in Dungeons and raids, In any group or Raids only, so flask and oil reminders stay quiet while you quest.",
+  "Groups is tidier: an All buffs card for the settings every buff shares, and an Each buff card with a list that says who gets each buff, class icons on every switch, and raid group switches for a single buff kept out of the way until you ask for them.",
+  "Conveniences, Cleanse & revive, Nearby, Consumables, Weapons, Supplies and Camping share the new layout, so every page feels familiar. Cleanse lists only what your class can remove, and How Nearby works sits at the bottom of Nearby.",
+  "My buffs lost the extras nobody needed. The setup walkthrough moved to Diagnostics as Run initial setup.",
+  "A friendlier first run: new players get one page of plain switches and a single Finish setup button, then a page of shortcuts. Esc or the close button counts as Finish. Buffing friendly players you target stays off but is one switch away. Run it again any time from Diagnostics > Run initial setup.",
+  "Better starting defaults: new characters begin with weapon buffs on remind and apply, empty hands skipped, a sound for every alert, and readiness helpers for Hunters, Warlocks and Paladins. Characters you already set up keep what they have.",
+  "Why nothing shows: Diagnostics > Why nothing shows lists, line by line, whether BuffTap is on, paused, blocked or simply has nothing to do. Reset all settings now sits beside Run initial setup there.",
+  "Groups > Each buff: the second group number is now an Own group threshold link. Click it to give just that buff its own number; the shared one still covers everything else.",
+  "Customization is tidier: even spacing, compact Camping and Supplies pages, and on Interface the custom colour box only appears when you pick Custom colour.",
+  "Fixes: Hawk is no longer hidden while Cheetah is active unless you chose Cheetah, the My buffs list no longer runs under the settings below it, tooltips close as soon as you move away or scroll, Keybind and Click each explain themselves, and buttons in a row share one size."}},
  {version="1.31.1",title="Usability upgrades",items={
   "A round of changes to make BuffTap easier to understand. Nothing here changes how your buffs work unless you choose to change a setting.",
   "Group spells are easier to find. My buffs > Party and Raid now have a Group spells button that opens the group spell settings directly, and the settings say whether you are editing Party or Raid.",
@@ -42,9 +58,6 @@ B.PatchNotes={
  {version="1.30.10",title="Personal buffs in battlegrounds",items={
   "My buffs now has an optional Rebuff after BG deaths switch. After you die, use your usual binding outside combat to work through selected personal buffs on the main icon. It starts off.",
   "Hidden buffs use an unverified rebuff checklist, not live detection. Buffs from others, later expiry and dispels may go unseen. Leaving or reloading clears the checklist. Readable personal buffs still use normal checks and refresh timing. Thanks to user_qgcre5cpsukgxn3x for asking about battleground support."}},
- {version="1.30.9",title="A timely sleeping-bag reminder",items={
-  "Sleeping-bag XP now warns before it expires even away from camp. Missing buffs and incomplete stacks still follow your Warn away from camp preference, and your usual pause and sound choices still apply. Thanks to B-nayas for reporting this."}},
-
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

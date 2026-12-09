@@ -1,3 +1,27 @@
+# BuffTap 1.32.0
+
+## A calmer, clearer BuffTap
+BuffTap has grown substantially since its release, and the settings window started to look more intimidating than it should. This redesign keeps every tool and every option exactly as capable as before, and makes them easier to find, read and use.
+
+- **One recipe on every page.** A banner picture, titled cards and one switch per row with its value on the right. Pages show everything at once, with no More options bars; explanations live in tooltips.
+- **A calmer look.** Softer panels with fewer outlines, a banner on each page, popups that stand out from the window behind them, and a sidebar grouped into **Buffing**, **Items** and **Settings**.
+- **Conveniences.** The Helpers page is now Conveniences. **Buff requests** moved to the **Nearby** page.
+- **Times you can read.** 5 min instead of 300 sec. Sliders snap to whole minutes past 2 minutes; you can type `5m` or `90s`.
+- **One set of choices.** My buffs, Weapons and Consumables no longer keep separate Party and Raid copies; group buffing already takes over when you group up. **Different settings per spec** still works. Older Party or Raid changes are cleared once when you update (kept aside, not used), so each page shows what applies everywhere.
+- **Remind when it matters.** Weapons and each consumable can remind **Everywhere**, in **Dungeons and raids**, **In any group** or **Raids only**.
+- **Groups is tidier.** An **All buffs** card for shared settings and an **Each buff** card whose list says who gets each buff, with class icons on every switch.
+- **Fresh pages.** Conveniences, Cleanse & revive, Nearby, Consumables, Weapons, Supplies and Camping share the same layout. **Cleanse** lists only what your class can remove; **How Nearby works** sits at the bottom of Nearby.
+- **Run initial setup** now lives on Diagnostics, and so does **Reset all settings**.
+- **A friendlier first run.** One page of plain switches (nearby players, sounds, resting pause, weapon buffs, your class helpers, cleanse, revive, thank-yous) and one **Finish setup** button. Esc or the close button does the same. Buffing friendly players you target stays off but is offered. A page of shortcuts follows.
+- **Better starting defaults.** Weapon buffs remind and apply, empty hands are skipped, the five default sounds are set, and Hunters, Warlocks and Paladins get their readiness helpers.
+- **Why nothing shows.** A new Diagnostics button explains, line by line, whether BuffTap is on, paused, blocked or has nothing to do.
+- **Groups.** The shared group threshold is the one shown; a buff that needs its own number has an **Own group threshold** link.
+- **Customization.** Even spacing, compact Camping and Supplies cards, a clearer accent colour row, custom colour controls only for Custom colour.
+- **Consumables.** **Keybind / Click** says how you use an item; **Best available** says what Auto picks.
+- **Fixes.** Hawk is no longer hidden while Cheetah is active unless you chose Cheetah. The My buffs list no longer runs under the settings below it; tooltips close as soon as you move away or scroll; buttons in a row share one size.
+
+Nothing about how BuffTap buffs changes, and no saved setting is lost.
+
 # BuffTap 1.31.1
 
 ## Group spells for your own buffs

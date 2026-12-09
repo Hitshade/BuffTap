@@ -11,7 +11,7 @@ assert(g.helpers and g.helpersRule,'tab exists')
 assert(g.helpers:GetText()==BuffTap:Text('"""+tab+"""'),'tab label '..tostring(g.helpers:GetText()))
 assert(BuffTap:ClassHelpersLabel()=='"""+tab+"""')
 assert(not f.helpersPane:IsShown() and f.buffContent:IsShown(),'opens on the buff list')
-BuffTap.editContexts={buffs='party'}; BuffTap:Options(); assert(g.reset:IsShown(),'Use Solo settings in Party')
+BuffTap.editContexts={buffs='party'}; BuffTap:Options(); assert(not g.reset:IsShown(),'Reset to Solo hidden until Party has changes')
 g.helpers.scripts.OnClick(g.helpers)
 assert(BuffTap.buffsHelpersView==true and f.helpersPane:IsShown() and not f.buffContent:IsShown(),'pane replaces the list')
 assert(not g.reset:IsShown(),'Use Solo settings hidden on Class helpers')
@@ -90,7 +90,7 @@ if compact then
   assert(hp.helperSections.tracking:GetParent()==f.helpersPane and hp.checks.helperTracking,'tracking controls present')
 else
   assert(not BuffTap.buffsHelpersView and f.buffContent:IsShown() and not f.helpersPane:IsShown(),'full layout keeps the buff list')
-  for _,b in pairs(g.buttons) do assert(b:IsShown(),'pills shown') end
+  assert(g.buttons.solo:IsShown() and not g.buttons.party:IsShown() and not g.buttons.raid:IsShown(),'one Buffs tab beside Class helpers')
   assert(g.helpers:IsShown(),'tab shown')
 end
 """)

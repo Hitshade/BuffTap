@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.31.1"
+B.version = "1.32.0"
 B.API = {}
 local A = B.API
 
@@ -189,7 +189,7 @@ function B:InitDB()
   if not A.Number(self.db.helperDemon) or (self.db.helperDemon~=688 and self.db.helperDemon~=697 and self.db.helperDemon~=712 and self.db.helperDemon~=713 and self.db.helperDemon~=691) then self.db.helperDemon=0 end
   if self.NormalizeConvenience then self:NormalizeConvenience() end
   if self.NormalizeAlerts then self:NormalizeAlerts() end
-  if self.db.weaponLocation~="instances" then self.db.weaponLocation="everywhere" end
+  local wl=self.db.weaponLocation; if wl~="instances" and wl~="groups" and wl~="raids" then self.db.weaponLocation="everywhere" end
   if self.NormalizeCoatings then self:NormalizeCoatings() end
   if self.SyncBroker then self:SyncBroker() end
   self.db.salvationGroup=nil
@@ -247,7 +247,7 @@ function B:InitDB()
   if type(self.db.consumableFamilies) ~= "table" then self.db.consumableFamilies = {} end
   if type(self.db.consumableLocations)~="table" then self.db.consumableLocations={} end
   for key,value in pairs(self.db.consumableLocations) do
-    if not self:ConsumableFamily(key) or (value~="everywhere" and value~="instances") then self.db.consumableLocations[key]=nil end
+    if not self:ConsumableFamily(key) or (value~="everywhere" and value~="instances" and value~="groups" and value~="raids") then self.db.consumableLocations[key]=nil end
   end
   if type(self.db.groupRequests)~="boolean" then self.db.groupRequests=false end
   if type(self.db.groupRequestPartyChat)~="boolean" then self.db.groupRequestPartyChat=false end
@@ -415,10 +415,28 @@ end
 function B:CategoryRestingPause(category,family)
   local key=category=="weapons" and "weaponsPauseResting" or category=="consumables" and "consumablesPauseResting"
   if key and self.db and self.db[key] and A.Call(IsResting)==true then return "paused while resting" end
-  if category=="weapons" and self:Preference("weaponLocation")=="instances" and not self:InGroupInstance() then return "paused outside dungeons and raids" end
-  if category=="consumables" and self.db and (family and self:ConsumableLocation(family)=="instances" or not family and self.db.consumablesInstanceOnly==true) then
-    if not self:InGroupInstance() then return "paused outside dungeons and raids" end
+  if category=="weapons" then return self:LocationPause(self:Preference("weaponLocation")) end
+  if category=="consumables" and self.db then
+    if family then return self:LocationPause(self:ConsumableLocation(family)) end
+    if self.db.consumablesInstanceOnly==true then return self:LocationPause("instances") end
   end
+end
+-- Where a weapon or consumable reminder may appear: everywhere, dungeons and raids, any group, or raids only.
+function B:LocationPause(where)
+  if where=="instances" then if not self:InGroupInstance() then return "paused outside dungeons and raids" end
+  elseif where=="groups" or where=="raids" then
+    local situation=self.DetectSituation and self:DetectSituation() or "unknown"
+    if situation=="unknown" then return nil end
+    if where=="raids" and situation~="raid" then return "paused outside raids" end
+    if where=="groups" and situation=="solo" then return "paused while solo" end
+  end
+end
+function B:LocationName(where)
+  return where=="instances" and "Dungeons and raids" or where=="groups" and "In any group" or where=="raids" and "Raids only" or "Everywhere"
+end
+function B:LocationChoices()
+  local L=function(t) return self:Text(t) end
+  return {{key="everywhere",name=L("Everywhere")},{key="instances",name=L("Dungeons and raids")},{key="groups",name=L("In any group")},{key="raids",name=L("Raids only")}}
 end
 function B:ReminderPauseReason()
   if self.loadingUntil and GetTime()<self.loadingUntil then return "loading" end
@@ -644,7 +662,7 @@ function B:PickBlessingPriority(entry,choices,target)
       local missing,_,_,_,wake=self:Missing(def,action,auras,target and self:TargetRebuffSeconds(def) or nil)
       self:ConsiderWake(wake)
       if missing and not (self.HelperSuppressed and self:HelperSuppressed(action)) then return def.key end
-      if missing then self:AddDiag("blessings -> "..entry.unit..": "..def.key.." suppressed; evaluating next allowed priority (Restore reminders in Helpers)") end
+      if missing then self:AddDiag("blessings -> "..entry.unit..": "..def.key.." suppressed; evaluating next allowed priority (Restore reminders in Conveniences)") end
     end
   end
   self:AddDiag("blessings -> "..entry.unit..": no eligible missing blessing in selected priorities")
@@ -1277,7 +1295,15 @@ function B:BuffCoverage(b,action)
     ids,names = {[action.id]=true},{[fold(action.name)]=true}
     for _,id in ipairs(b.ranks or {}) do ids[id]=true end
     for _,id in ipairs(b.auraIDs or {}) do ids[id]=true end
-    for _,name in ipairs(b.covers or {}) do names[fold(name)]=true end
+    for _,name in ipairs(b.covers or {}) do
+      -- Aspects replace each other. One you have not chosen as a reminder (Cheetah, Pack) does not
+      -- count as the chosen aspect, so the reminder still appears while it is active.
+      local other
+      if b.kind=="aspect" and name~=b.name then
+        for _,candidate in ipairs(self.Buffs) do if candidate.class==b.class and candidate.name==name then other=candidate; break end end
+      end
+      if not other or self:Enabled(other) then names[fold(name)]=true end
+    end
     -- Localized coverage names are obtained from the catalog's related IDs.
     for _,other in ipairs(self.Buffs) do
       if names[fold(other.name)] then
@@ -2146,7 +2172,6 @@ function B:UnitRole(unit)
   self.roleCache[unit]=role or false
   return role
 end
-function B:RoleMark(guid) return A.Text(guid) and self.db.roleMarks[guid] or nil end
 -- Cycles the current target's mark: Tank, Healer, none.
 function B:CycleTargetRoleMark()
   if A.Combat() then return nil end
@@ -2266,7 +2291,7 @@ function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds)
               action.needState=source; action.remaining=remaining; action.threshold=threshold
               missing[#missing+1]={entry=entry,action=action,reason=source,threshold=threshold,remaining=remaining}
             elseif isMissing then
-              self:AddDiag(b.key.." -> "..entry.unit..": "..self:HelperSuppressionReason(action).."; use Restore reminders in Helpers")
+              self:AddDiag(b.key.." -> "..entry.unit..": "..self:HelperSuppressionReason(action).."; use Restore reminders in Conveniences")
             end
           else
             if entry.quickTarget then self.targetDataPending=true end

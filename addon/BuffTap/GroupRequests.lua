@@ -20,12 +20,6 @@ function B:GroupRequestRecipient(entry)
   return false
 end
 
-function B:OpenNearbyForRequests()
-  if A.Combat() then return end
-  self.db.nearbyEnabled=true
-  self:ShowNearbySetup()
-end
-
 -- Party and raid members whose class buffs you are missing, read from the group roster.
 -- Unlike Nearby rows this needs no friendly nameplates, so it also works in dungeons.
 -- Class and level are only a hint: whether someone has learned a spell cannot be read.
