@@ -1,5 +1,13 @@
 # BuffTap development record
 
+## 1.32.0 published on GitHub and CurseForge (2026-12-09)
+- Source bc9e35d8a4338b99cf5279785d88f504c58cc854 pushed to main, tag v1.32.0. GitHub release 475879346 public (not draft, not prerelease): https://github.com/Hitshade/BuffTap/releases/tag/v1.32.0 . Asset BuffTap-1.32.0.zip, 9,977,132 bytes, GitHub digest SHA256 c1403ae20c57878b2a2a9026b19a522b7c7d78f099fb717308c8a65737c7e50a, matches the local package (165 files).
+- CurseForge file BuffTap 1.32.0 uploaded by the owner as Release for 1.60.1 and shown as the Main File; owner expects approval to go through. Project description replaced with the 1.32 text.
+- CurseForge gallery rebuilt from assets/screenshots-1.32.0: banner kept, all older images removed, 14 new screenshots with titles and descriptions. Featured stars (Claude's suggestion, owner may change): in-game, My buffs, Party buffing, Cleanse, Nearby, Weapons, Consumables, Camping, Customize the reminder. Target, Blacklist and Profiles shots were not retaken.
+- Replies posted on the CurseForge comments page: noci__ (Hunter Hawk/Cheetah fixed in 1.32.0, either aspect covers the other) and user_xb2mhgzoyizzvu2l (Firestone/Spellstone creation already on Weapons).
+- Owner reports the in-game checks of the final build all look fine, including the Patch notes page fix and first-run onboarding. Claude did not observe the game itself.
+- Open, unchanged: Auto flask order decision and the stale 71091 data label; watch list in the 1.32.0 final package entry.
+
 ## 1.31.1 published on GitHub; CurseForge submitted (2026-12-08)
 - Owner requested frugal quick review using Claude's full suite; no tests rerun. Reviewed SoloPolicy isolation/default/fallback, Engine/Profiles integration and search; no immediate blocker. Claude's4320PASS/0FAIL/0moduleerrors evidence committed docs/reviews/1.31.1-full-suite.txt. Runtime files unchanged from tested candidate.
 - Consolidated technical and CF notes into stable1.31.1 records; preserved beta history in docs/reviews/1.31.1-beta-history.md and original Claude ZIP as ../releases/betas/BuffTap-1.31.1-Claude-prepublication.zip. Rebuilt notes-only ZIP153files3805357bytes SHA2569cee028fa66900da372d47a0d04b56bdbe11570a7e1df2c609e117c94df85fc6. Old Claude manifest/hash at release root is superseded by ../releases/receipts/BuffTap-1.31.1-package.json.
