@@ -222,7 +222,7 @@ end
 local roleHelp="Roles come from, in order: your mark, the group role (role check or the player's own setting), the raid Main Tank assignment, then optionally a tanking stance or form. Click to cycle your target: Tank, Healer, no mark."
 local function editbox(parent,x,y,w,numeric)
   local e=CreateFrame("EditBox",nil,parent,"InputBoxTemplate")
-  e:SetSize(w or 64,22); e:SetPoint("TOPLEFT",x,y); e:SetAutoFocus(false); if numeric then e:SetNumeric(true) end
+  e:SetSize(w or 64,T.ControlHeight or 26); e:SetPoint("TOPLEFT",x,y); e:SetAutoFocus(false); if numeric then e:SetNumeric(true) end
   e:SetJustifyH("CENTER"); T.EditFocus(e)
   return e
 end
@@ -304,7 +304,7 @@ local function unlearnedText()
   return "|cff8e959f"..L("not learned yet").."|r"
 end
 local function buffIcon(def)
-  if not def then return 134400 end
+  if not def then return B.NoneIcon end
   -- Display metadata does not require the character to know or cast the spell.
   for _,id in ipairs(def.ranks or {}) do
     local icon=A.Call(C_Spell and C_Spell.GetSpellTexture,id)
@@ -324,7 +324,7 @@ local function blessingName(key)
 end
 local function blessingIcon(key)
   local def=B:FindBuff(key)
-  if not def then return 134400 end
+  if not def then return B.NoneIcon end
   return buffIcon(def)
 end
 local function prioritySummary(order)
@@ -669,7 +669,7 @@ function B:BuildBlessingOptions(parent)
   local detail=CreateFrame("Frame","BuffTapPlayerExceptions",p,"BackdropTemplate"); detail:SetSize(668,202); f.blessingDetail=detail
   detail:SetFrameStrata("DIALOG"); detail:SetFrameLevel(p:GetFrameLevel()+30); detail:EnableMouse(true); detail:EnableMouseWheel(true); detail:SetClampedToScreen(true)
   detail:SetScript("OnMouseWheel",function(_,delta)
-    f.blessingPlayerOffset=math.max(0,math.min(f.blessingPlayerMaxOffset or 0,(f.blessingPlayerOffset or 0)-delta*3)); B:Options()
+    f.blessingPlayerOffset=math.max(0,math.min(f.blessingPlayerMaxOffset or 0,(f.blessingPlayerOffset or 0)-delta)); B:Options()
   end)
   detail:SetScript("OnHide",function() if not f.updatingBlessingDetail then f.expandedBlessing=nil; if f.blessingMenu then f.blessingMenu:Hide() end end end)
   if UISpecialFrames then table.insert(UISpecialFrames,"BuffTapPlayerExceptions") end
@@ -1198,7 +1198,7 @@ function B:BuildSupplyOptions(parent)
   addHelp(f.supplyChat,"Private stock alerts","One message when an enabled supply becomes low or empty. Restocking above its minimum resets the warning. Nothing is sent to other players.")
   addHelp(f.supplyReady,"Ready-check supply summary","Reports enabled supply shortages to you when a ready check starts. This checks stock, not raid buffs, cooldowns, or whether you are ready to fight. In combat, reports wait for combat to end, for up to 15 seconds.")
   -- Tiles behind the switch grid, anchored to each control.
-  f.supplyAdd:SetHeight(24)
+  T.PlaceCentered(f.supplyAdd,636,-83) -- level with the add box beside it
   f.supplyTiles={card(p,12,-62,692,76)}
   -- The list is a drop target: drag any item from your bags onto it to start tracking it.
   local list=CreateFrame("Frame",nil,p,"BackdropTemplate"); f.supplyList=list
@@ -1320,7 +1320,7 @@ function B:UpdateSupplyOptions()
     if row.entry and (not entry or row.entry.key~=entry.key) then row.minimum:ClearFocus(); row.target:ClearFocus() end
     row.entry=entry; row:SetShown(entry~=nil)
     if entry then
-      row.enable:SetChecked(entry.settings.enabled); row.icon:SetTexture(entry.icon or 134400); row.name:SetText(entry.name)
+      row.enable:SetChecked(entry.settings.enabled); row.icon:SetTexture(entry.icon or B.QuestionIcon); row.name:SetText(entry.name)
       row.remove:SetShown(entry.kind=="custom")
       local states={loading="Inventory settling",unknown="Stock or item data unavailable",empty=L("Out of stock"),unusable="Carried, none usable",low="Low stock",ok="Stock ready"}
       row.state:SetText(L(states[entry.state] or "Unknown"))
@@ -1433,8 +1433,10 @@ local function familyIcon(family)
     local info=B.ConsumableItemInfo and B:ConsumableItemInfo(item.id,item)
     local icon=info and info.texture or item.icon
     if icon and icon~=134400 then return icon end
+    icon=B:IconFor(item.id,item.useSpell,item.icon)
+    if icon~=B.QuestionIcon then return icon end
   end
-  return 134400
+  return B.QuestionIcon
 end
 local function consumableChoiceLabel(family,settings)
   settings=settings or B:EditorSettings("consumables")
@@ -1445,14 +1447,14 @@ local function consumableChoiceLabel(family,settings)
     if item then
       local info=B.ConsumableItemInfo and B:ConsumableItemInfo(item.id,item)
       local name=(info and info.name) or item.name or ("Item "..tostring(item.id))
-      return L("Best available: %s",name), (info and info.texture or item.icon or 134400)
+      return L("Best available: %s",name), (info and info.texture or B:IconFor(item.id,item.useSpell,item.icon))
     end
     return L("Best available (none in bags)"),familyIcon(family)
   end
   for _,item in ipairs(family.items or {}) do
     if item.id==id then
       local info=B.ConsumableItemInfo and B:ConsumableItemInfo(id,item)
-      return (info and info.name or item.name), (info and info.texture or item.icon or 134400)
+      return (info and info.name or item.name), (info and info.texture or B:IconFor(item.id,item.useSpell,item.icon))
     end
   end
   return L("Best available (none in bags)"),familyIcon(family)
@@ -1506,7 +1508,7 @@ function B:BuildHelperPage(parent)
   addHelp(parent.pvpProtection,"Prevent accidental PvP flagging","Skip flagged or unreadable recipients outdoors while unflagged or leaving PvP. Includes everyone reached by group spells. Dungeons, raids, battlegrounds and arenas are exempt. This is one setting; the same switch is on the Nearby page.")
   f.thanksCard=card(th,12,-74,692,226)
   f.thanksScene=th:CreateTexture(nil,"ARTWORK"); local okFaction,faction=pcall(UnitFactionGroup,"player")
-  f.thanksScene:SetTexture(T.media..((okFaction and faction=="Horde") and "ThanksSceneHorde" or "ThanksScene")); f.thanksScene:SetSize(215,224); f.thanksScene:SetPoint("TOPLEFT",13,-75)
+  f.thanksScene:SetTexture(T.media..((okFaction and faction=="Horde") and "BannerThanksHorde" or "BannerThanks")); f.thanksScene:SetSize(215,224); f.thanksScene:SetPoint("TOPLEFT",13,-75)
   f.thanksScene:SetTexCoord(0,430/512,0,448/512); f.thanksScene.optionsDecoration=true
   f.thanksSceneEdge=th:CreateTexture(nil,"OVERLAY"); f.thanksSceneEdge:SetColorTexture(unpack(T.rule)); f.thanksSceneEdge:SetSize(1,224); f.thanksSceneEdge:SetPoint("TOPLEFT",228,-75); f.thanksSceneEdge.optionsDecoration=true; T.Track(f.thanksSceneEdge,"rule")
   f.thanksTitle=label(th,L("Thank-yous"),248,-88,T.fonts.Section); T.SectionTitle(f.thanksTitle)
@@ -1618,7 +1620,7 @@ function B:BuildHelperPage(parent)
   f.readinessCard=card(r,12,-374,692,144)
   -- Warlock stones: creating Firestone and Spellstone lives on Weapons; this row points there.
   f.stonePointer=label(r,L("Firestone and Spellstone are set on Weapons."),28,-534,"GameFontDisableSmall",420)
-  f.stonePointerButton=button(r,L("Open Weapons"),540,-525,148,function() local o=B.options; if o and o.selectTab then o.selectTab(TAB.Weapons) end end)
+  f.stonePointerButton=button(r,L("Open Weapons"),540,-525,148,function() local o=B.options; if o and o.selectTab then B:LinkNavigate(function() o.selectTab(TAB.Weapons) end) end end)
   f.readinessIcon=r:CreateTexture(nil,"ARTWORK")
   f.readinessIcon:SetSize(18,18); f.readinessIcon:SetPoint("TOPLEFT",28,-383)
   f.readinessIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
@@ -1811,12 +1813,12 @@ function B:BuildHelperPage(parent)
   f.layoutConveniences=function(open)
     open=true -- everything shows
     local y=-206; local ruleIndex=0
-    local function row(ctrl,value,extra)
+    local function row(ctrl,value,extra,height)
       ruleIndex=ruleIndex+1; local r=rule(ruleIndex); r:ClearAllPoints(); r:SetPoint("TOPLEFT",28,y); r:Show()
       at(ctrl,28,y-4); if ctrl then ctrl:Show() end
       if value then rightOf(value,y-10); value:Show() end
       if extra then extra(y) end
-      y=y-30
+      y=y-(height or 30)
     end
     local function startCard(c,title)
       c:ClearAllPoints(); c:SetPoint("TOPLEFT",12,y)
@@ -1829,18 +1831,19 @@ function B:BuildHelperPage(parent)
     row(f.manualThanks)
     if open then
       row(f.thanksOutsiders); row(f.thanksResting)
+      -- 1.32.1: these two rows are taller, so the dropdowns, the message box and Reset have room to breathe.
       row(nil,nil,function(ry)
-        at(f.thankEmoteLabel,32,ry-11); at(f.thankEmote,100,ry-4)
-        at(f.thankDelayLabel,370,ry-11); at(f.thankDelay,420,ry-4)
-      end)
-      row(nil,nil,function(ry) at(f.thankMessageLabel,32,ry-11); at(f.thankMessage,106,ry-4); at(f.thankMessageReset,614,ry-2) end)
+        at(f.thankEmoteLabel,32,ry-15); at(f.thankEmote,100,ry-8)
+        at(f.thankDelayLabel,370,ry-15); at(f.thankDelay,420,ry-8)
+      end,40)
+      row(nil,nil,function(ry) at(f.thankMessageLabel,32,ry-15); at(f.thankMessage,106,ry-8); f.thankMessage:SetHeight(26); at(f.thankMessageReset,614,ry-8) end,40)
     end
     endCard(f.thanksCard,top)
     -- Everyday helpers
     top=startCard(f.conveniencesCard,f.convTitle)
     row(parent.pauseResting,f.restingValue)
     row(parent.pvpProtection)
-    row(f.checks.helperDismiss,not open and f.dismissValue or nil,open and function(ry) at(f.restoreButton,380,ry-4); at(f.dismissMinutes,540,ry-4) end or nil)
+    row(f.checks.helperDismiss,not open and f.dismissValue or nil,open and function(ry) at(f.restoreButton,396,ry-4); at(f.dismissMinutes,540,ry-4) end or nil)
     row(f.checks.helperBounce); row(f.checks.helperQuick); row(f.checks.helperCoverage)
     if open then row(f.checks.helperDiscovery) end
     endCard(f.conveniencesCard,top)
@@ -2129,7 +2132,7 @@ function B:ChooseConsumable(family,anchor,situation)
       f.offset=math.floor(value+0.5); B:UpdateConsumablePicker()
     end)
     f:EnableMouseWheel(true); f:SetScript("OnMouseWheel",function(_,delta)
-      f.offset=math.max(0,math.min(f.maxOffset or 0,(f.offset or 0)-delta*3)); B:UpdateConsumablePicker()
+      f.offset=math.max(0,math.min(f.maxOffset or 0,(f.offset or 0)-delta)); B:UpdateConsumablePicker()
     end)
     f.empty=label(f,L("No matching items. Clear search or turn off In bags only."),40,-245,"GameFontHighlight",520)
     f.summary=label(f,"",20,-428,"GameFontNormal",590)
@@ -2220,7 +2223,7 @@ function B:UpdateConsumablePicker()
       row.name:SetText(((info and info.name) or item.name)..(blockedBy and ("  |cff9a7a3c"..L("Same line as %s",blockedBy).."|r") or "")); row.stock:SetText(item.count>0 and ("|cff88dd88"..item.count.."|r") or ("|cffffc466"..L("Out of stock").."|r"))
       row.benefit:SetText(item.benefitShort or "")
       if item.equippedSlot then row.stock:SetText(self:ConsumableStockLabel(item,item.count)) end
-      row.icon:SetTexture((info and info.texture) or item.icon or 134400)
+      row.icon:SetTexture((info and info.texture) or B:IconFor(item.id,item.useSpell,item.icon))
       row:SetBackdropColor(rowSel and 0.16 or 0.065,rowSel and 0.12 or 0.085,rowSel and 0.08 or 0.10,1)
       row.tick:SetChecked(rowSel and true or false); row.tick:SetAlpha(blockedBy and .45 or 1)
       row.searchCoverageExclusion="Item catalog data is reached through the family chooser, not individual name search."
@@ -2354,8 +2357,6 @@ function B:Options()
       fitButtonText(t,135)
     end
     local navRule=f:CreateTexture(nil,"BORDER"); navRule:SetColorTexture(unpack(T.rule)); navRule:SetPoint("BOTTOMLEFT",20,118); navRule:SetSize(156,1)
-    f.navNote=label(f,"Every cast still needs your click or binding.",0,0,"GameFontDisableSmall",156); f.navNote:SetSpacing(3)
-    f.navNote:ClearAllPoints(); f.navNote:SetPoint("BOTTOMLEFT",20,82)
     f.navHelp=button(f,L("How to buff"),0,0,164,function() B:ShowWelcome(true) end)
     f.navHelp:ClearAllPoints(); f.navHelp:SetPoint("BOTTOMLEFT",16,44); f.navHelp:SetHeight(28)
 
@@ -2371,7 +2372,7 @@ function B:Options()
     f.buffRebuffHeader=label(buffs,L("Refresh before expiry"),12+284,-70,"GameFontDisableSmall",196); f.buffRebuffHeader:SetJustifyH("CENTER")
     f.buffSoundHeader=label(buffs,L("Sound"),12+546,-70,"GameFontDisableSmall",64); f.buffSoundHeader:SetJustifyH("CENTER")
     f.buffPriorityHeader=label(buffs,L("Priority"),12+600,-70,"GameFontDisableSmall",84); f.buffPriorityHeader:SetJustifyH("CENTER")
-    local scroll=CreateFrame("ScrollFrame",nil,buffs,"UIPanelScrollFrameTemplate")
+    local scroll=CreateFrame("ScrollFrame",nil,buffs,"UIPanelScrollFrameTemplate"); T.SmoothWheel(scroll,40)
     scroll:SetPoint("TOPLEFT",12,-90); scroll:SetPoint("BOTTOMLEFT",12,222); scroll:SetWidth(692)
     local child=CreateFrame("Frame",nil,scroll); child:SetSize(692,1); scroll:SetScrollChild(child); f.buffScroll=scroll; f.buffChild=child; f.buffRows={}
 
@@ -2406,7 +2407,7 @@ function B:Options()
       local menu=CreateFrame("Frame",nil,weapons,"BackdropTemplate"); pick.menu=menu
       menu:SetSize(502,242); menu:SetPoint("TOPLEFT",pick,"BOTTOMLEFT",0,-2); menu:SetFrameStrata("TOOLTIP")
       menu:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1}); menu:SetBackdropColor(0.06,0.06,0.06,1); menu:Hide(); menu.rows={}
-      local scroll=CreateFrame("ScrollFrame",nil,menu,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",4,-4); scroll:SetPoint("BOTTOMRIGHT",-28,4)
+      local scroll=CreateFrame("ScrollFrame",nil,menu,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",4,-4); scroll:SetPoint("BOTTOMRIGHT",-28,4); T.SmoothWheel(scroll,32)
       local child=CreateFrame("Frame",nil,scroll); child:SetSize(466,1); scroll:SetScrollChild(child); menu.child=child
       f.weaponPickers[key]=pick
     end
@@ -2426,7 +2427,7 @@ function B:Options()
       local menu=CreateFrame("Frame",nil,weapons,"BackdropTemplate"); pick.menu=menu
       menu:SetSize(502,242); menu:SetPoint("TOPLEFT",pick,"BOTTOMLEFT",0,-2); menu:SetFrameStrata("TOOLTIP")
       menu:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1}); menu:SetBackdropColor(.06,.06,.06,1)
-      local scroll=CreateFrame("ScrollFrame",nil,menu,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",4,-4); scroll:SetPoint("BOTTOMRIGHT",-28,4)
+      local scroll=CreateFrame("ScrollFrame",nil,menu,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",4,-4); scroll:SetPoint("BOTTOMRIGHT",-28,4); T.SmoothWheel(scroll,32)
       local child=CreateFrame("Frame",nil,scroll); child:SetSize(466,1); scroll:SetScrollChild(child); menu.child=child; menu.rows={}; menu:Hide()
       f.coatingPickers[handKey]=pick
     end
@@ -2588,7 +2589,7 @@ function B:Options()
       f.groupCastingPanel=casting; f.groupThresholdLabel=casting.thresholdLabel; f.groupNeedSlider=casting.slider
       f.assignmentListCard=T.Tile(groups,24,-224,196,416)
       f.assignmentListTitle=label(groups,L("Select a buff"),24,-282,T.fonts.Section); T.SectionTitle(f.assignmentListTitle)
-      local listScroll=CreateFrame("ScrollFrame",nil,groups,"UIPanelScrollFrameTemplate")
+      local listScroll=CreateFrame("ScrollFrame",nil,groups,"UIPanelScrollFrameTemplate"); T.SmoothWheel(listScroll,36)
       listScroll:SetPoint("TOPLEFT",30,-230); listScroll:SetSize(184,404)
       f.assignScroll=listScroll
       f.assignList=CreateFrame("Frame",nil,listScroll); f.assignList:SetSize(174,1); listScroll:SetScrollChild(f.assignList)
@@ -2600,8 +2601,8 @@ function B:Options()
       f.groupInfoCard=card(f.groupInfo,12,-84,692,172)
       f.groupInfoTitle=label(f.groupInfo,"",28,-104,T.fonts.Section,650)
       f.groupInfoText=label(f.groupInfo,"",28,-136,"GameFontHighlight",650)
-      f.groupWeapons=button(f.groupInfo,L("Open Weapons"),28,-206,148,function() f.selectTab(B:ClassGroupCapabilities().broadcast and TAB.Buffs or TAB.Weapons) end)
-      f.groupNearby=button(f.groupInfo,L("Open Nearby"),188,-206,148,function() f.selectTab(TAB.Nearby) end)
+      f.groupWeapons=button(f.groupInfo,L("Open Weapons"),28,-206,148,function() B:LinkNavigate(function() f.selectTab(B:ClassGroupCapabilities().broadcast and TAB.Buffs or TAB.Weapons) end) end)
+      f.groupNearby=button(f.groupInfo,L("Open Nearby"),188,-206,148,function() B:LinkNavigate(function() f.selectTab(TAB.Nearby) end) end)
       f.groupInfo:Hide()
 
     end
@@ -2678,7 +2679,7 @@ function B:Options()
     f.targetBlessingInstruction=label(f.targetBlessingPanel,"",6,-160,"GameFontDisableSmall",686)
     f.targetHeaders=CreateFrame("Frame",nil,target); f.targetHeaders:SetPoint("TOPLEFT",4,-146); f.targetHeaders:SetSize(698,62)
     local header=f.targetHeaders
-    line(header,0)
+    -- 1.32.1: no full-width rule above the title; the section title draws its own icon and rule.
     header.title=label(header,"Spell availability & refresh timing",26,-20,T.fonts.Section); T.SectionTitle(header.title)
     header:EnableMouse(true)
     addHelp(header,"Spell availability & refresh timing","Allow controls which spells unrestricted friendly-target mode may offer. Refresh timing applies to that spell across recipient classes. Custom priorities choose the order; this section does not add another blessing assignment. Leaving custom timing off uses the default target refresh above.")
@@ -2687,7 +2688,7 @@ function B:Options()
     label(header,L("Buff"),82,-44,"GameFontDisableSmall",160)
     label(header,L("Override timing"),276,-44,"GameFontDisableSmall",100)
     label(header,L("Refresh when remaining"),402,-44,"GameFontDisableSmall",180)
-    local targetScroll=CreateFrame("ScrollFrame",nil,target,"UIPanelScrollFrameTemplate")
+    local targetScroll=CreateFrame("ScrollFrame",nil,target,"UIPanelScrollFrameTemplate"); T.SmoothWheel(targetScroll,40)
     targetScroll:SetPoint("TOPLEFT",18,-208); targetScroll:SetPoint("BOTTOMLEFT",18,54); targetScroll:SetWidth(678)
     local targetChild=CreateFrame("Frame",nil,targetScroll); targetChild:SetSize(678,1); targetScroll:SetScrollChild(targetChild)
     f.targetChild=targetChild; f.targetRows={}; f.targetScroll=targetScroll
@@ -2716,6 +2717,8 @@ function B:Options()
       if not A.Combat() then B:EditorSettings("consumables").consumablesEnabled=c:GetChecked()==true; if B.InvalidateConsumables then B:InvalidateConsumables() end; B:RequestRefresh("consumables master",0); B:Options() end
     end)
     f.consumeBuild=label(consume,"Data: -",410,-77,"GameFontDisableSmall",260)
+    f.consumableHideEmpty=check(consume,L("Hide when out of stock"),232,-58,function(c) if not A.Combat() then B.db.consumableHideEmpty=c:GetChecked()==true; B:RequestRefresh("consumable hide empty",0) end end)
+    addHelp(f.consumableHideEmpty,"Hide when out of stock","Click reminders: hide an icon while you carry none of its item. Off (default): the icon stays, greyed with a 0, so you remember to restock.")
     f.consumableRestPause=check(consume,L("Pause while resting"),18,-58,function(c) if not A.Combat() then B.db.consumablesPauseResting=c:GetChecked()==true; B:RequestRefresh("consumable resting pause",0) end end)
     -- Tiles sit behind the two rules and the footer, anchored to the controls so page shifts keep them aligned.
     local function tileBehind(control,dx,dy,w,h) local t=T.Card(consume,0,0,w,h); t:ClearAllPoints(); t:SetPoint("TOPLEFT",control,"TOPLEFT",dx,dy); return t end
@@ -2730,7 +2733,7 @@ function B:Options()
     B.ConsumableVisibleFamilies=visibleFamilies
     for index,family in ipairs(visibleFamilies) do
       local row=CreateFrame("Frame",nil,consume,"BackdropTemplate")
-      row:SetSize(692,104); row:SetPoint("TOPLEFT",12,-120-(index-1)*116)
+      row:SetSize(692,112); row:SetPoint("TOPLEFT",12,-120-(index-1)*116)
       row:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"}); row:SetBackdropColor(unpack(T.card)); T.Row(row,8)
       row.family=family
       row.enable=check(row,"",8,-8,function(c)
@@ -2743,15 +2746,15 @@ function B:Options()
       end)
       row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(30,30); row.icon:SetPoint("TOPLEFT",42,-8); row.icon:SetTexture(134400)
       row.name=label(row,family.name,82,-8,"GameFontHighlight",210); row.name:SetWordWrap(false)
-      row.auto=flatButton(row,L("Keybind"),300,-5,62,function() if B:SetConsumableMode(family,"auto") then B:Options() end end)
-      row.manual=flatButton(row,L("Click"),366,-5,68,function() if B:SetConsumableMode(family,"manual") then B:Options() end end)
-      row.auto:SetHeight(22); row.manual:SetHeight(22)
+      row.auto=flatButton(row,L("Keybind"),300,-4,62,function() if B:SetConsumableMode(family,"auto") then B:Options() end end)
+      row.manual=flatButton(row,L("Click"),366,-4,68,function() if B:SetConsumableMode(family,"manual") then B:Options() end end)
+      row.auto:SetHeight(T.ControlHeight); row.manual:SetHeight(T.ControlHeight)
       addHelp(row.auto,"Keybind","Your BuffTap key or click uses this, like your buffs."); addHelp(row.manual,"Click","A small icon appears under the reminder. Click it yourself; your BuffTap key leaves it alone.")
-      row.choice=label(row,"Best available",82,-29,"GameFontHighlightSmall",420)
+      row.choice=label(row,"Best available",82,-38,"GameFontHighlightSmall",490)
       -- Shown only when a non-default Auto order is saved and Auto (not a chosen item) is in effect.
       row.orderNote=label(row,"",82,-80,"GameFontDisableSmall",260)
-      row.whereLabel=label(row,L("Where:"),82,-54,"GameFontDisableSmall",56)
-      row.location=selector(row,"",144,-49,200,function()
+      row.whereLabel=label(row,L("Where:"),82,-62,"GameFontDisableSmall",56)
+      row.location=selector(row,"",144,-57,200,function()
         return B:LocationChoices()
       end,function(value)
         if A.Combat() then return end
@@ -2760,26 +2763,26 @@ function B:Options()
       end)
       row.location.getSelection=function() return B:ConsumableLocation(family,B:EditorSettings("consumables")) end
       addHelp(row.location,L("Where to remind"),L("Choose when this reminder appears: everywhere, only in dungeons and raids, only while in a group, or only in raids. Applies to Keybind and Click reminders. Pause while resting still applies."))
-      row.prev=button(row,L("Choose"),592,-8,86,function(btn) B:ChooseConsumable(btn:GetParent().family,btn,B:EditorContext("consumables")) end)
-      row.inventory=label(row,"",450,-11,"GameFontHighlightSmall",120)
-      row.refreshLabel=label(row,family.protectPresent and (family.key=="utility" and "Preserve active utility; remind after expiry" or "Preserve active elixirs; remind after expiry") or "Refresh",350,-57,"GameFontDisableSmall",family.protectPresent and 320 or 62)
+      row.prev=button(row,L("Choose"),592,-4,86,function(btn) B:ChooseConsumable(btn:GetParent().family,btn,B:EditorContext("consumables")) end)
+      row.inventory=label(row,"",82,-45,"GameFontHighlightSmall",150) -- status sits under the item line
+      row.refreshLabel=label(row,family.protectPresent and (family.key=="utility" and "Preserve active utility; remind after expiry" or "Preserve active elixirs; remind after expiry") or "Refresh",350,-65,"GameFontDisableSmall",family.protectPresent and 320 or 62)
       addHelp(row.enable,"Maintain this consumable buff","Enable this family to monitor its selected effects. Auto offers items on your normal binding; Manual uses separate click-only icons. Enable consumable reminders above too. Preferences stay saved when supplies run out.")
       row.threshold=compactSlider(row,30,1800,30,230,formatSeconds,function(slider,value)
         local fam=slider:GetParent().family
         if fam then B:SetSituationValue(B:EditorContext("consumables"),"consumables","consumableSeconds",value,fam.key); B:InvalidateAura("player"); B:RequestRefresh("consumable threshold",0.08) end
       end)
-      row.threshold:SetPoint("TOPLEFT",420,-54)
+      row.threshold:SetPoint("TOPLEFT",420,-62)
       if family.multi then
         -- Ticked items: a row of icons (hover for the name and stock).
         row.strip={}
         for j=1,12 do
-          local b=CreateFrame("Frame",nil,row); b:SetSize(18,18); b:SetPoint("TOPLEFT",96+(j-1)*21,-80); b:EnableMouse(true)
+          local b=CreateFrame("Frame",nil,row); b:SetSize(18,18); b:SetPoint("TOPLEFT",96+(j-1)*21,-89); b:EnableMouse(true)
           b.tex=b:CreateTexture(nil,"ARTWORK"); b.tex:SetAllPoints(); b:Hide()
           b:SetScript("OnEnter",function(s) if s.title then T.Tooltip(s,s.title,s.body) end end)
           b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
           row.strip[j]=b
         end
-        row.more=label(row,"",96+12*21,-82,"GameFontDisableSmall",40)
+        row.more=label(row,"",96+12*21,-91,"GameFontDisableSmall",40)
       end
       f.consumableRows[index]=row
     end
@@ -2787,24 +2790,24 @@ function B:Options()
     -- 1.32: every row always shows what matters (on/off, the item, Keybind or Click, stock, Choose).
     -- Where, refresh timing, auto order, the resting pause and hover choices all show on each row.
     f.layoutConsumables=function()
-      for _,control in ipairs({f.consumableRestPause,f.hoverChoiceLink,f.consumeTiles and f.consumeTiles.rules}) do if control then control:Show() end end
+      for _,control in ipairs({f.consumableRestPause,f.consumableHideEmpty,f.hoverChoiceLink,f.consumeTiles and f.consumeTiles.rules}) do if control then control:Show() end end
       if f.consumeRule then f.consumeRule:Hide() end
       local y=-98
       for _,row in ipairs(f.consumableRows) do
-        local h=(row.family and row.family.multi) and 106 or 76
+        local h=(row.family and row.family.multi) and 112 or 88
         row:SetHeight(h); row:ClearAllPoints(); row:SetPoint("TOPLEFT",12,y)
-        row.choice:SetWordWrap(false); row.orderNote:ClearAllPoints(); row.orderNote:SetPoint("TOPLEFT",262,-31); row.orderNote:SetWidth(185); row.orderNote:SetWordWrap(false)
+        row.choice:SetWordWrap(false); row.orderNote:ClearAllPoints(); row.orderNote:SetPoint("TOPLEFT",240,-45); row.orderNote:SetWidth(210); row.orderNote:SetWordWrap(false)
         for _,control in ipairs({row.whereLabel,row.location,row.refreshLabel,row.threshold,row.threshold and row.threshold.valueText,row.orderNote}) do
           if control then control:SetShown(not (row.family.protectPresent and (control==row.threshold or control==row.threshold.valueText))) end
         end
         if row.strip then
-          for j,b in ipairs(row.strip) do b:ClearAllPoints(); b:SetPoint("TOPLEFT",96+(j-1)*21,-80) end
-          if row.more then row.more:ClearAllPoints(); row.more:SetPoint("TOPLEFT",96+12*21,-82) end
+          for j,b in ipairs(row.strip) do b:ClearAllPoints(); b:SetPoint("TOPLEFT",96+(j-1)*21,-89) end
+          if row.more then row.more:ClearAllPoints(); row.more:SetPoint("TOPLEFT",96+12*21,-91) end
         end
-        y=y-h-8
+        y=y-h-6
       end
-      if f.consumeRetry then f.consumeRetry:ClearAllPoints(); f.consumeRetry:SetPoint("TOPLEFT",550,y-4) end
-      if f.consumePauseStatus then f.consumePauseStatus:ClearAllPoints(); f.consumePauseStatus:SetPoint("TOPLEFT",12,y-11) end
+      if f.consumeRetry then f.consumeRetry:ClearAllPoints(); f.consumeRetry:SetPoint("TOPLEFT",550,y-6) end
+      if f.consumePauseStatus then f.consumePauseStatus:ClearAllPoints(); f.consumePauseStatus:SetPoint("TOPLEFT",12,y-13) end
     end
 
         f.consumeRetry=button(consume,L("Retry reminders"),550,consumeFooterY-20,154,function() B:RetryConsumableReminders(); B:Options() end)
@@ -3052,12 +3055,12 @@ function B:Options()
     f.blackLists={}
     for i,kind in ipairs({"player","guild"}) do
       local x=i==1 and 12 or 364
-      card(black,x,-482,340,196)
+      card(black,x,-482,340,236)
       local list={kind=kind,rows={}}
       list.title=label(black,"",x+16,-496,T.fonts.Section); list.title.sectionRight=x+324; list.title.sectionKey=kind=="guild" and "guilds" or "players"; T.SectionTitle(list.title)
-      list.scroll=CreateFrame("ScrollFrame",nil,black,"UIPanelScrollFrameTemplate")
-      list.scroll:SetPoint("TOPLEFT",x+12,-520); list.scroll:SetSize(296,146); list.scroll:Show()
-      list.child=CreateFrame("Frame",nil,list.scroll); list.child:SetSize(296,166); list.scroll:SetScrollChild(list.child)
+      list.scroll=CreateFrame("ScrollFrame",nil,black,"UIPanelScrollFrameTemplate"); T.SmoothWheel(list.scroll,32)
+      list.scroll:SetPoint("TOPLEFT",x+12,-520); list.scroll:SetSize(296,186); list.scroll:Show()
+      list.child=CreateFrame("Frame",nil,list.scroll); list.child:SetSize(296,206); list.scroll:SetScrollChild(list.child)
       list.empty=label(black,kind=="player" and L("No players blacklisted.") or L("No guilds blacklisted."),x+18,-526,"GameFontDisable",300)
       f.blackLists[i]=list
     end
@@ -3081,14 +3084,14 @@ function B:Options()
     for i,spec in ipairs({{"debug","Debug"},{"status","Status"},{"nearby","Nearby"},{"supplies","Supplies"}}) do
       button(diag,L(spec[2]),330+(i-1)*94,-76,86,function() if not A.Combat() then B:ShowDiagnosticsReport(spec[1]) end end)
     end
-    f.diagCheckup=button(diag,L("Full check-up"),18,-684,180,function() if not A.Combat() then B:ShowDiagnosticsReport("checkup") end end); T.Variant(f.diagCheckup,"primary")
+    f.diagCheckup=button(diag,L("Full check-up"),18,-688,180,function() if not A.Combat() then B:ShowDiagnosticsReport("checkup") end end); f.diagCheckup:SetHeight(28); T.Variant(f.diagCheckup,"primary")
     addHelp(f.diagCheckup,"Full check-up","Runs every check BuffTap has and puts it all in one box to copy: game and character, diagnostics, debug, Nearby, supplies and your settings. Paste it into a bug report.")
-    f.diagHideNames=check(diag,L("Hide player names"),218,-686,function(c)
+    f.diagHideNames=check(diag,L("Hide player names"),218,-691,function(c)
       B.reportHideNames=c:GetChecked()==true
       if f.diagText then f.diagText:ClearFocus(); B:Options() end
     end)
     addHelp(f.diagHideNames,"Hide player names","Replaces the names BuffTap can see with Player1, Player2 and so on in captured text.")
-    f.diagPauseNotes=check(diag,L("Explain pauses in chat"),440,-686,function(c) B.db.pauseNotes=c:GetChecked()==true end)
+    f.diagPauseNotes=check(diag,L("Explain pauses in chat"),440,-691,function(c) B.db.pauseNotes=c:GetChecked()==true end)
     addHelp(f.diagPauseNotes,"Explain pauses in chat","When reminders stop because the game is not sharing buff information, say so once per zone.")
     label(diag,"Core scanning is event-driven. Profiling is optional and lasts only for this game session.",18,-42,"GameFontDisableSmall",680)
     f.profileCheck=check(diag,L("Measure refresh cost"),18,-76,function(c)
@@ -3098,7 +3101,7 @@ function B:Options()
     end)
     addHelp(f.profileCheck,"Refresh profiler","Disabled by default. When enabled, BuffTap measures only its own refresh duration with debugprofilestop().")
     card(diag,12,-108,698,484)
-    f.diagScroll=CreateFrame("ScrollFrame",nil,diag,"UIPanelScrollFrameTemplate")
+    f.diagScroll=CreateFrame("ScrollFrame",nil,diag,"UIPanelScrollFrameTemplate"); T.SmoothWheel(f.diagScroll,40)
     f.diagScroll:SetPoint("TOPLEFT",18,-116); f.diagScroll:SetSize(654,468); f.diagScroll:Show()
     f.diagContent=CreateFrame("Frame",nil,f.diagScroll); f.diagContent:SetSize(638,468)
     f.diagScroll:SetScrollChild(f.diagContent)
@@ -3131,7 +3134,7 @@ function B:Options()
     addHelp(f.whyNothing,"Why nothing shows","Checks the usual reasons no reminder appears: BuffTap off, a pause, hidden buff information, mana, cooldowns or an error. It only reads; nothing is cast or changed.")
     addHelp(f.inspectBuffs,"Inspect buffs","Capture your readable active buffs, ranks, caster unit, charges and the reminders that recognize them. No predictions in combat; no settings or casts are changed.")
 
-    local scroll=CreateFrame("ScrollFrame",nil,diag,"UIPanelScrollFrameTemplate")
+    local scroll=CreateFrame("ScrollFrame",nil,diag,"UIPanelScrollFrameTemplate"); T.SmoothWheel(scroll,40)
     scroll:SetPoint("TOPLEFT",18,-116); scroll:SetSize(654,468); scroll:Hide(); f.discoveryScroll=scroll
     local report=CreateFrame("EditBox",nil,scroll); report:SetMultiLine(true); report:SetAutoFocus(false)
     report.optionsPlainText=true
@@ -3147,7 +3150,7 @@ function B:Options()
     end
     report:SetScript("OnTextChanged",f.resizeDiscoveryReport)
     f.diagUnknown=button(diag,L("Unknown items"),478,-604,106,function() B:ShowDiscoveryReport() end)
-    f.diagRescan=button(diag,L("Rescan bags"),590,-604,104,function()
+    f.diagRescan=button(diag,L("Rescan bags"),590,-604,108,function()
       if A.Combat() then return end
       B:DiscoverConsumables(); B:ShowDiscoveryReport()
     end)
@@ -3434,9 +3437,9 @@ function B:Options()
       row.selfCheck:SetShown(b.kind=="single"); row.selfCheck:SetChecked(self:SelfRecipientAllowed(b,B:EditingGroupContext()))
       local differs=false
       for i=1,raid and 8 or 1 do if self:GroupColumnState(i,B:EditingGroupContext())=="mixed" then differs=true end end
-      local showOwn=differs or (f.groupOverrideOpen and f.groupOverrideOpen[b.key])
+      local showOwn=raid and (differs or (f.groupOverrideOpen and f.groupOverrideOpen[b.key]))
       row.groupHeading:SetShown(showOwn and true or false)
-      row.groupLink:SetShown(not showOwn)
+      row.groupLink:SetShown(raid and not showOwn)
       row.groupBack:SetShown(showOwn and true or false); row.groupBack:SetText(L("Use the shared groups"))
       do local a=T.accent; if row.groupBack.text.SetTextColor then row.groupBack.text:SetTextColor(a[1],a[2],a[3]) end end
       row.showOwn=showOwn and true or false
@@ -3543,6 +3546,7 @@ function B:Options()
 
   if f.consumablesEnable then
     f.consumablesEnable:SetChecked(self:EditorSettings("consumables").consumablesEnabled==true); f.consumableRestPause:SetChecked(self.db.consumablesPauseResting==true)
+    if f.consumableHideEmpty then f.consumableHideEmpty:SetChecked(self.db.consumableHideEmpty==true) end
     f.consumeBuild:Hide()
     if self.RebuildConsumableCache then self:RebuildConsumableCache(false) end
     for index,family in ipairs(self.ConsumableVisibleFamilies or {}) do
@@ -3558,7 +3562,7 @@ function B:Options()
         row.icon:SetTexture(icon or 134400)
         local preferred=self.PreferredConsumableItem and self:PreferredConsumableItem(family,self:EditorSettings("consumables"))
         local current=preferred and self:ConsumableCount(preferred.id) or 0
-        row.inventory:SetText(current>0 and ("|cff88dd88"..current.." in bags|r") or "No usable stock")
+        row.inventory:SetText(current>0 and ("|cff88dd88"..current.." in bags|r") or "|cff9a9a9aNo usable stock|r")
         if self.ConsumableExplanation then
           -- Built when the tooltip opens, so it never shows stale buff state and costs nothing otherwise.
           local rowFamily=family
@@ -3576,10 +3580,10 @@ function B:Options()
         else addHelp(row,"Supported items in bags",self:ConsumableInventorySummary(family,20)) end
         row.name:SetText(self:Text(family.name)..self:SpecTag("consumables",family))
         local active=self:ConsumableFamilyEnabled(family,self:EditorSettings("consumables"))
-        if active then row.threshold:Enable(); row.threshold:SetAlpha(1) else row.threshold:Disable(); row.threshold:SetAlpha(0.45) end
+        row.threshold:Enable(); row.threshold:SetAlpha(1) -- refresh timing can always be set, whether or not the family is switched on
         local threshold=self:ConsumableThreshold(family,self:EditorSettings("consumables"))
         row.threshold.silent=true; row.threshold:SetValue(threshold); row.threshold.valueText:SetText(formatSeconds(threshold)); row.threshold.silent=false
-        row.prev:ClearAllPoints(); row.prev:SetPoint("TOPLEFT",584,-8); row.prev:SetSize(86,26); row.prev:SetText(L("Choose"))
+        row.prev:ClearAllPoints(); row.prev:SetPoint("TOPLEFT",584,-4); row.prev:SetSize(86,26); row.prev:SetText(L("Choose"))
         row.prev:SetScript("OnClick",function() B:ChooseConsumable(family,row.prev,B:EditorContext("consumables")) end)
         row.prev:Show()
         if family.protectPresent then row.threshold:Hide(); row.threshold.valueText:Hide() end
@@ -3597,8 +3601,8 @@ function B:Options()
                 gearSelected=gearSelected+1
                 if self:ConsumableEquipped(item) then gearEquipped=gearEquipped+1 end
               else carried=carried+count; bagSelected=bagSelected+1 end
-              first=first or (info and info.texture)
-              ticked[#ticked+1]={name=name,count=count,icon=(info and info.texture) or 134400,item=item}
+              first=first or (info and info.texture) or B:IconFor(item.id,item.useSpell,item.icon)
+              ticked[#ticked+1]={name=name,count=count,icon=(info and info.texture) or B:IconFor(item.id,item.useSpell,item.icon),item=item}
             end
           end
           for j,b in ipairs(row.strip or {}) do
@@ -3615,7 +3619,7 @@ function B:Options()
             row.inventory:SetText((bagSelected>0 and ((carried>0 and L("%d in bags",carried) or L("Out of stock")).." Â· ") or "")..gearText)
           end
           row.choice:SetText(#names==0 and L("None selected") or L("%d selected",#names))
-          row.icon:SetTexture(first or 134400)
+          row.icon:SetTexture(first or B.NoneIcon)
           local isElixir=family.children==self.ElixirFamilies
           addHelp(row,family.name,(#names>0 and (table.concat(names,"\n").."\n\n") or "")..(not isElixir and L("Tick each item to keep up. Each one gets its own reminder. The two Firewaters share one effect, so only one of them can be ticked.") or "")..(isElixir and L("Tick each elixir to keep up. Each one gets its own reminder. Elixirs of the same line replace each other, so only one of them can be ticked.") or ""))
         elseif chosen then
@@ -3629,7 +3633,10 @@ function B:Options()
           if not chosen and not family.multi and not family.explicitChoice then choice=L("Automatic item selection") end
           row.choice:SetText(choice)
         end
-        row.choice:SetWordWrap(false); row.choice:SetWidth((row.orderNote:GetText() or "")~="" and 175 or 212)
+        -- One line under the name: the item, then what is in the bags, then the Auto order note.
+        do local parts={row.choice:GetText() or ""}; local st=row.inventory:GetText() or ""; local note=row.orderNote:GetText() or ""
+          if st~="" then parts[#parts+1]=st end; if note~="" then parts[#parts+1]="|cff9a9a9a"..note.."|r" end
+          row.choice:SetText(table.concat(parts,"  |cff6a6a6a·|r  ")); row.choice:SetWidth(490); row.choice:SetWordWrap(false); row.inventory:SetText(""); row.orderNote:SetText("") end
       end
     end
     local paused=false; for _ in pairs(self.effectPauses or {}) do paused=true; break end
@@ -3753,7 +3760,7 @@ function B:Options()
     pick:SetText(selected and selected.name or L("Choose preferred buff"))
     local src=selected and self:WeaponChoiceSource(selected)
     local preferredIcon=selected and self:WeaponChoiceIcon(selected)
-    pick.icon:SetTexture(src and src.icon or preferredIcon or "Interface\\Icons\\INV_Misc_QuestionMark")
+    pick.icon:SetTexture(src and src.icon or preferredIcon or (selected and B.QuestionIcon) or B.NoneIcon)
     for _,row in ipairs(pick.menu.rows) do row:Hide() end
     local choices={{name=B:ItemImbueClass(weaponClass) and L("None") or "None (manual missing-buff alert)"}}
     for _,choice in ipairs(self.WeaponChoices) do if choice.class==weaponClass then choices[#choices+1]=choice end end
@@ -3769,7 +3776,7 @@ function B:Options()
       row.hand=handKey; row.choice=choiceKey
       local source,why=self:WeaponChoiceSource(choiceKey and choice or nil)
       local icon=source and source.icon or (choiceKey and self:WeaponChoiceIcon(choice))
-      row.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+      row.icon:SetTexture(icon or (choiceKey and B.QuestionIcon) or B.NoneIcon)
       local incompatible=choiceKey and B:ItemImbueClass(choice.class) and B:CoatingWeaponMatches(16,choice)~=true
       row:SetText(choice.name..(choiceKey and (incompatible and L(" (incompatible weapon)") or source and (source.count and L(" (in bags: %d)",source.count) or L(" (learned)")) or L(" (unavailable)")) or "")); fitButtonText(row,420); row:Show()
       row.searchCoverageId="weap.main"
@@ -3784,8 +3791,8 @@ function B:Options()
     local src=selected and self:WeaponChoiceSource(selected)
     pick:SetText(selected and selected.name or L("None")); fitButtonText(pick,420)
     -- With nothing chosen the row keeps a quiet stone icon, so the dropdown reads like its neighbours.
-    pick.icon:Show(); pick.icon:SetAlpha(selected and 1 or .5)
-    pick.icon:SetTexture(src and src.icon or (selected and self:WeaponChoiceIcon(selected)) or "Interface\\Icons\\INV_Stone_SharpeningStone_01")
+    pick.icon:Show(); pick.icon:SetAlpha(1)
+    pick.icon:SetTexture(src and src.icon or (selected and self:WeaponChoiceIcon(selected)) or (selected and B.QuestionIcon) or B.NoneIcon)
     local choices={{name=L("None")}}
     for _,choice in ipairs(self.CoatingChoices) do choices[#choices+1]=choice end
     for i,choice in ipairs(choices) do
@@ -3803,7 +3810,7 @@ function B:Options()
       local matches=choice.key and self:CoatingWeaponMatches(hand=="main" and 16 or 17,choice)
       local status=choice.key and (matches~=true and " (incompatible weapon)" or source and " (uses: "..source.count..")" or " (unavailable)") or ""
       row:SetText(choice.name..status); fitButtonText(row,420)
-      row.icon:SetTexture(source and source.icon or (choice.key and self:WeaponChoiceIcon(choice)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+      row.icon:SetTexture(source and source.icon or (choice.key and self:WeaponChoiceIcon(choice)) or (choice.key and B.QuestionIcon) or B.NoneIcon)
       row.searchCoverageId="weap.coating"
       addHelp(row,choice.name,why or "Choose this temporary coating. Highest carried usable stone rank is selected. Other enchant categories are preserved.")
     end
@@ -4303,8 +4310,8 @@ function B:UpdateClassAwarePages()
       box.infoCard=card(box,12,-84,692,172)
       box.infoTitle=label(box,title,28,-104,T.fonts.Section,650); T.SectionTitle(box.infoTitle)
       box.infoText=label(box,L(personal and "Your buffs are maintained under My buffs rather than cast on individual friendly targets. Nearby still offers player browsing, invitations and buff requests." or "Your class uses other parts of BuffTap. Poisons and weapon coatings are under Weapons; Nearby offers player browsing, invitations and buff requests."),28,-136,"GameFontHighlight",650)
-      box.primary=button(box,L(personal and "Open My buffs" or "Open Weapons"),28,-206,148,function() f.selectTab(personal and TAB.Buffs or TAB.Weapons) end)
-      box.nearby=button(box,L("Open Nearby"),188,-206,148,function() f.selectTab(TAB.Nearby) end)
+      box.primary=button(box,L(personal and "Open My buffs" or "Open Weapons"),28,-206,148,function() B:LinkNavigate(function() f.selectTab(personal and TAB.Buffs or TAB.Weapons) end) end)
+      box.nearby=button(box,L("Open Nearby"),188,-206,148,function() B:LinkNavigate(function() f.selectTab(TAB.Nearby) end) end)
       box:Hide()
     end
     if not applicable then

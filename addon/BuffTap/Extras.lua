@@ -249,6 +249,7 @@ local function textWindow(name,title)
   local card=CreateFrame("Frame",nil,f,"BackdropTemplate"); card:SetPoint("TOPLEFT",14,-72); card:SetPoint("BOTTOMRIGHT",-14,52); T.Surface(card,"card")
   local scroll=CreateFrame("ScrollFrame",nil,card,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",10,-8); scroll:SetPoint("BOTTOMRIGHT",-30,8)
   if T.ScrollBar then T.ScrollBar(scroll) end
+  if T.SmoothWheel then T.SmoothWheel(scroll,36) end
   local box=CreateFrame("EditBox",nil,scroll); box:SetMultiLine(true); box:SetAutoFocus(false); box:SetFontObject(GameFontHighlightSmall)
   box:SetWidth(480); box:SetMaxLetters(0); box:SetScript("OnEscapePressed",function(s) s:ClearFocus() end)
   scroll:SetScrollChild(box); f.box=box; f.scroll=scroll

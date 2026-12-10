@@ -90,9 +90,13 @@ function B:ManualConsumableProjection(auras,cache)
             local meta=self.itemMeta and self.itemMeta[item.id]
             local count=cache and cache.counts and cache.counts[item.id]
             if unknown then count=nil end
+            -- Optional: a Click icon disappears while none of its item is carried (known zero only).
+            local hide=self.db.consumableHideEmpty==true and not unknown and type(count)=="number" and count<=0
+            if not hide then
             entries[#entries+1]={family=family,item=item,count=count,
-              name=meta and meta.name or item.name,icon=meta and meta.texture or item.icon or 134400,
+              name=meta and meta.name or item.name,icon=meta and meta.texture or item.icon or B:IconFor(item.id,item.useSpell),
               state=missing==nil and "Buff state unknown" or state,wake=wake,unknown=missing==nil}
+            end
           end
         end
       end

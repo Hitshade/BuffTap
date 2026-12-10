@@ -84,7 +84,7 @@ assert(not B:ConsumableChecklistExplanation(family):find('outside dungeons',1,tr
 for locale in ['deDE','esES','frFR','ptBR']:
     test('Review combat labels and formatting translated in '+locale,'''
 local B=BuffTap
-for _,key in ipairs({'Combat cleansing','Yourself (main icon)','Left click','Right click','Grow','Right, then down','Self preview','Class idle colors','Icons per line','Combat cleanse: 40 slots (drag to move)'}) do
+for _,key in ipairs({'Combat cleansing','Yourself (main icon)','Left click','Right click','Grow','Right, then down','Self preview','Class colors','Icons per line','Combat cleanse: 40 slots (drag to move)'}) do
   assert(B:Text(key)~=key,key)
 end
 assert(B:Text('40 players: %d x %d px',112,223):find('112',1,true))

@@ -278,7 +278,10 @@ function B:OpenCombatGridColor(kind)
 end
 
 local function section(ui,p,title,x,y,w,h)
-  ui.card(p,x,y,w,h); B.OptionsTheme.SectionTitle(ui.label(p,title,x+16,y-14,"GameFontNormalSmall",w-32))
+  ui.card(p,x,y,w,h)
+  -- The title rule stops at this card's right edge (the default runs to the page edge, across the next card).
+  local fs=ui.label(p,title,x+16,y-14,"GameFontNormalSmall",w-32); fs.sectionRight=x+w-16
+  B.OptionsTheme.SectionTitle(fs)
 end
 local DIRECTIONS={{key="right-down",name="Right, then down"},{key="down-right",name="Down, then right"},
   {key="left-down",name="Left, then down"},{key="right-up",name="Right, then up"}}
@@ -316,14 +319,16 @@ function B:BuildCleansePage(ui,...)
   controls.idleOpacity:SetPoint("TOPLEFT",154,-461)
   ui.label(p,"Style",28,-503,"GameFontHighlightSmall",110)
   controls.style=ui.selector(p,"",154,-496,246,function() return {{key="modern",name="Modern square"},{key="classic",name="Classic"}} end,function(key) B:SetCombatGridSetting("style",key) end)
-  controls.classColors=ui.check(p,"Class idle colors",220,-535,function(c) B:SetCombatGridSetting("classColors",c:GetChecked()==true) end)
+  -- 1.32.1: one tidy grid. Labels at x 28, first controls at x 154, second column at x 282 (as the debuff colors below).
+  ui.label(p,"Idle color",28,-541,"GameFontHighlightSmall",110)
+  controls.classColors=ui.check(p,"Class colors",282,-535,function(c) B:SetCombatGridSetting("classColors",c:GetChecked()==true) end)
   controls.colorButtons={}
   local function color(kind,title,x,y,width)
     local b=ui.button(p,title,x,y,width,function() B:OpenCombatGridColor(kind) end)
     b.swatch=b:CreateTexture(nil,"OVERLAY"); b.swatch:SetSize(12,12); b.swatch:SetPoint("LEFT",6,0)
     controls.colorButtons[kind]=b
   end
-  color("idle","Idle color",28,-530,165)
+  color("idle","Choose",154,-530,118)
   ui.label(p,"Debuff colors",28,-578,"GameFontHighlightSmall",110)
   color("Magic","Magic",154,-566,118); color("Curse","Curse",282,-566,118)
   color("Poison","Poison",154,-602,118); color("Disease","Disease",282,-602,118)

@@ -1,3 +1,30 @@
+# BuffTap 1.32.1
+
+Polish release on top of 1.32.0. One new option, a way back after cross-page links, smoother scrolling, real icons in place of placeholders, and a round of layout fixes with a new geometry check. Saved-variable change: one new per-profile key, `consumableHideEmpty` (default `false`); nothing is migrated or cleared. Everything below was checked against the mocked game API only; none of it was observed in the Forever client by the person who wrote this note.
+
+## Added
+- **Hide when out of stock** (Consumables, per profile, default off; Settings finder id `cons.hideempty`). `ManualConsumables` drops a Click icon only when `consumableHideEmpty==true`, the stock is known and the count is zero; unknown stock keeps the icon. Translated in deDE, esES, frFR and ptBR (label, tooltip, finder note).
+- **Back after in-page links.** `B:LinkNavigate(fn)` (SettingsFinder.lua) records the current tab, Customization view, Cleanse view and My buffs view before running a link, then shows the existing finder Back button. Wired to Friend sound, Window appearance, Nearby settings, Customize look, Cleanse Sound settings, Buff requests and the Open Weapons / Open Nearby / Open My buffs buttons. A plain tab change still clears Back. The button is now accent-filled with a halo and sits where the sidebar note used to (the "Every cast still needs your click or binding." line is removed).
+- **One smooth wheel everywhere.** `T.SmoothWheel(scroll,step)` installs once per scroll area (step in `scroll.smoothStep`, honours Reduce motion) and is called at every ScrollFrame creation: My buffs 40, Groups list 36, Target 40, Blacklist lists 32, menus 32, Diagnostics 40, Cleanse list 36, Extras report 36, Onboarding 36, Patch notes 48. Whole-row lists (consumable picker, blessing player list) now move one row per notch (was three).
+- **Layout helpers and a geometry check.** `T.ControlHeight` (26) and `T.PlaceCentered(control,x,centerY)` in OptionsStyle.lua; text boxes default to 26 tall. `tests/layout_audit.py` plus `tests/test_layout_audit.py` report same-row controls whose centres or heights differ (all pages, six classes, zero allowed). Limits: it only sees controls placed with simple anchors, and pairs more than 30 units apart are ignored.
+
+## Fixed
+- **Placeholder icons.** New `B.QuestionIcon`, `B.NoneIcon` (`Interface\Buttons\UI-GroupLoot-Pass-Up`, a red circle with a cross; the texture path was not independently verified, but the owner saw it render), `A.IconUsable` and `B:IconFor(itemID,spellID,fallback)` in Engine.lua. Supplies coating rows, imbue fallbacks, custom tracked items, consumable families, pickers, Camping, Helpers tracking, SmartShift and manual consumable icons go through it; "nothing" states use `B.NoneIcon`. Weapon coating picker's None button now uses the same icon as its list row.
+- **Consumables rows.** Status (stock, Out of stock) and the Auto order note now share one line under the item; Keybind, Click and Choose share one centre line; Retry reminders stays above the footer rule (tested). Refresh sliders were disabled while a family was switched off and are now always adjustable.
+- **Conveniences.** Thank-you Emote/Delay and Message rows are 40 high so the dropdowns, message box and Reset line up; the Restore reminders button is standard size and level with the dismiss dropdown.
+- **Combat cleansing.** Appearance card regrouped (Idle color label with a Choose swatch, Class colors beside it); section title rules stop at their own card.
+- **Target and Blacklist.** Removed a duplicate full-width rule above "Spell availability & refresh timing" (a reading of the code, not reproduced in game); Blacklist Players/Guilds cards 196 to 236 high.
+- **Groups.** In Party the per-buff "Different party choice for this buff" link is gone (raid keeps its group link).
+- **Diagnostics.** Bottom button rows aligned to the switch columns; Rescan bags widened by 4.
+- **Package.** The five unused scene pictures (CampScene, CleanseScene, CleanseSceneHorde, ThanksScene, ThanksSceneHorde) are removed; the page banners they were replaced by are unchanged.
+
+## Known limits
+- Layout fixes were verified with the mocked API and the geometry audit; the owner supplied in-game screenshots during development for Consumables, Blacklist, Customization, Binding & sound and Diagnostics. Target, Profiles and the Conveniences Restore button were adjusted from code and screenshots, not seen in the final build by the author.
+- Auto flask order and the stale ForeverDataBuild label (71091 against client 71346) are unchanged and remain open decisions.
+
+## Tests
+- Full release suite (`tests/run_release.py`): 4,412 PASS, 0 FAIL (mocked game API only; a first run found five older Consumables tests that still expected the pre-1.32.1 row layout, which were updated, and the suite was rerun in full). Evidence is the committed run in this release; new cases are in `tests/test_polish_1330.py` and `tests/test_layout_audit.py`.
+
 # BuffTap 1.32.0
 
 Final release of the 1.32 redesign. The sections below list what changed in each beta; this section lists the last changes before release.

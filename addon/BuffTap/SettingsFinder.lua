@@ -40,7 +40,7 @@ add("cleanse.grow",14,"combat","Grow","combatGridUI.direction","combat cleanse g
 add("cleanse.subgroup",14,"combat","Group by raid subgroup (five per line)","combatGridUI.subgroup","combat cleanse grid subgroup",nil,nil)
 add("cleanse.opacity",14,"combat","Idle opacity","combatGridUI.idleOpacity","combat cleanse grid opacity",nil,nil)
 add("cleanse.style",14,"combat","Style","combatGridUI.style","combat cleanse grid style",nil,nil)
-add("cleanse.colors",14,"combat","Class idle colors","combatGridUI.classColors","combat cleanse grid color colours",nil,nil)
+add("cleanse.colors",14,"combat","Class colors","combatGridUI.classColors","combat cleanse grid color colours",nil,nil)
 add("cleanse.move",14,"combat","Move frames","combatGridUI.move","combat cleanse grid position edit preview",nil,nil)
 add("cleanse.follow",14,"combat","Follow my buff icon","combatGridUI.follow","combat cleanse grid position follow",nil,nil)
 add("cleanse.reset",14,"combat","Reset frames","combatGridUI.reset","combat cleanse grid defaults reset",nil,nil)
@@ -85,6 +85,7 @@ add("nearby.pvp",4,nil,"Prevent accidental PvP flagging","nearbyPvp","pvp flag p
 add("nearby.guide",4,nil,"How Nearby works","nearbyGuideToggle","guide help icons",nil,nil)
 add("cons.enable",5,nil,"Enable consumable reminders","consumablesEnable","food flask elixir utility",nil,nil)
 add("cons.rest",5,nil,"Pause while resting","consumableRestPause","food consumable town inn resting","All consumable categories, across this character's setups.",nil)
+add("cons.hideempty",5,nil,"Hide when out of stock","consumableHideEmpty","click icon hide empty none left zero stock consumable","Click reminders only. Off keeps the greyed icon with a 0.",nil)
 add("cons.food",5,nil,"Food","consumableRows.1.location","food where location dungeon raid everywhere group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up",nil,nil)
 add("cons.flask",5,nil,"Flask","consumableRows.2.location","flask where location dungeon raid group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
 add("cons.elixir",5,nil,"Elixirs","consumableRows.3.location","elixir where location dungeon raid auto manual choose multiple",nil,nil)
@@ -283,7 +284,7 @@ local function resultNote(e)
  if control and control.IsEnabled and not control:IsEnabled() then note=L("Currently unavailable. Check the feature switch and requirements on this page.").." "..note end
  return note
 end
-local booleanValues={["weap.rest"]="weaponsPauseResting",["cons.rest"]="consumablesPauseResting",["helpers.rest"]="pauseResting",["look.nearby.quiet"]="quietStatusText",["helpers.quick"]="helperQuick"}
+local booleanValues={["weap.rest"]="weaponsPauseResting",["cons.rest"]="consumablesPauseResting",["cons.hideempty"]="consumableHideEmpty",["helpers.rest"]="pauseResting",["look.nearby.quiet"]="quietStatusText",["helpers.quick"]="helperQuick"}
 function B:SettingsResultValue(e)
  local key=booleanValues[e.id]
  if key then return L("Current: %s",L(self.db[key]==true and "On" or "Off")) end
@@ -443,6 +444,18 @@ function B:ClearSettingsBack()
  if f.settingsBackButton then f.settingsBackButton:Hide() end
  if f.settingsNoticePanel then f.settingsNoticePanel:Hide() end
 end
+-- Any in-page link to another page goes through here so the Back button appears, like a search result.
+function B:LinkNavigate(go)
+ local f=self.options
+ if not f or not f.settingsBackButton or not f.settingsNotice then go(); return end
+ local state={tab=f.activeTab,appearance=f.appearanceView,cleanse=self.cleanseView,helpers=self.buffsHelpersView}
+ f.finderNavigating=true
+ local ok,err=pcall(go)
+ f.finderNavigating=nil
+ if not ok then error(err,0) end
+ if f.activeTab==state.tab and f.appearanceView==state.appearance then return end
+ f.settingsBack=state; f.settingsNotice:SetText(""); f.settingsBackButton:Show()
+end
 function B:ClearSettingsHighlight() hideHighlight() end
 -- Called when building search fails: hide whatever was built and keep every page working.
 function B:DisableSettingsFinder(err)
@@ -573,7 +586,12 @@ function B:BuildSettingsFinder()
   if state.appearance then B:SetAppearanceView(state.appearance) end
   if state.cleanse then B:SetCleanseView(state.cleanse) end
   f.settingsNotice:SetText(""); f.settingsBack=nil; back:Hide()
- end); f.settingsBackButton=back; back:Hide()
+ end); f.settingsBackButton=back; back:SetHeight(28); back:ClearAllPoints(); back:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",16,82); back:SetWidth(164); T.Variant(back,"primary")
+ -- Back sits in the empty spot at the bottom of the sidebar.
+ -- A soft accent halo so the way back is easy to notice.
+ local halo=CreateFrame("Frame",nil,back,"BackdropTemplate"); halo:SetPoint("TOPLEFT",-3,3); halo:SetPoint("BOTTOMRIGHT",3,-3); halo:SetFrameLevel(math.max(0,back:GetFrameLevel()-1)); halo:EnableMouse(false)
+ halo:SetBackdrop({edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=3}); do local c=T.accent; halo:SetBackdropBorderColor(c[1],c[2],c[3],.35) end; back.halo=halo
+ back:Hide()
  -- Bounded, click-through context note; the live gameplay footer remains untouched.
  local notice=CreateFrame("Frame",nil,f,"BackdropTemplate"); f.settingsNoticePanel=notice
  notice:SetPoint("BOTTOMLEFT",202,42); notice:SetSize(706,58); notice:SetFrameLevel(f:GetFrameLevel()+40); notice:EnableMouse(false)

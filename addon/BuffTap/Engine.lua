@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.0"
+B.version = "1.32.1"
 B.API = {}
 local A = B.API
 
@@ -46,6 +46,32 @@ function A.SpellUsable(id)
 end
 function A.Number(v) return A.Public(v) and type(v) == "number" and v==v and v>-math.huge and v<math.huge end
 function A.Text(v) return A.Public(v) and type(v) == "string" and v ~= "" end
+-- Icons: real item or spell art first; a question mark only while the client has not yet told us.
+-- B.NoneIcon (a red cross) stands for "nothing chosen", so a question mark never means "none".
+B.QuestionIcon = 134400
+B.NoneIcon = "Interface\\Buttons\\UI-GroupLoot-Pass-Up"
+function A.IconUsable(icon)
+  if A.Number(icon) then return icon>0 and icon~=134400 end
+  return A.Text(icon) and not icon:lower():find("inv_misc_questionmark",1,true) and true or false
+end
+-- The item's own icon (known to the client without the item being cached), then the spell icon.
+function B:IconFor(itemID,spellID,fallback)
+  local instant=(C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+  if A.Number(itemID) and type(instant)=="function" then
+    local ok,_,_,_,_,icon=pcall(instant,itemID)
+    if ok and A.Public(icon) and A.IconUsable(icon) then return icon end
+  end
+  if A.Number(itemID) and C_Item and type(C_Item.GetItemIconByID)=="function" then
+    local ok,icon=pcall(C_Item.GetItemIconByID,itemID)
+    if ok and A.Public(icon) and A.IconUsable(icon) then return icon end
+  end
+  if A.Number(spellID) and C_Spell and type(C_Spell.GetSpellTexture)=="function" then
+    local ok,icon=pcall(C_Spell.GetSpellTexture,spellID)
+    if ok and A.Public(icon) and A.IconUsable(icon) then return icon end
+  end
+  if A.IconUsable(fallback) then return fallback end
+  return B.QuestionIcon
+end
 function A.Class(unit)
   local ok,_,class=pcall(UnitClass,unit)
   if ok and A.Text(class) then return class end
@@ -142,7 +168,7 @@ function B:InitDB()
     nearbyRankUpgrades=false,nearbyProviderSort=false,
     groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={},
     pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
-    pickerBagsOnly=true, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={},
+    pickerBagsOnly=true, consumableHideEmpty=false, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={},
     suppliesEnabled=false, suppliesChat=false, suppliesSound=false, suppliesReadyCheck=false, supplySettings={},
     weaponReminder=true, weaponMainHand=true, weaponOffHand=true,
     consumablesPauseResting=false, weaponsPauseResting=false, weaponLocation="everywhere", weaponSkipEmpty=false, helperTrackingFollow=true,

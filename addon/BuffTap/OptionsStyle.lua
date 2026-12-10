@@ -279,6 +279,14 @@ function T.Button(button)
   T.Track(button,"button")
 end
 -- Variants: "primary" (accent fill) and "danger" (red outline on hover).
+-- One standard control height and one way to centre a control on a row, so controls sharing a row can never drift apart.
+T.ControlHeight=26
+function T.PlaceCentered(control,x,centerY,height)
+  if not control then return end
+  height=height or T.ControlHeight
+  control:ClearAllPoints(); control:SetHeight(height); control:SetPoint("TOPLEFT",x,centerY+height/2)
+end
+
 function T.Variant(button,variant)
   if not button then return end
   T.Button(button); button.visualVariant=variant
@@ -743,10 +751,15 @@ function T.ScrollTo(scroll,value,instant)
   end)
 end
 function T.SmoothWheel(scroll,step)
+  if not scroll or not scroll.EnableMouseWheel then return end
+  -- One handler per scroll area; a later call only changes the step.
+  scroll.smoothStep=step or scroll.smoothStep or 36
+  if rawget(scroll,"smoothWheel") then return end
+  scroll.smoothWheel=true
   scroll:EnableMouseWheel(true)
   local function wheel(_,delta)
     local current=scroll.optionsScrollTarget or scroll:GetVerticalScroll(); current=type(current)=="number" and current or 0
-    T.ScrollTo(scroll,current-delta*(step or 20))
+    T.ScrollTo(scroll,current-delta*(scroll.smoothStep or 36))
   end
   scroll:SetScript("OnMouseWheel",wheel)
   local bar=scroll.ScrollBar
@@ -804,7 +817,7 @@ function T.Polish(root)
       donePass[frame]=true
       local kind=frame:GetObjectType()
       if kind=="EditBox" then T.EditFocus(frame)
-      elseif kind=="ScrollFrame" then T.ScrollBar(frame)
+      elseif kind=="ScrollFrame" then T.ScrollBar(frame); T.SmoothWheel(frame)
       elseif kind=="Button" then
         if not frame.visualRound and type(frame.GetBackdrop)=="function" and frame:GetBackdrop() then T.Button(frame) else retintButton(frame) end
       elseif kind=="CheckButton" then if not frame.visualCheck then T.Check(frame) end

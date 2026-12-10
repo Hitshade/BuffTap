@@ -10,7 +10,7 @@ GetRaidRosterInfo=function(i) return 'Raider'..i,0,math.ceil(i/5) end
 UnitClass=function() return 'Paladin','PALADIN' end
 BuffTap:InvalidateRoster(); BuffTap:Options(); local f=BuffTap.options; f.expandedBlessing='PALADIN'; BuffTap:Options()
 """
-test('Forty same-class players reach final five by mouse wheel',raid+"for i=1,30 do f.blessingDetail.scripts.OnMouseWheel(nil,-1) end; assert(f.blessingPlayerOffset==35 and f.blessingPlayerRows[1].entry.unit=='raid36' and f.blessingPlayerRows[5].entry.unit=='raid40'); f.blessingDetail.scripts.OnMouseWheel(nil,100); assert(f.blessingPlayerOffset==0)")
+test('Forty same-class players reach final five by mouse wheel',raid+"for i=1,100 do f.blessingDetail.scripts.OnMouseWheel(nil,-1) end; assert(f.blessingPlayerOffset==35 and f.blessingPlayerRows[1].entry.unit=='raid36' and f.blessingPlayerRows[5].entry.unit=='raid40'); f.blessingDetail.scripts.OnMouseWheel(nil,100); assert(f.blessingPlayerOffset==0)")
 test('Scrollbar reaches individual hybrid recipient without changing another',raid+"f.blessingScroll.scripts.OnValueChanged(f.blessingScroll,20); local entry=f.blessingPlayerRows[3].entry; assert(entry.unit=='raid23'); BuffTap:SetBlessingPlayer(entry,'bow'); f.blessingScroll.scripts.OnValueChanged(f.blessingScroll,0); assert(not BuffTap.blessingPlayers[UnitGUID('raid3')]); f.blessingScroll.scripts.OnValueChanged(f.blessingScroll,20); assert(BuffTap:GetBlessingPlayer(UnitGUID('raid23'),'Raid').choice=='bow')")
 test('Escape hiding editor clears expanded state',raid+"f.blessingDetail:Hide(); assert(not f.expandedBlessing)")
 print('ALL',len(tests),'SCENARIOS PASSED')

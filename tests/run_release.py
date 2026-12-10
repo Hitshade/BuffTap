@@ -1,6 +1,8 @@
 __import__('test_customization_polish_132')
 __import__('test_search_terms_1320')
 __import__('test_why_nothing_1320')
+__import__('test_polish_1330')
+__import__('test_layout_audit')
 __import__('test_redesign_132')
 __import__('test_solo_version_policy')
 __import__('test_settings_discovery_beta2')

@@ -127,7 +127,7 @@ test('Utility row separates gear availability from Censer bag stock',BASE+"""
 enable(13937); enable(10030); enable(275730); B:Options()
 local row
 for _,r in ipairs(B.options.consumableRows) do if r.family.key=='utility' then row=r end end
-assert(row and row.inventory.text:find('5 in bags',1,true) and row.inventory.text:find('Equipped: 2',1,true),tostring(row and row.inventory.text))
+assert(row and row.choice.text:find('5 in bags',1,true) and row.choice.text:find('Equipped: 2',1,true),tostring(row and row.choice.text))
 B:ChooseConsumable(row.family,row.prev); local found=false
 for _,r in ipairs(B.itemPicker.rows) do if r.itemID==13937 or r.itemID==10030 then found=true; assert(r.stock.text=='Equipped') end end
 assert(found)

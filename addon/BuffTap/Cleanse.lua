@@ -576,7 +576,7 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseWhatTitle=ui.label(p,"What to remove",252,-90,T.fonts.Section,430); T.SectionTitle(f.cleanseWhatTitle)
   f.cleanseScene=p:CreateTexture(nil,"ARTWORK")
   local okFaction,faction=pcall(UnitFactionGroup,"player")
-  f.cleanseScene:SetTexture(T.media..((okFaction and faction=="Horde") and "CleanseSceneHorde" or "CleanseScene"))
+  f.cleanseScene:SetTexture(T.media..((okFaction and faction=="Horde") and "BannerCleanseHorde" or "BannerCleanse"))
   f.cleanseScene:SetSize(215,200); f.cleanseScene:SetPoint("TOPLEFT",13,-77)
   f.cleanseScene:SetTexCoord(0,430/512,0,400/512); f.cleanseScene.optionsDecoration=true
   f.cleanseSceneEdge=p:CreateTexture(nil,"OVERLAY"); f.cleanseSceneEdge:SetColorTexture(unpack(T.rule))
@@ -624,7 +624,7 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseWho.cleanseNearby:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Nearby players"),B:Text("Also offer to cleanse players in the Nearby list. Uses the same safety rules as Nearby buffing.")) end)
   f.cleanseWho.cleanseNearby:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   -- The cleanse sound lives with the other sounds under Customization > Binding & sound.
-  f.cleanseSoundShortcut=ui.button(page,"Sound settings",566,-37,138,function() f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end); f.cleanseSoundShortcut:SetHeight(20)
+  f.cleanseSoundShortcut=ui.button(page,"Sound settings",566,-37,138,function() B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end) end); f.cleanseSoundShortcut:SetHeight(20)
   p=f.cleansePanes.cleansing
   -- Class applicability is separate from whether the spell has been learned.
   local class=A.Class("player"); local resurrectionApplies=class=="DRUID" or REVIVE[class or ""]~=nil
@@ -667,7 +667,7 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseInput:SetScript("OnEscapePressed",function(s) s:ClearFocus() end)
   ui.button(pop,"Add",402,-80,90,add)
   ui.label(pop,"Type the debuff's name, or right-click a cleanse reminder to add it.",18,-118,"GameFontDisableSmall",520)
-  f.cleanseScroll=CreateFrame("ScrollFrame",nil,pop,"UIPanelScrollFrameTemplate")
+  f.cleanseScroll=CreateFrame("ScrollFrame",nil,pop,"UIPanelScrollFrameTemplate"); T.SmoothWheel(f.cleanseScroll,36)
   f.cleanseRestore=ui.button(pop,"Restore built-in entries",18,-432,204,function()
     if A.Combat() then return end
     for id in pairs(B:CleanseBuiltInAllowed()) do B:SetCleanseBuiltInAllowed(id,false) end

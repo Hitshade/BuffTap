@@ -424,7 +424,7 @@ function B:OnboardingCopyPage()
   track(f,text(f,T.fonts.Title,24,-120,WIDTH-48,"Copy settings from"))
   track(f,text(f,T.fonts.Muted,24,-150,WIDTH-48,"Copies profile preferences and matching class settings. Recommended extras are not added."))
   local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT",24,-198); scroll:SetSize(WIDTH-68,300); track(f,scroll)
+  scroll:SetPoint("TOPLEFT",24,-198); scroll:SetSize(WIDTH-68,300); track(f,scroll); T.SmoothWheel(scroll,36)
   local names=self:OnboardingCopySources()
   local body=CreateFrame("Frame",nil,scroll); body:SetSize(WIDTH-88,math.max(300,#names*38)); scroll:SetScrollChild(body)
   for i,name in ipairs(names) do
@@ -496,7 +496,7 @@ function B:OnboardingFeaturesPage()
   end))
   -- Keep the final guide within its pane as class-specific tips are added.
   local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT",24,-198); scroll:SetSize(WIDTH-68,258)
+  scroll:SetPoint("TOPLEFT",24,-198); scroll:SetSize(WIDTH-68,258); T.SmoothWheel(scroll,36)
   local body=CreateFrame("Frame",nil,scroll); body:SetSize(WIDTH-88,258); scroll:SetScrollChild(body)
   f.featureScroll=scroll; track(f,scroll)
   local y=0

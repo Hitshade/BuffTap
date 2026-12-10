@@ -1,3 +1,17 @@
+# BuffTap 1.32.1
+
+## Tidier pages and a clearer way back
+A polish release. Nothing you have set up changes.
+
+- **Hide when out of stock.** A new switch on **Consumables**. When it is on, the Click icon for something you have run out of disappears instead of sitting there greyed out with a 0. It is off unless you turn it on.
+- **A Back button.** When a link sends you to another page, such as **Friend sound**, **Window appearance**, **Customize look** or **Open Nearby**, a bright **Back** button appears at the bottom of the sidebar. One click returns you to where you were.
+- **Smoother scrolling everywhere.** My buffs, Groups, Target, Blacklist, Diagnostics and the other lists glide the way Patch notes does.
+- **Real icons.** Question marks are replaced by the proper item or spell picture (for example the oil on Supplies, food and elixir rows, and the click icons). Nothing selected shows a red circle with a cross.
+- **Easier Consumables rows.** Stock and the Auto order note sit on one line under the item, and the **Refresh** slider can always be changed, even while that consumable is switched off.
+- **Tidier pages.** More room for the thank-you message, a rearranged Appearance card for Combat cleansing (**Class colors**), taller Blacklist lists, lined-up Diagnostics buttons, and a Groups page that no longer offers a different party choice per buff in a party.
+
+Known limits: Auto flask order is unchanged. The layout was checked with a simulated game and screenshots from the author's own game, not on every page of the final build.
+
 # BuffTap 1.32.0
 
 ## A calmer, clearer BuffTap

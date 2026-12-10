@@ -246,7 +246,7 @@ function B:GatheringTrackers(includeTreasure)
       -- Any spell the game's own minimap tracking menu offers: class tracking (Hunter, Sense Undead...) and gathering.
       if A.Number(id) and (id~=2481 or includeTreasure) and A.Text(info.name)
         and A.Public(info.active) and A.Public(info.type) and info.type=="spell" and A.Known(id) then
-        out[#out+1]={id=id,name=info.name,icon=A.Number(info.texture) and info.texture or 134400,
+        out[#out+1]={id=id,name=info.name,icon=A.Number(info.texture) and info.texture or B:IconFor(nil,id),
           active=info.active==true or info.active==1,gathering=gatheringIDs[id]==true}
       end
     end
@@ -266,7 +266,7 @@ function B:TrackingChoices()
       if not known then
         local id=b.ranks and b.ranks[#b.ranks]
         if A.Number(id) and id~=2481 then
-          out[#out+1]={id=id,name=self:Text(b.name),icon=b.icon or 134400,active=false,learned=false,gathering=b.class=="ALL"}; seen[id]=true
+          out[#out+1]={id=id,name=self:Text(b.name),icon=b.icon or B:IconFor(nil,id),active=false,learned=false,gathering=b.class=="ALL"}; seen[id]=true
         end
       end
     end

@@ -87,7 +87,7 @@ function B:SupplyDefinitions()
       if choice and weapon and (not self:ItemImbueClass(choice.class) or self:CoatingWeaponMatches(slot,choice)==true) and not seen[choice.key] then
         local ids,effects={},{}; for _,pair in ipairs(choice.items) do ids[#ids+1]=pair[1]; effects[pair[1]]=pair[2] end
         entries[#entries+1]={key=(self:ItemImbueClass(choice.class) and "imbue:" or "poison:")..choice.key,name=choice.name,kind=self:ItemImbueClass(choice.class) and "imbue" or "poison",ids=ids,effects=effects,
-          icon=(self:ItemImbueClass(choice.class) and A.Call(C_Spell and C_Spell.GetSpellTexture,choice.ranks[1])) or "Interface\\Icons\\Ability_Poisons",detail=choice.class=="WARLOCK" and "Selected Warlock stone stock for the compatible main-hand weapon." or choice.class=="MAGE" and "Selected Mage scroll stock for the compatible main-hand weapon." or "Usable ranks combined; the same poison selected for both hands is counted once."}
+          icon=(self:ItemImbueClass(choice.class) and (A.Call(C_Spell and C_Spell.GetSpellTexture,choice.ranks[1]) or self:WeaponChoiceIcon(choice))) or "Interface\\Icons\\Ability_Poisons",detail=choice.class=="WARLOCK" and "Selected Warlock stone stock for the compatible main-hand weapon." or choice.class=="MAGE" and "Selected Mage scroll stock for the compatible main-hand weapon." or "Usable ranks combined; the same poison selected for both hands is counted once."}
         seen[choice.key]=true
       end
     end
@@ -100,7 +100,7 @@ function B:SupplyDefinitions()
       if active and choice and self:CoatingWeaponMatches(slot,choice)==true and not seen[choice.key] then
         local ids,effects={},{}
         for _,pair in ipairs(choice.items) do ids[#ids+1]=pair[1]; effects[pair[1]]=pair[2] end
-        entries[#entries+1]={key="coating:"..choice.key,name=choice.name,kind="coating",ids=ids,effects=effects,uses=choice.uses,
+        entries[#entries+1]={key="coating:"..choice.key,name=choice.name,kind="coating",ids=ids,effects=effects,uses=choice.uses,icon=self:WeaponChoiceIcon(choice),
           detail="Remaining applications; shared hand choices count once. Compatible carried ranks are combined."}
         seen[choice.key]=true
       end
@@ -123,7 +123,7 @@ function B:SupplyDefinitions()
           if info and info.texture then icon=info.texture end
           if chosen and info and info.loaded then name=info.name end
           entries[#entries+1]={key="consumable:"..family.key,name=name,kind="consumable",family=family,
-            ids=ids,effects=effects,icon=icon or family.icon or 134400,
+            ids=ids,effects=effects,icon=icon or self:IconFor(chosen or ids[1],nil,family.icon),
             detail=family.parent and "Each ticked elixir is tracked on its own." or chosen and "Only your selected item counts. Its preference stays saved when out of stock." or
               "Auto: usable supported items in this family are combined. Explicit choices count only the chosen item."}
         end
@@ -134,11 +134,11 @@ function B:SupplyDefinitions()
     if not seen["custom:"..id] then
       seen["custom:"..id]=true
       local name=A.Call(C_Item and C_Item.GetItemNameByID,id)
-      local icon=A.Call(C_Item and C_Item.GetItemIconByID,id)
+      local icon=self:IconFor(id)
       if not A.Text(name) then self:RequestItemData(id) end
       -- Your own items go first, so a newly added one is always in view.
       table.insert(entries,1,{key="custom:"..id,name=A.Text(name) and name or ("Item "..id),kind="custom",ids={id},effects={},
-        icon=A.Number(icon) and icon or 134400,itemID=id,detail="Your own tracked item. Stock warning only; BuffTap never uses it."})
+        icon=icon,itemID=id,detail="Your own tracked item. Stock warning only; BuffTap never uses it."})
     end
   end
   return entries
@@ -415,7 +415,7 @@ function B:UpdateSupplyBadge()
   self:StyleSupplyBadge(f)
   f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",d.supplyX,d.supplyY)
   f:SetSize(d.supplySize,d.supplySize); f:SetAlpha(d.supplyOpacity)
-  f.icon:SetTexture((warnings[1] and warnings[1].icon) or (sample and sample.icon) or 134400)
+  f.icon:SetTexture((warnings[1] and warnings[1].icon) or (sample and sample.icon) or B.QuestionIcon)
   local text=self:SupplyLabelText(sample)
   f.time:SetText(text); f.time:SetShown(text~="")
   if self.ApplyIconEffect then

@@ -450,7 +450,7 @@ function B:RenderCampTray(state)
       if not self.campRequestedItems[entry.item] then self.campRequestedItems[entry.item]=true; pcall(C_Item.RequestLoadItemDataByID,entry.item) end
     end
     row.title:SetText(itemName or entry.name)
-    row.icon:SetTexture(read(C_Item and C_Item.GetItemIconByID,entry.item) or read(C_Spell and C_Spell.GetSpellTexture,entry.recipe) or 134400)
+    row.icon:SetTexture(read(C_Item and C_Item.GetItemIconByID,entry.item) or read(C_Spell and C_Spell.GetSpellTexture,entry.recipe) or B:IconFor(entry.item,entry.recipe))
     local slot,cooldown=self:CampItemReady(entry)
     row.detail:SetText(choice.count>0 and (slot and L(entry.family=="sleeping-bag" and "Unroll" or "Place").." ("..choice.count..")" or cooldown and clock(cooldown) or L("Needs camp / unavailable")) or choice.learned and L("Craft one") or L("Open profession"))
     row.icon:SetDesaturated(choice.count>0 and not slot)

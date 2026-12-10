@@ -485,9 +485,9 @@ function B:RefineNearbyPage(ui,tabs)
   local f=self.options; local p=f.pages[tabs.Nearby]; clearPage(p)
   headerSwitch(f.nearbyEnable,p)
   f.nearbySettingsCard=section(ui,p,"Player list",12,-72,692,216)
-  f.nearbyLookLink=ui.button(p,"Window appearance",520,-80,168,function() if A.Combat() then return end; f.selectTab(tabs.Appearance); B:SetAppearanceView("nearby") end); f.nearbyLookLink:SetHeight(20)
+  f.nearbyLookLink=ui.button(p,"Window appearance",520,-80,168,function() if A.Combat() then return end; B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView("nearby") end) end); f.nearbyLookLink:SetHeight(20)
   -- Friend alerts and their sound live under Customization > Default sounds; this is the way there from the list.
-  f.nearbyFriendSound=ui.button(p,"Friend sound",520,-110,120,function() if A.Combat() then return end; f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end); f.nearbyFriendSound:SetHeight(24)
+  f.nearbyFriendSound=ui.button(p,"Friend sound",520,-110,120,function() if A.Combat() then return end; B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end) end); f.nearbyFriendSound:SetHeight(24)
   ui.help(f.nearbyFriendSound,B:Text("Friend and guildmate alert"),B:Text("Plays the friend sound and briefly highlights their row the first time a friend or guild member shows up in the Nearby list. At most once per player an hour, never in combat or instances, and not for people in your group."))
   f.nearbyFriendSound.searchCoverageExclusion="Shortcut to the friend alert settings under Customization; the setting itself is found there."
   -- Left column: who and when you buff. Right column: how the list looks.
@@ -576,7 +576,7 @@ end
 function B:BuildNearbyAppearance(ui,p)
   local f=self.options
   section(ui,p,"Window appearance",12,-12,692,296)
-  f.nearbySettingsLink=ui.button(p,"Nearby settings",520,-24,168,function() if not A.Combat() then f.selectTab(4) end end); f.nearbySettingsLink:SetHeight(20)
+  f.nearbySettingsLink=ui.button(p,"Nearby settings",520,-24,168,function() if not A.Combat() then B:LinkNavigate(function() f.selectTab(4) end) end end); f.nearbySettingsLink:SetHeight(20)
   for i,spec in ipairs({{"nearbyScale","Scale",70,150,5,100,"%"},{"nearbyRows","Visible rows",2,40,1},{"nearbyWidth","Width",180,360,5,nil,"px"},{"nearbyOpacity","Background",0,100,5,100,"%"}}) do
     local key=spec[1]; local y=-56-(i-1)*44
     ui.label(p,spec[2],26,y-3,"GameFontHighlightSmall",182)
@@ -647,10 +647,7 @@ function B:BuildPatchNotesPage(ui,tabs)
   f.patchUnread=ui.check(p,"Mark new patch notes",18,-74,function(c) B.db.optionsPatchDot=c:GetChecked()==true; B:UpdateRefinedOptions() end)
   local scroll=CreateFrame("ScrollFrame",nil,p,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",18,-116); scroll:SetPoint("BOTTOMRIGHT",-34,152); f.patchScroll=scroll
   -- Smaller wheel steps: the template scrolls half a page per notch, too far with every release open.
-  scroll:SetScript("OnMouseWheel",function(s,delta)
-    local range=s:GetVerticalScrollRange() or 0; local now=s:GetVerticalScroll() or 0
-    s:SetVerticalScroll(math.max(0,math.min(range,now-delta*48)))
-  end)
+  T.SmoothWheel(scroll,48)
   local child=CreateFrame("Frame",nil,scroll); child:SetSize(660,1); scroll:SetScrollChild(child)
   -- Accordion: the newest release starts open; older releases are one line each until clicked.
   local entries={}; f.patchOpen=f.patchOpen or {[1]=true}
@@ -771,7 +768,7 @@ function B:StandardizeOptionsPages(ui,tabs)
       -- Header line, top right. Consumables and Weapons keep their switch at the right edge, so the button sits just left of it.
       -- (The Solo / Party / Raid row needs its right end for "Use Solo settings".)
       title:SetWordWrap(false)
-      page.customizeLook=ui.button(page,"Customize look",566,-37,138,function() f.selectTab(tabs.Appearance); B:SetAppearanceView(index==6 and "camp" or index==15 and "supply" or "buff") end); page.customizeLook:SetHeight(20)
+      page.customizeLook=ui.button(page,"Customize look",566,-37,138,function() B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView(index==6 and "camp" or index==15 and "supply" or "buff") end) end); page.customizeLook:SetHeight(20)
     end
     if index==tabs.Nearby then
       page.openWindow=ui.button(page,"Open window",566,-37,138,function() B:ShowNearbySetup() end); page.openWindow:SetHeight(20)
@@ -786,7 +783,7 @@ function B:StandardizeOptionsPages(ui,tabs)
     if group.helpers then reparent(group.helpers,page.refinedCanvas) end
     for _,control in ipairs({group.specCheck,group.specLabel,group.specButtons and group.specButtons[1],group.specButtons and group.specButtons[2]}) do if control then reparent(control,page.refinedCanvas) end end
   end
-  f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-37,138,function() f.selectTab(tabs.Nearby) end)
+  f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-37,138,function() B:LinkNavigate(function() f.selectTab(tabs.Nearby) end) end)
   f.pages[2].requestsShortcut:SetHeight(20)
   local groupPage=f.pages[2]; local party=f.partyView or f.groupParty; local raid=f.raidView or f.groupRaid
   -- Party and Raid are one segmented control: same size, same height, one shared rhythm with By class / Tanks / Healers.
@@ -832,10 +829,10 @@ function B:StandardizeOptionsPages(ui,tabs)
     local holder=f.diagCheckup and f.diagCheckup:GetParent() or diag
     place(f.classSetup,holder,18,-724,180,28); f.classSetup:SetText(B:Text("Run initial setup"))
     f.classSetup.searchTitle="Run initial setup"
-    if f.whyNothing then place(f.whyNothing,holder,204,-724,170,28) end
+    if f.whyNothing then place(f.whyNothing,holder,218,-724,180,28) end
     -- Reset all settings is a start-over action: it sits with Run initial setup, not with the look and sound pages.
     if f.resetAllButton then
-      place(f.resetAllButton,holder,390,-724,170,28); reparent(f.resetConfirm,holder); f.resetConfirm:ClearAllPoints(); f.resetConfirm:SetPoint("TOPLEFT",16,-640); f.resetConfirm:Hide()
+      place(f.resetAllButton,holder,440,-724,180,28); reparent(f.resetConfirm,holder); f.resetConfirm:ClearAllPoints(); f.resetConfirm:SetPoint("TOPLEFT",16,-640); f.resetConfirm:Hide()
     end
     f.classSetup:SetScript("OnEnter",function(c) T.Tooltip(c,B:Text("Run initial setup"),B:Text("Walks you through choosing your class buffs again, like the first time you installed BuffTap. Your current settings stay until you change them.")) end)
     f.classSetup:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)

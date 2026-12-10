@@ -2,6 +2,13 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.1",title="Tidier pages and a clearer way back",items={
+  "New on Consumables: Hide when out of stock. When it is on, the Click icon for something you have run out of goes away instead of sitting there greyed out with a 0. It is off unless you turn it on.",
+  "A Back button now appears at the bottom of the sidebar whenever a link takes you to another page, such as Friend sound, Window appearance, Customize look or Open Nearby. One click returns you to where you were.",
+  "Scrolling is smoother everywhere. My buffs, Groups, Target, Blacklist, Diagnostics and the rest glide the way Patch notes does. Lists made of whole rows still move one row at a time.",
+  "Real pictures instead of question marks: the Minor Wizard Oil row on Supplies, food and elixir rows, tracking, Camping and the click icons now show the proper item or spell icon. Nothing selected shows a red circle with a cross.",
+  "Consumables rows are easier to read. What you have in bags and the Auto order note sit on one line under the item, and the Refresh slider can always be changed, even while that consumable is switched off.",
+  "A few more tidy-ups: more room for the thank-you message, a rearranged Appearance card for Combat cleansing (Class colors is now a short switch), taller Blacklist lists, lined-up Diagnostics buttons, and a Groups page that no longer offers a different party choice per buff, since in a party it is just yes or no."}},
  {version="1.32.0",title="A calmer, clearer BuffTap",items={
   "BuffTap has grown substantially since its release, and the settings started to look more intimidating than they should. This redesign keeps every tool and every option. It just makes them easier to find, read and use.",
   "Every page follows the same recipe: a banner picture on top, titled cards, and one switch per row with its current value on the right. Pages show everything at once now, with no More options bars to open, and explanations live in tooltips.",
@@ -55,9 +62,6 @@ B.PatchNotes={
   "Optional Dungeon chat sends your clicked request to group chat in a five-player dungeon. It starts off; whispers remain the default and the three-minute wait per player still applies.",
   "More Nearby messages, tooltips and Supplies explanations are translated.",
   "Thank you, tinect, for contributing the group-request improvements, translation fixes and tests!"}},
- {version="1.30.10",title="Personal buffs in battlegrounds",items={
-  "My buffs now has an optional Rebuff after BG deaths switch. After you die, use your usual binding outside combat to work through selected personal buffs on the main icon. It starts off.",
-  "Hidden buffs use an unverified rebuff checklist, not live detection. Buffs from others, later expiry and dispels may go unseen. Leaving or reloading clears the checklist. Readable personal buffs still use normal checks and refresh timing. Thanks to user_qgcre5cpsukgxn3x for asking about battleground support."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

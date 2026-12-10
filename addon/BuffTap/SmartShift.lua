@@ -102,7 +102,7 @@ function B:SmartShiftAction()
   local name=A.Call(C_Spell and C_Spell.GetSpellName,intent.spellID)
   local icon=A.Call(C_Spell and C_Spell.GetSpellTexture,intent.spellID) or intent.icon
   local action={source="smartshift",valid=true,key="smartshift:"..intent.spellID,id=intent.spellID,
-    name=A.Text(name) and name or "Previous form",icon=icon or 134400,target="player",targetName="You",
+    name=A.Text(name) and name or "Previous form",icon=icon or B:IconFor(nil,intent.spellID),target="player",targetName="You",
     targetGUID=A.Call(UnitGUID,"player"),secureType="spell",reason="restore previous form",selectedAt=GetTime()}
   local valid,why=self:ValidateSmartShift(action,false)
   self.smartShiftStatus=valid and "return ready" or why or "waiting for safe return state"
