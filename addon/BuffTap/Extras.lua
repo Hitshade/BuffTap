@@ -87,8 +87,15 @@ function B:BlockReason(unit)
     if ((full and blockedPlayers[full:lower()]) or blockedPlayers[name:lower()]) then return "blacklisted player" end
     if d.blockIgnored~=false then
       local ignored
-      if C_FriendList and type(C_FriendList.IsIgnored)=="function" then ignored=A.Call(C_FriendList.IsIgnored,name)
-      elseif type(IsIgnored)=="function" then ignored=A.Call(IsIgnored,name) end
+      local guid=A.Call(UnitGUID,unit)
+      if A.Text(guid) and C_FriendList and type(C_FriendList.IsIgnoredByGuid)=="function" then
+        ignored=A.Call(C_FriendList.IsIgnoredByGuid,guid)
+      end
+      if ignored~=true and C_FriendList and type(C_FriendList.IsIgnored)=="function" then
+        ignored=(full and A.Call(C_FriendList.IsIgnored,full)==true) or A.Call(C_FriendList.IsIgnored,name)
+      elseif ignored~=true and type(IsIgnored)=="function" then
+        ignored=(full and A.Call(IsIgnored,full)==true) or A.Call(IsIgnored,name)
+      end
       if ignored==true then return "on your ignore list" end
     end
   end
@@ -351,9 +358,9 @@ end
 -- "Why nothing is showing": the first answer a player needs when no reminder appears.
 -- Reads only state BuffTap already holds; it casts nothing and changes no setting.
 local WHY_REASONS={
-  ["disabled"]="BuffTap is switched off (Conveniences or /bt on).",
+  ["disabled"]="BuffTap is switched off (window header or /bt toggle).",
   ["loading"]="BuffTap is still settling after a load or zone change; it clears in a few seconds.",
-  ["temporary pause"]="A short pause is active after a recent action.",
+  ["temporary pause"]="Reminders are temporarily paused. Resume them from the minimap menu.",
   ["editing reminder"]="The reminder is being moved; it returns when editing ends.",
   ["mounted"]="You are mounted, and reminders pause while mounted.",
   ["resting"]="You are resting in a city or inn, and reminders pause there (Nearby can still offer buffs if Buff while resting is on).",
@@ -377,14 +384,14 @@ function B:WhyNothingLines()
     line("Right now: you are in combat. BuffTap reads nothing and changes nothing until combat ends.")
   elseif self.action then
     line("Right now: a reminder is available ("..tostring(self.action.name or "unknown")..").")
-    if db.showReminder==false then line("But the reminder icon is hidden: turn on Show reminder under Customization.") end
+    if db.showReminder==false then line("But the reminder icon is hidden: turn on Show icon under Customization.") end
   else
     local why=WHY_REASONS[tostring(reason)]
     line("Right now: "..(why or ("no reminder. Last reason: "..tostring(reason or "none yet")..".")))
   end
   line("")
-  row(db.enabled==true,"BuffTap is on.","BuffTap is switched off. Turn it on from Conveniences or /bt on.")
-  row(db.showReminder~=false,"The reminder icon is allowed to show.","Show reminder is off, so an available reminder stays hidden.")
+  row(db.enabled==true,"BuffTap is on.","BuffTap is switched off. Turn it on in the window header or with /bt toggle.")
+  row(db.showReminder~=false,"The reminder icon is allowed to show.","Show icon is off under Customization, so an available reminder stays hidden.")
   local pause=self:ReminderPauseReason()
   row(not pause,"No pause is active.","Paused: "..tostring(pause)..".")
   row(A.Call(UnitIsDeadOrGhost,"player")==false,"Your character is alive.","Your character is dead, a ghost, or unreadable.")
@@ -457,8 +464,14 @@ function B:ReportText(kind,hideNames)
   local text="BuffTap "..tostring(self.version).." | "..L(kind=="checkup" and "Full check-up" or kind=="status" and "Status" or kind=="debug" and "Debug" or kind=="supplies" and "Supplies" or kind=="nearby" and "Nearby" or kind=="buffs" and "Active buffs" or kind=="why" and "Why nothing is showing" or "Diagnostics").."\n"..table.concat(lines or {},"\n")
   text=text:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")
   if hideNames then
-    -- Whole words only, so a short name like "Bo" does not rewrite "Boss".
-    for i,n in ipairs(names()) do text=text:gsub("%f[%w]"..n:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]","%%%0").."%f[%W]","Player"..i) end
+    -- Redact profile name in place so common words like "Default" or "Raid" never corrupt the whole report.
+    text=text:gsub("(| profile=)([^\r\n]+)","%1Profile1")
+    -- UTF-8/C-locale safe word boundaries: non-ASCII bytes (>= 0x80) are outside %w in C locale,
+    -- whereas %s/%p/%c are strictly ASCII delimiters.
+    for i,n in ipairs(names()) do
+      local escaped=n:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]","%%%0")
+      text=text:gsub("%f[^%s%p%c]"..escaped.."%f[%s%p%c]","Player"..i)
+    end
   end
   return text
 end
@@ -567,11 +580,34 @@ function B:FinishMovingFrames(cancel)
   end
 end
 
+local NEARBY_BIND_SAFETY=[[if newstate == "blocked" then self:ClearBindings() end]]
+local NEARBY_BIND_DRIVER="[combat][@player,dead][mounted][vehicleui][petbattle] blocked; ready"
+
 -- Optional Nearby key: bound to the row holding the first ready buff, so it uses the row's own checks.
 function B:ApplyNearbyBinding()
   if A.Combat() or type(ClearOverrideBindings)~="function" then return end
   local owner=self.nearbyBindingOwner
-  if not owner then owner=CreateFrame("Frame"); self.nearbyBindingOwner=owner end
+  if not owner then
+    local ok,frame=pcall(CreateFrame,"Frame",nil,UIParent,"SecureHandlerStateTemplate")
+    if not ok or not frame then return end
+    if not pcall(frame.SetAttribute,frame,"_onstate-safety",NEARBY_BIND_SAFETY)
+      or type(RegisterStateDriver)~="function"
+      or not pcall(RegisterStateDriver,frame,"safety",NEARBY_BIND_DRIVER) then
+      return
+    end
+    owner=frame; self.nearbyBindingOwner=owner
+    owner:HookScript("OnAttributeChanged",function(_,key)
+      if key=="state-safety" then
+        B.nearbyBindingSignature=nil; B.nearbyBoundRow=nil
+        if not A.Combat() then B:RequestRefresh("nearby binding safety",0) end
+      end
+    end)
+  end
+  if owner:GetAttribute("state-safety")=="blocked" then
+    self.nearbyBindingSignature=nil; self.nearbyBoundRow=nil
+    pcall(ClearOverrideBindings,owner)
+    return
+  end
   local keys=self.db and self.db.nearbyKeys or {}
   local f=self.nearbyFrame; local target
   if #keys>0 and f and f:IsShown() then
@@ -703,18 +739,29 @@ function B:CombatProbeReading(label)
   r.chatLock=ok and (secretFlag(lock) and "secret" or tostring(lock)) or "error"
   local kind=Enum and Enum.AddOnRestrictionType and Enum.AddOnRestrictionType.Chat
   local ok2,state=pcall(function() return C_RestrictedActions and C_RestrictedActions.GetAddOnRestrictionState and C_RestrictedActions.GetAddOnRestrictionState(kind) end)
-  r.chatState=ok2 and tostring(state) or "error"
+  r.chatState=ok2 and (secretFlag(state) and "secret" or tostring(state)) or "error"
   r.auras,r.other,r.casterSecret,r.expirySecret,r.nameSecret=0,0,0,0,0
-  for i=1,40 do
-    local ok3,a=pcall(C_UnitAuras.GetAuraDataByIndex,"player",i,"HELPFUL")
-    if not ok3 or not a then break end
-    r.auras=r.auras+1
-    if secretFlag(a.sourceUnit) then r.casterSecret=r.casterSecret+1
-    elseif type(a.sourceUnit)=="string" and a.sourceUnit~="player" then
-      r.other=r.other+1
-      local ok4,name=pcall(UnitName,a.sourceUnit); if not ok4 or secretFlag(name) then r.nameSecret=r.nameSecret+1 end
+  local getAura=C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+  if type(getAura)=="function" then
+    for i=1,40 do
+      local ok3,a=pcall(getAura,"player",i,"HELPFUL")
+      if not ok3 then break end
+      if secretFlag(a) then
+        r.auras=r.auras+1; r.casterSecret=r.casterSecret+1; r.expirySecret=r.expirySecret+1
+      elseif type(a)~="table" then
+        break
+      else
+        r.auras=r.auras+1
+        local okSrc,src=pcall(function() return a.sourceUnit end)
+        if not okSrc or secretFlag(src) then r.casterSecret=r.casterSecret+1
+        elseif type(src)=="string" and src~="player" then
+          r.other=r.other+1
+          local ok4,name=pcall(UnitName,src); if not ok4 or secretFlag(name) then r.nameSecret=r.nameSecret+1 end
+        end
+        local okExp,exp=pcall(function() return a.expirationTime end)
+        if not okExp or secretFlag(exp) then r.expirySecret=r.expirySecret+1 end
+      end
     end
-    if secretFlag(a.expirationTime) then r.expirySecret=r.expirySecret+1 end
   end
   return r
 end
@@ -726,11 +773,15 @@ function B:ArmCombatProbe()
     f:RegisterEvent("PLAYER_REGEN_DISABLED"); f:RegisterEvent("PLAYER_REGEN_ENABLED"); f:RegisterUnitEvent("UNIT_AURA","player")
     f:SetScript("OnEvent",function(_,event)
       local p=B.combatProbe; if not p or not p.armed then return end
+      local function record(tag)
+        local ok,r=pcall(B.CombatProbeReading,B,tag)
+        if ok then p.readings[#p.readings+1]=r else p.error="restricted reading unavailable" end
+      end
       if event=="PLAYER_REGEN_DISABLED" then
         p.inFight=true
-        C_Timer.After(1,function() if p.inFight then p.readings[#p.readings+1]=B:CombatProbeReading("1s into combat") end end)
+        C_Timer.After(1,function() if p.inFight then record("1s into combat") end end)
       elseif event=="UNIT_AURA" and p.inFight and #p.readings<4 then
-        p.readings[#p.readings+1]=B:CombatProbeReading("buff change in combat")
+        record("buff change in combat")
       elseif event=="PLAYER_REGEN_ENABLED" and p.inFight then
         p.armed=false; p.inFight=false
         B.Print("Combat probe results:")

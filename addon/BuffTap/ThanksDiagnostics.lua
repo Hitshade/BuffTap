@@ -88,7 +88,6 @@ function B:SoloThanksDiagnostics()
   local out={}; local now=GetTime(); local d=self.db or {}
   local function age(at) return type(at)=="number" and string.format("%.1fs ago",math.max(0,now-at)) or "not recorded" end
   local profile=self.profileDB and A.Call(self.profileDB.GetCurrentProfile,self.profileDB)
-  if A.Text(profile) and self.RememberReportName then self:RememberReportName(profile) end
   out[#out+1]="Thanks context: class="..tostring((A.Class("player"))).." | level="..tostring(A.Call(UnitLevel,"player")).." | profile="..(A.Text(profile) and profile or "unavailable")
   out[#out+1]="Thanks settings: enabled="..tostring(d.helperThanks==true).." | while resting="..tostring(d.helperThanksResting==true).." | outsiders in group="..tostring(d.helperThanksOutsiders==true).." | emote="..tostring(self:SoloThankEmote()).." | delay="..tostring(d.helperThankDelay).." | resting="..tostring(A.Call(IsResting))
   out[#out+1]="Thanks now: block="..tostring(self:SoloThanksBlockReason() or "none").." | casting="..activity(UnitCastingInfo).." | channeling="..activity(UnitChannelInfo).." (observations, not extra gates)"

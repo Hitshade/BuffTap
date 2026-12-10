@@ -19,7 +19,7 @@ function UnitChannelInfo() return nil end
 function IsInRaid() return false end
 function GetNumSubgroupMembers() return 2 end
 function GetBuildInfo() return '1.60.1','70009','',16001 end
-function PlaySound() end
+function PlaySound() return true end
 function IsShiftKeyDown() return false end
 function IsControlKeyDown() return false end
 function IsAltKeyDown() return false end
@@ -56,7 +56,7 @@ function methods:SetParent(parent)
  assert(not parent or parent:GetObjectType()~='Texture','a texture cannot parent a frame')
  self.parent=parent
 end
-function methods:SetAttribute(k,v) assert(not combat or self.secure,'protected write in combat'); self.attrs[k]=v end
+function methods:SetAttribute(k,v) assert(not combat or self.secure,'protected write in combat'); local old=self.attrs[k]; self.attrs[k]=v; if old~=v and self.scripts.OnAttributeChanged then self.scripts.OnAttributeChanged(self,k,v) end end
 function methods:GetAttribute(k) return self.attrs[k] end
 function methods:RegisterForClicks(...) self.clicks={...} end
 function methods:Hide() assert(not combat or not self.protected or self.secure,'protected hide in combat'); self.shown=false; if self.scripts.OnHide then self.scripts.OnHide(self) end end
@@ -64,6 +64,11 @@ function methods:Show() assert(not combat or not self.protected or self.secure,'
 function methods:SetShown(v) if v then self:Show() else self:Hide() end end
 function methods:IsShown() return self.shown end
 function methods:SetScript(k,v) self.scripts[k]=v end
+function methods:HookScript(k,v)
+ local previous=self.scripts[k]
+ self.scripts[k]=function(receiver,...) receiver=receiver or self; if previous then previous(receiver,...) end; v(receiver,...) end
+end
+function methods:GetName() return self._frameName end
 function methods:RegisterEvent(e) self.registered[e]=true end
 function methods:CreateTexture() local v=visual(); v.GetParent=function() return self end; v.GetVertexColor=function() return 1,1,1 end; return v end
 function methods:CreateFontString() return visual() end
@@ -83,7 +88,7 @@ function methods:SetSize(w,h) assert(not combat or not self.protected,'protected
 function methods:SetPoint() assert(not combat or not self.protected,'protected move') end
 fieldNames={NineSlice=true,ScrollBar=true,Left=true,Right=true,Middle=true,Track=true,Thumb=true,ScrollUpButton=true,ScrollDownButton=true,Background=true,Border=true,Icon=true,Center=true,Highlight=true,TopEdge=true,BottomEdge=true,LeftEdge=true,RightEdge=true,TopLeftCorner=true,TopRightCorner=true,BottomLeftCorner=true,BottomRightCorner=true,Bg=true,TitleBg=true,Inset=true,CloseButton=true}
 function CreateFrame(kind,name,parent,template)
- local f=setmetatable({kind=kind,attrs={},scripts={},registered={},shown=false,parent=parent,Text=visual(),Low=visual(),High=visual(),protected=template and template:find('Secure')~=nil}, {__index=function(_,k) return methods[k] or (k:match("^%u") and not fieldNames[k] and noop or nil) end})
+ local f=setmetatable({_frameName=name,kind=kind,attrs={},scripts={},registered={},shown=false,parent=parent,Text=visual(),Low=visual(),High=visual(),protected=template and template:find('Secure')~=nil}, {__index=function(_,k) return methods[k] or (k:match("^%u") and not fieldNames[k] and noop or nil) end})
  if name then _G[name]=f end
  return f
 end

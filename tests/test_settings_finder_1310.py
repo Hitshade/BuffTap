@@ -9,7 +9,7 @@ QUERIES={
 'hide nearby text':'look.nearby.quiet', 'bigger names':'look.nearby.font', 'stop ding':'sound.default',
 'thank message':'thanks.message', 'ask party for buffs':'requests.group', 'food hover':'helpers.quick',
 'restore dismissed buff':'helpers.restore','bring camp back':'camp.resume','cleanse in combat':'cleanse.self',
-'tiny cleanse boxes':'cleanse.size','hunter wisdom':'groups.exceptions','use solo settings':'buffs.solo',
+'tiny cleanse boxes':'cleanse.size','hunter wisdom':'groups.exceptions','use solo settings':'buffs.list',
 'spec 2':'buffs.spec','tracking':'helpers.tracking','shared blacklist':'black.share','ammo 2000':'sup.stock','show debug':'diag.full'}
 for query,expected in QUERIES.items():
     test('Finder common intent '+query,"playerClass='PALADIN'; local B=BuffTap; B:InitDB(); B:Options(); local rows=B:FindSettings("+repr(query)+"); local found=false; for i=1,math.min(3,#rows) do if rows[i].entry.id=="+repr(expected)+" then found=true end end; assert(found,'Expected top-three destination '.."+repr(expected)+"); assert(#rows<=8)")

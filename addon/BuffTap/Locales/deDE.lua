@@ -2059,3 +2059,19 @@ B.Locales.deDE["Click reminders only. Off keeps the greyed icon with a 0."]="Nur
 B.Locales.deDE["Class colors"]="Klassenfarben"
 
 B.Locales.deDE["Keep separate choices for your two specs. Buff choices and priorities, weapon buffs, consumables, and weapon and consumable timers follow your active spec. Buff refresh timers are shared. You can prepare Spec 2 before learning dual spec."]="Getrennte Einstellungen für deine beiden Spezialisierungen. Buff-Auswahl und Prioritäten, Waffenbuffs, Verbrauchsgüter sowie deren Auffrischzeiten folgen deiner aktiven Spezialisierung. Die Auffrischzeiten für Zauberbuffs gelten für beide. Spez. 2 kannst du schon vor dem Erlernen der Doppelspezialisierung vorbereiten."
+
+B.Locales.deDE["Players who could give you a selected missing buff appear automatically, even when they need nothing from you. Friendly nameplates are required for nearby players outside your group."]="Spieler, die dir einen ausgewählten fehlenden Buff geben könnten, erscheinen automatisch, auch wenn sie nichts von dir brauchen. Für Spieler außerhalb deiner Gruppe sind freundliche Namensplaketten erforderlich."
+
+-- Independent control and review clarifications.
+local L=B.Locales["deDE"]
+L["Return to the page you came from."]="Zur vorherigen Seite zurückkehren."
+L["Enable supply warnings on the Supplies page first."]="Aktiviere zuerst die Vorratswarnungen auf der Seite Vorräte."
+L["Offer this spell to friendly targets independently of your personal reminders."]="Diesen Zauber unabhängig von persönlichen Erinnerungen für freundliche Ziele anbieten."
+L["Changes apply to friendly targets and Nearby players. Untouched classes keep the defaults below. Party and raid use Groups."]="Änderungen gelten für freundliche Ziele und Spieler in der Nähe. Unveränderte Klassen behalten die Vorgaben unten. Für Gruppen und Schlachtzüge gilt Gruppen."
+L["Keybind offers items on your normal binding; Click uses separate click-only icons."]="Tastenbelegung bietet Gegenstände auf deiner normalen Taste an; Klicken verwendet separate Symbole."
+
+B.Locales.deDE["Hover the main consumable reminder or a separate Click food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice."]="Bewege die Maus über die Hauptanzeige für Verbrauchsgüter oder ein separates Klicksymbol für Essen, Fläschchen oder Elixiere, um einen anderen unterstützten Gegenstand aus deinen Taschen zu wählen. Verwende die Anzeige zum Anwenden."
+B.Locales.deDE["Requires friendly player nameplates (normally Shift+V). Tracks up to 40 observed players, with configurable visible rows and a scrollbar. Shift-left-click the minimap icon toggles the window. Stays open for invites during combat unless Keep open in combat is turned off."]="Benötigt freundliche Spielernamensplaketten (normalerweise Umschalt+V). Erfasst bis zu 40 sichtbare Spieler mit einstellbaren Zeilen und Scrollleiste. Umschalt-Linksklick auf das Minikartensymbol schaltet das Fenster um. Bleibt im Kampf für Einladungen offen, sofern Im Kampf offen halten nicht ausgeschaltet ist."
+B.Locales.deDE["Personal buff choices apply in every situation; Different settings per spec can keep separate choices."]="Persönliche Buffauswahl gilt in jeder Situation; Unterschiedliche Einstellungen pro Spezialisierung ermöglicht getrennte Auswahl."
+
+B.Locales.deDE["Enable this family to monitor its selected effects. Keybind offers items on your normal binding; Click uses separate click-only icons. Enable consumable reminders above too. Preferences stay saved when supplies run out."]="Aktiviere diese Kategorie, um ihre ausgewählten Effekte zu überwachen. Tastenbelegung bietet Gegenstände auf deiner normalen Taste an; Klicken verwendet separate Symbole. Aktiviere auch die Verbrauchsgüter-Erinnerungen oben. Deine Auswahl bleibt gespeichert, wenn Vorräte ausgehen."

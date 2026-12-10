@@ -43,7 +43,7 @@ local demonIDs={}; for _,id in ipairs(demons) do demonIDs[id]=true end
 local DEMONIC_PACT=425464 -- verified Forever talent; not the unrelated wrapper record
 local commonEvents={"UNIT_SPELLCAST_START","UNIT_SPELLCAST_STOP","UNIT_SPELLCAST_DELAYED",
   "UNIT_SPELLCAST_CHANNEL_START","UNIT_SPELLCAST_CHANNEL_STOP","UNIT_ENTERED_VEHICLE","UNIT_EXITED_VEHICLE",
-  "PLAYER_STARTED_MOVING","PLAYER_STOPPED_MOVING","PLAYER_UNGHOST"}
+  "PLAYER_STARTED_MOVING","PLAYER_STOPPED_MOVING"} -- PLAYER_UNGHOST is owned globally by BuffTap.lua
 local petEvents={"UNIT_PET","UNIT_FLAGS","PET_INFO_UPDATE","PET_STABLE_UPDATE"}
 local extraEvents={}
 for _,events in ipairs({commonEvents,petEvents}) do for _,e in ipairs(events) do extraEvents[e]=true end end
@@ -82,14 +82,16 @@ end
 function B:AnyReadinessEnabled()
   return self:ReadinessEnabled("pet") or self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone") or self:ReadinessEnabled("oath")
 end
-function B:ReadinessDemons()
+-- List every class demon so Warlocks can configure ahead; mark unlearned ones clearly.
+function B:ReadinessDemons(knownOnly)
   local result={}
   if self:ReadinessClass()~="WARLOCK" then return result end
   for _,id in ipairs(demons) do
-    if A.Known(id) then
+    local isKnown=A.Known(id)
+    if not knownOnly or isKnown then
       local name=A.Call(C_Spell and C_Spell.GetSpellName,id)
       local icon=A.Call(C_Spell and C_Spell.GetSpellTexture,id)
-      if A.Text(name) then result[#result+1]={id=id,name=name,icon=icon or 136218} end
+      if A.Text(name) then result[#result+1]={id=id,name=name,icon=icon or 136218,known=isKnown} end
     end
   end
   return result
@@ -230,7 +232,7 @@ function B:PetReadinessCandidate()
       end
     end
   end
-  for _,entry in ipairs(self:ReadinessDemons()) do
+  for _,entry in ipairs(self:ReadinessDemons(true)) do
     if entry.id==id then return self:ReadinessSpell("pet",id,"summon your preferred demon while no living pet is present") end
   end
   return action("pet",0,"Choose a demon",136218,
@@ -363,9 +365,14 @@ local function stoneEligible(unit,itemID)
     and itemInRange(itemID,unit)==true
 end
 function B:SoulstoneHealer(itemID,units)
+  local found=false
   for _,unit in ipairs(units) do
-    if unit~="player" and unitRole(unit)=="HEALER" and stoneEligible(unit,itemID) then return unit end
+    if unit~="player" and unitRole(unit)=="HEALER" then
+      found=true
+      if stoneEligible(unit,itemID) then return unit,true end
+    end
   end
+  return nil,found
 end
 -- Forever's second UnitName return is a surname, not a realm. Use the client
 -- separator for regional names; retain Name-Realm on clients without that system.
@@ -444,7 +451,10 @@ function B:SoulstoneTarget(itemID,units)
   local mode=self.db.soulstoneParty
   if mode=="self" then return "player" end
   if mode=="assigned" then return self:SoulstoneAssignedUnit(itemID,units) end
-  return self:SoulstoneHealer(itemID,units) or "player"
+  local healer,found=self:SoulstoneHealer(itemID,units)
+  if healer then return healer end
+  if found then return nil,self:Text("%s is dead, offline or out of range",self:Text("Healer")) end
+  return "player"
 end
 -- mineOnly (raids): only a Soulstone you cast counts; other Warlocks keep their own.
 function B:SoulstoneCoverage(units,mineOnly)

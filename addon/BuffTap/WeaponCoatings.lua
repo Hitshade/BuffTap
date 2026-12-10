@@ -380,7 +380,7 @@ function B:WeaponActionFor(hand)
   if choice and itemImbueClasses[choice.class] and (hand.slot~=16 or self:CoatingWeaponMatches(hand.slot,choice)~=true) then return nil,(choice.class=="MAGE" and "Mage scroll" or choice.name).." does not match the equipped main-hand weapon." end
   local source,why,empty,sourceState=self:WeaponChoiceSource(choice)
   if sourceState=="unusable" then return nil,why end
-  if not source and choice and (hand.coating or choice.class=="ROGUE") then
+  if not source and choice and (hand.coating or choice.class=="ROGUE" or itemImbueClasses[choice.class]) then
     local eligible,reason=self:WeaponChoiceLevelEligible(choice)
     if eligible~=true then return nil,reason end
   end
@@ -567,7 +567,7 @@ end
 
 function B:WeaponInventoryRelevant()
   if not self:Preference("weaponReminder") then return false end
-  if self:WeaponReminderClass()=="ROGUE" and self.db.weaponApply then return true end
+  if self:WeaponReminderClass()=="ROGUE" then return true end
   if itemImbueClasses[self:WeaponReminderClass()] and self:Preference("weaponMainHand")~=false and self:WeaponPreference("main") then return true end
   for _,hand in ipairs(HANDS) do
     if self:Preference(hand.key=="main" and "weaponMainHand" or "weaponOffHand")~=false and self:CoatingPreference(hand.key) then return true end

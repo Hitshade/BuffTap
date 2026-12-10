@@ -1,5 +1,7 @@
+__import__('test_neon_review_1323')
 __import__('test_customization_polish_132')
 __import__('test_personal_blessing_spec_1322')
+__import__('test_requests_target_1323')
 __import__('test_search_terms_1320')
 __import__('test_why_nothing_1320')
 __import__('test_polish_1330')

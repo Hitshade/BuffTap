@@ -2059,3 +2059,19 @@ B.Locales.frFR["Click reminders only. Off keeps the greyed icon with a 0."]="Rap
 B.Locales.frFR["Class colors"]="Couleurs de classe"
 
 B.Locales.frFR["Keep separate choices for your two specs. Buff choices and priorities, weapon buffs, consumables, and weapon and consumable timers follow your active spec. Buff refresh timers are shared. You can prepare Spec 2 before learning dual spec."]="Gardez des choix séparés pour vos deux spécialisations. Les bonus choisis et leurs priorités, les améliorations d’arme, les consommables et leurs délais de renouvellement suivent votre spécialisation active. Les délais de renouvellement des bonus de sorts sont communs. Vous pouvez préparer la spé 2 avant d’apprendre la double spécialisation."
+
+B.Locales.frFR["Players who could give you a selected missing buff appear automatically, even when they need nothing from you. Friendly nameplates are required for nearby players outside your group."]="Les joueurs susceptibles de vous donner un bonus sélectionné manquant apparaissent automatiquement, même s’ils n’ont besoin de rien de votre part. Les joueurs proches hors de votre groupe nécessitent les barres de nom alliées."
+
+-- Independent control and review clarifications.
+local L=B.Locales["frFR"]
+L["Return to the page you came from."]="Revenir à la page précédente."
+L["Enable supply warnings on the Supplies page first."]="Activez les alertes sur la page Réserves."
+L["Offer this spell to friendly targets independently of your personal reminders."]="Proposer ce sort aux cibles amicales indépendamment des rappels personnels."
+L["Changes apply to friendly targets and Nearby players. Untouched classes keep the defaults below. Party and raid use Groups."]="Les changements concernent les cibles amicales et les joueurs proches. Les classes non modifiées gardent les valeurs ci-dessous. Les groupes et raids utilisent Groupes."
+L["Keybind offers items on your normal binding; Click uses separate click-only icons."]="Raccourci propose les objets sur votre touche habituelle ; Clic utilise des icônes séparées."
+
+B.Locales.frFR["Hover the main consumable reminder or a separate Click food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice."]="Survolez le rappel principal ou une icône Clic de nourriture, flacon ou élixir pour choisir un autre objet compatible dans vos sacs. Utilisez ce rappel pour l’appliquer."
+B.Locales.frFR["Requires friendly player nameplates (normally Shift+V). Tracks up to 40 observed players, with configurable visible rows and a scrollbar. Shift-left-click the minimap icon toggles the window. Stays open for invites during combat unless Keep open in combat is turned off."]="Nécessite les barres de nom des joueurs amicaux (généralement Maj+V). Suit jusqu’à 40 joueurs avec lignes visibles réglables et barre de défilement. Maj-clic gauche sur l’icône de la minicarte affiche ou masque la fenêtre. Elle reste ouverte pour les invitations en combat sauf si cette option est désactivée."
+B.Locales.frFR["Personal buff choices apply in every situation; Different settings per spec can keep separate choices."]="Les choix personnels s’appliquent partout ; les réglages par spécialisation permettent des choix distincts."
+
+B.Locales.frFR["Enable this family to monitor its selected effects. Keybind offers items on your normal binding; Click uses separate click-only icons. Enable consumable reminders above too. Preferences stay saved when supplies run out."]="Activez cette catégorie pour suivre les effets sélectionnés. Raccourci propose les objets sur votre touche habituelle ; Clic utilise des icônes séparées. Activez aussi les rappels de consommables au-dessus. Vos préférences restent enregistrées quand les réserves sont épuisées."

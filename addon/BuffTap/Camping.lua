@@ -298,7 +298,8 @@ function B:ScheduleCampLabel(state,preview)
   self:CancelTimer("camp-text")
   local icon=self.campReminderIcon
   if A.Combat() or not icon or not icon:IsShown() or preview or state.waiting or not self.db.campShowCountdown then return end
-  local timed=(self.db.campTrackBenefits and A.Number(state.remaining) and state.remaining>0) or (self.db.campTrackBag and not state.bagNotNeeded and A.Number(state.bagRemaining) and state.bagRemaining>0)
+  local bagVisible=self.db.campTrackBag and (not state.bagNotNeeded or (A.Number(state.bagStacks) and state.bagStacks>0))
+  local timed=(self.db.campTrackBenefits and A.Number(state.remaining) and state.remaining>0) or (bagVisible and A.Number(state.bagRemaining) and state.bagRemaining>0)
   if not timed then return end
   self:StartTimer("camp-text",1,function()
     if A.Combat() or not icon:IsShown() then return end
@@ -323,7 +324,7 @@ function B:CreateCampReminder()
       ag:SetLooping("REPEAT"); icon.pulseAnimation=ag
     end
   end
-  icon:SetScript("OnHide",function(s) B:StopIconEffect(s); B:CancelTimer("camp-text") end)
+  icon:SetScript("OnHide",function(s) if s.dragging then s:StopMovingOrSizing(); s.dragging=nil; s.dragged=nil end; B:StopIconEffect(s); B:CancelTimer("camp-text") end)
   icon.time=icon:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); self:StyleCampLabel(icon)
   icon:SetScript("OnDragStart",function(s) s.dragged=true; s.dragging=true; s:StartMoving() end)
   icon:SetScript("OnDragStop",function(s)
@@ -541,14 +542,14 @@ function B:UpdateCamping()
   if delay then self:StartTimer("camp",math.max(.1,delay),function() self:UpdateCamping() end) end
 end
 local events=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","UNIT_AURA","BAG_UPDATE_DELAYED","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","SKILL_LINES_CHANGED","SPELL_UPDATE_COOLDOWN","BAG_UPDATE_COOLDOWN","ITEM_DATA_LOAD_RESULT","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_MOUNT_DISPLAY_CHANGED","PLAYER_UPDATE_RESTING","UPDATE_STEALTH","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP"}) do events:RegisterEvent(event) end
+for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","UNIT_AURA","BAG_UPDATE_DELAYED","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","SKILL_LINES_CHANGED","SPELL_UPDATE_COOLDOWN","BAG_UPDATE_COOLDOWN","ITEM_DATA_LOAD_RESULT","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_MOUNT_DISPLAY_CHANGED","PLAYER_UPDATE_RESTING","UPDATE_STEALTH","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST"}) do events:RegisterEvent(event) end
 events:SetScript("OnEvent",function(_,event,unit)
   if not B.db or (event=="UNIT_AURA" and unit~="player") then return end
   if event=="ITEM_DATA_LOAD_RESULT" and (not B.campRequestedItems or not B.campRequestedItems[unit]) then return end
   if event=="BAG_UPDATE_DELAYED" or event=="TRADE_SKILL_LIST_UPDATE" or event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_CLOSE" or event=="SKILL_LINES_CHANGED" then B.campEntries=nil end
   -- In combat the camp icon is hidden anyway; leaving combat triggers a fresh update.
   if A.Combat() and event~="PLAYER_REGEN_DISABLED" then return end
-  if not B.db.campReminder and not B.campTrayOpen and not B:CampingOptionsShown() and not (B.campPreviewUntil and B.campPreviewUntil>GetTime()) and event~="PLAYER_REGEN_DISABLED" then return end
+  if (not B.db.enabled or not B.db.campReminder) and not B.campTrayOpen and not B:CampingOptionsShown() and not (B.campPreviewUntil and B.campPreviewUntil>GetTime()) and event~="PLAYER_REGEN_DISABLED" then return end
   if event=="PLAYER_REGEN_DISABLED" then B:UpdateCamping(); return end
   B:StartTimer("camp",.1,function() B:UpdateCamping() end)
 end)

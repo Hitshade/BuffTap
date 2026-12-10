@@ -5,7 +5,7 @@ from test_nearby import test, setup
 # them for the delay; a deliberate row click retries. A missing nameplate is never castable.
 fail = """
 SPELL_FAILED_OUT_OF_RANGE='Out of range'; SPELL_FAILED_LINE_OF_SIGHT='Not in line of sight'
-BuffTap.db.buffs.thorns=false; BuffTap:TrackNearby('nameplate2'); refresh()
+BuffTap.db.buffs.thorns=false; BuffTap.db.targetBuffs.thorns=false; BuffTap:TrackNearby('nameplate2'); refresh()
 first=BuffTap.action; assert(first and first.target=='nameplate1')
 function losFail(a)
   BuffTap:BeginHelperAttempt(a); BuffTap:HandleHelperFailure(a.id); BuffTap:HandleHelperError(SPELL_FAILED_LINE_OF_SIGHT)

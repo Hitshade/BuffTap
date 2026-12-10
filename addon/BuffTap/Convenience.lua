@@ -241,7 +241,7 @@ function B:ShowQuickMenu()
   f.resume:SetEnabled(self.pauseUntil~=nil and GetTime()<self.pauseUntil)
   f.status:SetText(self:FriendlyStatus()); f.toggle:SetText(self:Text(self.db.enabled and "Disable BuffTap" or "Enable BuffTap"))
   f:ClearAllPoints()
-  if type(GetCursorPosition)=="function" then local x,y=GetCursorPosition(); local scale=UIParent:GetEffectiveScale(); f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",x/scale,y/scale)
+  if type(GetCursorPosition)=="function" then local x,y=GetCursorPosition(); local scale=A.Call(UIParent.GetEffectiveScale,UIParent); if not A.Number(scale) or scale<=0 then scale=1 end; f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",x/scale,y/scale)
   else f:SetPoint("CENTER",UIParent,"CENTER",0,0) end
   f:Show(); f:Raise()
 end
@@ -378,7 +378,7 @@ function B:HideEditMovers()
   for _,f in pairs({self.editNearby,self.editCamp,self.editSupply,self.editManualConsumables}) do
     if f then
       if f.dragging and not A.Combat() then f.savePosition(f) end
-      f:StopMovingOrSizing(); f.dragging=false; f:Hide()
+      f:StopMovingOrSizing(); f.dragging=nil; f.dragging=false; f:Hide()
     end
   end
   if not A.Combat() then
@@ -410,7 +410,7 @@ function B:SetEditModeActive(active)
         if A.Number(x) and A.Number(y) and A.Number(cx) and A.Number(cy) then B.db.x=x-cx; B.db.y=y-cy; B.appearance=nil end
       end
       f.savePosition=savePosition; f:SetScript("OnDragStop",savePosition)
-      f:SetScript("OnEvent",function(s) s:StopMovingOrSizing(); s:Hide(); B.editModeActive=false; B.dirty=true end)
+      f:SetScript("OnEvent",function(s) s:StopMovingOrSizing(); s.dragging=false; s:Hide(); B.editModeActive=false; B.dirty=true end)
     end
     local f=self.editAnchor; f:SetSize(self.db.size,self.db.size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",self.db.x,self.db.y); f:Show()
     self:ShowEditMovers()

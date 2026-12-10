@@ -833,7 +833,7 @@ function B:HelperEvent(event,arg,arg2,spellID)
     self.buffQueueQuietUntil=nil
     self.selfBuffAttempts=nil; self.selfBuffSettling=nil
     self.helperThankQueue={}; self:CancelTimer("thanks-send")
-    self.helperAttempt=nil; self.castRetryAttempt=nil; self.helperThankSeen=nil
+    self.helperAttempt=nil; self.castRetryAttempt=nil; self.helperThankSeen=nil; self.helperThankPending=nil
     self.helperThankBaseline=nil; self.helperThankRetries=0; self.helperThankRetryPending=nil; self:CancelTimer("thanks-settle")
     if self.helperWindow then self.helperWindow:Hide() end
     if self.quickChoices then self.quickChoices:Hide() end
@@ -843,7 +843,7 @@ function B:HelperEvent(event,arg,arg2,spellID)
     self.helperThankQueue={}; self:CancelTimer("thanks-send")
     self.helperThankBaseline=nil; self.helperThankPending=nil; self.helperThankRetries=0; self.helperThankRetryPending=nil; self:CancelTimer("thanks-settle")
     self:ClearHelperDismissals(); self.helperAttempt=nil; self.castRetry={}; self.castRetryAttempt=nil; self.helperThankSeen=nil; self.helperDiscoverDirty=true
-  elseif event=="GROUP_ROSTER_UPDATE" then self.castRetry={}; self.castRetryAttempt=nil; self.helperThankSeen=nil; self.helperThankBaseline=nil; self.helperThankPending=nil; self.helperThankQueue={}; self:CancelTimer("thanks-send")
+  elseif event=="GROUP_ROSTER_UPDATE" then self.castRetry={}; self.castRetryAttempt=nil; self.helperThankSeen=nil; self.helperThankBaseline=nil; self.helperThankPending=nil; self.helperThankQueue={}; self.helperThankRetries=0; self.helperThankRetryPending=nil; self:CancelTimer("thanks-send"); self:CancelTimer("thanks-settle")
   elseif event=="UI_ERROR_MESSAGE" then self:HandleHelperError(arg2)
   elseif event=="UNIT_SPELLCAST_FAILED" and arg=="player" then self:HandleHelperFailure(spellID)
   elseif (event=="UNIT_SPELLCAST_SUCCEEDED" or event=="UNIT_SPELLCAST_INTERRUPTED") and arg=="player" then self.helperAttempt=nil; self.castRetryAttempt=nil

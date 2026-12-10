@@ -51,7 +51,12 @@ function B:NormalizeGroupContexts()
   for _,context in ipairs({"Party","Raid"}) do if type(root[context])=="table" then root[context]=clean(self,root[context]) end end
   self.db.groupContextSettings=root
 end
-function B:ActiveGroupContext() return self.situationCurrent=="raid" and "Raid" or "Party" end
+function B:ActiveGroupContext()
+  local raid=self.groupContextRaid
+  if raid==nil then raid=A.Call(IsInRaid); self.groupContextRaid=raid end
+  if raid==true or (raid==nil and self.situationCurrent=="raid") then return "Raid" end
+  return "Party"
+end
 function B:EditingGroupContext()
   local f=self.options
   return f and (f.blessingContext or f.groupContext) or self:ActiveGroupContext()

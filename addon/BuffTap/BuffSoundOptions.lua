@@ -77,9 +77,16 @@ function B:OpenBuffSoundEditor(context,def)
     p.feedback=ui.label(p,"",18,-428,"GameFontDisableSmall",410)
     ui.button(p,"Done",454,-416,116,function() p:Hide(); if B.options and B.options:IsShown() then B:Options() end end)
     p:EnableKeyboard(true); p:SetPropagateKeyboardInput(true)
-    p:SetScript("OnKeyDown",function(_,pressed) p:SetPropagateKeyboardInput(pressed~="ESCAPE"); if pressed=="ESCAPE" then p:Hide() end end)
+    p:SetScript("OnKeyDown",function(_,pressed)
+      if not A.Combat() then p:SetPropagateKeyboardInput(pressed~="ESCAPE") end
+      if pressed=="ESCAPE" then p:Hide() end
+    end)
     p:RegisterEvent("PLAYER_REGEN_DISABLED"); p:SetScript("OnEvent",function() p:Hide() end)
-    p:SetScript("OnHide",function() p.search:ClearFocus(); p.scroll.optionsScrollTarget=nil; if p.scroll.optionsScrollAnimator then p.scroll.optionsScrollAnimator:SetScript("OnUpdate",nil); p.scroll.optionsScrollAnimator:Hide() end end)
+    p:SetScript("OnHide",function()
+      if not A.Combat() then p:SetPropagateKeyboardInput(true) end
+      p.search:ClearFocus(); p.scroll.optionsScrollTarget=nil
+      if p.scroll.optionsScrollAnimator then p.scroll.optionsScrollAnimator:SetScript("OnUpdate",nil); p.scroll.optionsScrollAnimator:Hide() end
+    end)
     self.options:HookScript("OnHide",function() p:Hide() end)
     if UISpecialFrames then table.insert(UISpecialFrames,"BuffTapBuffSoundEditor") end
   end

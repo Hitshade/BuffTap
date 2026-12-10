@@ -391,7 +391,8 @@ local function watchTooltip(owner,tip)
     local ours=GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(o)
     if over and visible then
       self.away=0; self.gone=0
-      if not ours and not o.tipSuppressed and not (GameTooltip.IsShown and GameTooltip:IsShown()) then drawTooltip(o,self.tip) end
+      local menuOpen=B.options and B.options.activeSelector and B.options.activeSelector:IsShown()
+      if not ours and not o.tipSuppressed and not menuOpen and not (GameTooltip.IsShown and GameTooltip:IsShown()) then drawTooltip(o,self.tip) end
       return
     end
     elapsed=elapsed or 0

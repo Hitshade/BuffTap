@@ -58,8 +58,8 @@ local function recommendations(self)
     apply=function() d.helperThanks=true end})
   add({key="resting",label="Pause reminders while resting",current=d.pauseResting==true,target=true,untouched=d.pauseResting==false,
     apply=function() d.pauseResting=true end})
-  if self:DefaultGroupEnabled() then add({key="party",label="Buff my party and raid",current=d.group==true,target=true,untouched=false,apply=function()
-    d.group=true; local root=d.groupContextSettings
+  if self:DefaultGroupEnabled() then add({key="party",label="Buff my party and raid",current=d.group==true and not d.blessingPartyExcluded,target=true,untouched=false,apply=function()
+    d.group=true; d.blessingPartyExcluded=false; local root=d.groupContextSettings
     if type(root)=="table" then for _,c in ipairs({"Party","Raid"}) do if type(root[c])=="table" then root[c].group=true end end end
   end}) end
   add({key="dismiss",label="Right-click a reminder to dismiss it for 10 minutes",current=d.helperDismiss==true,target=true,untouched=false,
@@ -193,7 +193,9 @@ end
 -- Esc and the X: a new character keeps the recommended switches as they stand; a review or the last page just closes.
 function B:DismissOnboarding()
   local f=self.onboarding
-  if A.Combat() or not f then return end
+  if not f then return end
+  if A.Combat() then f:Hide(); return end
+  if f.stage=="copy" then self:OnboardingWelcomePage(); return end
   if f.stage=="switches" and not f.reviewMode then
     for _,choice in ipairs(f.choices or {}) do f.quickSelection[choice.spec.key]=choice.check:GetChecked()==true end
     if not self:ApplyFirstRunSetup(f.quickSelection) then return end
@@ -282,11 +284,14 @@ function B:ApplyFirstRunSetup(selections)
         for _,field in ipairs(READINESS[A.Class("player")] or {}) do d[field]=value end
       else d[QUICK_FIELDS[key]]=value end
     end
-    if fresh then
+    if staged.weapons~=nil then d.weaponReminder=staged.weapons end
+    if fresh and staged.sounds~=nil then
       for _,key in ipairs({"cleanseSoundEnabled","suppliesSound","campSound","socialSoundEnabled"}) do d[key]=staged.sounds end
-      -- New-character baseline that has no switch of its own.
-      d.weaponSkipEmpty=true
-      d.nearbySocialAlert=staged.nearby==true
+    end
+    if fresh then
+      if staged.weapons==false then d.weaponReminder=false end
+      if staged.weapons~=false then d.weaponSkipEmpty=true end
+      -- Friend/guildmate Nearby alert remains opt-in (off by default) as documented.
       if d.optionsAccentMode=="gold" then d.optionsAccentMode="class" end
     end
     if fresh and staged.cleanseEnabled and staged.reviveEnabled then d.cleanseFirst=true end
@@ -420,7 +425,7 @@ function B:OnboardingCopySources()
   return list
 end
 function B:OnboardingCopyPage()
-  local f=self.onboarding; clearPage(f)
+  local f=self.onboarding; clearPage(f); f.stage="copy"; f.choices={}
   track(f,text(f,T.fonts.Title,24,-120,WIDTH-48,"Copy settings from"))
   track(f,text(f,T.fonts.Muted,24,-150,WIDTH-48,"Copies profile preferences and matching class settings. Recommended extras are not added."))
   local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate")
@@ -488,7 +493,7 @@ function B:OnboardingFeaturesPage()
   track(f,button(f,"Change binding",24,-156,160,nil,function() B:CaptureBinding() end))
   -- Reminder look: icon style, size, text, glow and effects all live in Customization.
   track(f,button(f,"Customize reminders",200,-156,160,nil,function()
-    B:Options(); if B.options and B.options.selectTab then B.options.selectTab(8) end
+    B:FinishOnboarding(); B:Options(); if B.options and B.options.selectTab then B.options.selectTab(8) end
     if B.SetAppearanceView then B:SetAppearanceView("buff") end
   end))
   track(f,button(f,"Set up supplies",376,-156,160,nil,function()
@@ -556,10 +561,12 @@ function B:ShowOnboarding(force)
     f:EnableKeyboard(true)
     f:SetPropagateKeyboardInput(true)
     f:SetScript("OnKeyDown",function(frame,key)
-      local dismiss=key=="ESCAPE" and not A.Combat()
-      frame:SetPropagateKeyboardInput(not dismiss)
-      if dismiss then B:DismissOnboarding() end
+      if not A.Combat() then frame:SetPropagateKeyboardInput(key~="ESCAPE") end
+      if key=="ESCAPE" then B:DismissOnboarding() end
     end)
+    f:SetScript("OnHide",function(frame) if not A.Combat() then frame:SetPropagateKeyboardInput(true) end end)
+    f:RegisterEvent("PLAYER_REGEN_DISABLED")
+    f:SetScript("OnEvent",function(frame) frame:StopMovingOrSizing(); frame:Hide() end)
     self.onboarding=f; f.pageRegions={}
   end
   self.onboarding.reviewMode=force==true
@@ -746,14 +753,19 @@ function B:ShowNearbyIntro(enableOnApply)
     end
     f.plateNote=text(f,T.fonts.Muted,24,-652,INTRO_W-48,"Nearby uses friendly nameplates (normally Shift+V). Change any of this later on the Nearby page.")
     f.plates=button(f,"Turn on friendly nameplates",484,-648,212,nil,function()
-      local _,name=B:FriendlyPlatesState()
-      if not A.Combat() and name~="unavailable" then
-        if C_CVar and C_CVar.SetCVar then pcall(C_CVar.SetCVar,name,"1") elseif type(SetCVar)=="function" then pcall(SetCVar,name,"1") end
+      if A.Combat() then return end
+      if not (B.EnableFriendlyNamesOnly and B:EnableFriendlyNamesOnly()) then
+        local _,name=B:FriendlyPlatesState()
+        if name~="unavailable" then
+          if C_CVar and C_CVar.SetCVar then pcall(C_CVar.SetCVar,name,"1") elseif type(SetCVar)=="function" then pcall(SetCVar,name,"1") end
+        end
       end
       f.plates:Hide(); f.plateNote:SetWidth(INTRO_W-48)
     end)
     f.apply=button(f,"Turn on Nearby",24,-706,330,"primary",function() B:ApplyNearbyIntro() end)
     f.later=button(f,"Not now",366,-706,330,nil,function() B.db.nearbyIntroSeen=true; f:Hide() end)
+    f:RegisterEvent("PLAYER_REGEN_DISABLED")
+    f:SetScript("OnEvent",function(frame) frame:Hide() end)
     self.nearbyIntro=f
   end
   local f=self.nearbyIntro

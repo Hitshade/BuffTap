@@ -1,3 +1,15 @@
+# BuffTap 1.32.3
+
+This update concentrates on reliability and making settings behave the way their labels describe.
+
+Target buff choices are independent of your personal reminders. Turning on Nearby requests also includes eligible players who could provide a selected missing buff. Paladin requests still work with several providers: a known caster is not asked to replace their own blessing, other providers remain available, and each message asks for one blessing. The existing cooldown remains.
+
+Consumables and Weapons now honor their own town/resting settings. Restocking after using your last consumable should resume reminders normally. Poison and Disease Abolish effects are checked separately, and Soulstone healer mode waits when an existing healer is unavailable.
+
+Paladin role choices survive reloading. Profile imports preserve class-specific tools, and older imports no longer bring back retired Party/Raid personal setup layers. Unlearned class spells can be configured ahead of time. Search results, popup behavior, reset controls and several small alignments have been corrected.
+
+Combat key cleanup, effects and thank-you backup handling have additional safeguards. The prepared combat buttons still require your input. Your existing settings are preserved. Every cast still needs your input, and automatic aura decisions remain subject to the game's combat restrictions.
+
 # BuffTap 1.32.2
 
 Clearer personal blessing behavior and separate buff priorities for your specs.

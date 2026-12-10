@@ -112,7 +112,7 @@ function B:SupplyDefinitions()
       if chosen or not family.explicitChoice then
         local ids,effects={},{}; local name=family.name; local icon
         for _,item in ipairs(family.items or {}) do
-          if not chosen or chosen==item.id then
+          if not item.equippedSlot and (not chosen or chosen==item.id) then
             ids[#ids+1]=item.id
             effects[item.id]=item.useSpell
             if chosen then name=item.name or name; icon=item.icon end
@@ -442,7 +442,7 @@ function B:RestoreSupplies()
 end
 
 function B:ReportSupplies()
-  if not enabled(self) then self.Print("Enable supply warnings in Consumables > Supplies first."); return end
+  if not enabled(self) then self.Print("Enable supply warnings on the Supplies page first."); return end
   if A.Combat() then self.supplyReadyCheckAt=GetTime(); return end
   if not self.supplyInventoryReady and not self.supplySettling then self:SettleSupplyInventory() end
   self:InvalidateSupplies(true)
@@ -477,7 +477,7 @@ function B:SuppliesEvent(event,itemID)
   end
   if event=="ITEM_DATA_LOAD_RESULT" and not (A.Number(itemID) and self.supplyTrackedIDs and self.supplyTrackedIDs[itemID]) then return false end
   if event=="PLAYER_REGEN_DISABLED" then
-    self:CancelTimer("supplies-update"); if self.supplyBadge then self.supplyBadge:Hide() end
+    self:CancelTimer("supplies-update"); if self.supplyBadge then if self.supplyBadge.dragging then self.supplyBadge:StopMovingOrSizing(); self.supplyBadge.dragging=nil end; self.supplyBadge:Hide() end
     return false
   elseif event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_LOGIN" then
     self:InvalidateSupplies(true); self:SettleSupplyInventory(); return false

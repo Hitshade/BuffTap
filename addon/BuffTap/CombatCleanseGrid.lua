@@ -321,7 +321,7 @@ function B:BuildCleansePage(ui,...)
   controls.style=ui.selector(p,"",154,-496,246,function() return {{key="modern",name="Modern square"},{key="classic",name="Classic"}} end,function(key) B:SetCombatGridSetting("style",key) end)
   -- 1.32.1: one tidy grid. Labels at x 28, first controls at x 154, second column at x 282 (as the debuff colors below).
   ui.label(p,"Idle color",28,-541,"GameFontHighlightSmall",110)
-  controls.classColors=ui.check(p,"Class colors",282,-535,function(c) B:SetCombatGridSetting("classColors",c:GetChecked()==true) end)
+  controls.classColors=ui.check(p,"Class colors",282,-531,function(c) B:SetCombatGridSetting("classColors",c:GetChecked()==true) end)
   controls.colorButtons={}
   local function color(kind,title,x,y,width)
     local b=ui.button(p,title,x,y,width,function() B:OpenCombatGridColor(kind) end)
@@ -343,11 +343,11 @@ function B:BuildCleansePage(ui,...)
     if A.Combat() then return end
     B:MoveAllFrames("cleanse-combat")
   end)
-  controls.reset=ui.button(p,"Reset frames",538,-681,148,function()
+  controls.reset=B.OptionsTheme.Confirm(ui.button(p,"Reset frames",538,-681,148,function()
     if A.Combat() then return end
     B.db.combatGrid={}; B:ScheduleCombatGridSync(); B:UpdateCombatGridOptions()
     if B.editCombatGrid and B.editCombatGrid:IsShown() then B:ShowCombatGridEditPreview() end
-  end)
+  end))
   self:UpdateCombatGridOptions()
 end
 

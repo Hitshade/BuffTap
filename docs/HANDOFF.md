@@ -1,3 +1,40 @@
+## 1.32.3 approved for publication (2026-12-10)
+
+- Owner accepted installed beta and authorized publication. Explicitly requested no full-suite rerun for metadata-only promotion; reused 4,510 PASS / 0 FAIL from the approved beta. Stable package differs only in the five version/note files; all other 155 files match the tested beta. All 57 Lua files compile; ten in-game versions; ZIP integrity and bytes verified.
+- Package `../releases/BuffTap-1.32.3.zip`: 160 files, 7,971,780 bytes, SHA256 `9040c5df1e55dc655feb6c9843eb52fcbe2944cd8c9c8bb67da81190e1a9680b`. GitHub preflight: no open issues, issues updated today, or open PRs. No new replies requested. Publish GitHub then CurseForge; record actual status/receipts. No saved-settings access.
+
+## 1.32.3-beta1 installed for owner review (2026-12-10; unpublished)
+
+- Owner requested installation of the reviewed beta. Installed to `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`; all 160 files byte-verified against the packaged manifest. Backup: `../releases/betas/installed-before-1.32.3-beta1-20261210-183816.zip`; receipt: `../releases/betas/BuffTap-1.32.3-beta1-installed.json`.
+- No source changes or additional tests in this installation step. Prior full suite remains 4,510 PASS / 0 FAIL. No WTF/SavedVariables accessed. No commit, push or publication. Owner should `/reload` and perform native combat/UI acceptance from the implementation report below.
+
+## Revised Neon fixes implemented and beta packaged (2026-12-10; unpublished)
+
+- Owner authorized all verified defects to be fixed with appropriate revisions rather than copying proposals verbatim. Full implementation and compatibility dispositions: `docs/reviews/1.32.3-beta1-implementation.md`. Earlier triage and usage hold below are historical and superseded.
+- Beta source is 1.32.3-beta1, with the existing Target/provider/Restore work preserved. Secure binding/effect lifecycle, persistence/migrations, item confirmations, category resting behavior, cleansing, requests, helpers and UI/audit fixes are implemented. Provider-specific blessing suppression preserves independent missing-family requests and the 180-second per-player cooldown.
+- Final full suite: **4,510 PASS / 0 FAIL**, process exit 0; `docs/reviews/1.32.3-beta1-validated-suite.txt`. All 57 Lua files compile; ten in-game note versions retained; final whitespace check passes. An earlier broad run had one stale provider-switch assertion, subsequently corrected and revalidated; it is not the final result.
+- Package `../releases/betas/BuffTap-1.32.3-beta1.zip`: 160 files, 7,971,807 bytes, SHA256 `49f634812577f532476e6ecba224e1fcdd18817ddc4ae6ed499418bd4e092394`. ZIP integrity and all packaged bytes verified; adjacent receipt contains the manifest and validation result.
+- **No commit, push, installation or publication.** Stable installed addon remains 1.32.2. Native combat binding/taint, combat cleanse clicks and real UI acceptance remain mandatory before publication. No WTF/SavedVariables accessed.
+
+## Neon report triaged (2026-12-10; no implementation)
+
+- Owner resumed report work and supplied `../reviews/1.32.2-neon-independent/`. Combined queue and implementation cautions: `docs/reviews/NEON-RECONCILIATION-2026-12-10.md`. Earlier resume queue and competitor research remain in `docs/reviews/`.
+- Neon reports 31 bug reproduction scenarios against clean 848f95bc and a fresh 4,442-pass suite; these are supplied evidence, not Codex reruns. Native protected-action/taint behavior remains unverified. Current open GitHub issue search returned none.
+- Do not copy proposals wholesale: P1-8 uses boolean A.Number result as the buff key; P2-7 reverses owner-approved independent missing-blessing requests; P2-11.11 merely transfers the class-filter first-edit side effect to Nearby. Reconcile clean-baseline snippets with existing dirty Target/provider/button work. Click edges, import size limits and restricted expiry need deliberate validation.
+- Suggested batches: combat safety; persistence/context; selection/input correctness; usability/discovery; hardening/docs. P2-7 is not an accepted behavior change. No addon code/tests/build/install/commit/push/publication performed in this report session. Public-release usability hold remains.
+
+## Usability audit hold and in-progress fixes (2026-12-10; unpublished)
+
+- Owner requested simplification, then explicitly asked for a genuine usability review before publishing again. **Do not publish on a green code suite alone.** Findings and continuing review gate: `docs/reviews/1.32.3-usability-review.md`; independent reproductions: `docs/reviews/1.32.3-usability-probes.json`.
+- Original approved fixes are in the working tree, not committed/packaged/installed: Nearby requests automatically include providers; removed provider toggle/default/export/search destination; Target/Nearby choices independent of personal buff enable flags, including Paladin fallback, class picker display and input validation; Restore reminders widened to 178 px and centered in a 40 px row. Native visual check still required. Installed addon remains stable 1.32.2.
+- Three additional confirmed OPEN findings: ordinary resting pause still blocks consumable/weapon actions despite separate-control tooltips and an active summary; unlearned Target rows hide recipient-class configuration contrary to configure-ahead policy; first edit of a shared class filter changes unrelated direct-target behavior (Thorns/Mage true -> false after editing Warrior). Last item needs an explicit default-policy decision, not extra switches.
+- New tests `test_requests_target_1323.py` are imported in run_release; provider tests updated to defend a single switch and preserve cooldown/ordering. Historical fixtures that relied on personal enable as an implicit Target filter are being made explicit. Focused checks completed **761 PASS / 0 FAIL**, log `docs/reviews/1.32.3-focused-final.txt`; no full release run, no new public replies, no new version bump in this work yet.
+- Preserve the unrelated local reply-log HANDOFF entry. No WTF/SavedVariables accessed. Keep source safety/learned/rank/identity gates when removing preference couplings.
+
+## CurseForge replies posted (2026-12-10)
+
+- Owner requested replies to both users. Posted and visibly verified on their original threads: antarek (own enabled personal blessing retained, normal refresh, group assignments unchanged) and Skjoldur (per-spec priorities and consistent spec labels, spell refresh timers shared). Both thanked by name, no links. Comments increased 184 -> 185 -> 186. Both replies identify 1.32.2 and accurately say it awaits CurseForge approval; author list last showed Post Processing. No code changes or tests in this reply-only follow-up.
+
 ## 1.32.2 published on GitHub; CurseForge processing (2026-12-10)
 
 - Owner requested a full review and authorized publication if good. Repository-wide review: `docs/reviews/1.32.2-full-review.md`. No unresolved release blocker found. Existing beta fixes retained; additionally guarded restricted talent-diagnostics values and removed obsolete tooltip translations/comment. No broad refactor or native gameplay claim.

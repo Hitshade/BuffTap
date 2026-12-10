@@ -286,7 +286,7 @@ function B:CreateButton()
         valid=b:GetAttribute("type1")=="item" and b:GetAttribute("item")==action.itemToken and b:GetAttribute("unit")=="player"
       end
       if not valid then B:Commit(nil,"item click validation failed")
-      else B:BeforeConsumableClick(action) end
+      else B:BeforeConsumableClick(action,down) end
       return
     end
     if action.source=="cleanse" then
@@ -467,8 +467,7 @@ function B:Commit(action,reason)
     self.action=action; self.reason=reason; b:Show()
     self:UpdateOverlay(); self:UpdatePulse()
     if self:ActionAlertEnabled(action) and self:BuffAlertAllowed(action) and action.source~="smartshift" and not action.nearby and not action.outOfRange and (not self.ReminderSoundAllowed or self:ReminderSoundAllowed(action)) and (not previous or previous.key~=action.key) and GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) then
-      self:PlayAlert("reminder")
-      self.lastSound=GetTime()
+      if self:PlayAlert("reminder") then self.lastSound=GetTime() end
     end
     return
   end
@@ -523,8 +522,7 @@ function B:Commit(action,reason)
   self:UpdateOverlay(); self:UpdatePulse()
   if self:ActionAlertEnabled(action) and self:BuffAlertAllowed(action) and action.source~="smartshift" and not action.nearby and self:BuffQueueSoundAllowed(action) and (not self.ReminderSoundAllowed or self:ReminderSoundAllowed(action)) and (not previous or previous.key~=action.key or previous.target~=action.target)
     and GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) then
-    self:PlayAlert("reminder")
-    self.lastSound=GetTime()
+    if self:PlayAlert("reminder") then self.lastSound=GetTime() end
   end
 end
 
@@ -1116,18 +1114,20 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     for _,slot in ipairs({"buff-aura-early","buff-aura-settle","buff-aura-late"}) do B:CancelTimer(slot) end
     B.dirty=true; B.pendingReason="combat"
     B:CancelRefreshTimer(); B:CancelWakeTimer(); B:CancelRangeTimer(); B:CancelOverlayTimer(); B.targetSettleToken=(B.targetSettleToken or 0)+1
-    for _,slot in ipairs({"target0.18","target0.65","targetLate"}) do B:CancelTimer(slot) end
+    for _,slot in ipairs({"target0.18","target0.65","targetLate","effect-once","effect-urgency"}) do B:CancelTimer(slot) end
+    B.nearbyBindingSignature=nil; B.nearbyBoundRow=nil
     B.action=nil; B.reason="combat: suspended"
     if B.UpdateBroker then B:UpdateBroker() end
     if GameTooltip then GameTooltip:Hide() end
     return
   end
 
-  if bookEvents[event] then B.dataRetries=0; B.bookDirty=true; B.rankChoiceCache={}; B.coverCache={} end
+  if bookEvents[event] then B.blessingClassList=nil; B.dataRetries=0; B.bookDirty=true; B.rankChoiceCache={}; B.coverCache={} end
   if event=="UPDATE_BINDINGS" then B.appearance=nil end
   if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" then
     -- After login or a loading screen the client can briefly report no auras before the real
     -- list arrives. Stay quiet for a few seconds, then check once with settled data.
+    B.confirmedItems=nil; B.confirmedChecks=nil
     B.loadingUntil=GetTime()+4
     B:StartTimer("loading-settle",4.05,function() B.loadingUntil=nil; B:InvalidateAura(); if B.QueueTrackingReconcile then B:QueueTrackingReconcile(.05) end; B:RequestRefresh("loading settled",0) end)
     if B.RegisterOptionsCategory then B:RegisterOptionsCategory() end
@@ -1208,12 +1208,32 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="refresh" then B.bookDirty=true
   elseif cmd=="enable" or cmd=="disable" then
     local found=false
-    for _,b in ipairs(B:ClassList()) do if b.key==arg then B.db.buffs[arg]=cmd=="enable"; found=true end end
+    for _,b in ipairs(B:ClassList()) do
+      if b.key==arg then
+        local on=cmd=="enable"
+        if B.ActiveSpec and B:ActiveSpec() and B:SpecRoutes("buffs","buffs",arg) then
+          B:SetSpecValue(B:ActiveSpec(),"buffs","buffs",on,arg)
+        elseif B.SetSituationValue then
+          local sit=(B.situationCurrent=="party" or B.situationCurrent=="raid") and B:SituationValues(B.situationCurrent,"buffs") and B.situationCurrent or "solo"
+          B:SetSituationValue(sit,"buffs","buffs",on,arg)
+        else B.db.buffs[arg]=on; B.coverCache=nil; B.situationDirty=true end
+        found=true; break
+      end
+    end
     if not found then say("Unknown buff key; /bt config lists available buffs."); return end
   elseif cmd=="priority" then
     local key,n=arg:match("^(%S+)%s+(%d+)$")
     if not key then say("Usage: /bt priority motw 1"); return end
-    B.db.priorities[key]=math.max(1,tonumber(n) or 1)
+    local found=false
+    for _,b in ipairs(B:ClassList()) do if b.key==key then found=true; break end end
+    if not found then say("Unknown buff key; /bt config lists available buffs."); return end
+    local val=math.max(1,math.min(999,tonumber(n) or 1))
+    if B.ActiveSpec and B:ActiveSpec() and B:SpecRoutes("buffs","priorities",key) then
+      B:SetSpecValue(B:ActiveSpec(),"buffs","priorities",val,key)
+    elseif B.SetSituationValue then
+      local sit=(B.situationCurrent=="party" or B.situationCurrent=="raid") and B:SituationValues(B.situationCurrent,"buffs") and B.situationCurrent or "solo"
+      B:SetSituationValue(sit,"buffs","priorities",val,key)
+    else B.db.priorities[key]=val; B.situationDirty=true end
   elseif cmd=="position" then
     local x,y=arg:match("^([%-%.%d]+)%s+([%-%.%d]+)$")
     if not tonumber(x) or not tonumber(y) then say("Usage: /bt position 0 -180"); return end
@@ -1265,11 +1285,26 @@ SlashCmdList.BUFFTAP=function(text)
     for i=1,8 do B:SetRaidGroupColumn(i,chosen[i]==true) end
   elseif cmd=="sound" or cmd=="glow" or cmd=="pulse" or cmd=="group" or cmd=="smartgroup" or cmd=="target" or cmd=="consumables" then
     if arg~="on" and arg~="off" then say("Use on or off."); return end
-    local key=cmd=="smartgroup" and "smartGroup" or (cmd=="target" and "friendlyTarget" or (cmd=="consumables" and "consumablesEnabled" or cmd)); B.db[key]=arg=="on"
+    local on=arg=="on"
+    local key=cmd=="smartgroup" and "smartGroup" or (cmd=="target" and "friendlyTarget" or (cmd=="consumables" and "consumablesEnabled" or cmd))
+    if cmd=="consumables" and B.ActiveSpec and B:ActiveSpec() and B:SpecRoutes("consumables","consumablesEnabled") then
+      B:SetSpecValue(B:ActiveSpec(),"consumables","consumablesEnabled",on)
+    elseif cmd=="consumables" and B.SetSituationValue then
+      local sit=(B.situationCurrent=="party" or B.situationCurrent=="raid") and B:SituationValues(B.situationCurrent,"consumables") and B.situationCurrent or "solo"
+      B:SetSituationValue(sit,"consumables","consumablesEnabled",on)
+    else
+      B.db[key]=on
+    end
     -- Group settings live per Party/Raid setup once those exist; write the active one too.
-    if (key=="group" or key=="smartGroup") and B.GroupSettings then local gs=B:GroupSettings(nil,true); if type(gs)=="table" then gs[key]=arg=="on" end end
+    if (key=="group" or key=="smartGroup") and B.GroupSettings then
+      local ctx=B:ActiveGroupContext()
+      local gs=B:GroupSettings(ctx,true)
+      if type(gs)=="table" then gs[key]=on end
+      if key=="group" and on and ctx=="Party" and A.Class("player")=="PALADIN" then B.db.blessingPartyExcluded=false end
+    end
     if cmd=="glow" or cmd=="pulse" then B.db.effectStyle=nil end
     if cmd=="consumables" and B.InvalidateConsumables then B:InvalidateConsumables() end
+    B.situationDirty=true
   else
     say("/bt config | bind | rebuff | target | targetrebuff | group | groups | groupneed | consumables | status | debug | checkup | profile | refresh | reset")
     return

@@ -53,7 +53,7 @@ Maintain **Rogue poisons, Shaman imbues, supported Mage imbue scrolls, Warlock F
 
 Choose poisons and compatible oils/stones independently for each hand; Shaman imbues, Mage scrolls and Warlock stones use the main hand. Set your refresh timing and decide whether different existing effects may be replaced. Preferences remain saved when supplies run out.
 
-New characters start with weapon buffs set to remind and apply, with empty hands skipped. Characters you already set up keep what they have.
+New characters start with weapon buffs set to remind and apply, with missing oils, stones and poisons skipped (Skip when I have none; unarmed hands are always skipped). Characters you already set up keep what they have.
 
 ## 🧪 Consumables without the bag search
 
@@ -67,7 +67,7 @@ Keep Camp Benefits and your sleeping bag's Well-Rested bonus in view with an opt
 
 ## ✨ Helpful extras, when you want them
 
-Enable Hunter/Warlock pet readiness, personal Healthstone creation, Soulstone upkeep for yourself, a healer or an assigned player, class and gathering tracking reminders, or party buff-coverage information. Dismiss unwanted reminders, reduce repeated stronger-effect errors, or optionally thank players who buff you while questing solo. These live on **Conveniences** and **My buffs > Class helpers**, and each can be enabled individually.
+Enable Hunter/Warlock pet readiness, personal Healthstone creation, Soulstone upkeep for yourself, a healer or an assigned player, Paladin Oath of Light upkeep, class and gathering tracking reminders, or party buff-coverage information. Dismiss unwanted reminders, reduce repeated stronger-effect errors, or optionally thank players who buff you while questing solo. These live on **Conveniences** and **My buffs > Class helpers**, and each can be enabled individually.
 
 ## 🎨 Make it your own
 

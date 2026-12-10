@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.2"
+B.version = "1.32.3"
 B.API = {}
 local A = B.API
 
@@ -165,7 +165,7 @@ function B:InitDB()
   self.db.showRemaining=nil; self.db.showGroupIndicator=nil
   local defaults = {enabled=true, showReminder=true, size=64, opacity=1, x=0, y=-180,
     seconds=45, rebuffVersion=1, sound=false, combatExpiry=false, bgSelfRecovery=false, buffQueue=false, reminderSound="cleanse", alertSoundVersion=0, supplySound="glass", campAlertSound="harp", cleanseSound="bell", socialSound="hello", nearbySocialAlert=false, nearbySocialFriends=true, nearbySocialGuild=true, cleanseEnabled=false, combatCleanse=false, combatCleanseGroup=false, combatGrid={}, cleanseTypes={Magic=true,Curse=true,Poison=true,Disease=true}, cleanseSelf=true, cleanseGroup=true, cleanseTarget=true, cleanseNearby=false, cleansePreferAbolish=true, cleanseBorder=true, reviveEnabled=false, reviveGroup=true, reviveTarget=true, reviveRebirth=false, cleanseFirst=false, smartShift=false, soundChannel="Master", soundInterval=5, glow=true, pulse=false, group=self:DefaultGroupEnabled(), smartGroup=self:HasGroupSpellPairs(),
-    nearbyRankUpgrades=false,nearbyProviderSort=false,
+    nearbyRankUpgrades=false,
     groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={},
     pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
     pickerBagsOnly=true, consumableHideEmpty=false, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={},
@@ -252,10 +252,20 @@ function B:InitDB()
   if type(self.db.buffSeconds) ~= "table" then self.db.buffSeconds = {} end
   self.db.nearbyKeys=self:NormalizeBindings(type(self.db.nearbyKeys)=="table" and self.db.nearbyKeys or {})
   for _,key in ipairs({"blockedPlayers","blockedGuilds"}) do
-    local list=rawget(self.db,key) or self.db[key]
-    if type(list)~="table" or list==defaults[key] then list={} end
-    for name,value in pairs(list) do if type(name)~="string" or name=="" or value~=true then list[name]=nil end end
-    self.db[key]=list
+    local raw=rawget(self.db,key) or self.db[key]
+    local clean={}
+    if type(raw)=="table" and raw~=defaults[key] then
+      for name,value in pairs(raw) do
+        if type(name)=="string" and value==true then
+          local norm=name:gsub("[%c|]",""):match("^%s*(.-)%s*$"):lower()
+          if norm~="" and #norm<=64 then clean[norm]=true end
+        end
+      end
+    end
+    self.db[key]=clean
+  end
+  if type(self.db.thankMessage)~="string" or self.db.thankMessage:find("[%c|]") or #self.db.thankMessage>180 then
+    self.db.thankMessage=defaults.thankMessage
   end
   local floor=tonumber(self.db.nearbyManaFloor) or 0; self.db.nearbyManaFloor=math.max(0,math.min(50,math.floor(floor/5+.5)*5))
   local dismiss=tonumber(self.db.helperDismissMinutes) or 0; self.db.helperDismissMinutes=(dismiss==5 or dismiss==10 or dismiss==15 or dismiss==30) and dismiss or 0
@@ -464,20 +474,34 @@ function B:LocationChoices()
   local L=function(t) return self:Text(t) end
   return {{key="everywhere",name=L("Everywhere")},{key="instances",name=L("Dungeons and raids")},{key="groups",name=L("In any group")},{key="raids",name=L("Raids only")}}
 end
-function B:ReminderPauseReason()
+function B:BasePauseReason()
   if self.loadingUntil and GetTime()<self.loadingUntil then return "loading" end
   if self.pauseUntil and GetTime()<self.pauseUntil then return "temporary pause" end
   if self.editModeActive then return "editing reminder" end
   if A.Call(IsMounted)==true then return "mounted" end
-  if self.db and self.db.pauseResting and A.Call(IsResting)==true then return "resting" end
   if self:Stealthed() then return "stealthed" end
 end
--- The pause that applies to one action: "Buff while resting" lets Nearby actions through the resting pause.
+function B:ReminderPauseReason()
+  local reason=self:BasePauseReason()
+  if reason then return reason end
+  if self.db and self.db.pauseResting and A.Call(IsResting)==true then return "resting" end
+end
+-- The pause that applies to one action: Nearby, Consumables and Weapons honor their own resting switches.
 function B:ActionPauseReason(action)
   -- Recheck the master switch at the click boundary, including the brief
   -- interval before a scheduled settings refresh revokes the old payload.
   if not self.db or not self.db.enabled then return "disabled" end
   if action and action.nearby and self.NearbyPauseReason then return self:NearbyPauseReason() end
+  if action and action.source=="consumable" then
+    local base=self:BasePauseReason(); if base then return base end
+    if self.db.consumablesPauseResting and A.Call(IsResting)==true then return "resting" end
+    return nil
+  end
+  if action and action.source=="weapon-reminder" then
+    local base=self:BasePauseReason(); if base then return base end
+    if self.db.weaponsPauseResting and A.Call(IsResting)==true then return "resting" end
+    return nil
+  end
   return self:ReminderPauseReason()
 end
 -- Stealth, Prowl, Shadowmeld and similar: any cast or item use would break it.
@@ -492,7 +516,7 @@ function B:TargetBlessingChoice(entry)
   if selected=="priority" then return self:OrderedBlessingChoice(entry,self.db.targetBlessingPriorities[entry.class],true) end
   local function eligible(def,automatic)
     if not def or def.kind~="blessing" or def.singleKey then return false end
-    if automatic and (not self:Enabled(def) or not self:TargetBuffEnabled(def)) then return false end
+    if automatic and not self:TargetBuffEnabled(def) then return false end
     if automatic and def.target then
       local matched=false
       for _,class in ipairs(def.target) do if class==entry.class then matched=true; break end end
@@ -713,8 +737,8 @@ function B:DefaultBlessingOrder(class,target,first)
   local order,seen={},{}
   if self:FindBuff(first) then order[1]=first; seen[first]=true end
   for _,def in ipairs(self.blessingClassList or self:ClassList()) do
-    if def.kind=="blessing" and not def.singleKey and self:Enabled(def) and not seen[def.key]
-      and (not target or self:TargetBuffEnabled(def)) then
+    if def.kind=="blessing" and not def.singleKey and not seen[def.key]
+      and (target and self:TargetBuffEnabled(def) or not target and self:Enabled(def)) then
       local allowed=not def.target
       for _,c in ipairs(def.target or {}) do if c==class then allowed=true end end
       if allowed then order[#order+1]=def.key; seen[def.key]=true end
@@ -760,12 +784,8 @@ function B:SetTargetClassAllowed(b,class,allowed)
   if A.Combat() or not b or not A.Text(class) then return end
   local key=self:RootKey(b); if not key then return end
   local d=self.db
-  if not d.targetClasses[key] then
-    -- First change: start from what the picker shows (the Nearby view) so every class is explicit
-    -- and targets and Nearby agree from then on.
-    local map={}; for _,c in ipairs(B.RecipientClasses) do map[c]=self:TargetClassAllowed(b,c,true) end
-    d.targetClasses[key]=map
-  end
+  -- Store only deliberate edits. Unedited classes retain each scope's established defaults.
+  if not d.targetClasses[key] then d.targetClasses[key]={} end
   d.targetClasses[key][class]=allowed and true or false
   self:InvalidateAura(); self:RequestRefresh("target classes",0)
 end
@@ -1590,6 +1610,11 @@ function B:Validate(action)
     return self:ValidateConsumable(action,false)
   end
   if not action then return false,"no action" end
+  if action.quickTarget and not action.blessingAssigned then
+    local def=self:FindBuff(action.key)
+    if def and def.kind~="blessing" and (not self:TargetBuffEnabled(def)
+      or not self:TargetClassAllowed(def,A.Class(action.target),action.nearby)) then return false,"target buff settings changed" end
+  end
   if not self:BlessingActionAllowed(action) then return false,"blessing assignment changed" end
   if not A.Known(action.id) then return false,"spell no longer known" end
   local eligible,why=self:TargetEligible(action,true)
@@ -1895,6 +1920,14 @@ end
 local retiredBlessings={bos=true,gbos=true,bol=true,gbol=true}
 function B:NormalizeBlessingAssignments()
   local valid={skip=true,priority=true}; for _,key in ipairs(self.BlessingFamilies) do valid[key]=true end
+  if type(self.db.blessingSelf)=="table" then
+    local clean={}
+    for _,context in ipairs({"choice","raidChoice"}) do
+      local key=self.db.blessingSelf[context]
+      if A.Text(key) and valid[key] then clean[context]=key end
+    end
+    self.db.blessingSelf=next(clean) and clean or nil
+  else self.db.blessingSelf=nil end
   local classes={WARRIOR=true,PALADIN=true,HUNTER=true,ROGUE=true,PRIEST=true,SHAMAN=true,MAGE=true,WARLOCK=true,DRUID=true}
   local families={}; for _,key in ipairs(self.BlessingFamilies) do families[key]=true end
   if A.Call(function() local _,c=UnitClass("player"); return c end)=="PALADIN" or type(self.db.blessingRaidDefaults)=="table" then self:InitBlessingPlans() end
@@ -2092,7 +2125,7 @@ function B:BlessingActionAllowed(action)
     if not entry then return false end
     local selected=self.db.targetClassBlessings and self.db.targetBlessingClasses[entry.class]
     local explicit=selected and selected~="skip"
-    if not explicit and (not self:TargetBuffEnabled(def) or not self:Enabled(def)) then return false end
+    if not explicit and not self:TargetBuffEnabled(def) then return false end
     -- If a group assignment became active after preparation, force a fresh scan.
     if self:BlessingAssignmentsActive() then
       for _,member in ipairs(self:Roster()) do
@@ -2149,14 +2182,19 @@ function B:NormalizeRoles()
     if count<80 and A.Text(guid) and guid:match("^Player%-") and (role=="TANK" or role=="HEALER") then marks[guid]=role; count=count+1 end
   end
   d.roleMarks=marks
+  local classes={}; for _,c in ipairs(self.RecipientClasses or {}) do classes[c]=true end
+  local families={}; for _,k in ipairs(self.BlessingFamilies or {}) do families[k]=true end
+  local validChoices={skip=true,priority=true}; for k in pairs(families) do validChoices[k]=true end
   local choices={}
   for _,context in ipairs({"Party","Raid"}) do
-    local source=type(d.blessingRoleChoices[context])=="table" and d.blessingRoleChoices[context] or {}
+    local source=type(d.blessingRoleChoices)=="table" and type(d.blessingRoleChoices[context])=="table" and d.blessingRoleChoices[context] or {}
     choices[context]={}
     for _,role in ipairs({"TANK","HEALER"}) do
       choices[context][role]={}
       local map=type(source[role])=="table" and source[role] or {}
-      for class,key in pairs(map) do if type(class)=="string" and A.Text(key) and self:FindBuff(key) then choices[context][role][class]=key end end
+      for class,key in pairs(map) do
+        if classes[class] and A.Text(key) and validChoices[key] then choices[context][role][class]=key end
+      end
     end
   end
   d.blessingRoleChoices=choices
@@ -2167,8 +2205,11 @@ function B:NormalizeRoles()
     for _,role in ipairs({"TANK","HEALER"}) do
       priorities[context][role]={}
       for class,order in pairs(type(source[role])=="table" and source[role] or {}) do
-        if type(class)=="string" and type(order)=="table" then
-          local clean={}; for _,key in ipairs(order) do if A.Text(key) and self:FindBuff(key) then clean[#clean+1]=key end end
+        if classes[class] and type(order)=="table" then
+          local clean,seen={},{}
+          for _,key in ipairs(order) do
+            if A.Text(key) and families[key] and not seen[key] then seen[key]=true; clean[#clean+1]=key end
+          end
           if #clean>0 then priorities[context][role][class]=clean end
         end
       end
@@ -2192,11 +2233,12 @@ function B:UnitRole(unit)
     if assigned=="TANK" or assigned=="HEALER" then role=assigned end
   end
   if not role and type(GetPartyAssignment)=="function" and A.Call(IsInRaid)==true and A.Call(GetPartyAssignment,"MAINTANK",unit) then role="TANK" end
-  if not role and self.db.roleGuess and type(UnitBuff)=="function" then
-    for i=1,40 do
-      local ok,name,_,_,_,_,_,_,_,id=pcall(UnitBuff,unit,i)
-      if not ok or not name then break end
-      if A.Number(id) and TANK_AURAS[id] then role="TANK"; break end
+  if not role and self.db.roleGuess and not A.Combat() then
+    local auras=self:GetAuras(unit,false,true)
+    if auras then
+      for _,aura in ipairs(auras) do
+        if A.Number(aura.spellId) and TANK_AURAS[aura.spellId] then role="TANK"; break end
+      end
     end
   end
   self.roleCache[unit]=role or false
@@ -2268,6 +2310,9 @@ function B:PersonalBlessingChoice(force)
       if not own and A.Text(player) then
         local caster=self:AuraCasterGUID("player",aura)
         own=A.Text(caster) and caster==player
+      end
+      if not own and A.Number(aura.auraInstanceID) and C_UnitAuras and type(C_UnitAuras.IsAuraFilteredOutByInstanceID)=="function" then
+        own=A.Call(C_UnitAuras.IsAuraFilteredOutByInstanceID,"player",aura.auraInstanceID,"HELPFUL|PLAYER")==false
       end
       if own and self:Supported(def) and self:Resolve(def,"player") then
         if retained and retained~=key then return nil end
@@ -2420,18 +2465,36 @@ function B:Select()
   if not self.db.enabled then return nil,"disabled" end
   if A.Call(UnitIsDeadOrGhost,"player") ~= false then return nil,"dead / ghost / player unavailable" end
   local paused=self:ReminderPauseReason()
-  -- "Buff while resting": in cities and inns only Nearby players are offered; your own buffs stay paused.
-  local nearbyOnly=paused=="resting" and self.db.nearbyWhileResting==true
-  if paused and not nearbyOnly then return nil,paused end
+  local allowRestingExtras=paused=="resting" and (
+    self.db.nearbyWhileResting==true
+    or (self:Preference("consumablesEnabled") and not self.db.consumablesPauseResting)
+    or (self:Preference("weaponReminder") and not self.db.weaponsPauseResting)
+  )
+  if paused and not allowRestingExtras then return nil,paused end
   local casting,castError=A.Call(UnitCastingInfo,"player")
   local channeling,channelError=A.Call(UnitChannelInfo,"player")
   if castError or channelError then return nil,"cast/channel state unreadable" end
   if casting ~= nil or channeling ~= nil then return nil,"casting / channeling" end
-  if nearbyOnly then
-    if self.SelectNearby and self:NearbyOnMainKey() then
+  if paused=="resting" then
+    -- Ordinary class buffs pause while resting; Consumables, Weapons and Nearby honor their own resting switches.
+    if self:Preference("consumablesEnabled") and not self.db.consumablesPauseResting and type(self.SelectConsumable)=="function" then
+      local ok,action=pcall(self.SelectConsumable,self)
+      if ok and action and not (self.HelperSuppressed and self:HelperSuppressed(action)) then return action,"consumable ready" end
+    end
+    local deferredWeapon
+    if self:Preference("weaponReminder") and not self.db.weaponsPauseResting and type(self.SelectWeaponReminder)=="function" then
+      local ok,action=pcall(self.SelectWeaponReminder,self)
+      if ok and action and not (self.HelperSuppressed and self:HelperSuppressed(action)) then
+        action.selectedAt=GetTime()
+        if not action.manual then return action,"weapon application ready" end
+        deferredWeapon=action
+      end
+    end
+    if self.db.nearbyWhileResting==true and self.SelectNearby and self:NearbyOnMainKey() then
       local nearby=self:SelectNearby()
       if nearby then return nearby,"nearby player" end
     end
+    if deferredWeapon then return deferredWeapon,"manual application required" end
     return nil,paused
   end
 
@@ -2493,13 +2556,11 @@ function B:Select()
     else self:AddDiag("friendly target: group assignment overrides target priorities") end
     local quickLevel=A.Call(UnitLevel,quick.unit)
     if not A.Number(quickLevel) or quickLevel<1 then self.targetDataPending=true; self:AddDiag("friendly target: target level unavailable") end
-    local chosen=self.db.targetClassBlessings and self.db.targetBlessingClasses[quick.class]
-    local explicitTarget=not quick.blessingAssigned and chosen and chosen~="skip"
     local quickGUID=self.queuePass and A.Call(UnitGUID,quick.unit)
     local blessingOwned=self.queuePass and A.Text(quickGUID) and self.queueBlessingGUIDs and self.queueBlessingGUIDs[quickGUID]==true or false
     for _,b in ipairs(list) do
       local supported,why=self:Supported(b)
-      if (self:Enabled(b) or (b.classWide and self:TargetBuffEnabled(b)) or (explicitTarget and b.kind=="blessing") or (blessingPlan and quick.blessingAssigned and b.kind=="blessing")) and (self:TargetBuffEnabled(b) or (blessingPlan and quick.blessingAssigned and b.kind=="blessing")) and supported and not b.singleKey and (b.kind=="single" or b.kind=="blessing")
+      if (self:TargetBuffEnabled(b) or (blessingPlan and quick.blessingAssigned and b.kind=="blessing")) and supported and not b.singleKey and (b.kind=="single" or b.kind=="blessing")
         and not (b.kind=="blessing" and blessingOwned) and self:RecipientAllowed(b,quick) then
         local targetThreshold=self:TargetRebuffSeconds(b)
         local missing=self:ScanMissing(b,{quick},scans,scanErrors,targetThreshold)
@@ -2734,7 +2795,7 @@ function B:Select()
     local nearby=self:SelectNearby()
     if nearby then return nearby,"nearby player" end
   end
-  if deferredReadiness then return deferredReadiness,"manual pet recovery" end
+  if deferredReadiness then return deferredReadiness,"manual class helper" end
   if deferredWeapon then return deferredWeapon,"manual application required" end
   if self.manaBlocked then return nil,"not enough mana" end
   if self.powerBlocked then return nil,"spell unavailable: form, reagents or requirements" end

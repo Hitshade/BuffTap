@@ -69,7 +69,8 @@ function B:OfferManualThanks(aura)
     local count=0; for _ in pairs(queue) do count=count+1 end; if count>=8 then return end
     entry={guid=guid,name=name,at=now,buffs={}}; queue[guid]=entry
   end
-  entry.buffs[aura.spellId]=buff
+  local buffKey=(A.Number(aura.spellId) and aura.spellId) or buff
+  entry.buffs[buffKey]=buff
   self:UpdateManualThanks()
 end
 function B:SendManualThanks(entry)
@@ -134,7 +135,15 @@ function B:CreateManualThanksButton()
   owner:SetAttribute("_onstate-safety",[[if newstate == "blocked" then self:ClearBindings() end]])
   if type(RegisterStateDriver)=="function" then
     local ok=pcall(RegisterStateDriver,owner,"safety","[combat][@player,dead][vehicleui][petbattle] blocked; ready")
-    if ok then self.manualThanksBindingOwner=owner end
+    if ok then
+      self.manualThanksBindingOwner=owner
+      owner:HookScript("OnAttributeChanged",function(_,key)
+        if key=="state-safety" then
+          B.manualThanksBound=nil; B.manualThanksBindKey=nil
+          if not A.Combat() then B:RequestRefresh("thanks binding safety",0) end
+        end
+      end)
+    end
   end
 end
 -- Runs after every refresh and helper event (including every UNIT_AURA), so it only
@@ -168,9 +177,10 @@ function B:UpdateManualThanks()
     self:CancelTimer("manual-thanks-expire")
     if expiry then self:StartTimer("manual-thanks-expire",math.max(.01,expiry-now),function() B.manualThanksExpiry=nil; B:UpdateManualThanks(); B:RequestRefresh("manual thanks expiry",0) end) end
   end
-  if A.Combat() then
-    -- The secure safety driver has already cleared the bindings; rebind fully after combat.
-    self.manualThanksBindKey=nil
+  local blocked=self.manualThanksBindingOwner and self.manualThanksBindingOwner:GetAttribute("state-safety")=="blocked"
+  if A.Combat() or blocked then
+    -- The secure safety driver has already cleared the bindings; rebind fully once ready again.
+    self.manualThanksBound=nil; self.manualThanksBindKey=nil
     if f and (f.entry or f:IsShown()) then f.entry=nil; f.layoutKey=nil; f:Hide() end
     return
   end

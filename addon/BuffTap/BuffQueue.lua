@@ -105,9 +105,16 @@ function B:ValidateQueueClick(button)
   local valid,why=self:Validate(action)
   if not valid then return false,why or "click validation failed" end
   local def=self:FindBuff(action.key)
-  if not def or not self:Enabled(def) then return false,"buff disabled before click" end
+  if not def then return false,"buff disabled before click" end
+  local allowed=self:Enabled(def)
+    or (action.blessingAssigned and def.kind=="blessing" and self:BlessingAssignmentsActive())
+    or (action.quickTarget and (
+      (def.kind=="blessing" and self.db.targetClassBlessings==true)
+      or self:TargetBuffEnabled(def)
+    ))
+  if not allowed then return false,"buff disabled before click" end
   local auras=self:GetAuras(action.target,true,true)
-  if not auras or not def then return false,"action no longer verifiable" end
+  if not auras then return false,"action no longer verifiable" end
   if not self:BlessingActionAllowed(action) then return false,"blessing ownership changed before click" end
   local missing=self:Missing(def,action,auras,action.quickTarget and self:TargetRebuffSeconds(def) or nil)
   if not missing then return false,"action no longer missing" end

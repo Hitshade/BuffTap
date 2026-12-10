@@ -52,8 +52,7 @@ function B:GroupRequestChannel(entry)
   if not A.Public(inside) or not A.Public(kind) or inside~=true or kind~="party" then return nil end
   if not self:GroupRequestRecipient(entry) then return nil end
   local instance=LE_PARTY_CATEGORY_INSTANCE and A.Call(IsInGroup,LE_PARTY_CATEGORY_INSTANCE)
-  local home=LE_PARTY_CATEGORY_HOME and A.Call(IsInGroup,LE_PARTY_CATEGORY_HOME)
-  if instance==true and home==false then return "INSTANCE_CHAT" end
+  if instance==true then return "INSTANCE_CHAT" end
   return "PARTY"
 end
 
@@ -83,6 +82,7 @@ local nearbyPlayers=B.NearbyPlayers
 function B:NearbyPlayers()
   local out=nearbyPlayers(self)
   if not self.db.enabled or not self.db.nearbyEnabled or A.Combat() then return out end
+  if not self.db.nearbyShowAll and self.NearbyPauseReason and self:NearbyPauseReason() then return out end
   local seen={}
   for _,entry in ipairs(out) do seen[entry.guid]=true end
   for _,provider in ipairs(self:GroupRequestProviders()) do

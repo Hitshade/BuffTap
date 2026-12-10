@@ -2,6 +2,14 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.3",title="More dependable reminders and clearer choices",items={
+  "Target choices work independently of My buffs. Nearby buff requests automatically include players who can help, without a second provider switch.",
+  "Consumables and Weapons follow their own resting switches. Pausing ordinary buffs in town no longer pauses those reminders too.",
+  "Paladin role priorities and skip choices survive reloading. Group queue icons honor group assignments even when that blessing is off for personal reminders.",
+  "Blessing requests avoid asking a known provider to replace their own blessing, while still allowing missing blessings from other Paladins. Each request asks for one blessing; the existing per-player cooldown remains.",
+  "Fixed reminders after using the last consumable and restocking, and separated Abolish Poison from Abolish Disease checks. Soulstone healer mode waits for an unavailable healer instead of switching to you.",
+  "More consistent settings search, class choices before learning spells, reset controls and button alignment. Older profile imports keep class tools safe and do not restore retired setup layers.",
+  "Improved combat binding cleanup, reminder effects, thank-you backup handling and diagnostic privacy."}},
  {version="1.32.2",title="Your blessing, your spec",items={
   "Personal blessing reminders keep an enabled blessing you applied yourself, such as Wisdom, instead of replacing it with a higher-priority Kings. It still refreshes when due. Group buffing keeps its existing assignments.",
   "My buffs priorities now save separately when Different settings per spec is enabled. Every buff row shows the spec you are editing; buff refresh timers remain shared.",
@@ -58,9 +66,6 @@ B.PatchNotes={
   "Choose consumables from the icon now works on separate Manual food, flask and elixir reminders too. Thanks, Fastpoke, for the feedback!"}},
  {version="1.30.13",title="Ready after reviving",items={
   "Buff reminders check again promptly after you recover your corpse or accept a resurrection, including when the game takes a moment to update your character."}},
- {version="1.30.12",title="A little less hesitation nearby",items={
-  "While solo outdoors, Nearby can offer another missing blessing when the existing blessing's caster is unknown and fallback is enabled. Recent successful casts help prevent repeated swapping. An initial replacement is still possible.",
-  "Your known blessings stay protected. Direct Target, groups, dungeons and battlegrounds keep their existing rules. Thanks to Gisborne for raising this!"}},
 
 }
 function B:PatchNotesUnread()

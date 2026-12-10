@@ -18,7 +18,7 @@ local SPELLS={
   PALADIN={Poison={{4987},{1152}},Disease={{4987},{1152}},Magic={{4987}}},
   SHAMAN={Poison={{526}},Disease={{2870}}},
 }
-local ABOLISH_AURAS={[2893]=true,[552]=true}
+local ABOLISH_AURAS={[2893]="Poison",[552]="Disease"}
 -- Debuffs never offered: removing them hurts, or they are part of an encounter.
 B.CleanseBuiltInNever={
   [28169]={name="Mutating Injection",note="Built in: explodes when removed"},
@@ -90,37 +90,47 @@ end
 
 -- Debuffs on a unit, with dispel type, stacks and time left.
 local function debuffs(unit)
+  if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return {} end
   local out={}
   for i=1,40 do
     local name,icon,count,kind,duration,expires,spellId
     if C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function" then
       local ok,data=pcall(C_UnitAuras.GetAuraDataByIndex,unit,i,"HARMFUL")
-      if not ok or type(data)~="table" or not A.Public(data) then break end
+      if not ok or not A.Public(data) or type(data)~="table" then break end
       name,icon,count,kind,duration,expires,spellId=data.name,data.icon,data.applications,data.dispelName,data.duration,data.expirationTime,data.spellId
     elseif type(UnitDebuff)=="function" then
       local ok,n,ic,c,k,d,e,_,_,_,id=pcall(UnitDebuff,unit,i)
-      if not ok or not n then break end
+      if not ok or not A.Public(n) or not n then break end
       name,icon,count,kind,duration,expires,spellId=n,ic,c,k,d,e,id
     else break end
     if not A.Text(name) then break end
-    out[#out+1]={name=name,icon=icon,stacks=A.Number(count) and count or 0,type=A.Text(kind) and kind or nil,
+    out[#out+1]={name=name,icon=(A.Number(icon) or A.Text(icon)) and icon or nil,stacks=A.Number(count) and count or 0,type=A.Text(kind) and kind or nil,
       duration=A.Number(duration) and duration or 0,expires=A.Number(expires) and expires or 0,spellId=A.Number(spellId) and spellId or nil}
   end
   return out
 end
-local function hasAbolish(unit)
+local function activeAbolish(unit)
+  if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return nil end
+  local active={}
   for i=1,40 do
     if C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function" then
       local ok,data=pcall(C_UnitAuras.GetAuraDataByIndex,unit,i,"HELPFUL")
-      if not ok or type(data)~="table" or not A.Public(data) then return false end
-      if A.Number(data.spellId) and ABOLISH_AURAS[data.spellId] then return true end
+      if not ok then return nil end
+      if not A.Public(data) then return nil end
+      if data==nil then break end
+      if type(data)~="table" then return nil end
+      local kind=A.Number(data.spellId) and ABOLISH_AURAS[data.spellId]
+      if kind then active[kind]=true end
     elseif type(UnitBuff)=="function" then
       local ok,n,_,_,_,_,_,_,_,_,id=pcall(UnitBuff,unit,i)
-      if not ok or not n then return false end
-      if ABOLISH_AURAS[id] then return true end
-    else return false end
+      if not ok then return nil end
+      if n==nil then break end
+      if not A.Public(n) then return nil end
+      local kind=A.Number(id) and ABOLISH_AURAS[id]
+      if kind then active[kind]=true end
+    else break end
   end
-  return false
+  return active
 end
 B.CleanseDebuffs=debuffs
 
@@ -192,20 +202,28 @@ end
 -- First thing to remove on one unit, or nil.
 function B:CleanseNeed(unit,abilities)
   if A.Call(UnitExists,unit)~=true or A.Call(UnitIsDeadOrGhost,unit)~=false then return nil end
+  if unit~="player" then
+    if A.Call(UnitIsConnected,unit)~=true then return nil end
+    if type(UnitIsVisible)=="function" and A.Call(UnitIsVisible,unit)~=true then return nil end
+  end
   local list=debuffs(unit)
   if #list==0 then return nil end
   local counts={}
   for _,d in ipairs(list) do if d.type then counts[d.type]=(counts[d.type] or 0)+1 end end
-  local abolishRunning
+  local abolishChecked,abolishRunning=false,nil
   for _,d in ipairs(list) do
     local left=d.expires>0 and d.expires-GetTime() or math.huge
     if d.type and abilities[d.type] and self.db.cleanseTypes[d.type]~=false and left>0 and not neverOffer(self,d) then
       local id,abolish=self:CleanseSpellFor(d,counts[d.type],abilities)
       if id then
-        -- Abolish already ticking on this player: let it work.
-        if abolishRunning==nil then abolishRunning=hasAbolish(unit) end
         local abolishType=d.type=="Poison" or d.type=="Disease"
-        if not (abolishRunning and abolishType and abilities[d.type][1].abolish) then
+        if abolishType and abilities[d.type][1].abolish then
+          if not abolishChecked then abolishChecked=true; abolishRunning=activeAbolish(unit) end
+          -- Fail closed if helpful auras are restricted/unreadable, or skip when matching Abolish is already ticking.
+          if abolishRunning and not abolishRunning[d.type] then
+            return d,id,abolish
+          end
+        else
           return d,id,abolish
         end
       end
@@ -341,8 +359,8 @@ end
 -- The same debuff as when the action was prepared. Two missing spell IDs are never proof of identity.
 local function sameDebuffAsAction(d,action)
   if not d or d.type~=action.dispelType then return false end
-  if A.Number(action.debuffID) then return A.Number(d.spellId)~=nil and d.spellId==action.debuffID end
-  return A.Text(action.debuffName)~=nil and A.Text(d.name)~=nil and d.name==action.debuffName
+  if A.Number(action.debuffID) then return A.Number(d.spellId) and d.spellId==action.debuffID end
+  return A.Text(action.debuffName) and A.Text(d.name) and d.name==action.debuffName
 end
 -- Click-time check: same player, still in scope, the same debuff is still what would be offered
 -- (type and Never-cleanse settings included), spell usable and not out of range.
@@ -467,6 +485,7 @@ local function reviveTargetOk(self,unit)
   if A.Call(UnitExists,unit)~=true or A.Call(UnitIsPlayer,unit)~=true then return false end
   if A.Call(UnitIsDead,unit)~=true or A.Call(UnitIsGhost,unit)~=false then return false end
   if A.Call(UnitIsConnected,unit)~=true then return false end
+  if type(UnitIsVisible)=="function" and A.Call(UnitIsVisible,unit)~=true then return false end
   if incomingResurrection(unit)~=false then return false end
   if self.BlockReason and self:BlockReason(unit) then return false end
   return not pvpUnsafe(self,unit)
@@ -751,6 +770,9 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
         at(note,28,y-2); note:SetWidth(640); note:SetWordWrap(false); y=y-20
       end
     end
+    f.cleanseTypesAnchor:SetParent(f.cleansePanes.cleansing)
+    f.cleanseTypesAnchor:ClearAllPoints(); f.cleanseTypesAnchor:SetPoint("TOPLEFT",12,top)
+    f.cleanseTypesAnchor:SetSize(692,top-y+4)
     f.cleanseWhatCard:SetHeight(top-y+4); y=y-4-10
     -- On who.
     top=y; at2(f.cleanseWhoCard,f.cleanseWhoCard.sectionTitle,top)
@@ -815,7 +837,7 @@ function B:UpdateCleansePage()
     f.reviveGroup:SetChecked(d.reviveGroup~=false); f.reviveGroup:SetEnabled(supported and d.reviveEnabled==true)
     f.reviveTarget:SetChecked(d.reviveTarget~=false); f.reviveTarget:SetEnabled(supported and d.reviveEnabled==true)
     -- One line only: the Rebirth switch and the note share a spot (GitHub issue #4).
-    f.reviveRebirth:SetShown(druid); f.reviveRebirth:SetChecked(d.reviveRebirth==true); f.reviveRebirth:SetEnabled(druid)
+    f.reviveRebirth:SetShown(druid); f.reviveRebirth:SetChecked(d.reviveRebirth==true); f.reviveRebirth:SetEnabled(druid and d.reviveEnabled~=false)
     local note=""
     if not can then note=supported and self:Text("Not learned yet") or self:Text("Your class can't resurrect.")
     elseif not druid and normal then note=self:Text("Uses %s",(spellInfo(normal))) end

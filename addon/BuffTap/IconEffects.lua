@@ -7,6 +7,7 @@ function B:IconEffectStyle(settings)
 end
 function B:StopIconEffect(frame)
   if not frame then return end
+  if frame==self.button then self:CancelTimer("effect-once") end
   local lib=LibStub and LibStub("LibCustomGlow-1.0",true)
   if frame.buffTapEffect and lib then
     local stop=({pixel="PixelGlow_Stop",autocast="AutoCastGlow_Stop",proc="ButtonGlow_Stop"})[frame.buffTapEffect]
@@ -118,7 +119,7 @@ function B:EffectUrgency(frame,d)
     local due=GetTime()+math.max(.5,left-a.threshold*.5)
     if a.urgencyAt==nil or math.abs(a.urgencyAt-due)>1 then
       a.urgencyAt=due
-      self:StartTimer("effect-urgency",due-GetTime(),function() B:UpdatePulse() end)
+      self:StartTimer("effect-urgency",due-GetTime(),function() if not B.API.Combat() then B:UpdatePulse() end end)
     end
   end
   return nil
@@ -156,7 +157,7 @@ function B:ApplyIconEffect(frame,enabled,settings)
   frame.buffTapEffectKey=key
   if once then
     self:StartTimer("effect-once",3/speed,function()
-      if frame.buffTapEffectKey~=key then return end
+      if B.API.Combat() or not frame:IsShown() or frame.buffTapEffectKey~=key then return end
       B:StopIconEffect(frame); frame.buffTapEffectKey=key
       frame.glow:SetDesaturated(true); frame.glow:SetVertexColor(color[1],color[2],color[3]); frame.glow:Show()
     end)

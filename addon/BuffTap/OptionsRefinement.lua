@@ -232,10 +232,12 @@ function B:BuildReminderEditor(parent,kind,ui)
   local move=ui.button(parent,"Move reminders",26,actionY,184,function() B:MoveAllFrames(sup and "supply" or camp and "camp" or "buff") end)
   if not camp then f.moveReminders=move; place(f.resetLookButton,parent,230,actionY,184,26); f.resetLookButton:SetText(self:Text("Reset look & position")) end
   if sup then T.Confirm(ui.button(parent,"Reset look & position",230,actionY,184,function()
+    if A.Combat() then return end
     for _,k in ipairs({"supplyOnTop","supplySize","supplyOpacity","supplyEffectStyle","supplyEffectColor","supplyEffectSpeed","supplyTextFont","supplyTextSize","supplyTextColor","supplyTextOutline","supplyTextGap","supplyShowName","supplyShowCount","supplyIconStyle","supplyX","supplyY"}) do B.db[k]=nil end
-    B:NormalizeSupplyReminder(); B:UpdateSupplyBadge(); B:Options()
+    B:ResetReminderPosition("supply"); B:NormalizeSupplyReminder(); B:UpdateSupplyBadge(); B:Options()
   end))
   elseif camp then T.Confirm(ui.button(parent,"Reset look & position",230,actionY,184,function()
+    if A.Combat() then return end
     for k,v in pairs({campOnTop=false,campSize=40,campOpacity=1,campIconStyle="classic",campEffectStyle="soft",campEffectColor="gold",campEffectSpeed="normal",campTextFont="default",campTextSize=0,campTextColor="white",campTextOutline="outline",campTextGap=4,campShowCountdown=true,campShowStacks=true}) do B.db[k]=v end
     B:ResetReminderPosition("camp"); B:NormalizeCamping(); B:UpdateCamping(); B:Options()
   end)) end
@@ -302,11 +304,11 @@ function B:BuildRefinedOptions(ui,tabs)
   local binding=f.appearancePanes.binding
   section(ui,binding,"Binding",12,-12,692,140); place(f.bindingText,binding,26,-52,340)
   T.Variant(ui.button(binding,"Set binding",398,-46,134,function() B:CaptureBinding() end),"primary")
-  T.Confirm(ui.button(binding,"Clear",546,-46,142,function() B.db.keys={}; B.appearance=nil; B:RequestRefresh("clear binding",0); B:Options() end))
+  T.Confirm(ui.button(binding,"Clear",546,-46,142,function() if A.Combat() then return end; B.db.keys={}; B.appearance=nil; B:RequestRefresh("clear binding",0); B:Options() end))
   -- Optional second key for Nearby: when set, the main key only covers you and your group.
   f.nearbyBindingText=ui.label(binding,"",26,-88,"GameFontHighlight",360)
   ui.button(binding,"Set Nearby key",398,-82,134,function() B:CaptureBinding("nearby") end)
-  T.Confirm(ui.button(binding,"Clear",546,-82,142,function() B.db.nearbyKeys={}; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:RequestRefresh("clear nearby binding",0); B:Options() end))
+  T.Confirm(ui.button(binding,"Clear",546,-82,142,function() if A.Combat() then return end; B.db.nearbyKeys={}; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:RequestRefresh("clear nearby binding",0); B:Options() end))
   ui.label(binding,"Keys work only when a buff is ready. With a Nearby key set, your main key covers only you and your group.",26,-124,"GameFontDisableSmall",650)
   section(ui,binding,"Default sounds",12,-168,692,320)
   f.categorySounds={}
@@ -360,8 +362,13 @@ function B:BuildRefinedOptions(ui,tabs)
   f.languageChoice:SetText(B:LanguagePreference()=="enUS" and "English" or B:Text("Automatic (game language)"))
   ui.label(interface,"All characters. Reload to apply. Spell and item names keep the game's language.",26,-330,"GameFontDisableSmall",458)
   f.languageReload=ui.button(interface,"Reload UI",510,-328,178,function() if not B.API.Combat() and ReloadUI then ReloadUI() end end)
-  local restoreInterface=ui.button(interface,"Restore interface defaults",462,-380,230,function() B.db.optionsAccentMode="gold"; B.db.optionsAccentColor="75c8da"; B.db.optionsScale=1; B.db.optionsReduceMotion=false; B:Options() end)
+  local restoreInterface=T.Confirm(ui.button(interface,"Restore interface defaults",462,-380,230,function()
+    if A.Combat() then return end
+    B.db.optionsAccentMode="class"; B.db.optionsAccentColor="75c8da"; B.db.optionsScale=1; B.db.optionsReduceMotion=false
+    B:NormalizeVisualOptions(); if T.Refresh then T.Refresh() end; B:Options()
+  end))
   T.Variant(restoreInterface,"danger")
+  f.restoreInterface=restoreInterface -- anchor for SettingsFinder "interface.reset" (P2-12)
   -- Keep the sidebar status lights in step with each page switch.
   for _,control in ipairs({f.friendlyTarget,f.weaponEnable,f.consumablesEnable,f.supplyEnable,f.campingEnable,f.nearbyEnable,f.groupEnable,f.blessingGroupEnable}) do
     if control then control:HookScript("OnClick",function() B:UpdateNavStatus() end) end
@@ -635,7 +642,10 @@ function B:BuildNearbyAppearance(ui,p)
   f.nearbyInCombat:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   ui.button(p,"Move Nearby window",26,-404,234,function() B:MoveAllFrames("nearby") end)
   f.nearbyResetLook=T.Confirm(ui.button(p,"Restore window defaults",450,-404,234,function()
-    B.db.quietStatusText=false; B.db.nearbyOnTop=false; B.db.nearbyInCombat=true; B.db.nearbyScale=1; B.db.nearbyRows=5; B.db.nearbyWidth=240; B.db.nearbyOpacity=.5; B.db.nearbyX=240; B.db.nearbyY=0; B.db.nearbyButtonSide="left"; B.db.nearbyFont="default"; B.db.nearbyFontSize=0; B.db.nearbyFontOutline="none"
+    if A.Combat() then return end
+    B.db.nearbyLocked=false; B.db.nearbyHideHeader=false; B.db.nearbyKeepLine=true; B.db.nearbyAnimate=true; B.db.nearbyCastResult=true
+    B:ResetReminderPosition("nearby")
+    B.db.quietStatusText=false; B.db.nearbyOnTop=false; B.db.nearbyInCombat=true; B.db.nearbyScale=1; B.db.nearbyRows=5; B.db.nearbyWidth=240; B.db.nearbyOpacity=.5; B.db.nearbyButtonSide="left"; B.db.nearbyFont="default"; B.db.nearbyFontSize=0; B.db.nearbyFontOutline="none"
     if B.nearbyFrame then B.nearbyFrame.positionX=nil; B.nearbyFrame.positionY=nil; B:UpdateNearbyWindow() end; B:Options()
   end))
   ui.label(p,"Drag the title bar to move the window. A hidden title bar comes back while the mouse is over it.",26,-610,"GameFontDisableSmall",650)
@@ -867,10 +877,10 @@ function B:NavStatus(index)
   elseif index==2 then if not self:HasTargetedGroupBuffs() then return nil end; local c=f.blessingGroupEnable or f.groupEnable; if c then return c:GetChecked()==true end; return d.group==true
   elseif index==3 then if not self:HasTargetedGroupBuffs() then return nil end; return d.friendlyTarget==true
   elseif index==4 then return d.nearbyEnabled==true
-  elseif index==5 then return d.consumablesEnabled==true
+  elseif index==5 then return self:Preference("consumablesEnabled")==true
   elseif index==15 then return d.suppliesEnabled==true
   elseif index==6 then return d.campReminder==true
-  elseif index==7 then return d.weaponReminder==true end
+  elseif index==7 then return self:Preference("weaponReminder")==true end
 end
 function B:UpdateNavStatus()
   local f=self.options; if not f or not f.tabs then return end

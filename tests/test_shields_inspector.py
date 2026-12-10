@@ -61,11 +61,11 @@ test('Onboarding supplies shortcut opens existing page without auto-enabling war
 test('Returning users are not forced through onboarding again',"BuffTap.db.onboardingVersion=1; assert(not BuffTap:OnboardingPending())")
 
 GRADE=NEAR+"""
-local B=BuffTap; B.db.buffs.thorns=false
+local B=BuffTap; B.db.buffs.thorns=false; B.db.targetBuffs.thorns=false
 aura('nameplate1',1126,'Mark of the Wild',1700,1800)
 B.db.nearbyRankUpgrades=true; refresh()
 """
-test('Nearby buff-grade is opt-in',NEAR+"BuffTap.db.buffs.thorns=false; aura('nameplate1',1126,'Mark of the Wild',1700,1800); refresh(); assert(not BuffTap.db.nearbyRankUpgrades and not BuffTap.action)")
+test('Nearby buff-grade is opt-in',NEAR+"BuffTap.db.buffs.thorns=false; BuffTap.db.targetBuffs.thorns=false; aura('nameplate1',1126,'Mark of the Wild',1700,1800); refresh(); assert(not BuffTap.db.nearbyRankUpgrades and not BuffTap.action)")
 test('Nearby buff-grade offers exact higher known rank on healthy lower effect',GRADE+"assert(B.action and B.action.id==5232 and B.action.needState=='rank upgrade' and B.action.macroText:find('Mark of the Wild(Rank 2)',1,true))")
 test('Nearby buff-grade leaves an equal rank alone',GRADE+"auras.nameplate1[1].spellId=5232; refresh(); assert(not B.action)")
 test('Nearby buff-grade leaves a higher rank alone',GRADE+"auras.nameplate1[1].spellId=6756; refresh(); assert(not B.action)")

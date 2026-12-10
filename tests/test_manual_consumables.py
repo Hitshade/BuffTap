@@ -118,8 +118,8 @@ local f=put(manual('food')); local flask=put(manual('flask')); refresh()
 local a=assert(icon('food')); local b=assert(icon('flask')); a.scripts.PreClick(a,'LeftButton',false); a.scripts.PostClick(a,'LeftButton',false)
 b.scripts.PreClick(b,'LeftButton',false); b.scripts.PostClick(b,'LeftButton',false)
 assert(B.itemAttempts[f.id] and B.itemAttempts[flask.id])
-bags[f.id]=4; B:ObserveConsumableUse(); assert(B.confirmedItems.food==f.id and B.itemAttempts[flask.id])
-B:ObserveConsumableUse(flask.useSpell); assert(B.confirmedItems.flask==flask.id and not B.itemAttempts)
+bags[f.id]=4; B:ObserveConsumableUse(); assert(B.confirmedItems.food.id==f.id and B.itemAttempts[flask.id])
+B:ObserveConsumableUse(flask.useSpell); assert(B.confirmedItems.flask.id==flask.id and not B.itemAttempts)
 """)
 
 test('Projection does not validate or mutate pending effect checks', BASE+"""

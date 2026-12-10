@@ -179,6 +179,14 @@ function B:NormalizeSituations()
         for category in pairs(keys) do
           if type(source.spec[group][category])=="table" then
             local clean=self:CleanSituationCategory(category,source.spec[group][category])
+            for key,val in pairs(clean) do
+              if maps[key] and type(val)=="table" then
+                for mk in pairs(val) do if not self:SpecRoutes(category,key,mk) then val[mk]=nil end end
+                if not next(val) then clean[key]=nil end
+              elseif not self:SpecRoutes(category,key) then
+                clean[key]=nil
+              end
+            end
             if next(clean) then out.spec[group]=out.spec[group] or {}; out.spec[group][category]=clean end
           end
         end
@@ -243,6 +251,8 @@ function B:Preference(key)
 end
 
 function B:InvalidateSituationState()
+  self.blessingClassList=nil
+  self.groupAttempt=nil; self.groupFallbacks={}; self:CancelTimer("group-outcome")
   self.situationRevision=(self.situationRevision or 0)+1
   self.rankChoiceCache=nil; self.resolveCache=nil; self.coverCache=nil
   self.refreshClassList=nil; self.weaponPending=nil
@@ -261,7 +271,10 @@ function B:SyncSituation()
     self.situationDeferred=context~=self.situationCurrent or self.situationDirty or spec~=self.specCurrent
     self:UpdateSituationStatus(); return false
   end
-  local changed=self.situationCurrent~=context or self.situationDirty or spec~=self.specCurrent
+  local raid=A.Call(IsInRaid)
+  local rosterChanged=raid~=self.groupContextRaid
+  self.groupContextRaid=raid
+  local changed=self.situationCurrent~=context or self.situationDirty or spec~=self.specCurrent or rosterChanged
   self.situationDeferred=nil
   if changed then
     self.situationCurrent=context; self.specCurrent=spec; self.situationLive={}
@@ -338,14 +351,21 @@ function B:CustomizeSituation(context,category,custom)
 end
 
 function B:SetSpecValue(spec,category,key,value,mapKey)
-  if A.Combat() or (spec~=1 and spec~=2) or not self:SpecRoot() or categoryFor[key]~=category then return false end
+  if A.Combat() or (spec~=1 and spec~=2) or not self:SpecRoot() or categoryFor[key]~=category or not self:SpecRoutes(category,key,mapKey) then return false end
   local root=self:SpecRoot()
   root[spec]=root[spec] or {}
   local values=root[spec][category] or {}; root[spec][category]=values
   if mapKey~=nil then
     if not maps[key] or type(mapKey)~="string" then return false end
     values[key]=values[key] or {}
-    if value==nil then values[key][mapKey]=(key=="buffs" or key=="consumableFamilies") and "default" or false else values[key][mapKey]=value end
+    local base=self.db[key] and self.db[key][mapKey]
+    if value==base then
+      values[key][mapKey]=nil
+    elseif value==nil then
+      values[key][mapKey]=(key=="buffs" or key=="consumableFamilies") and "default" or false
+    else
+      values[key][mapKey]=value
+    end
     if not next(values[key]) then values[key]=nil end
   elseif maps[key] and type(value)=="table" then
     local copy=clone(value); values[key]=next(copy) and copy or nil

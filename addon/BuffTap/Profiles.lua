@@ -2,8 +2,8 @@
 local _,B=...
 local A=B.API
 -- An explicit allowlist prevents new buff/class options from becoming shared by accident.
-local shared={quietStatusText=true,nearbyInCombat=true,nearbyInCombatRule=true,manualThanks=true,thankMessage=true,reminderOnTop=true,campOnTop=true,supplyOnTop=true,iconStyle=true,campIconStyle=true,labelPosition=true,showSwipe=true,showOutOfRange=true,optionsPatchDot=true,optionsScale=true,optionsAccentMode=true,optionsAccentColor=true,optionsReduceMotion=true,nearbyScale=true,nearbyRows=true,nearbyWidth=true,nearbyNameVersion=true,nearbyFullNames=true,nearbyOpacity=true,labelSize=true,labelOutline=true,labelGap=true,campTextFont=true,campTextColor=true,campTextSize=true,campTextOutline=true,campTextGap=true,campShowCountdown=true,campShowStacks=true,effectStyle=true,effectColor=true,effectSpeed=true,effectUrgency=true,effectOnce=true,campReminder=true,campSize=true,campOpacity=true,campEffectStyle=true,campEffectColor=true,campEffectSpeed=true,campWarningVersion=true,campTrackBenefits=true,campTrackBag=true,campSound=true,campAnywhere=true,campWarning=true,campX=true,campY=true,nearbyEnabled=true,nearbyBuffing=true,nearbyShowAll=true,nearbyInvites=true,nearbyLocked=true,nearbyOnTop=true,nearbyFont=true,nearbyFontSize=true,nearbyFontOutline=true,nearbyShowLevel=true,nearbyMarkSocial=true,nearbyHideHeader=true,nearbyKeepLine=true,nearbyWhileResting=true,nearbyHoldShort=true,nearbyCastResult=true,nearbyAnimate=true,nearbyReturnFavor=true,nearbySocialAlert=true,nearbySocialFriends=true,nearbySocialGuild=true,socialSound=true,cleanseSoundEnabled=true,socialSoundEnabled=true,nearbyKeys=true,nearbyManaFloor=true,blockedPlayers=true,blockedGuilds=true,blockIgnored=true,blacklistTargets=true,blacklistInInstances=true,helperDismissMinutes=true,helperThankDelay=true,readyCheckTopUp=true,pauseNotes=true,nearbyX=true,nearbyY=true,showReminder=true,keys=true,size=true,opacity=true,x=true,y=true,glow=true,pulse=true,
-  nearbyRankUpgrades=true,nearbyProviderSort=true,
+local shared={quietStatusText=true,nearbyInCombat=true,nearbyInCombatRule=true,manualThanks=true,thankMessage=true,reminderOnTop=true,campOnTop=true,supplyOnTop=true,iconStyle=true,campIconStyle=true,labelPosition=true,showSwipe=true,showOutOfRange=true,optionsPatchDot=true,optionsScale=true,optionsAccentMode=true,optionsAccentColor=true,optionsReduceMotion=true,nearbyScale=true,nearbyRows=true,nearbyWidth=true,nearbyNameVersion=true,nearbyFullNames=true,nearbyOpacity=true,labelSize=true,labelOutline=true,labelGap=true,campTextFont=true,campTextColor=true,campTextSize=true,campTextOutline=true,campTextGap=true,campShowCountdown=true,campShowStacks=true,effectStyle=true,effectColor=true,effectSpeed=true,effectUrgency=true,effectOnce=true,campReminder=true,campSize=true,campOpacity=true,campEffectStyle=true,campEffectColor=true,campEffectSpeed=true,campWarningVersion=true,campTrackBenefits=true,campTrackBag=true,campSound=true,campAnywhere=true,campWarning=true,campX=true,campY=true,nearbyEnabled=true,nearbyBuffing=true,nearbyShowAll=true,nearbyInvites=true,nearbyLocked=true,nearbyOnTop=true,nearbyFont=true,nearbyFontSize=true,nearbyFontOutline=true,nearbyShowLevel=true,nearbyMarkSocial=true,nearbyHideHeader=true,nearbyKeepLine=true,nearbyWhileResting=true,nearbyHoldShort=true,nearbyCastResult=true,nearbyAnimate=true,nearbyReturnFavor=true,nearbySocialAlert=true,nearbySocialFriends=true,nearbySocialGuild=true,socialSound=true,cleanseSound=true,cleanseSoundEnabled=true,socialSoundEnabled=true,nearbyKeys=true,nearbyManaFloor=true,blockedPlayers=true,blockedGuilds=true,blockIgnored=true,blacklistTargets=true,blacklistInInstances=true,helperDismissMinutes=true,helperThankDelay=true,readyCheckTopUp=true,pauseNotes=true,nearbyX=true,nearbyY=true,showReminder=true,keys=true,size=true,opacity=true,x=true,y=true,glow=true,pulse=true,
+  nearbyRankUpgrades=true,
   showBuffName=true,showTargetName=true,showTimer=true,showGroupBadge=true,labelFont=true,labelColor=true,
   manualConsumablesDetached=true,manualConsumablesX=true,manualConsumablesY=true,
   sound=true,combatExpiry=true,bgSelfRecovery=true,buffQueue=true,reminderSound=true,alertSoundVersion=true,campAlertSound=true,supplySound=true,soundChannel=true,soundInterval=true,
@@ -18,7 +18,7 @@ local classKeys={"groupContextSettings","situationSettings","seconds","rebuffVer
   "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","blessingRoleChoices","blessingRolePriorities","roleGuess","targetBuffs","targetBuffSeconds","targetClasses","raidGroups",
   "blessingSelf","blessingSaved","consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableAutoOrder","soloGroupVersion","supplyCustom","supplyReminder","supplyAnywhere","pickerBagsOnly","consumableHideEmpty","suppliesEnabled","suppliesChat","suppliesSound","suppliesReadyCheck","supplySettings",
   "weaponLocation","weaponReminder","weaponMainHand","weaponOffHand","weaponApply","weaponReplace","weaponSkipEmpty","helperTrackingFollow","weaponChoices","weaponCoatings","weaponSeconds","weaponsPauseResting","consumablesPauseResting","consumablesInstanceOnly","consumableLocations","buffPets",
-  "helperTracking","helperTreasure","helperTracker","helperCoverage","helperPet","helperHealthstone","helperSoulstone","helperOath","oathAssigned","helperDemon","soulstoneParty","soulstoneRaid","soulstoneAssigned","soulstoneAssignedGUID","cleanseFirst","combatCleanse","combatCleanseGroup","combatGrid","smartShift","smartPreset"}
+  "helperTracking","helperTreasure","helperTracker","helperCoverage","helperPet","helperHealthstone","helperSoulstone","helperOath","oathAssigned","helperDemon","soulstoneParty","soulstoneRaid","soulstoneAssigned","soulstoneAssignedGUID","cleanseEnabled","cleanseTypes","cleanseSelf","cleanseGroup","cleanseTarget","cleanseNearby","cleansePreferAbolish","cleanseBorder","reviveEnabled","reviveGroup","reviveTarget","reviveRebirth","cleanseFirst","combatCleanse","combatCleanseGroup","combatGrid","smartShift","smartPreset"}
 local function clone(value,seen,depth)
   local t=type(value)
   if t=="string" or t=="boolean" or (t=="number" and A.Number(value)) then return value end
@@ -101,6 +101,11 @@ function B:ProfileSettings(legacy)
       if backup.showGroupBadge==nil then db.profile.showGroupBadge=clone(rawget(legacy,"showGroupIndicator")) end
       rawset(legacy,"profileMigrationBackup",backup); rawset(legacy,"profilesMigrated",1)
     end
+    -- Cleanse sound was character-local before joining the other profile sounds.
+    -- Preserve that choice on an already-migrated character before removing the raw field.
+    if db.profile.cleanseSound==nil and A.Text(rawget(legacy,"cleanseSound")) then
+      db.profile.cleanseSound=clone(rawget(legacy,"cleanseSound"))
+    end
     -- Remove shared raw fields so every subsequent write reaches AceDB.
     for key in pairs(shared) do rawset(legacy,key,nil) end
     setmetatable(legacy,{__index=function(_,key) if shared[key] then return db.profile[key] end end,
@@ -129,13 +134,23 @@ function B:ClassCopySources(profile)
 end
 function B:FinishProfileChange()
   self.itemAttempt=nil; self.itemAttempts=nil
+  self.consumablePending=nil; self.confirmedItems=nil; self.confirmedChecks=nil; self.effectPauses=nil
+  self.groupAttempt=nil; self.groupFallbacks={}; self:CancelTimer("group-outcome")
+  self.castRetry={}; self.castRetryAttempt=nil
+  self.nearbyResult=nil; self.nearbyCastAttempt=nil; self.nearbyBindingSignature=nil; self.nearbyBoundRow=nil
+  self.manualThanksQueue={}; if self.HideManualThanks then self:HideManualThanks() end
+  self.bgSelfRecovery=nil; self.editSpec=nil
+  self:CancelTimer("tracking-follow"); self.trackingFollowPending=nil
+  self:CancelTimer("combat-grid-setup"); self.combatGridSyncPending=nil
   if self.ClearSmartShift then self:ClearSmartShift("profile changed") end
   self.campPreviewUntil=nil
   if self.ClearAppearanceEdits then self:ClearAppearanceEdits() end
   self.helperThankSeen=nil; self.helperThankBaseline=nil; self.helperThankPending=nil; self.helperThankQueue={}
   self.helperThankRetries=0; self.helperThankRetryPending=nil; self:CancelTimer("thanks-send"); self:CancelTimer("thanks-settle")
-  self:InitDB(); self.appearance=nil; self.rankChoiceCache=nil; self.resolveCache=nil; self.coverCache=nil
+  self:InitDB(); self.appearance=nil; self.rankChoiceCache=nil; self.resolveCache=nil; self.coverCache=nil; self.blessingClassList=nil
   self:InvalidateAura(); self:InvalidateRoster()
+  if self.InvalidateConsumables then self:InvalidateConsumables() end
+  if self.InvalidateSupplies then self:InvalidateSupplies(false) end
   -- Rebuild secure bindings immediately while these operations are out of combat.
   self:Refresh(); self:SaveClassSetup()
   if self.UpdateCamping then self:UpdateCamping() end
@@ -152,6 +167,8 @@ function B:CreateSettingsProfile(name,copyCurrent)
   if copyCurrent then self.profileDB:CopyProfile(previous) end
   self:FinishProfileChange(); return true
 end
+local addedCleanseKeys={cleanseEnabled=true,cleanseTypes=true,cleanseSelf=true,cleanseGroup=true,cleanseTarget=true,
+  cleanseNearby=true,cleansePreferAbolish=true,cleanseBorder=true,reviveEnabled=true,reviveGroup=true,reviveTarget=true,reviveRebirth=true}
 function B:CopySettingsProfile(source,character)
   if A.Combat() or not cleanName(source) or source==self.profileDB:GetCurrentProfile() or type(self.profileDB.sv.profiles[source])~="table" then return false end
   local values
@@ -165,7 +182,13 @@ function B:CopySettingsProfile(source,character)
     values=entry.settings
   end
   self.profileDB:CopyProfile(source)
-  if values then for _,key in ipairs(classKeys) do self.db[key]=clone(values[key]) end end
+  if values then
+    for _,key in ipairs(classKeys) do
+      -- Older snapshots never recorded these fields. Absence is not a request to reset them.
+      if values[key]~=nil or not addedCleanseKeys[key] then self.db[key]=clone(values[key]) end
+    end
+    if values.situationSettings~=nil then self.db.situationsRetired=nil end
+  end
   self:FinishProfileChange(); return true
 end
 function B:ResetSettingsProfile()
@@ -217,12 +240,16 @@ local function encode(value,out,depth)
     out[#out+1]="}"
   else out[#out+1]="F" end
 end
+local MAX_IMPORT_BYTES=1048576
+local MAX_IMPORT_NODES=100000
 local function decode(text)
-  local pos=1
+  if type(text)~="string" or #text==0 or #text>MAX_IMPORT_BYTES then return nil end
+  local pos,nodes=1,0
   local value
   local function fail() error("bad",0) end
   function value(depth)
-    if depth>12 then fail() end
+    nodes=nodes+1
+    if depth>12 or nodes>MAX_IMPORT_NODES then fail() end
     local c=text:sub(pos,pos)
     if c=='"' then
       local close=pos+1; local parts={}
@@ -271,9 +298,12 @@ end
 local classSpellKeys={soloGroupVersion=true,blessingSelf=true,blessingSaved=true,buffs=true,priorities=true,buffSeconds=true,buffCharges=true,buffAlerts=true,salvationVersion=true,salvationMigration=true,targetClassBlessings=true,
   targetBlessingFallback=true,targetBlessingClasses=true,targetBlessingPriorities=true,blessingGroupOverrides=true,blessingRaidDefaults=true,
   blessingPartyMode=true,blessingPartyUniform=true,blessingPartyExcluded=true,groupBlessingPriorities=true,blessingAssignments=true,
-  blessingClasses=true,buffGroups=true,buffClasses=true,buffGroupNeed=true,buffRoles=true,buffSelf=true,blessingRoleChoices=true,targetBuffs=true,
+  blessingClasses=true,buffGroups=true,buffClasses=true,buffGroupNeed=true,buffRoles=true,buffSelf=true,blessingRoleChoices=true,blessingRolePriorities=true,targetBuffs=true,
   targetBuffSeconds=true,targetClasses=true,groupContextSettings=true,situationSettings=true,weaponChoices=true,weaponCoatings=true,helperPet=true,
-  helperHealthstone=true,helperSoulstone=true,helperOath=true,oathAssigned=true,helperDemon=true,soulstoneParty=true,soulstoneRaid=true,soulstoneAssigned=true,soulstoneAssignedGUID=true,cleanseFirst=true}
+  helperHealthstone=true,helperSoulstone=true,helperOath=true,oathAssigned=true,helperDemon=true,soulstoneParty=true,soulstoneRaid=true,soulstoneAssigned=true,soulstoneAssignedGUID=true,
+  cleanseEnabled=true,cleanseTypes=true,cleanseSelf=true,cleanseGroup=true,cleanseTarget=true,cleanseNearby=true,cleansePreferAbolish=true,cleanseBorder=true,cleanseFirst=true,
+  reviveEnabled=true,reviveGroup=true,reviveTarget=true,reviveRebirth=true,
+  combatCleanse=true,combatCleanseGroup=true,combatGrid=true,smartShift=true,smartPreset=true}
 function B:ImportSettings(text)
   if A.Combat() or not self.db then return false,self:Text("Not available in combat.") end
   text=type(text)=="string" and text:gsub("[\r\n]",""):match("^%s*(.-)%s*$") or ""
@@ -300,6 +330,10 @@ function B:ImportSettings(text)
     end
     -- An older export has the Soulstone name but no player ID: never keep a stale ID beside a new name.
     if sameClass and data.class.soulstoneAssigned~=nil and data.class.soulstoneAssignedGUID==nil then self.db.soulstoneAssignedGUID="" end
+    -- Retire any pre-1.32 Party/Raid situation overrides carried inside an imported same-class setup.
+    if sameClass and data.class.situationSettings~=nil then self.db.situationsRetired=nil end
+    -- Re-run Salvation retirement if an older Paladin export predates salvationVersion.
+    if sameClass and data.class.salvationVersion==nil then self.db.salvationVersion=nil end
   end
   self:FinishProfileChange()
   if sameClass then return true,self:Text("Imported settings.") end

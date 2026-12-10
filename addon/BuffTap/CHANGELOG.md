@@ -1,3 +1,16 @@
+# BuffTap 1.32.3
+
+Maintenance release following independent source and lifecycle review and an owner-approved local beta.
+
+- Secure lifecycle: Nearby overrides now have a safety state driver and invalidate their binding cache on state transitions. Cancel stale icon-effect timers at combat entry and guard callbacks. Recover manual-thanks bindings after safety transitions. Non-secure setup dialogs close in combat without applying staged choices.
+- Persistence: preserve valid Paladin role priority/skip tokens and restrict imported role families. Protect class tools on cross-class imports, migrate obsolete same-class situation layers with backups, normalize imported blacklist/message/spec data, and clear session attempts/caches on profile changes. Bound decoder work; disable the drifted historical catalog exporter rather than silently regenerate current data.
+- Selection: modern readable aura lookup for optional tank inference; matching-type Abolish suppression; retain core PLAYER_UNGHOST registration; expire consumed-item confirmation records independently of remaining stock. Preserve pure ManualConsumables projection and route cleanup through its updater.
+- Preferences and input: Target/Nearby no longer depend on personal enable flags. Category resting choices are enforced at selection and click boundaries. Scope slash commands to active spec/group settings. Cache group membership at the out-of-combat synchronization boundary, preserving deferred combat transitions. Keep both main-button input phases; do not overwrite the initial item count on a held release.
+- Requests: automatically include eligible providers, keep missing blessing families independently selectable, suppress only readable same-provider blessing ownership, and cap each message to one blessing. Existing 180-second per-provider cooldown is unchanged. Premade dungeon requests use the instance channel.
+- UI/reporting: configure applicable unlearned Target spells and demons; store sparse class-filter edits; correct search capability filters, anchors and return paths; close stale pickers; improve reset guards, footer clearance and small-control alignment; avoid false stock alerts for reusable equipped utility gear. UTF-8-aware name redaction and profile-only redaction preserve useful report text.
+- Compatibility decisions: unknown helper range remains supported only after the live unit eligibility checks; UnitIsVisible does not prove line of sight. Unknown blessing timing still fails closed. Combat widgets and protected-frame behavior require native Forever verification; mocked checks cannot establish absence of taint.
+- Verification: regression and layout evidence is recorded in docs/reviews. Full mocked release suite: 4,510 PASS / 0 FAIL on the approved beta. Stable promotion changes only version metadata and release notes; all other packaged files match the tested beta. Owner accepted the installed beta; exhaustive native taint/class/raid coverage is not claimed. No new game-data build claim.
+
 # BuffTap 1.32.2
 
 Maintenance release following the 1.32.2-beta1 review.

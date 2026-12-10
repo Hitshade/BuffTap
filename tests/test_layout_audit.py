@@ -25,3 +25,27 @@ detects('Layout audit reports failed page builds',
 detects('Layout audit reports overlapping sibling controls',
         "BuffTap:Options(); local p=BuffTap.options.pages[1]; for i=1,2 do local b=CreateFrame('Button',nil,p); b:SetSize(90,26); b:SetPoint('TOPLEFT',100+(i-1)*10,-300); b:SetText('audit overlap probe'); b:Show() end",
         'overlapping controls (audit overlap probe')
+
+detects('Layout audit includes small controls',
+        "BuffTap:Options(); local p=BuffTap.options.pages[1]; for i=1,2 do local b=CreateFrame('Button',nil,p); b:SetSize(24,24); b:SetPoint('TOPLEFT',100+(i-1)*10,-300); b:SetText('small switch overlap'); b:Show() end",
+        'overlapping controls (small switch overlap')
+
+for view in ('buff','camp','supply','nearby','binding','interface'):
+    name='Layout audit: translated customization subview '+view
+    try:
+        found=layout_audit.audit('PRIEST',locale='deDE',inject="BuffTap:Options(); BuffTap.options.selectTab(8); BuffTap:SetAppearanceView('"+view+"')")
+        assert not found,found
+    except Exception as exc:
+        failures.append((name,str(exc)[:300])); print('FAIL',name,'::',exc)
+    else:
+        tests.append(name); print('PASS',name)
+
+for cls in ('DRUID','PALADIN','PRIEST'):
+    name='Layout audit: combat cleansing subview '+cls
+    try:
+        found=layout_audit.audit(cls,inject="BuffTap:Options(); BuffTap.options.selectTab(14); BuffTap:SetCleanseView('combat')")
+        assert not found,found
+    except Exception as exc:
+        failures.append((name,str(exc)[:300])); print('FAIL',name,'::',exc)
+    else:
+        tests.append(name); print('PASS',name)

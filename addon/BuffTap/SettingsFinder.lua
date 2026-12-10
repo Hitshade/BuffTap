@@ -11,7 +11,7 @@ local helpGroups,helpExclusions
 local function add(id,tab,view,title,anchor,terms,note,applies)
  registry[#registry+1]={id=id,tab=tab,view=view,title=title,anchor=anchor,terms=terms or "",note=note,applies=applies}
 end
-add("buffs.list",1,nil,"My buffs","buffScroll","personal self class buff priorities refresh seconds sound",nil,nil)
+add("buffs.list",1,nil,"My buffs","buffScroll","personal self class buff priorities refresh seconds sound use solo settings baseline","Personal buff choices apply in every situation; Different settings per spec can keep separate choices.",nil)
 add("buffs.expiry",1,nil,"Combat expiry warning","combatExpiry","expire combat warning",nil,nil)
 add("buffs.bg",1,nil,"Rebuff after BG deaths","bgRecovery","battleground recovery death personal buffs bg",nil,nil)
 add("buffs.form",1,nil,"SmartShift: restore previous form","smartShift","form ghost wolf",nil,"smartshift")
@@ -48,12 +48,12 @@ add("groups.enable",2,nil,"Enable party / raid","groupEnable","party raid group 
 add("groups.smart",2,nil,"Use group spells automatically","smartGroup","prayer brilliance greater threshold group version spell arcane gift of the wild fortitude spirit shadow protection kings wisdom might sanctuary",nil,nil)
 add("groups.threshold",2,nil,"Group threshold","groupCasting","one player solo self greater minimum needing three players threshold group version spell","Open the settings button to choose the minimum number of players.",nil)
 add("groups.coverage",2,nil,"Default coverage","groupSharedTitle","include my party subgroup raid groups recipients coverage",nil,nil)
-add("groups.buff",2,nil,"Per-buff customization","assignmentListTitle","class tank healer role self recipients who gets this buff single target when gone allow",nil,nil)
+add("groups.buff",2,nil,"Per-buff customization","groupEachCard","class tank healer role self recipients who gets this buff single target when gone allow",nil,nil)
 add("groups.pets",2,nil,"Buff pets","buffPets","pet group",nil,nil)
 add("groups.ready",2,nil,"Top up at ready checks","readyTopUp","ready check group",nil,nil)
 add("groups.role",2,nil,"Guess tanks from stance","roleGuess","tank healer role stance",nil,nil)
-add("groups.paladin",2,nil,"Party blessings","blessingIntro","paladin class blessing kings wisdom might same everyone by class follow raid defaults group tank healer role order priority",nil,"PALADIN")
-add("groups.exceptions",2,nil,"Player exceptions","blessingIntro","paladin wisdom blessing exception remember player","Expand a class row to choose a player's blessing and Remember it.","PALADIN")
+add("groups.paladin",2,nil,"Party blessings","blessingCardB","paladin class blessing kings wisdom might same everyone by class follow raid defaults group tank healer role order priority",nil,"PALADIN")
+add("groups.exceptions",2,nil,"Player exceptions","blessingCardB","paladin wisdom blessing exception remember player","Expand a class row to choose a player's blessing and Remember it.","PALADIN")
 add("groups.greater",2,nil,"Use Greater Blessings","blessingSmart","paladin greater reagent blessing kings wisdom might sanctuary group version",nil,"PALADIN")
 add("groups.follow",2,nil,"Follow My buffs","followBuffSettings","paladin assignment reset use buffs settings follow",nil,"PALADIN")
 add("groups.filters",2,nil,"Recipient filters","blessingFilterButton","paladin exclude skip players class filter recipients blessing",nil,"PALADIN")
@@ -153,7 +153,7 @@ add("interface.accent",8,"interface","Accent colour","accentMode","theme color c
 add("interface.scale",8,"interface","Window scale","optionsScaleSlider","interface options size scale",nil,nil)
 add("interface.motion",8,"interface","Reduce animation","reduceMotion","motion animation",nil,nil)
 add("interface.language",8,"interface","Language","languageChoice","english translation locale","All characters. Reload to apply. Spell and item names keep the game's language.",nil)
-add("interface.reset",8,"interface","Restore interface defaults",nil,"interface theme reset defaults",nil,nil)
+add("interface.reset",8,"interface","Restore interface defaults","restoreInterface","interface theme reset defaults",nil,nil)
 add("thanks.enable",9,nil,"Thank players who buff me solo","helpers.checks.helperThanks","thank emote solo",nil,nil)
 add("thanks.outside",9,nil,"Thank players outside my group","helpers.thanksOutsiders","thank outsider group",nil,nil)
 add("thanks.rest",9,nil,"Keep thanking while resting","helpers.thanksResting","thank town inn resting",nil,nil)
@@ -161,12 +161,11 @@ add("thanks.manual",9,nil,"Offer a manual thank-you","helpers.manualThanks","tha
 add("thanks.message",9,nil,"Thank-you message","helpers.thankMessage","thank message whisper %s",nil,nil)
 add("thanks.emote",9,nil,"Solo response emote","helpers.thankEmote","thank salute emote",nil,nil)
 add("thanks.delay",9,nil,"Delay","helpers.thankDelay","thank delay seconds",nil,nil)
-add("requests.enable",4,nil,"Offer buff requests in Nearby","helpers.requestEnable","request ask party raid buffs enable switch",nil,nil)
+add("requests.enable",4,nil,"Offer buff requests in Nearby","helpers.requestEnable","request ask party raid buffs enable switch provider providers potential",nil,nil)
 add("requests.group",4,nil,"Party and raid","helpers.groupRequestEnable","request ask party group raid buffs",nil,nil)
 add("requests.chat",4,nil,"Dungeon chat","helpers.groupRequestPartyChat","request dungeon chat",nil,nil)
 add("requests.message",4,nil,"Message","helpers.requestMessage","request ask message whisper",nil,nil)
 add("requests.buffs",4,nil,"Buffs to request","helpers.requestBuffsAnchor","request buff buffs choose which blessing kings wisdom might thorns desired",nil,nil)
-add("requests.provider",4,nil,"Show potential providers","helpers.providerSort","request nearby providers",nil,nil)
 add("helpers.dismiss",9,nil,"Right-click to dismiss a reminder","helpers.checks.helperDismiss","dismiss right click duration",nil,nil)
 add("helpers.duration",9,nil,"Dismiss lasts","helpers.dismissMinutes","dismiss seconds minutes duration",nil,nil)
 add("helpers.restore",9,nil,"Restore reminders","helpers.restoreButton","restore dismissed buff stronger suppression","Camp snooze and stock alerts have separate restore controls.",nil)
@@ -249,14 +248,24 @@ local function hit(text,token)
  end
 end
 local nearbyRequirements={["nearby.buff"]="buffs",["nearby.rest"]="actions",["nearby.short"]="short",["nearby.rank"]="upgrades",["nearby.favor"]="buffs",["nearby.mana"]="actions",["nearby.pvp"]="actions"}
+local groupCapRequirements={["groups.smart"]="pairs",["groups.threshold"]="pairs",["groups.pets"]="pets",["groups.ready"]="maintenance",["groups.role"]="roles"}
+local legacyContextCategory={["buffs.context"]="buffs",["buffs.solo"]="buffs",["consumables.context"]="consumables",["consumables.solo"]="consumables",["weapons.context"]="weapons",["weapons.solo"]="weapons",["buffs.reset"]="buffs",["consumables.reset"]="consumables",["weapons.reset"]="weapons"}
 local function applicable(e)
- if e.tab==14 and not B:CanCleanseAnything() then return false end
+ local class=A.Class("player")
+ if e.tab==14 and not B:CanCleanseAnything() and not B:CanConfigureRevive() then return false end
+ if (e.id=="cleanse.revive" or e.id=="cleanse.order") and not B:CanConfigureRevive() then return false end
+ if e.id=="cleanse.order" and not B:CanCleanseAnything() then return false end
  if (e.tab==2 or e.tab==3) and not e.id:match("^page%.") and not B:HasTargetedGroupBuffs() then return false end
- if (e.id=="groups.pets" or e.id=="groups.ready") and A.Class("player")=="PALADIN" then return false end
+ if (e.id=="groups.pets" or e.id=="groups.ready") and class=="PALADIN" then return false end
+ local groupCap=groupCapRequirements[e.id]
+ if groupCap and class~="PALADIN" and B.ClassGroupCapabilities then
+  if not B:ClassGroupCapabilities()[groupCap] then return false end
+ end
+ local legacyCat=legacyContextCategory[e.id]
+ if legacyCat and B.SituationLegacy and not B:SituationLegacy(legacyCat) then return false end
  if e.tab==1 and e.id:match("^buffs%.") and not B:HasPersonalReminderBuffs() then return false end
  local needed=nearbyRequirements[e.id]
  if needed and not B:NearbyCapabilities()[needed] then return false end
- local class=A.Class("player")
  if e.applies=="smartshift" then return class=="DRUID" or class=="SHAMAN" end
  if e.applies=="solosupport" then return B.SoloVersionSupported~=nil and B:SoloVersionSupported() end
  if e.applies=="pet" then return class=="HUNTER" or class=="WARLOCK" end
@@ -266,7 +275,7 @@ end
 local function resolve(path)
  if not path then return nil end
  local f=B.options
- local alternatives={groupEnable=f.groupEnable or f.blessingGroupEnable,smartGroup=f.smartGroup or f.blessingSmart,groupNeedSlider=f.groupNeedSlider or f.blessingThreshold,groupCasting=f.groupCasting or f.blessingCasting,assignmentListTitle=f.assignmentListTitle or f.blessingIntro,groupSharedTitle=f.groupSharedTitle or f.blessingIntro,roleGuess=f.roleGuess or f.blessingRoleGuess}
+ local alternatives={groupEachCard=f.groupEachCard or f.blessingCardB,groupEnable=f.groupEnable or f.blessingGroupEnable,smartGroup=f.smartGroup or f.blessingSmart,groupNeedSlider=f.groupNeedSlider or f.blessingThreshold,groupCasting=f.groupCasting or f.blessingCasting,assignmentListTitle=f.assignmentListTitle or f.blessingIntro,groupSharedTitle=f.groupSharedTitle or f.blessingIntro,roleGuess=f.roleGuess or f.blessingRoleGuess}
  if alternatives[path] then return alternatives[path] end
  local node=f
  local first=path:match("^[^.]+")
@@ -306,7 +315,7 @@ function B:SettingsResultValue(e)
  return L("Editing %s: %s",scope,L(self:LocationName(value)))
 end
 local function visibleAnchor(e)
- local anchor=resolve(e.anchor)
+ local anchor=resolve(e.id=="groups.buff" and A.Class("player")=="PALADIN" and "blessingCardB" or e.anchor)
  if anchor and anchor.IsVisible and anchor:IsVisible() then return anchor end
  local f=B.options
  -- Conditional/dynamic controls deliberately fall back to their visible pane, never an invisible target.
@@ -453,7 +462,8 @@ function B:LinkNavigate(go)
  local ok,err=pcall(go)
  f.finderNavigating=nil
  if not ok then error(err,0) end
- if f.activeTab==state.tab and f.appearanceView==state.appearance then return end
+ if f.activeTab==state.tab and f.appearanceView==state.appearance and self.cleanseView==state.cleanse and self.buffsHelpersView==state.helpers then return end
+ state.fromLink=true
  f.settingsBack=state; f.settingsNotice:SetText(""); f.settingsBackButton:Show()
 end
 function B:ClearSettingsHighlight() hideHighlight() end
@@ -597,7 +607,10 @@ function B:BuildSettingsFinder()
  notice:SetPoint("BOTTOMLEFT",202,42); notice:SetSize(706,58); notice:SetFrameLevel(f:GetFrameLevel()+40); notice:EnableMouse(false)
  notice:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1}); T.Surface(notice,"menu")
  f.settingsNotice=ui.label(notice,"",14,-10,"GameFontHighlightSmall",678); notice:Hide()
- back:SetScript("OnEnter",function() T.Tooltip(back,L("Search result"),f.settingsNotice:GetText()) end)
+ back:SetScript("OnEnter",function()
+  if f.settingsBack and f.settingsBack.fromLink then T.Tooltip(back,L("Back"),L("Return to the page you came from."))
+  else T.Tooltip(back,L("Search result"),f.settingsNotice:GetText()) end
+ end)
  back:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
  local function render()
   hint:SetShown((box:GetText() or "")=="" and not box:HasFocus())

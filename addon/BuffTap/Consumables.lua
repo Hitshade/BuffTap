@@ -317,7 +317,7 @@ function B:ResumeItemDataRetries()
       self:StartTimer("item-data:"..itemID,math.max(0.05,pending.nextAt-GetTime()),function()
         if B.itemRequestState and B.itemRequestState[itemID]==pending and not A.Combat() then
           B:RequestItemData(itemID)
-    
+
         end
       end)
     end
@@ -639,7 +639,14 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
     end
   end
   local missing,state,threshold,remaining,wake=self:ConsumableFamilyState(family,auras)
-  local used=self.confirmedItems and self.confirmedItems[family.key]
+  local record=self.confirmedItems and self.confirmedItems[family.key]
+  local used=type(record)=="table" and record.id or (A.Number(record) and record or nil)
+  local confirmedAt=type(record)=="table" and record.at or nil
+  if used and confirmedAt and GetTime()-confirmedAt>30 then
+    self.confirmedItems[family.key]=nil
+    if self.confirmedChecks then self.confirmedChecks[family.key]=nil end
+    used=nil
+  end
   if used then
     if missing==true and family.key~="food" then
       self.confirmedChecks=self.confirmedChecks or {}
@@ -718,7 +725,22 @@ function B:ConsumableLocation(family,settings)
   return self.db and self.db.consumablesInstanceOnly==true and "instances" or "everywhere"
 end
 
+function B:PruneConfirmedConsumables()
+  if not self.confirmedItems or not next(self.confirmedItems) then return end
+  local auras=self:GetAuras("player",false)
+  for key,record in pairs(self.confirmedItems) do
+    local expired=type(record)~="table" or not A.Number(record.at) or GetTime()-record.at>30
+    local family=self:ConsumableFamily(key)
+    local missing=family and auras and self:ConsumableFamilyState(family,auras)
+    if expired or missing==false then
+      self.confirmedItems[key]=nil
+      if self.confirmedChecks then self.confirmedChecks[key]=nil end
+    end
+  end
+end
+
 function B:SelectConsumable()
+  self:PruneConfirmedConsumables()
   if not self.db or not self:Preference("consumablesEnabled") then return nil,"consumables disabled" end
   local resting=self.db.consumablesPauseResting and A.Call(IsResting)==true; if resting then return nil,"consumables paused while resting" end
   if self.stats then self.stats.consumableSelects=(self.stats.consumableSelects or 0)+1 end
@@ -739,12 +761,12 @@ end
 
 -- Pre/PostClick run for both input phases; neither proves an item was used.
 -- A short, bounded attempt record is confirmed by bag loss or our use spell.
-function B:BeforeConsumableClick(action)
+function B:BeforeConsumableClick(action,down)
   local count=safeItemCount(action.itemID)
   if not count then return end
   self.itemAttempts=self.itemAttempts or {}
   local old=self.itemAttempts[action.itemID]
-  if old and old.id==action.itemID and GetTime()-old.at<2 then return end
+  if old and old.id==action.itemID and (down==false or GetTime()-old.at<2) then return end
   local info=self.itemMeta and self.itemMeta[action.itemID]
   self.itemAttempt={id=action.itemID,count=count,at=GetTime(),family=action.familyKey,
     spellID=info and info.spellID,delay=action.pendingSeconds or 2}
@@ -765,7 +787,7 @@ function B:ObserveConsumableUse(spellID)
     elseif (count and count<attempt.count) or (matches==1 and spellID==attempt.spellID) then
     self.consumablePending=self.consumablePending or {}
     self.consumablePending[attempt.family]=GetTime()+math.max(5,attempt.delay)
-    self.confirmedItems=self.confirmedItems or {}; self.confirmedItems[attempt.family]=attempt.id
+    self.confirmedItems=self.confirmedItems or {}; self.confirmedItems[attempt.family]={id=attempt.id,at=GetTime()}
     if self.confirmedChecks then self.confirmedChecks[attempt.family]=nil end
     attempts[id]=nil; if self.itemAttempt==attempt then self.itemAttempt=nil end
     self:InvalidateConsumables(); self:InvalidateAura("player")

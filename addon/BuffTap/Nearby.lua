@@ -8,7 +8,7 @@ local targetChoice=B.TargetBlessingChoice
 -- Forever's second UnitName return is the character's surname (not a realm).
 function B:NearbySurname(unit)
   local ok,_,surname=pcall(UnitName,unit)
-  if ok and type(surname)=="string" and surname~="" and not surname:find("[%c|]") then return surname end
+  if ok and A.Text(surname) and surname~="" and not surname:find("[%c|]") then return surname end
 end
 -- Buff requests default to what helps your class: Intellect and Spirit for mana users, Might and Wisdom
 -- for the classes their catalog entries target, everything else for everyone. A saved choice always wins.
@@ -41,7 +41,7 @@ function B:TargetBlessingChoice(entry)
   if choice~=nil or not entry.nearby then return choice end
   local choices={}
   for _,def in ipairs(self:ClassList()) do
-    if def.kind=="blessing" and not def.singleKey and self:Enabled(def) and self:TargetBuffEnabled(def) then choices[#choices+1]=def end
+    if def.kind=="blessing" and not def.singleKey and self:TargetBuffEnabled(def) then choices[#choices+1]=def end
   end
   if not self.db.targetBlessingFallback then choices=choices[1] and {choices[1]} or {} end
   return self:PickBlessingPriority(entry,choices,true)
@@ -472,8 +472,7 @@ function B:NearbyNeeds(entry,list)
   local scans,errors={},{}
   local holdShort=self:NearbyHoldsShort()
   for _,def in ipairs(list) do
-    local enabled=self:Enabled(def) or (explicit and def.kind=="blessing") or (def.classWide and self:TargetBuffEnabled(def))
-    if enabled and self:TargetBuffEnabled(def) and not def.singleKey and not (holdShort and def.short)
+    if self:TargetBuffEnabled(def) and not def.singleKey and not (holdShort and def.short)
       and (def.kind=="single" or def.kind=="blessing") and self:Supported(def)
       and (explicit and def.kind=="blessing" or (def.kind=="blessing" and fits(def,entry.class)) or (def.kind~="blessing" and self:TargetClassAllowed(def,entry.class,true))) then
       -- Favor: refresh once a quarter of their buff is gone.
@@ -682,13 +681,15 @@ end
 -- Watches your own buffs (out of combat) for new or refreshed ones cast by another player.
 function B:ScanFavors()
   if not self.db or not self:NearbyCapabilities().buffs or self.db.nearbyReturnFavor==false or not self.db.nearbyEnabled or A.Combat() then return end
+  if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return end
+  if not (C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function") then return end
   self.favorAuras=self.favorAuras or {}
   local seen,primed={},self.favorAurasPrimed
   for i=1,40 do
     local ok,a=pcall(C_UnitAuras.GetAuraDataByIndex,"player",i,"HELPFUL")
-    if not ok or type(a)~="table" then break end
+    if not ok or type(a)~="table" or not A.Public(a) then break end
     local id,exp,src=a.auraInstanceID,a.expirationTime,a.sourceUnit
-    if A.Public(id) and A.Public(exp) and A.Public(src) and A.Number(exp) then
+    if A.Number(id) and A.Number(exp) and A.Public(src) then
       seen[id]=true
       local prev=self.favorAuras[id]
       local fresh=(prev==nil and primed) or (prev and exp>prev+1)
@@ -752,7 +753,7 @@ function B:NearbyPlayers()
         if entry.marker=="blocked" then self.nearbyCounts.blocked=self.nearbyCounts.blocked+1
         elseif entry.marker and self.db.pvpProtection==true then self.nearbyCounts.flagged=self.nearbyCounts.flagged+1 end
         entry.groupRequest=grouped and self.db.groupRequests==true and self:RequestableBuffs(entry)~=nil or false
-        entry.requestProvider=self.db.nearbyProviderSort==true and entry.marker~="blocked" and self:RequestableBuffs(entry)~=nil or false
+        entry.requestProvider=not grouped and self.db.nearbyRequests==true and entry.marker~="blocked" and self:RequestableBuffs(entry)~=nil or false
         local needs=#entry.actions>0
         if needs then self.nearbyCounts.need=self.nearbyCounts.need+1 end
         if needs or entry.groupRequest or entry.requestProvider or (self.db.nearbyShowAll and not grouped) then out[#out+1]=entry end
@@ -897,6 +898,16 @@ function B:RequestableBuffs(entry,scope)
   if A.Call(UnitIsUnit,entry.unit,"player")==true then return nil end
   local myClass=A.Class("player"); if not myClass or (not group and entry.class==myClass) then return nil end
   local scan=self:GetAuras("player",false); if not scan then return nil end
+  if entry.class=="PALADIN" then
+    for _,aura in ipairs(scan) do
+      if self:BlessingAuraFamily(aura) and A.Number(aura.expirationTime)
+        and (aura.expirationTime==0 or aura.expirationTime>GetTime()) then
+        local caster=self:AuraCasterGUID("player",aura)
+        local same=A.Text(aura.sourceUnit) and A.Call(UnitIsUnit,aura.sourceUnit,entry.unit)==true
+        if same or (A.Text(caster) and A.Text(entry.guid) and caster==entry.guid) then return nil end
+      end
+    end
+  end
   local list={}
   for _,def in ipairs(self:RequestDefinitions()) do
     if def.class==entry.class and self:RequestEnabled(def) then
@@ -910,8 +921,13 @@ function B:RequestableBuffs(entry,scope)
   return #list>0 and list or nil
 end
 function B:BuffRequestText(list)
-  local names={}
-  for _,def in ipairs(list) do names[#names+1]=A.Call(C_Spell and C_Spell.GetSpellName,def.ranks[#def.ranks]) or def.name end
+  local names={}; local blessing=false
+  for _,def in ipairs(list) do
+    if def.kind~="blessing" or not blessing then
+      names[#names+1]=A.Call(C_Spell and C_Spell.GetSpellName,def.ranks[#def.ranks]) or def.name
+      if def.kind=="blessing" then blessing=true end
+    end
+  end
   local joined=table.concat(names,", ")
   local template=A.Text(self.db.requestMessage) and self.db.requestMessage~="" and self.db.requestMessage or self:Text("Hi! Could I get %s, please? Thank you!")
   template=template:gsub("[|%c]","")
@@ -1116,7 +1132,7 @@ function B:NearbyDisplayList(list)
   for _,entry in ipairs(list) do
     if not seen[entry.guid] and #out<MAX_UNITS then out[#out+1]={entry=entry,fresh=true}; seen[entry.guid]=true end
   end
-  if not frozen and not self.db.nearbyShowAll and self.db.nearbyProviderSort then
+  if not frozen and not self.db.nearbyShowAll and self.db.nearbyRequests then
     local rank={}; for i,entry in ipairs(list) do rank[entry.guid]=i end
     table.sort(out,function(a,b) return (rank[a.entry.guid] or 999)<(rank[b.entry.guid] or 999) end)
   end
@@ -1134,7 +1150,7 @@ function B:NearbyDisplayList(list)
       -- nothing needed, the newest arrival comes first, so newcomers always appear in the same place.
       local as,bs=(a.entry.socialKind or a.entry.social)~=nil,(b.entry.socialKind or b.entry.social)~=nil
       if as~=bs then return as end
-      if not an and self.db.nearbyProviderSort and a.entry.requestProvider~=b.entry.requestProvider then return a.entry.requestProvider==true end
+      if not an and self.db.nearbyRequests and a.entry.requestProvider~=b.entry.requestProvider then return a.entry.requestProvider==true end
       if not an then
         local at,bt=arrived[a.entry.guid] or 0,arrived[b.entry.guid] or 0
         if at~=bt then return at>bt end
@@ -1372,10 +1388,12 @@ function B:CreateNearbyWindow()
       local edge=wash(row,"BORDER",.55,.47,.30,.70); edge:SetSize(16,16); row.iconEdges[j]=edge
     end
     row:SetScript("PreClick",function(button,mouse,down)
-      if A.Combat() then return end
+      if A.Combat() or mouse~="LeftButton" then return end
+      if down==false and button.nearbyPressed then button.nearbyPressed=nil; return end
+      button.nearbyPressed=down==true or nil
       local action=button.action; self:SetNearbyRowPayload(button,nil)
       if not button.nearbySafetyReady then return end
-      if mouse=='LeftButton' and self:NearbyClickWaiting(action) then return end
+      if self:NearbyClickWaiting(action) then return end
       local failed=self.nearbyResult
       if action and failed and failed.state=="fail" and failed.action==action then
         self:ClearCastRetry(action); self.nearbyNeedCache={}; self.nearbySnapshot=nil
@@ -1924,14 +1942,16 @@ function B:Refresh(...)
   if self.db then self:SyncNearby() end
   self.classListPassActive=true; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
   self.nearbySnapshot=nil
-  local result=refresh(self,...)
-  if self.db and not A.Combat() then
+  local okRefresh,result=pcall(refresh,self,...)
+  self.classListPassActive=nil; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
+  if okRefresh and self.db and not A.Combat() then
     local ok,err=pcall(self.UpdateNearbyWindow,self)
     if not ok then self.nearbySetupError="Nearby window unavailable"; self:AddDiag(self.nearbySetupError) end
     self:WatchNearbyRange()
     if self.db.nearbyEnabled and self.nextWakeDelay then self:ScheduleWake(self.nextWakeDelay+.03,"nearby threshold/retry") end
   end
   self.classListPassActive=nil; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
+  if not okRefresh then error(result,0) end
   return result
 end
 local validate=B.Validate

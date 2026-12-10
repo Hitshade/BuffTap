@@ -180,6 +180,7 @@ function B:UpdateManualConsumables()
   if not any or unsafe() or self.editModeActive or pause then
     self.manualConsumableEntries={}; self:DisarmManualConsumables(); return
   end
+  self:PruneConfirmedConsumables()
   local entries,nextWake=self:ManualConsumableProjection(self:GetAuras("player",false),self:RebuildConsumableCache(false))
   self:ConsiderWake(nextWake)
   self.manualConsumableEntries=entries

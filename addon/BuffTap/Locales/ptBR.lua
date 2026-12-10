@@ -2057,3 +2057,19 @@ B.Locales.ptBR["Click reminders only. Off keeps the greyed icon with a 0."]="Som
 B.Locales.ptBR["Class colors"]="Cores de classe"
 
 B.Locales.ptBR["Keep separate choices for your two specs. Buff choices and priorities, weapon buffs, consumables, and weapon and consumable timers follow your active spec. Buff refresh timers are shared. You can prepare Spec 2 before learning dual spec."]="Salve escolhas separadas para suas duas especializações. Os buffs escolhidos e suas prioridades, os buffs de arma, os consumíveis e os tempos de renovação de armas e consumíveis seguem sua especialização ativa. Os tempos de renovação dos buffs de feitiços são compartilhados. Você pode preparar a Esp. 2 antes de aprender a dupla especialização."
+
+B.Locales.ptBR["Players who could give you a selected missing buff appear automatically, even when they need nothing from you. Friendly nameplates are required for nearby players outside your group."]="Jogadores que podem fornecer um buff selecionado que falta aparecem automaticamente, mesmo que não precisem de nada seu. Jogadores próximos fora do seu grupo precisam das placas de nome de aliados."
+
+-- Independent control and review clarifications.
+local L=B.Locales["ptBR"]
+L["Return to the page you came from."]="Voltar à página anterior."
+L["Enable supply warnings on the Supplies page first."]="Ative primeiro os avisos na página Suprimentos."
+L["Offer this spell to friendly targets independently of your personal reminders."]="Oferecer este feitiço a alvos amigáveis independentemente dos lembretes pessoais."
+L["Changes apply to friendly targets and Nearby players. Untouched classes keep the defaults below. Party and raid use Groups."]="As alterações afetam alvos amigáveis e jogadores próximos. Classes não alteradas mantêm os padrões abaixo. Grupos e raides usam Grupos."
+L["Keybind offers items on your normal binding; Click uses separate click-only icons."]="Tecla oferece itens com seu atalho habitual; Clique usa ícones separados."
+
+B.Locales.ptBR["Hover the main consumable reminder or a separate Click food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice."]="Passe o mouse sobre o lembrete principal ou um ícone de Clique de comida, frasco ou elixir para escolher outro item compatível nas bolsas. Use esse lembrete para aplicá-lo."
+B.Locales.ptBR["Requires friendly player nameplates (normally Shift+V). Tracks up to 40 observed players, with configurable visible rows and a scrollbar. Shift-left-click the minimap icon toggles the window. Stays open for invites during combat unless Keep open in combat is turned off."]="Requer placas de jogadores amigáveis (normalmente Shift+V). Acompanha até 40 jogadores, com linhas visíveis ajustáveis e barra de rolagem. Shift-clique esquerdo no ícone do minimapa alterna a janela. Permanece aberta para convites em combate, salvo se Manter aberta em combate estiver desativado."
+B.Locales.ptBR["Personal buff choices apply in every situation; Different settings per spec can keep separate choices."]="As escolhas pessoais valem em todas as situações; os ajustes por especialização permitem escolhas separadas."
+
+B.Locales.ptBR["Enable this family to monitor its selected effects. Keybind offers items on your normal binding; Click uses separate click-only icons. Enable consumable reminders above too. Preferences stay saved when supplies run out."]="Ative esta categoria para acompanhar os efeitos selecionados. Tecla oferece itens com seu atalho habitual; Clique usa ícones separados. Ative também os lembretes de consumíveis acima. Suas preferências ficam salvas quando o estoque acaba."

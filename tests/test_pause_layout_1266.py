@@ -40,11 +40,11 @@ test('Combat interruption of the pause timer cannot restore a camp icon',CAMP+
 MANUAL=fixture('test_manual_consumables.py','BASE')+"put(manual('food')); refresh(); local b=assert(icon('food')); assert(b.action); "
 for state,change in [
  ('resting',"B.db.consumablesPauseResting=true; IsResting=function() return true end"),
- ('global resting',"B.db.pauseResting=true; IsResting=function() return true end"),
  ('temporary pause',"B:PauseReminders(5)"),
  ('excluded instance scope',"B.db.consumablesInstanceOnly=true; IsInInstance=function() return false,'none' end")]:
  test('Manual items caption and holder all hide for '+state,MANUAL+change+
       "; refresh(); for _,v in ipairs(B.manualConsumableButtons) do assert(not v.shown and not v.attrs.type1 and not v.attrs.item) end; assert(not B.manualConsumableCaption.shown and not B.manualConsumableHolder.shown and #B.manualConsumableEntries==0)")
+test('Manual items ignore ordinary buff resting pause',MANUAL+"B.db.pauseResting=true; B.db.consumablesPauseResting=false; IsResting=function() return true end; refresh(); assert(icon('food') and B.manualConsumableCaption.shown)")
 test('Manual items resume with fresh payloads when their city pause ends',MANUAL+
      "B.db.consumablesPauseResting=true; IsResting=function() return true end; B.events.scripts.OnEvent(nil,'PLAYER_UPDATE_RESTING'); assert(not b.shown); IsResting=function() return false end; B.events.scripts.OnEvent(nil,'PLAYER_UPDATE_RESTING'); b=assert(icon('food')); assert(b.shown and b.action and b.attrs.type1=='item' and B.manualConsumableCaption.shown)")
 test('A stale Manual click is disarmed before a pending pause refresh',MANUAL+

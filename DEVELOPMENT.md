@@ -1,3 +1,7 @@
+## 1.32.3 release preparation (2026-12-10)
+
+Owner approved the installed beta and publication. Full mocked suite passed 4,510/0 on 1.32.3-beta1; owner explicitly requested reusing it rather than repeating the suite. Promotion changes only Engine/TOC version labels and three release-note records; all other 155 package files match the tested beta. All 57 Lua modules compile, ten in-game versions retained, 160-file ZIP byte/integrity verified. SHA256: `9040c5df1e55dc655feb6c9843eb52fcbe2944cd8c9c8bb67da81190e1a9680b`. No open/recent issues or open PRs found in the preflight GitHub check. Native acceptance is owner-reported, not exhaustive automated taint coverage. Publication receipts follow after submission.
+
 ## 1.32.2 published on GitHub; CurseForge processing (2026-12-10)
 
 - Owner requested a full review and authorized publication if good. Repository-wide review: `docs/reviews/1.32.2-full-review.md`. No unresolved release blocker found. Existing beta fixes retained; additionally guarded restricted talent-diagnostics values and removed obsolete tooltip translations/comment. No broad refactor or native gameplay claim.

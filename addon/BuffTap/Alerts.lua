@@ -121,7 +121,7 @@ function B:NormalizeAlerts()
   for _,key in ipairs({"reminderSound","supplySound","campAlertSound","cleanseSound","socialSound"}) do
     local value=self.db[key]
     if retiredBetaSounds[value] then value=retiredBetaSounds[value]; self.db[key]=value end
-    local shared=type(value)=="string" and value:sub(1,4)=="lsm:" and #value>4 and #value<=512
+    local shared=type(value)=="string" and value:sub(1,4)=="lsm:" and #value>4 and #value<=512 and not value:find("[%c|]")
     -- Unknown or retired choices fall back to the BuffTap default for that alert.
     -- 1.22.0 defaults (new characters): Cleansing wash, Glass chime, Harp arpeggio, Warm bell, Happy hello.
     if not valid[value] and not shared then self.db[key]=key=="campAlertSound" and "harp" or key=="cleanseSound" and "bell" or key=="socialSound" and "hello" or key=="supplySound" and "glass" or "cleanse" end
@@ -245,10 +245,18 @@ function B:PlayAlert(kind,preview,previewSound,alertAction)
   if kind=="reminder" and not preview and not self:BuffAlertAllowed(alertAction or self.action) then return false end
   local soundAction=alertAction or self.action
   local social=kind=="social"
-  if not preview and not social and self.ReminderPauseReason and self:ReminderPauseReason() then return false end
+  local independent=kind=="reminder" and soundAction and (soundAction.source=="consumable" or soundAction.source=="weapon-reminder")
+  if not preview and not social then
+    local reason
+    if independent then reason=self:ActionPauseReason(soundAction)
+    elseif self.ReminderPauseReason then reason=self:ReminderPauseReason() end
+    if reason then return false end
+  end
   -- A temporarily unavailable resting read must not let an automatic sound
   -- escape an enabled pause. Explicit previews and opt-in social alerts differ.
-  if not preview and not social and self.db.pauseResting and A.Call(IsResting)~=false then return false end
+  local restPause=self.db.pauseResting
+  if independent then restPause=self.db[soundAction.source=="consumable" and "consumablesPauseResting" or "weaponsPauseResting"] end
+  if not preview and not social and restPause and A.Call(IsResting)~=false then return false end
   if not preview and not self:AlertCategoryEnabled(kind) then return false end
   local now=GetTime()
   if not preview and not social and self.lastAlertSound and now-self.lastAlertSound<self.db.soundInterval then return false end
@@ -272,10 +280,10 @@ function B:PlayAlert(kind,preview,previewSound,alertAction)
   end
   if type(player)~="function" then return false end
   local ok,result=pcall(player,value,self.db.soundChannel)
-  if (not ok or result==false) and player~=PlaySound and type(PlaySound)=="function" then
+  if (not ok or result~=true) and player~=PlaySound and type(PlaySound)=="function" then
     ok,result=pcall(PlaySound,12867,self.db.soundChannel)
   end
-  if not ok or result==false then return false end
+  if not ok or result~=true then return false end
   self.lastAlertInfo={kind=kind,preview=preview==true,at=now,
     resting=A.Call(IsResting),pauseResting=self.db.pauseResting==true}
   if not preview and not social then self.lastAlertSound=now end

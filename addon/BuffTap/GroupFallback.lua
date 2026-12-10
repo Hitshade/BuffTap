@@ -90,6 +90,7 @@ function B:GroupFallbackEvent(event,unit,message,spellID,extraSpellID)
     return
   end
   if event=="UI_ERROR_MESSAGE" and A.Text(message) then
+    if attempt.terminal and attempt.error then return end
     attempt.error=message; attempt.transient=false
     for _,key in ipairs(transientErrors) do
       if A.Text(_G[key]) and message==_G[key] then attempt.transient=true end

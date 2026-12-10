@@ -1,3 +1,7 @@
+# Catalog metadata is maintained in Lua and this historical exporter has drifted.
+# Refuse to overwrite the live catalog until its overrides are reconciled.
+raise SystemExit("Historical catalog generator disabled: reconcile current Catalog.lua metadata before regenerating.")
+
 from pathlib import Path
 import csv, json, hashlib, re, argparse
 
