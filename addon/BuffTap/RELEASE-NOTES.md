@@ -1,3 +1,17 @@
+# BuffTap 1.32.2
+
+Clearer personal blessing behavior and separate buff priorities for your specs.
+
+- Your personal reminder keeps an enabled blessing you cast on yourself, including Wisdom or Might, and refreshes it normally. Group buffing continues to use its assignments.
+- With Different settings per spec enabled, changing the buff order for one spec now leaves the other alone. Existing shared priorities remain the starting point.
+- All buff rows show which spec you are editing. Refresh timings for spell buffs remain shared.
+
+Thank you, antarek and Skjoldur, for helping identify these improvements!
+
+Every cast still requires your regular input. Party and raid buff assignments keep their existing behavior.
+
+---
+
 # BuffTap 1.32.1
 
 ## Tidier pages and a clearer way back

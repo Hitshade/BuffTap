@@ -55,16 +55,16 @@ function B:SpecProbeLines()
   add(probe("C_ClassTalents.GetActiveConfigID",CT.GetActiveConfigID))
   -- Per spec group: which specialization it holds and which talent configuration belongs to it.
   local okGroups,groups=pcall(function() return type(GetNumSpecGroups)=="function" and GetNumSpecGroups() or 0 end)
-  groups=math.max(2,okGroups and tonumber(groups) or 0)
+  groups=math.max(2,okGroups and A.Number(groups) and groups or 0)
   for group=1,math.min(groups,4) do
     local okIndex,index=pcall(function() return type(SI.GetSpecialization)=="function" and SI.GetSpecialization(false,false,group) end)
     local line="Group "..group..": spec index "..(okIndex and show(index) or "error")
-    if okIndex and tonumber(index) and type(SI.GetSpecializationInfo)=="function" then
-      local okInfo,id,name,_,_,role=pcall(SI.GetSpecializationInfo,tonumber(index),false,false,nil,nil,group)
+    if okIndex and A.Number(index) and index>=1 and index%1==0 and type(SI.GetSpecializationInfo)=="function" then
+      local okInfo,id,name,_,_,role=pcall(SI.GetSpecializationInfo,index,false,false,nil,nil,group)
       line=line.." = "..(okInfo and show(id,name,role) or "info error")
       if okInfo and type(CT.GetConfigIDsBySpecID)=="function" and A.Public(id) then
         local okIds,ids=pcall(CT.GetConfigIDsBySpecID,id)
-        line=line.." | saved loadouts "..(okIds and type(ids)=="table" and #ids or "?")
+        line=line.." | saved loadouts "..(okIds and A.Public(ids) and type(ids)=="table" and #ids or "?")
       end
     end
     if type(SI.GetCombatConfigIDForSpecGroup)=="function" then

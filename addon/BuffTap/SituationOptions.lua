@@ -53,7 +53,7 @@ function B:BuildContextControls(parent,category,ui)
     group.specCheck.visualInsetX=18
     -- Long translations must not run into the status text that starts at x 232.
     if group.specCheck.Text and type(group.specCheck.Text.SetWidth)=="function" then group.specCheck.Text:SetWidth(184); group.specCheck.Text:SetWordWrap(false) end
-    ui.addHelp(group.specCheck,"Different settings per spec","Keep separate choices for your two specs. Which buffs, weapon buffs and consumables to keep up, and their weapon and consumable timers, follow the spec you are in. Buff timers and everything else are shared. You can set up Spec 2 before you learn dual spec.")
+    ui.addHelp(group.specCheck,"Different settings per spec","Keep separate choices for your two specs. Buff choices and priorities, weapon buffs, consumables, and weapon and consumable timers follow your active spec. Buff refresh timers are shared. You can prepare Spec 2 before learning dual spec.")
     group.specLabel=ui.label(parent,"Editing",470,-43,"GameFontDisableSmall",64); group.specLabel:SetJustifyH("RIGHT")
     group.specButtons={}
     for i=1,2 do

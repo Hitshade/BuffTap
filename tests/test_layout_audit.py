@@ -5,8 +5,23 @@ BASELINE=0   # every page is clean; keep it that way (use T.PlaceCentered / T.Co
 def check(cls):
     found=sorted(set(layout_audit.audit(cls)))
     assert len(found)<=BASELINE, '%d findings, baseline %d: %s'%(len(found),BASELINE,found)
-for cls in ('DRUID','PALADIN','WARLOCK','HUNTER','SHAMAN','ROGUE'):
+for cls in ('DRUID','PALADIN','WARLOCK','HUNTER','SHAMAN','ROGUE','MAGE','PRIEST','WARRIOR'):
     name='Layout audit: same-row controls align (%s)'%cls
     try: check(cls)
     except Exception as exc: failures.append((name,str(exc)[:300])); print('FAIL',name,'::',exc); continue
     tests.append(name); print('PASS',name)
+
+def detects(name,inject,needle):
+    try:
+        found=layout_audit.audit('PALADIN',inject=inject)
+        assert any(needle in finding for finding in found),found
+    except Exception as exc:
+        failures.append((name,str(exc)[:300])); print('FAIL',name,'::',exc); return
+    tests.append(name); print('PASS',name)
+
+detects('Layout audit reports failed page builds',
+        "BuffTap:Options(); local f=BuffTap.options; local select=f.selectTab; f.selectTab=function(tab) if tab==2 then error('injected build failure') end; return select(tab) end",
+        'page build failed:')
+detects('Layout audit reports overlapping sibling controls',
+        "BuffTap:Options(); local p=BuffTap.options.pages[1]; for i=1,2 do local b=CreateFrame('Button',nil,p); b:SetSize(90,26); b:SetPoint('TOPLEFT',100+(i-1)*10,-300); b:SetText('audit overlap probe'); b:Show() end",
+        'overlapping controls (audit overlap probe')

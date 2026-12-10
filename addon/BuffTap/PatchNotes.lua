@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.2",title="Your blessing, your spec",items={
+  "Personal blessing reminders keep an enabled blessing you applied yourself, such as Wisdom, instead of replacing it with a higher-priority Kings. It still refreshes when due. Group buffing keeps its existing assignments.",
+  "My buffs priorities now save separately when Different settings per spec is enabled. Every buff row shows the spec you are editing; buff refresh timers remain shared.",
+  "Thank you, antarek and Skjoldur, for reporting the blessing and spec behavior!"}},
  {version="1.32.1",title="Tidier pages and a clearer way back",items={
   "New on Consumables: Hide when out of stock. When it is on, the Click icon for something you have run out of goes away instead of sitting there greyed out with a 0. It is off unless you turn it on.",
   "A Back button now appears at the bottom of the sidebar whenever a link takes you to another page, such as Friend sound, Window appearance, Customize look or Open Nearby. One click returns you to where you were.",
@@ -57,11 +61,7 @@ B.PatchNotes={
  {version="1.30.12",title="A little less hesitation nearby",items={
   "While solo outdoors, Nearby can offer another missing blessing when the existing blessing's caster is unknown and fallback is enabled. Recent successful casts help prevent repeated swapping. An initial replacement is still possible.",
   "Your known blessings stay protected. Direct Target, groups, dungeons and battlegrounds keep their existing rules. Thanks to Gisborne for raising this!"}},
- {version="1.30.11",title="A little help from your group",items={
-  "Party and raid buff requests can now list group members without friendly nameplates. Enable them in Helpers, then use Nearby to ask for selected buffs you are missing. Main-icon and minimap tooltips also show who might help.",
-  "Optional Dungeon chat sends your clicked request to group chat in a five-player dungeon. It starts off; whispers remain the default and the three-minute wait per player still applies.",
-  "More Nearby messages, tooltips and Supplies explanations are translated.",
-  "Thank you, tinect, for contributing the group-request improvements, translation fixes and tests!"}},
+
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

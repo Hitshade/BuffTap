@@ -33,8 +33,6 @@ function B:SpecGroup()
 end
 
 -- Every class can keep separate choices per spec (a tank, healer and damage dealer want different buffs, oils and stones).
--- Either-or buff families always carry the spec tag; other rows only say when the specs differ.
-local specBuffFamilies={magearmor=true,seals=true,paladinaura=true,shields=true,aspects=true,demonarmor=true}
 function B:SpecApplies(category)
   return category=="consumables" or category=="weapons" or category=="buffs"
 end
@@ -43,7 +41,7 @@ function B:SpecRoutes(category,key,mapKey)
   if not self:SpecApplies(category) then return false end
   if category~="buffs" then return true end
   if type(mapKey)~="string" then return false end
-  if key=="buffs" then return self:FindBuff(mapKey)~=nil end
+  if key=="buffs" or key=="priorities" then return self:FindBuff(mapKey)~=nil end
   -- Shield charge refresh belongs to the shield row, so it follows the spec with it.
   return key=="buffCharges" and (mapKey=="lightning-shield" or mapKey=="water-shield")
 end
@@ -87,8 +85,8 @@ function B:SpecTag(category,item)
   local spec=self:EditSpec(); if not spec then return "" end
   if category=="buffs" then
     if not self:SpecRoutes("buffs","buffs",item.key) then return "" end
-    -- Either-or rows always say which spec you are editing; other rows only say when the specs differ.
-    if item.coverageFamily~=nil and specBuffFamilies[item.coverageFamily]==true then return "  |cff9a8cff"..self:Text("Spec %d",spec).."|r" end
+    -- Every buff's enable choice and priority follows this spec; timers remain shared.
+    return "  |cff9a8cff"..self:Text("Spec %d",spec).."|r"
   end
   local names={item.key}
   for _,child in ipairs(item.children or {}) do names[#names+1]=child.key end

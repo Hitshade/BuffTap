@@ -4,7 +4,7 @@ import sys, json
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
 ROOT=Path(__file__).resolve().parents[1]; ADDON=ROOT/'addon/BuffTap'
-def audit(cls,locale=None):
+def audit(cls,locale=None,inject=None):
     lua=LuaRuntime(unpack_returned_tuples=True)
     lua.execute((ROOT/'tests/mock.lua').read_text())
     if locale: lua.execute("GetLocale=function() return "+json.dumps(locale)+" end")
@@ -15,6 +15,7 @@ def audit(cls,locale=None):
     lua.execute('BuffTap:InitDB(); BuffTap:Refresh()')
     lua.execute((ROOT/'tests/nearby_preview_record.lua').read_text(encoding='utf-8-sig'))
     lua.execute((ROOT/'tests/layout_audit.lua').read_text())
+    if inject: lua.execute("playerClass="+json.dumps(cls)+"; "+inject)
     res=lua.eval("AUDIT('%s')"%cls)
     return [res[i] for i in range(1,len(res)+1)]
 if __name__=='__main__':

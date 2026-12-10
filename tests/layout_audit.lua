@@ -6,7 +6,8 @@ function AUDIT(cls)
  playerClass=cls; BuffTap:Options(); local f=BuffTap.options
  local findings={}
  for tab=1,15 do
-  local ok=pcall(function() f.selectTab(tab) end)
+  local ok,err=pcall(function() f.selectTab(tab) end)
+  if not ok then findings[#findings+1]='tab '..tab..': page build failed: '..tostring(err) end
   if ok then
    local byId={}; for _,n in ipairs(recorded) do byId[n.id]=n end
    local function vis(n) while n do if n.visible==false then return false end; n=byId[n.parent] end return true end
@@ -26,7 +27,7 @@ function AUDIT(cls)
     for i=1,#g do for j=i+1,#g do
      local a,b=g[i],g[j]
      if math.abs(a.cy-b.cy)<=8 and a.x+a.n.w>b.x and b.x+b.n.w>a.x then
-      -- overlapping side by side horizontally is a separate bug; skip
+      findings[#findings+1]=string.format('tab %d: overlapping controls (%s #%d %d,%d %dx%d | %s #%d %d,%d %dx%d)',tab,nm(a.n),a.n.id,a.x,a.y,a.n.w,a.n.h,nm(b.n),b.n.id,b.x,b.y,b.n.w,b.n.h)
      elseif math.abs(a.cy-b.cy)<=8 and math.max(a.x-(b.x+b.n.w),b.x-(a.x+a.n.w))<=30 then
       local d=math.abs(a.cy-b.cy)
       if d>0 then findings[#findings+1]=string.format('tab %d: centre off by %.1f (%s h%d @%d,%d | %s h%d @%d,%d)',tab,d,nm(a.n),a.n.h,a.x,a.y,nm(b.n),b.n.h,b.x,b.y) end

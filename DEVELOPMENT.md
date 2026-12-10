@@ -1,3 +1,11 @@
+## 1.32.2 reviewed and ready for publication (2026-12-10)
+
+- Owner requested a full review and authorized publication if good. Repository-wide review: `docs/reviews/1.32.2-full-review.md`. No unresolved release blocker found. Existing beta fixes retained; additionally guarded restricted talent-diagnostics values and removed obsolete tooltip translations/comment. No broad refactor or native gameplay claim.
+- Final release suite **4,442 PASS / 0 FAIL**, exit 0; all **57 Lua files compile**. Committed evidence will be `docs/reviews/1.32.2-full-suite.txt`. Preliminary run was stopped for the diagnostics fix and is not counted.
+- Three release-note audiences reconciled; ten in-game versions; antarek and Skjoldur credited. Last preflight GitHub search found no open issues/PRs or new issues updated today. Earlier #13/#9 remain resolved, not new release claims.
+- Package `../releases/BuffTap-1.32.2.zip`: 160 files, 7,963,312 bytes, SHA256 `e58d178139e3c9e14b568ea0bd5410488f4cbb3351e09be98b4796ea15b9e22c`. Verified every packaged file and ZIP integrity. No WTF/SavedVariables accessed.
+- Publication in progress; append receipts after external verification. Local installed beta1 is unchanged so far.
+
 # BuffTap development record
 
 ## 1.32.0 published on GitHub and CurseForge (2026-12-09)

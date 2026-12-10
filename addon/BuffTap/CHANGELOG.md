@@ -1,3 +1,17 @@
+# BuffTap 1.32.2
+
+Maintenance release following the 1.32.2-beta1 review.
+
+- Route My buffs priority map entries through the existing spec layer. Unedited specs inherit the existing base order; disabling spec settings restores that shared order. No settings are cleared and export/import preserves the layer.
+- Retain a confirmed own, enabled, active personal blessing family during personal maintenance; refresh that family with its existing timer. Do not infer ownership from another caster or unreadable identity. Tactical, disabled and expired blessings do not satisfy the policy. Explicit Party/Raid plans and legacy active group casting remain unchanged. Input validation rechecks retention to refuse stale replacement actions.
+- Label all spec-routed buff rows consistently and clarify shared refresh timers in all four supported locales.
+- Harden the geometry audit against swallowed page-build errors and overlapping controls. Track reparenting in its recorder so moved controls are evaluated in their actual panels. This remains a mocked geometry check, not native visual proof.
+- Guard restricted spec-count/index/loadout values before conversion or counting in the read-only talent diagnostics. The full check-up retains its section instead of reporting it unavailable.
+- Remove the obsolete spec-tag comment and superseded tooltip translations.
+- Thanks to antarek and Skjoldur for the reports.
+
+Validation: full mocked release suite **4,442 PASS / 0 FAIL**, exit 0; all **57 Lua files compile**. No native gameplay test is claimed.
+
 # BuffTap 1.32.1
 
 Polish release on top of 1.32.0. One new option, a way back after cross-page links, smoother scrolling, real icons in place of placeholders, and a round of layout fixes with a new geometry check. Saved-variable change: one new per-profile key, `consumableHideEmpty` (default `false`); nothing is migrated or cleared. Everything below was checked against the mocked game API only; none of it was observed in the Forever client by the person who wrote this note.

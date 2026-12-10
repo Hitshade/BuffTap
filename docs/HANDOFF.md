@@ -1,3 +1,30 @@
+## 1.32.2 reviewed and ready for publication (2026-12-10)
+
+- Owner requested a full review and authorized publication if good. Repository-wide review: `docs/reviews/1.32.2-full-review.md`. No unresolved release blocker found. Existing beta fixes retained; additionally guarded restricted talent-diagnostics values and removed obsolete tooltip translations/comment. No broad refactor or native gameplay claim.
+- Final release suite **4,442 PASS / 0 FAIL**, exit 0; all **57 Lua files compile**. Committed evidence will be `docs/reviews/1.32.2-full-suite.txt`. Preliminary run was stopped for the diagnostics fix and is not counted.
+- Three release-note audiences reconciled; ten in-game versions; antarek and Skjoldur credited. Last preflight GitHub search found no open issues/PRs or new issues updated today. Earlier #13/#9 remain resolved, not new release claims.
+- Package `../releases/BuffTap-1.32.2.zip`: 160 files, 7,963,312 bytes, SHA256 `e58d178139e3c9e14b568ea0bd5410488f4cbb3351e09be98b4796ea15b9e22c`. Verified every packaged file and ZIP integrity. No WTF/SavedVariables accessed.
+- Publication in progress; append receipts after external verification. Local installed beta1 is unchanged so far.
+
+## 1.32.2-beta1 built and installed (2026-12-10; uncommitted, unpublished)
+
+- Owner authorized the review fixes and local installation, explicitly no publication. Source remains in `review-1.32.1`; no commit/push/tag created.
+- My buffs priorities now route through existing spec settings. Existing base priorities remain inherited until edited; switching the feature off uses the shared base. All buff rows show the edited Spec; refresh timers remain shared. Updated the explanatory tooltip in deDE/esES/frFR/ptBR.
+- Personal Paladin maintenance retains an active, enabled normal/Greater blessing family only with confirmed own ownership, and refreshes that family's normal timer. Disabled, expired, tactical and unknown/other-caster effects do not establish retention. Explicit Party/Raid assignments and legacy active group casting retain their previous policies. Grouped personal-only maintenance can retain a blessing. Revalidate at input so a prepared Kings cannot replace newly applied Wisdom.
+- Audit now reports page-build errors and same-row control overlaps; the recorder follows SetParent so moved controls are checked in the correct panel. Audit expanded to all nine classes, with injected-failure/overlap tests. Still mocked geometry, not text clipping/native visual proof.
+- Verification: affected run 1,268 PASS, initially two failures in the newly added audit test fixtures (building DRUID options before switching the fixture class). Corrected fixture setup; audit rerun **101 PASS / 0 FAIL**, including both injected-error tests. All product regressions passed; 1,270 distinct focused checks passed across the runs. All **57 Lua files compile**. No full-suite rerun for this local beta. Logs `docs/reviews/1.32.2-focused.txt` and `1.32.2-audit.txt` preserve the actual results.
+- Package `../releases/betas/BuffTap-1.32.2-beta1.zip`: 160 files, 7,964,082 bytes, SHA256 `06c3d7ad7ed1535df791d1f90f1301d97e8741c761a83acad4101ed345d7a33c`. Packaging retains the 1.32.1 file set (five unused sound source files remain excluded). Three note audiences updated; PatchNotes retains ten entries and thanks antarek/Skjoldur.
+- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`; all 160 files verified against the package manifest. Backup `../releases/betas/installed-before-1.32.2-beta1-20261210-125344.zip`; receipt `../releases/betas/BuffTap-1.32.2-beta1-installed.json`. No WTF/SavedVariables accessed. Owner should `/reload` and inspect spec labels/order and personal blessing behavior. No native gameplay verification claimed.
+
+## Codex catch-up and review (2026-12-10; uncommitted)
+
+- Reviewed clean origin/main a96392a in `C:\Users\hitsh\Desktop\AI Projects\BuffTap\review-1.32.1`. The old `review-1.29.2` checkout is dirty and stale; it was left untouched.
+- Report: `docs/reviews/1.32.1-codex-review.md`. Confirmed in mocks: My buffs priority edits are shared across specs; solo Paladin Kings-first maintenance still asks for Kings while own enabled Wisdom is active. Spec labeling is inconsistent but blessing enable flags already are per spec. The layout audit has overlap/page-error blind spots.
+- No runtime changes, commits, version bumps, installation, publication or replies. Report before implementing non-trivial fixes. Preserve Party/Raid assignments when deciding personal blessing semantics.
+- Full release suite completed: **4,412 PASS / 0 FAIL**, exit 0, mocked API only. Log: `docs/reviews/1.32.1-codex-full-suite.txt`. Additional reproduction evidence: `docs/reviews/1.32.1-reproduction.txt`.
+- Verified CurseForge 1.32.1 is publicly listed as Main File. Read current comments: antarek and Skjoldur reports are still unanswered; earlier Hunter fix confirmed by its reporter. GitHub has no open issues; recently updated #13/#9 are closed.
+- The older cloud Project documents named in the desktop handoff are absent from this clone and were not updated; this entry and the report are the current local record.
+
 ## 1.32.1 publication (2026-12-09)
 
 - GitHub release v1.32.1 is published and marked Latest (target main, commit 892815c). Asset BuffTap-1.32.1.zip, 8,139,626 bytes, SHA256 ed76231d75f1712e1995c3165a5d76a54a53325bcee4111801ca395d989e0989 (matches the local package). The tag was created by GitHub on publish; Claude's sandbox could not push tags.

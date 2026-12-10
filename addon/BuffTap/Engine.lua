@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.1"
+B.version = "1.32.2"
 B.API = {}
 local A = B.API
 
@@ -2104,6 +2104,10 @@ function B:BlessingActionAllowed(action)
     return choice==nil or choice==(def.singleKey or def.key)
   end
   if not self:BlessingAssignmentsActive() then
+    if action.target=="player" and not action.quickTarget then
+      local retained=self:PersonalBlessingChoice(true)
+      if retained and retained~=(def.singleKey or def.key) then return false end
+    end
     -- An explicit personal solo choice is not a Party cast, so Party exclusion does not apply to it.
     if action.soloVersion then return self.IsPersonallySolo~=nil and self:IsPersonallySolo() and A.Call(UnitIsUnit,action.target,"player")==true and not action.blessingAssigned end
     if not action.quickTarget and self.db.blessingPartyExcluded and self:BlessingContext()=="Party"
@@ -2245,6 +2249,35 @@ function B:SetBlessingRolePriority(role,class,order,context)
   self:SetBlessingRoleChoice(role,class,"priority",context)
 end
 
+-- Personal maintenance only. Never override group plans, and never turn another
+-- Paladin's blessing (or unknown ownership) into satisfaction of our own choice.
+function B:PersonalBlessingChoice(force)
+  if A.Class("player")~="PALADIN" or self:BlessingAssignmentsActive() then return nil end
+  -- Legacy group casting also keeps its existing assignment/coverage behavior.
+  if self:GroupPreference("group") and (A.Call(IsInGroup)~=false or A.Call(IsInRaid)~=false) then return nil end
+  local auras=self:GetAuras("player",force,true)
+  if not auras or auras.incomplete then return nil end
+  local player=A.Call(UnitGUID,"player")
+  local retained
+  for _,aura in ipairs(auras) do
+    local key=self:BlessingAuraFamily(aura)
+    local def=key and self:FindBuff(key)
+    if def and def.kind=="blessing" and not def.singleKey and self:Enabled(def)
+      and A.Number(aura.expirationTime) and (aura.expirationTime==0 or aura.expirationTime>GetTime()) then
+      local own=A.Text(aura.sourceUnit) and (aura.sourceUnit=="player" or A.Call(UnitIsUnit,aura.sourceUnit,"player")==true)
+      if not own and A.Text(player) then
+        local caster=self:AuraCasterGUID("player",aura)
+        own=A.Text(caster) and caster==player
+      end
+      if own and self:Supported(def) and self:Resolve(def,"player") then
+        if retained and retained~=key then return nil end
+        retained=key
+      end
+    end
+  end
+  return retained
+end
+
 function B:RecipientAllowed(b,entry)
   if self:IsBroadcastBuff(b) then return entry.unit=="player" and not entry.pet end
   if entry.pet then
@@ -2262,7 +2295,13 @@ function B:RecipientAllowed(b,entry)
     return choice==nil or choice==(b.singleKey or b.key)
   end
   if entry.quickTarget then return self:TargetClassAllowed(b,entry.class,entry.nearby) end
-  if entry.unit=="player" then return self:SelfRecipientAllowed(b) end
+  if entry.unit=="player" then
+    if b.kind=="blessing" then
+      local retained=self:PersonalBlessingChoice()
+      if retained and retained~=(b.singleKey or b.key) then return false end
+    end
+    return self:SelfRecipientAllowed(b)
+  end
   return self:GroupRecipientAllowed(b,entry)
 end
 -- "Also on me" (Groups page, per party/raid setup): off means a buff you cast on others, such as
