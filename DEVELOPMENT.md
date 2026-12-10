@@ -1,10 +1,12 @@
-## 1.32.2 reviewed and ready for publication (2026-12-10)
+## 1.32.2 published on GitHub; CurseForge processing (2026-12-10)
 
 - Owner requested a full review and authorized publication if good. Repository-wide review: `docs/reviews/1.32.2-full-review.md`. No unresolved release blocker found. Existing beta fixes retained; additionally guarded restricted talent-diagnostics values and removed obsolete tooltip translations/comment. No broad refactor or native gameplay claim.
 - Final release suite **4,442 PASS / 0 FAIL**, exit 0; all **57 Lua files compile**. Committed evidence will be `docs/reviews/1.32.2-full-suite.txt`. Preliminary run was stopped for the diagnostics fix and is not counted.
 - Three release-note audiences reconciled; ten in-game versions; antarek and Skjoldur credited. Last preflight GitHub search found no open issues/PRs or new issues updated today. Earlier #13/#9 remain resolved, not new release claims.
 - Package `../releases/BuffTap-1.32.2.zip`: 160 files, 7,963,312 bytes, SHA256 `e58d178139e3c9e14b568ea0bd5410488f4cbb3351e09be98b4796ea15b9e22c`. Verified every packaged file and ZIP integrity. No WTF/SavedVariables accessed.
-- Publication in progress; append receipts after external verification. Local installed beta1 is unchanged so far.
+- GitHub published: source `94f32d489d33f0f2799ca013b3b9f1f32e88071a`, release `477100049`, tag `v1.32.2`, asset `861657691`; ZIP size and GitHub digest match. https://github.com/Hitshade/BuffTap/releases/tag/v1.32.2 .
+- CurseForge submitted as Release for 1.60.1, automatic publication, Embedded LibDBIcon retained. File `10197712`, last observed **Processing**, approval pending. Downloaded CDN ZIP SHA256 matches the package/GitHub asset. https://www.curseforge.com/wow/addons/bufftap/files/10197712 . No duplicate upload or public comment reply.
+- Stable installed to the existing Forever addon folder; all 160 files verified. Backup `../releases/betas/installed-before-1.32.2-20261210-131651.zip`. Receipts `../releases/receipts/BuffTap-1.32.2-{github,curseforge,installed}.json`. Owner can `/reload`; no native gameplay verification claimed.
 
 # BuffTap development record
 
