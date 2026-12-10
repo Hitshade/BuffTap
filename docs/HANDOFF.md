@@ -1,3 +1,11 @@
+## 1.32.3 published and installed (2026-12-10)
+
+- Owner approved the installed beta and publication. GitHub release is public: https://github.com/Hitshade/BuffTap/releases/tag/v1.32.3 . Source commit `73274eb90afca82039675e7a7d42e18282c31ca7`, release 477470829, asset 862858626. Asset digest and size verified.
+- CurseForge file **10205695** submitted as Release for 1.60.1 with automatic publication; observed **Processing**, approval pending: https://www.curseforge.com/wow/addons/bufftap/files/10205695 . Embedded LibDBIcon relation retained. CDN download hash matches GitHub/local package; no duplicate upload.
+- Package: 160 files, 7,971,780 bytes, SHA256 `9040c5df1e55dc655feb6c9843eb52fcbe2944cd8c9c8bb67da81190e1a9680b`. Only five version/note files differ from the approved beta; all other files match. Full beta suite 4,510 PASS / 0 FAIL reused at owner's explicit request; 57 Lua files compile and metadata/package checks pass. No full suite rerun during promotion.
+- Stable installed to the existing Forever addon folder, all 160 files verified; backup `../releases/betas/installed-before-1.32.3-20261210-184540.zip`. Receipts under `../releases/receipts/BuffTap-1.32.3-{build,github,curseforge}.json` and `../releases/betas/BuffTap-1.32.3-installed.json`. No WTF/SavedVariables access. Owner can `/reload`.
+- Preflight GitHub searches returned no open/recent issues or open PRs. No public comment replies requested or posted in this release. Native acceptance was owner-reported, not exhaustive combat taint/class/raid proof. Earlier publication holds below are historical and superseded by owner approval.
+
 ## 1.32.3 approved for publication (2026-12-10)
 
 - Owner accepted installed beta and authorized publication. Explicitly requested no full-suite rerun for metadata-only promotion; reused 4,510 PASS / 0 FAIL from the approved beta. Stable package differs only in the five version/note files; all other 155 files match the tested beta. All 57 Lua files compile; ten in-game versions; ZIP integrity and bytes verified.

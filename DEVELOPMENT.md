@@ -1,3 +1,11 @@
+## 1.32.3 published and installed (2026-12-10)
+
+- Owner approved the installed beta and publication. GitHub release is public: https://github.com/Hitshade/BuffTap/releases/tag/v1.32.3 . Source commit `73274eb90afca82039675e7a7d42e18282c31ca7`, release 477470829, asset 862858626. Asset digest and size verified.
+- CurseForge file **10205695** submitted as Release for 1.60.1 with automatic publication; observed **Processing**, approval pending: https://www.curseforge.com/wow/addons/bufftap/files/10205695 . Embedded LibDBIcon relation retained. CDN download hash matches GitHub/local package; no duplicate upload.
+- Package: 160 files, 7,971,780 bytes, SHA256 `9040c5df1e55dc655feb6c9843eb52fcbe2944cd8c9c8bb67da81190e1a9680b`. Only five version/note files differ from the approved beta; all other files match. Full beta suite 4,510 PASS / 0 FAIL reused at owner's explicit request; 57 Lua files compile and metadata/package checks pass. No full suite rerun during promotion.
+- Stable installed to the existing Forever addon folder, all 160 files verified; backup `../releases/betas/installed-before-1.32.3-20261210-184540.zip`. Receipts under `../releases/receipts/BuffTap-1.32.3-{build,github,curseforge}.json` and `../releases/betas/BuffTap-1.32.3-installed.json`. No WTF/SavedVariables access. Owner can `/reload`.
+- Preflight GitHub searches returned no open/recent issues or open PRs. No public comment replies requested or posted in this release. Native acceptance was owner-reported, not exhaustive combat taint/class/raid proof. Earlier publication holds below are historical and superseded by owner approval.
+
 ## 1.32.3 release preparation (2026-12-10)
 
 Owner approved the installed beta and publication. Full mocked suite passed 4,510/0 on 1.32.3-beta1; owner explicitly requested reusing it rather than repeating the suite. Promotion changes only Engine/TOC version labels and three release-note records; all other 155 package files match the tested beta. All 57 Lua modules compile, ten in-game versions retained, 160-file ZIP byte/integrity verified. SHA256: `9040c5df1e55dc655feb6c9843eb52fcbe2944cd8c9c8bb67da81190e1a9680b`. No open/recent issues or open PRs found in the preflight GitHub check. Native acceptance is owner-reported, not exhaustive automated taint coverage. Publication receipts follow after submission.
