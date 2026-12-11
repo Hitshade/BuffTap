@@ -2,6 +2,12 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.5",title="Easier searches and automatic weapon coatings",items={
+  "Settings search recognizes more everyday words and phrases in every supported language, including whispers, food choices, low-stock alerts and dungeon-only weapon reminders. English searches still work.",
+  "Find the English language option using its local name. Search handles more Chinese phrases without spaces, common word endings and compounds, and keeps exact setting names easy to find.",
+  "Weapons > Oils and stones has optional Auto choices for spell damage, healing and mana, or melee. Each hand selects a suitable usable item from your bags. An active coating in the chosen group is kept until refresh time; other coatings are left alone.",
+  "The None choice now explains that it stops oil and stone reminders for that hand without changing your class weapon buffs.",
+  "Thank you, tinect, for the automatic coating choices, clearer tooltips and tests!"}},
  {version="1.32.4",title="Full language support across WoW",items={
   "BuffTap now supports all 11 World of Warcraft client languages. Added Russian, Simplified Chinese, Traditional Chinese, Korean and Italian alongside English, German, Spanish, French and Portuguese.",
   "Chinese and Korean clients automatically use native game fonts for the BuffTap settings window and reminders so menus, spell names and player names remain clear, including when you choose the English language override.",
@@ -62,13 +68,6 @@ B.PatchNotes={
   "Weapons now offers Everywhere or Dungeons and raids in its settings card. Applies to oils, stones, poisons and class imbues, with separate Party, Raid and spec choices. Everywhere keeps the previous behavior. Thanks, robotrex71457!"}},
  {version="1.30.15",title="A second chance nearby",items={
   "Nearby can keep a player with an available nameplate in a deferred row after a range or sight failure. Your binding skips that player/spell for 10 seconds; click their row to retry sooner. Deferred rows move below others when you are not hovering the list. Thanks, Fastpoke!"}},
- {version="1.30.14",title="A quieter Nearby and room for more supplies",items={
-  "Buff requests now include Thorns. Show potential providers is renamed to explain that it can add players to Nearby, not just sort them. Requests still need your click.",
-  "Groups now offers Tanks for Amplify Magic, and Tanks or Healers for Dampen Magic. Existing buff choices stay as they were.",
-  "Thank you, tinect, for the request improvements, and abrockhoff for suggesting the Mage role choices!",
-  "Supplies now accepts Warn below and Want values up to 9,999, useful for arrows and other large stocks. Thanks, Jackster_s!",
-  "Customization > Nearby window has Hide idle and paused text. Explanations remain available on hover; invites and requests stay available.",
-  "Choose consumables from the icon now works on separate Manual food, flask and elixir reminders too. Thanks, Fastpoke, for the feedback!"}},
 
 }
 function B:PatchNotesUnread()

@@ -1,0 +1,13 @@
+enUS phrase top3 8 /8; word top3 5 /8; exact labels 193 / 193
+deDE phrase top3 8 /8; word top3 5 /8; exact labels 193 / 193
+esES phrase top3 8 /8; word top3 4 /8; exact labels 193 / 193
+frFR phrase top3 8 /8; word top3 5 /8; exact labels 193 / 193
+ptBR phrase top3 8 /8; word top3 4 /8; exact labels 193 / 193
+ruRU phrase top3 8 /8; word top3 5 /8; exact labels 193 / 193
+zhCN phrase top3 8 /8; word top3 5 /8; exact labels 193 / 193
+zhTW phrase top3 8 /8; word top3 5 /8; exact labels 193 / 193
+koKR phrase top3 8 /8; word top3 5 /8; exact labels 193 / 193
+itIT phrase top3 8 /8; word top3 4 /8; exact labels 193 / 193
+enGB phrase top3 8 /8; word top3 5 /8; exact labels 193 / 193
+esMX phrase top3 8 /8; word top3 4 /8; exact labels 193 / 193
+ptPT phrase top3 8 /8; word top3 4 /8; exact labels 193 / 193

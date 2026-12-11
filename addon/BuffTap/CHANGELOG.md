@@ -1,3 +1,22 @@
+# BuffTap 1.32.5
+
+## Added
+- Merged tinect's PR #14 (head 3b546b61bb310b75025a57bde9290c9c861534fc): opt-in automatic wizard-oil, mana-oil and melee-stone groups. Saved auto preferences resolve to concrete compatible, carried, usable items for existing selection, click-time validation, diagnostics and Supplies paths. Active same-group coatings are retained until their threshold; auto groups never replace unrelated coatings, including when replacement permission is enabled. Existing fixed choices/defaults remain.
+- Added a small SearchVocabulary module for all nine translated dictionaries and existing runtime locale aliases. Search resolves curated words, option-value names and phrases to existing destination terms; includes Chinese segmentation and selected compound/inflection variants. English UI override retains the client's task vocabulary. No network calls, extra gameplay polling or settings writes.
+
+## Fixed
+- Trim normalized title punctuation so exact-label queries retain first-tier ranking; preserve exact-label matches before synonym expansion. Negation cannot be dropped by related-result fallback. Unknown Chinese tails do not silently become partial matches.
+- Removed ambiguous Korean global mappings from generic all/enchanting words to rebirth/oil.
+- PR #14 distinguishes no-coating help from fixed oils and multi-rank stones, translates the existing manual-alert None label, and adds ten keys to every locale dictionary.
+
+## Compatibility and validation
+- No saved-variable migration. Downgrading to a version without auto coating support normalizes those new preferences back to None. Supplies tracks the currently resolved coating item, not a total across the auto group.
+- Search remains a bounded local finder, not arbitrary sentence understanding. Wording is machine-authored and native-speaker feedback remains useful. No new in-client validation is claimed by the maintainer; the contributor reports live testing of their feature.
+- Full release validation: **4,666 PASS / 0 FAIL** under mocked Lua 5.1, `docs/reviews/1.32.5-full-suite.txt`. The owner accepted the installed beta. The 13-code locale probe retained 2,509/2,509 exact-label routes and all 104 sampled task phrases in the intended top three; these authored samples do not establish general fluency. Nine dictionaries x 1,774 keys pass audit; all 63 Lua modules compile. The stable promotion changes only five metadata/note files; all 161 other package files match the approved beta.
+
+## Contributor thanks
+- Thank you, tinect, for the automatic coating groups, tooltip corrections, translations and regression tests in PR #14.
+
 # BuffTap 1.32.4
 
 Localization maintenance release adding dictionary coverage for all 11 official World of Warcraft client locales, native CJK/Hangul font routing, UTF-8-safe multilingual settings search, and refinements across all four existing translations.

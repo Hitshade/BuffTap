@@ -1,0 +1,4 @@
+LOCALE AUDIT PASS: 9 locale files (11 WoW client locales) x 1774 keys, 0 errors.
+PREFLIGHT PASS: version=1.32.5 | lua_compiled=63 | package_files=166 | patch_notes=10 entries (12135 B) | docs/HANDOFF.md gate=OK | _briefs/ numbering=OK (next=003)
+BUILT: C:\Users\hitsh\Desktop\AI Projects\BuffTap\_releases\BuffTap-1.32.5.zip (8248479 bytes, SHA256 be02d6747f7fe2e3a701cd92fdbc6017e374277cf1405cd30372c8d59ba5f1e9)
+REMINDER: Record package SHA-256 (be02d6747f7fe2e3a701cd92fdbc6017e374277cf1405cd30372c8d59ba5f1e9) and byte count (8248479) in the top '1.32.5' section of docs/HANDOFF.md before finishing your turn!

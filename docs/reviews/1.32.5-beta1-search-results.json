@@ -1,0 +1,3230 @@
+{
+  "labels": [
+    {
+      "locale": "enUS",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "deDE",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "esES",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "frFR",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "ptBR",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "ruRU",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "zhCN",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "zhTW",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "koKR",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "itIT",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "enGB",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "esMX",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    },
+    {
+      "locale": "ptPT",
+      "passed": 193,
+      "total": 193,
+      "misses": []
+    }
+  ],
+  "queries": [
+    {
+      "locale": "enUS",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "oil dungeon",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "mute sound",
+      "expected": "sound.default",
+      "results": [
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "food hover",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "low stock threshold",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "thank whisper",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "restore dismissed",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "cleanse combat",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "English language",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "oil",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "sound",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "sound.channel"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "hover",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "stock",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "whisper",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "restore",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "cleanse",
+      "expected": "cleanse.self",
+      "results": [
+        "page.14",
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "cleanse.restore",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "enUS",
+      "kind": "word",
+      "concept": "English language",
+      "query": "language",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "Waffenöl nur im Dungeon",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "Ton ausschalten",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "Essen beim Überfahren",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "Vorräte Warnschwelle",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "Danke flüstern",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "ausgeblendete Erinnerungen wiederherstellen",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "im Kampf reinigen",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "Sprache Englisch",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "Waffenöl",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "Ton",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "Überfahren",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "Vorräte",
+      "expected": "sup.stock",
+      "results": [
+        "page.15",
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "flüstern",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "wiederherstellen",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "reinigen",
+      "expected": "cleanse.self",
+      "results": [
+        "page.14",
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "deDE",
+      "kind": "word",
+      "concept": "English language",
+      "query": "Sprache",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "aceite solo en mazmorras",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "silenciar sonido",
+      "expected": "sound.default",
+      "results": [
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "comida al pasar el ratón",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "umbral de existencias",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "susurrar gracias",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "restaurar recordatorios descartados",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "disipar en combate",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "idioma inglés",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "aceite",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "sonido",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "ratón",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "binding.main",
+        "binding.nearby",
+        "helpers.quick"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "existencias",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "susurrar",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "restaurar",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "disipar",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "page.14",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "esES",
+      "kind": "word",
+      "concept": "English language",
+      "query": "idioma",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "huile seulement en donjon",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "couper le son",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "nourriture au survol",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "seuil de stock",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "chuchoter merci",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "rétablir les rappels masqués",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "dissiper en combat",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "langue anglaise",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "huile",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "son",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "survol",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "stock",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "chuchoter",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "rétablir",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "dissiper",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "page.14",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "frFR",
+      "kind": "word",
+      "concept": "English language",
+      "query": "langue",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "óleo só em masmorras",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "desativar som",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "comida ao passar o mouse",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "limite de estoque",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "sussurrar obrigado",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "restaurar lembretes dispensados",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "dissipar em combate",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "idioma inglês",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "óleo",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "som",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "mouse",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "binding.main",
+        "binding.nearby",
+        "helpers.quick"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "estoque",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "sussurrar",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "restaurar",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "dissipar",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "page.14",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ptBR",
+      "kind": "word",
+      "concept": "English language",
+      "query": "idioma",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "масло только в подземельях",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "отключить звук",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "еда при наведении",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "порог запасов",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "спасибо шепотом",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "восстановить скрытые напоминания",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "очищение в бою",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "английский язык",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "масло",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "звук",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "наведении",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "запасы",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "шепотом",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "восстановить",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "очищение",
+      "expected": "cleanse.self",
+      "results": [
+        "page.14",
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ruRU",
+      "kind": "word",
+      "concept": "English language",
+      "query": "язык",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "武器油 仅限副本",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "关闭声音",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "鼠标悬停选择食物",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "库存不足提醒",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "私聊感谢",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "恢复已忽略的提醒",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "战斗驱散",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "英语界面",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "武器油",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "声音",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "悬停",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "库存",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "私聊",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "恢复",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "驱散",
+      "expected": "cleanse.self",
+      "results": [
+        "page.14",
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "zhCN",
+      "kind": "word",
+      "concept": "English language",
+      "query": "语言",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "武器油 僅限副本",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "關閉音效",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "滑鼠懸停選擇食物",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "庫存不足提醒",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "密語感謝",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "恢復已忽略的提醒",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "戰鬥驅散",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "英文介面",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "武器油",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "音效",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "懸停",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "庫存",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "密語",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "恢復",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "驅散",
+      "expected": "cleanse.self",
+      "results": [
+        "page.14",
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "zhTW",
+      "kind": "word",
+      "concept": "English language",
+      "query": "語言",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "던전에서만 오일",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "소리 끄기",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "마우스 오버 음식 선택",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "재고 부족 알림",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "감사 귓속말",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "숨긴 알림 복원",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "전투 중 해제",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "영어 언어",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "오일",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "소리",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "오버",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "재고",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "귓속말",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "복원",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "해제",
+      "expected": "cleanse.self",
+      "results": [
+        "page.14",
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "koKR",
+      "kind": "word",
+      "concept": "English language",
+      "query": "언어",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "olio solo nelle spedizioni",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "disattivare suono",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "cibo al passaggio del mouse",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "soglia scorte",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "sussurrare grazie",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "ripristinare promemoria ignorati",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "dissolvi in combattimento",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "lingua inglese",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "olio",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "suono",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "mouse",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "binding.main",
+        "binding.nearby",
+        "helpers.quick"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "scorte",
+      "expected": "sup.stock",
+      "results": [
+        "page.15",
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "sussurrare",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "ripristinare",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "dissolvi",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "page.14",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "itIT",
+      "kind": "word",
+      "concept": "English language",
+      "query": "lingua",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "oil dungeon",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "mute sound",
+      "expected": "sound.default",
+      "results": [
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "food hover",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "low stock threshold",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "thank whisper",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "restore dismissed",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "cleanse combat",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "English language",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "oil",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "sound",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "sound.channel"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "hover",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "stock",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "whisper",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "restore",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "cleanse",
+      "expected": "cleanse.self",
+      "results": [
+        "page.14",
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "cleanse.restore",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "enGB",
+      "kind": "word",
+      "concept": "English language",
+      "query": "language",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "aceite solo en mazmorras",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "silenciar sonido",
+      "expected": "sound.default",
+      "results": [
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "comida al pasar el ratón",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "umbral de existencias",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "susurrar gracias",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "restaurar recordatorios descartados",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "disipar en combate",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "idioma inglés",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "aceite",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "sonido",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "ratón",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "binding.main",
+        "binding.nearby",
+        "helpers.quick"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "existencias",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "susurrar",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "restaurar",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "disipar",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "page.14",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "esMX",
+      "kind": "word",
+      "concept": "English language",
+      "query": "idioma",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "phrase",
+      "concept": "weapon location",
+      "query": "óleo só em masmorras",
+      "expected": "weap.location",
+      "results": [
+        "weap.location"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "phrase",
+      "concept": "mute reminders",
+      "query": "desativar som",
+      "expected": "sound.default",
+      "results": [
+        "sound.default"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "phrase",
+      "concept": "food hover",
+      "query": "comida ao passar o mouse",
+      "expected": "helpers.quick",
+      "results": [
+        "helpers.quick"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "phrase",
+      "concept": "stock threshold",
+      "query": "limite de estoque",
+      "expected": "sup.stock",
+      "results": [
+        "sup.stock"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "phrase",
+      "concept": "thank whisper",
+      "query": "sussurrar obrigado",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "phrase",
+      "concept": "restore dismissed",
+      "query": "restaurar lembretes dispensados",
+      "expected": "helpers.restore",
+      "results": [
+        "helpers.restore"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "phrase",
+      "concept": "combat cleanse",
+      "query": "dissipar em combate",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group",
+        "cleanse.size",
+        "cleanse.spacing",
+        "cleanse.columns",
+        "cleanse.grow",
+        "cleanse.subgroup"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "phrase",
+      "concept": "English language",
+      "query": "idioma inglês",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "word",
+      "concept": "weapon location",
+      "query": "óleo",
+      "expected": "weap.location",
+      "results": [
+        "weap.coating",
+        "weap.enable",
+        "weap.mode",
+        "weap.main",
+        "weap.off",
+        "weap.rest",
+        "weap.empty",
+        "weap.location"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "word",
+      "concept": "mute reminders",
+      "query": "som",
+      "expected": "sound.default",
+      "results": [
+        "sup.sound",
+        "camp.sound",
+        "sound.default",
+        "sound.cleanse",
+        "sound.camp",
+        "sound.supply",
+        "sound.social",
+        "buffs.list"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "word",
+      "concept": "food hover",
+      "query": "mouse",
+      "expected": "helpers.quick",
+      "results": [
+        "look.nearby.header",
+        "binding.main",
+        "binding.nearby",
+        "helpers.quick"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "word",
+      "concept": "stock threshold",
+      "query": "estoque",
+      "expected": "sup.stock",
+      "results": [
+        "sup.chat",
+        "cons.hideempty",
+        "sup.enable",
+        "sup.icon",
+        "sup.where",
+        "sup.add",
+        "sup.stock",
+        "sup.sound"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "word",
+      "concept": "thank whisper",
+      "query": "sussurrar",
+      "expected": "thanks.message",
+      "results": [
+        "thanks.heading",
+        "thanks.manual",
+        "thanks.message",
+        "requests.message"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "word",
+      "concept": "restore dismissed",
+      "query": "restaurar",
+      "expected": "helpers.restore",
+      "results": [
+        "sup.restore",
+        "helpers.restore",
+        "cleanse.restore",
+        "look.nearby.reset",
+        "interface.reset",
+        "cons.retry",
+        "camp.resume",
+        "weap.retry"
+      ],
+      "top3": true,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "word",
+      "concept": "combat cleanse",
+      "query": "dissipar",
+      "expected": "cleanse.self",
+      "results": [
+        "cleanse.order",
+        "cleanse.never",
+        "sound.cleanse",
+        "page.14",
+        "cleanse.enable",
+        "cleanse.self",
+        "cleanse.preview",
+        "cleanse.group"
+      ],
+      "top3": false,
+      "found": true
+    },
+    {
+      "locale": "ptPT",
+      "kind": "word",
+      "concept": "English language",
+      "query": "idioma",
+      "expected": "interface.language",
+      "results": [
+        "interface.language"
+      ],
+      "top3": true,
+      "found": true
+    }
+  ]
+}

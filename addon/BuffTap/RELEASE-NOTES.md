@@ -1,3 +1,18 @@
+# BuffTap 1.32.5
+
+## Find settings in your own words
+Settings search now recognizes more local terms for turning off sound, whisper thank-yous, food on mouseover, stock warnings, weapon reminders in dungeons and raids, and the English language option. Common phrases, selected word endings and Chinese text without spaces work more naturally. Exact setting names and English queries remain supported. Search only takes you to a setting; it does not change your choices.
+
+## Optional automatic oils and stones
+Under **Weapons > Oils and stones**, each hand can use an Auto choice for spell damage, healing and mana, or melee. BuffTap chooses a compatible usable item you carry, and checks again before application. A coating from that group already on your weapon stays until refresh time. An unrelated coating is left alone, even if you normally allow replacements.
+
+Your existing selections stay unchanged. None now clearly explains that it disables oils and stones for that hand without disabling class buffs such as poisons. Supplies shows the item the Auto choice currently selects.
+
+**Thank you, tinect, for contributing the automatic choices, clearer help and tests!**
+
+## Known limits
+Search vocabulary is broader, but cannot understand every sentence or certify native wording quality. Downgrading to an older version removes the new Auto selections, leaving None for those hands. Every cast or item use still requires your input, and combat restrictions remain unchanged.
+
 # BuffTap 1.32.4
 
 This update adds language coverage across every World of Warcraft client language, along with cleaner font handling and better settings search for international players.

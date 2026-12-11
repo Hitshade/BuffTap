@@ -255,8 +255,8 @@ local aliases={
  ["天賦"]="spec",["雙天賦"]="spec",["補給"]="stock",["營地"]="camp",["睡袋"]="camp",["快捷鍵"]="key",
  ["按鍵"]="key",["感謝"]="thank",["黑名單"]="blacklist",["寵物"]="pet",["靈魂石"]="soulstone",["治療石"]="healthstone",
  -- Korean (koKR)
- ["음식"]="food",["영약"]="flask",["비약"]="elixir",["오일"]="oil",["마법부여"]="oil",["숫돌"]="stone",
- ["독"]="poison",["해제"]="cleanse",["정화"]="cleanse",["부활"]="revive",["전부"]="rebirth",["소리"]="sound",
+ ["음식"]="food",["영약"]="flask",["비약"]="elixir",["오일"]="oil",["숫돌"]="stone",
+ ["독"]="poison",["해제"]="cleanse",["정화"]="cleanse",["부활"]="revive",["전투부활"]="rebirth",["소리"]="sound",
  ["효과음"]="sound",["휴식"]="resting",["대도시"]="resting",["여관"]="resting",["주변"]="nearby",
  ["파티"]="party",["공격대"]="raid",["공대"]="raid",["탱커"]="tank",["힐러"]="healer",["특성"]="spec",
  ["이중"]="spec",["보급품"]="stock",["화살"]="ammo",["야영"]="camp",["침낭"]="camp",["단축키"]="key",
@@ -298,7 +298,58 @@ local function normalized(s)
   for _,pair in ipairs(folds) do s=s:gsub(pair[1],pair[2]) end
  end
  -- Use explicit ASCII byte ranges so C-locale %p/%c/%s/lower never corrupt UTF-8 lead or continuation bytes.
- return s:gsub("[A-Z]",asciiLower):gsub("[^0-9a-z\128-\255]+"," ")
+ local text=s:gsub("[A-Z]",asciiLower):gsub("[^0-9a-z\128-\255]+"," ")
+ return text:match("^ *(.-) *$")
+end
+local vocabularyCache={}
+local function vocabulary()
+ -- The English override keeps the client's small task vocabulary available.
+ local locale=B.locale~="enUS" and B.locale or B.clientLocale
+ if vocabularyCache[locale] then return vocabularyCache[locale] end
+ local source=(B.SearchVocabulary or {})[locale]
+ local entries={{text="do not",word="never"},{text="don t",word="never"}}
+ if source then
+  for canonical,variants in pairs(source.words) do
+   for phrase in variants:gmatch("[^|]+") do entries[#entries+1]={text=normalized(phrase),word=canonical} end
+  end
+  for phrase in source.ignore:gmatch("[^|]+") do entries[#entries+1]={text=normalized(phrase),word=""} end
+ end
+ table.sort(entries,function(a,b) if #a.text~=#b.text then return #a.text>#b.text end; return a.text<b.text end)
+ local value={entries=entries,segment=source and source.segment}
+ vocabularyCache[locale]=value
+ return value
+end
+local function queryTokens(needle)
+ local vocab=vocabulary()
+ local rest=needle
+ local tokens,seen={},{}
+ local strictOnly=false
+ local function put(word)
+  if word~="" and not stop[word] and not word:match("^%d+$") then
+   word=aliases[word] or word
+   if not seen[word] then tokens[#tokens+1]=word; seen[word]=true end
+  end
+ end
+ while #rest>0 do
+  rest=rest:gsub("^ +","")
+  if #rest==0 then break end
+  local match
+  for _,entry in ipairs(vocab.entries) do
+   if rest:sub(1,#entry.text)==entry.text and (vocab.segment or #rest==#entry.text or rest:sub(#entry.text+1,#entry.text+1)==" ") then match=entry; break end
+  end
+  if match then put(match.word); rest=rest:sub(#match.text+1)
+  else
+   local word=rest:match("^[^ ]+")
+   put(word)
+   if vocab.segment and word:find("[\128-\255]") then strictOnly=true end
+   rest=rest:sub(#word+1)
+  end
+ end
+ if seen.cleanse then
+  for i,token in ipairs(tokens) do if token=="not" or token=="no" then tokens[i]="never" end end
+ end
+ if #tokens==0 then tokens={needle} end
+ return tokens,strictOnly
 end
 local function hit(text,token)
  local allowSubstring=#token>=5 or hasCJKOrHangul(token)
@@ -455,21 +506,18 @@ function B:FindSettings(query)
    if e.id=="groups.paladin" or e.id=="groups.exceptions" or e.id=="target.blessings" then
     for _,token in ipairs({"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}) do classTerms=classTerms.." "..token.." "..((LOCALIZED_CLASS_NAMES_MALE or {})[token] or token) end
    end
-   self.settingsIndex[#self.settingsIndex+1]={entry=e,path=path,exact=normalized(e.title),localized=normalized(L(e.title)),label=normalized(e.title.." "..L(e.title).." "..(type(help)=="string" and help or "")),terms=normalized(e.terms.." "..classTerms.." "..groupedTerms.." "..dataTermsFor(e.id)),words=normalized((domain[e.tab] or "").." "..pages[e.tab].." "..path.." "..(e.view and L(views[e.view]) or ""))}
+   self.settingsIndex[#self.settingsIndex+1]={entry=e,path=path,exact=normalized(e.title),localized=normalized(L(e.title)),label=normalized(e.title.." "..L(e.title).." "..(type(help)=="string" and help or "")),terms=normalized(e.terms.." "..((self.SearchIntentTerms or {})[e.id] or "").." "..classTerms.." "..groupedTerms.." "..dataTermsFor(e.id)),words=normalized((domain[e.tab] or "").." "..pages[e.tab].." "..path.." "..(e.view and L(views[e.view]) or ""))}
   end
  end
  local needle=normalized(query):match("^[ \t\r\n]*(.-)[ \t\r\n]*$")
  if #needle<2 then return {} end
- local tokens={}
- for word in needle:gmatch("[^ \t\r\n]+") do
-  if not stop[word] and not word:match("^%d+$") then tokens[#tokens+1]=aliases[word] or word end
- end
- if #tokens==0 then tokens={needle} end
+ local tokens,strictOnly=queryTokens(needle)
  local results={}
  for order,row in ipairs(self.settingsIndex) do
   if applicable(row.entry) then
    local score,ok=0,true
-   for _,token in ipairs(tokens) do
+   local exact=row.exact==needle or row.localized==needle
+   for _,token in ipairs(exact and {} or tokens) do
     local label=hit(row.label,token)
     local terms=hit(row.terms,token)
     local context=hit(row.words,token)
@@ -477,7 +525,7 @@ function B:FindSettings(query)
     score=score+(label and 12 or 0)+(terms and 6 or 0)+(context and 3 or 0)
    end
    if ok then
-    if row.exact==needle or row.localized==needle then score=score+80 end
+    if exact then score=score+10000 end
     if row.entry.id:match("^page%.") then score=score-2 end
     results[#results+1]={entry=row.entry,path=row.path,score=score,order=order}
    end
@@ -485,7 +533,9 @@ function B:FindSettings(query)
  end
  table.sort(results,function(x,y) if x.score~=y.score then return x.score>y.score end; return x.order<y.order end)
  while #results>8 do table.remove(results) end
- if #results>0 then return results end
+ if #results>0 or strictOnly then return results end
+ -- Never drop negation in related-result fallback.
+ for _,token in ipairs(tokens) do if token=="never" or token=="not" then return results end end
  -- Conservative fallback: only when the strict search found nothing. Needs at least two distinct
  -- query words and most of them present in one destination; it is bounded and always labelled.
  local distinct,seen={},{}
