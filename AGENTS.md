@@ -1,8 +1,33 @@
 # BuffTap contributor rules
 
-## Handoff between assistants
+## Handoff between assistants (mandatory per-build & per-action gate)
 
-Read `docs/HANDOFF.md` first. It holds the current state, how publishing works from each environment, working rules and deferred ideas. Update it at the end of every session or release, whichever assistant you are, so the next one can continue without the owner repeating anything.
+Read `docs/HANDOFF.md` **first** before inspecting or changing anything. It holds the current state, how publishing works from each environment, working rules and deferred ideas.
+
+**Do NOT wait until "the end of a conversation" to update `docs/HANDOFF.md`** (quotas, context resets and cross-agent switches happen mid-session). Every assistant (Codex/ChatGPT, Claude, Antigravity/Gemini) **MUST prepend or update the top entry in `docs/HANDOFF.md` in the same turn** whenever ANY of the following happens:
+
+1. **Every packaged build** (alpha, `betaN`, candidate or stable `.zip`): record version, exact ZIP path, file count, byte size, SHA-256, receipt path and exact tests actually run (`PASS / FAIL` counts + log path, stating mocked Lua 5.1 vs. live client).
+2. **Every local WoW Forever installation**: record installed version, pre-install backup ZIP path, install receipt path, byte-verified file count and explicit confirmation that `WTF`/`SavedVariables` were not touched.
+3. **Every independent review, audit or bug-triage pass**: record the base commit/working tree inspected, report/probe paths and open findings or owner decisions.
+4. **Every Git commit/tag, GitHub release, CurseForge upload or public comment reply**: record commit SHA, release/file IDs, observed CurseForge status (`Processing` / `Under Review` / `Approved`) and exact usernames/threads replied to.
+5. **Any code or test edit left uncommitted at turn end**: record what changed in the working tree and what gates remain before promotion.
+
+**Completion gate & canonical build tool:** A build, install, review or publication turn is **NOT complete** until `docs/HANDOFF.md` is updated. Always package and locally install via `python tools/build_and_install.py` (`--check`, `--build`, or `--build --install`) rather than writing one-off packaging/install scratch scripts — the tool enforces 5-file version parity, `PatchNotes.lua` limits, `tools/audit_locales.py`, Lua 5.1 compilation, backup rotation, and **mechanically refuses to build or install unless the target version is already documented in the top entries of `docs/HANDOFF.md`**. Keep `docs/HANDOFF.md` trimmed to the current minor series (~10–15 active entries plus the standing footer), rolling older minor series into `docs/archive/handoffs/`. Never tell the owner a build is ready to test or `/reload` before `docs/HANDOFF.md` carries the final package SHA-256 and verification details.
+
+## Workspace layout: single root, mandatory paths
+
+`C:\Users\hitsh\Desktop\AI Projects\BuffTap` is the **single** Git repository checkout. **Never** create nested `review-x.y.z/` or `work-x.y.z/` Git clones inside `BuffTap`, **never** recreate un-prefixed `releases/`, `reviews/`, `publishing/`, `assets/`, `reference/`, or `archive/` folders at the root, and **never** drop loose `*Brief*.md`, `*Review*.md`, `.zip`, `.ogg` or scratch scripts at the repository root. `.gitignore` uses a root allowlist (`/*`), so the four underscore-prefixed owner folders (`_releases/`, `_briefs/`, `_curseforge/`, `_archive/`) sort cleanly to the top of Windows Explorer without polluting Git:
+
+- `addon/BuffTap/`, `tests/`, `tools/` — tracked addon source, Lua 5.1 mocked test suite and permanent audit/catalog/packaging tools (`tools/audit_locales.py`, `tools/build_and_install.py`). Do not leave one-off packaging/install scratch scripts in `tools/` or root.
+- `docs/HANDOFF.md` — single authoritative session & build handoff log (newest entry at top; older minor series rolled into `docs/archive/handoffs/`).
+- `docs/reviews/` — committed release-suite logs (`<version>-full-suite.txt`) and technical implementation records (`git add -f` when committing a public release).
+- `_briefs/` — local cross-agent review briefs, orientation prompts, external audit packets and scratch verification bundles (git-ignored). **Mandatory sequential numbering (`NNN-`):** Every new file or folder created in `_briefs/` MUST start with a zero-padded 3-digit sequence number (`001-`, `002-`, `003-`, e.g., `003-1.32.4-claude-post-release-check.md`). Before creating a brief, check **both `_briefs/` and `_briefs/archive/`** for the highest existing `NNN-` prefix and use `max(NNN) + 1` (never reuse or reset numbers) so the highest-numbered item in `_briefs/` is **always** the latest brief for the owner. Move completed/superseded briefs into `_briefs/archive/` (keeping their `NNN-` prefix intact). `tools/build_and_install.py` enforces this rule and fails if unnumbered or duplicate-numbered items exist in `_briefs/`.
+- `_releases/` — current minor-series stable `.zip` packages only (`BuffTap-1.32.x.zip`).
+  - `_releases/betas/` — all beta/candidate `.zip` packages, beta receipts, the 5 newest pre-install backups (`installed-before-*.zip`) and `*-installed.json` receipts.
+  - `_releases/receipts/` — stable build/GitHub/CurseForge receipts (`.json`), `.sha256` files and publish packs.
+  - `_releases/archive/` — older minor-series stable packages (`< 1.32.0`).
+- `_curseforge/` — CurseForge project description/summary, user-reply drafts (`archive-replies/` for sent ones) and `_curseforge/assets/` (screenshots, banners, fonts and `sound-concepts/`).
+- `_archive/` — historical snapshots, retired workspaces (`old-workspaces/`), `old-install-backups/` and `reference/`. Treat as read-only archive; never edit files inside `_archive/`.
 
 ## GitHub issue review: required workflow
 

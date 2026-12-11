@@ -442,7 +442,7 @@ function B:RestoreSupplies()
 end
 
 function B:ReportSupplies()
-  if not enabled(self) then self.Print("Enable supply warnings on the Supplies page first."); return end
+  if not enabled(self) then self.Print(self:Text("Enable supply warnings on the Supplies page first.")); return end
   if A.Combat() then self.supplyReadyCheckAt=GetTime(); return end
   if not self.supplyInventoryReady and not self.supplySettling then self:SettleSupplyInventory() end
   self:InvalidateSupplies(true)
@@ -455,9 +455,9 @@ function B:ReportSupplies()
     end
   end
   if #parts>0 then self.Print(self:Text("Supply check: %s",table.concat(parts,"; ")..(unknown and self:Text("; other stock is not readable yet") or "")))
-  elseif unknown then self.Print("Supply check: inventory is not ready or readable yet.")
-  elseif tracked==0 then self.Print("Supply check: no enabled poisons or buff consumables selected.")
-  else self.Print("Supply check: tracked supplies meet their warning minimums.") end
+  elseif unknown then self.Print(self:Text("Supply check: inventory is not ready or readable yet."))
+  elseif tracked==0 then self.Print(self:Text("Supply check: no enabled poisons or buff consumables selected."))
+  else self.Print(self:Text("Supply check: tracked supplies meet their warning minimums.")) end
 end
 
 function B:SuppliesEvent(event,itemID)

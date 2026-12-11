@@ -3,7 +3,8 @@ import re
 from lupa.lua51 import LuaRuntime
 from test_bufftap import test,tests,failures,ROOT,ADDON
 
-for loc in ('deDE','esES','frFR','ptBR'):
+ALL_LOCALE_FILES=('deDE','esES','frFR','ptBR','ruRU','zhCN','zhTW','koKR','itIT')
+for loc in ALL_LOCALE_FILES:
     test('Localization refresh and stock states '+loc,'''
 local B=BuffTap; B:Options(); local f=B.options
 local hint='Drag any item from your bags onto the list to track it. Warnings do not block your buff queue.'
@@ -35,27 +36,46 @@ assert(B.options.languageChoice:GetText()==B:Text('Automatic (game language)'))
 test('Language reload requires an explicit click',"local B=BuffTap; local reloads=0; ReloadUI=function() reloads=reloads+1 end; B:Options(); B:SetLanguagePreference('enUS'); B:Options(); assert(reloads==0); B.options.languageReload.scripts.OnClick(); assert(reloads==1); combat=true; B.options.languageReload.scripts.OnClick(); assert(reloads==1)")
 
 # Cold load must resolve the preference before dictionaries and cached navigation labels.
-for client,choice,expected in [('frFR','enUS','enUS'),('frFR','auto','frFR'),('esMX','auto','esES'),('deDE','invalid','deDE'),('itIT','auto','itIT')]:
-    lua=LuaRuntime(unpack_returned_tuples=True);lua.execute((ROOT/'tests/mock.lua').read_text())
+for client,choice,expected in [
+    ('frFR','enUS','enUS'),('frFR','auto','frFR'),('enGB','auto','enUS'),
+    ('esMX','auto','esES'),('ptPT','auto','ptBR'),('deDE','invalid','deDE'),
+    ('ruRU','auto','ruRU'),('zhCN','auto','zhCN'),('zhTW','auto','zhTW'),
+    ('koKR','auto','koKR'),('itIT','auto','itIT'),('zhCN','enUS','enUS'),
+]:
+    lua=LuaRuntime(unpack_returned_tuples=True);lua.execute((ROOT/'tests/mock.lua').read_text(encoding='utf-8'))
     lua.execute("GetLocale=function() return '"+client+"' end; BuffTapProfiles={global={languageOverride='"+choice+"'}}")
     ns=lua.table()
-    for name in (ADDON/'BuffTap.toc').read_text().splitlines():
+    for name in (ADDON/'BuffTap.toc').read_text(encoding='utf-8').splitlines():
         if name.strip().endswith('.lua'):lua.execute((ADDON/name.strip()).read_text(encoding='utf-8-sig'),'BuffTap',ns)
     lua.execute("BuffTap:InitDB(); BuffTap:Options(); assert(BuffTap.locale=='"+expected+"')")
+    want_cjk='true' if (client in ('zhCN','zhTW','koKR') or expected in ('zhCN','zhTW','koKR')) else 'false'
+    lua.execute("assert(BuffTap.OptionsTheme.usingNativeCJKFont=="+want_cjk+",'Expected usingNativeCJKFont=="+want_cjk+" for "+client+"/"+choice+"')")
     if choice=='enUS':lua.execute("assert(BuffTap.options.tabs[15].text=='Supplies'); assert(BuffTap:Text('Supplies')=='Supplies')")
     print('PASS Cold-load language',client,choice,expected);tests.append('Cold-load language '+client+choice)
+
+# Multilingual SettingsFinder normalization (Cyrillic case folding, CJK/Hangul 1-char search, Italian accents).
+for loc,queries in [
+    ('ruRU',['бафы','звук','еда']),
+    ('zhCN',['毒','食物','驱散','声音']),
+    ('zhTW',['毒','精煉','驅散','聲音']),
+    ('koKR',['독','음식','해제','소리']),
+    ('itIT',['cibo','purifica','comodita','opacita']),
+]:
+    checks='; '.join("assert(#B:FindSettings("+repr(q)+")>0,'No finder match for "+loc+": "+q+"')" for q in queries)
+    test('Multilingual SettingsFinder normalization '+loc,"playerClass='PALADIN'; local B=BuffTap; B:InitDB(); B:Options(); "+checks,locale=loc)
 
 # Dictionary data properties, including appended definitions. No game actions involved.
 dictionaries={};literal=r'"(?:\\.|[^"\\])*"';assignment=re.compile(r'\[('+literal+r')\]\s*=\s*('+literal+r')')
 formatting=re.compile(r'%(?:[-+ #0]*\d*(?:\.\d+)?)?[cdiouxXeEfgGqs%]')
-for loc in ('deDE','esES','frFR','ptBR'):
-    lua=LuaRuntime(unpack_returned_tuples=True);b=lua.table(locale=loc,Locales=lua.table());source=(ADDON/'Locales'/(loc+'.lua')).read_text()
+for loc in ALL_LOCALE_FILES:
+    lua=LuaRuntime(unpack_returned_tuples=True);b=lua.table(locale=loc,Locales=lua.table());source=(ADDON/'Locales'/(loc+'.lua')).read_text(encoding='utf-8')
     lua.execute(source,'BuffTap',b);d=dict(b.Locales[loc].items());dictionaries[loc]=d
     seen=set()
     for m in assignment.finditer(source):
         k=lua.eval(m.group(1));assert k not in seen,(loc,'duplicate',k);seen.add(k)
     for k,v in d.items():
         assert formatting.findall(k)==formatting.findall(v),(loc,k,'format')
+        assert '%1$' not in v and '%2$' not in v,(loc,k,'positional')
         for code in ('|r','|T','|t','|H','|h','|A','|a'):
             assert k.count(code)==v.count(code),(loc,k,code)
         assert len(re.findall(r'\|c[0-9a-fA-F]{8}',k))==len(re.findall(r'\|c[0-9a-fA-F]{8}',v)),(loc,k,'color')

@@ -51,8 +51,28 @@ function B:InterfaceAccent()
 end
 -- Nearby list text: the game's standard font at 11 px with no outline unless the player picks otherwise.
 local NEARBY_OUTLINES={none="",outline="OUTLINE",thick="THICKOUTLINE"}
--- The game's four built-in faces, plus any font a SharedMedia pack registers.
-local BUILTIN_FONTS={{key="arialn",name="Arial Narrow",path="Fonts\\ARIALN.TTF"},{key="morpheus",name="Morpheus",path="Fonts\\MORPHEUS.TTF"},{key="skurri",name="Skurri",path="Fonts\\SKURRI.TTF"}}
+-- The game's built-in faces for this client script, plus any font a SharedMedia pack registers.
+local BUILTIN_FONTS_BY_LOCALE={
+  zhCN={
+    {key="arialn",name="ARHei",path="Fonts\\ARHei.ttf"},
+    {key="morpheus",name="ARKai Bold",path="Fonts\\ARKai_C.ttf"},
+  },
+  zhTW={
+    {key="arialn",name="bHEI01B",path="Fonts\\bHEI01B.ttf"},
+    {key="morpheus",name="bKAI00M",path="Fonts\\bKAI00M.ttf"},
+  },
+  koKR={
+    {key="arialn",name="2002 Bold",path="Fonts\\2002B.ttf"},
+    {key="morpheus",name="K_Pagetext",path="Fonts\\K_Pagetext.ttf"},
+  },
+  ruRU={
+    {key="arialn",name="Arial Narrow",path="Fonts\\ARIALN.TTF"},
+    {key="morpheus",name="Morpheus",path="Fonts\\MORPHEUS_CYR.TTF"},
+    {key="skurri",name="Skurri",path="Fonts\\SKURRI_CYR.TTF"},
+  },
+}
+local BUILTIN_FONTS=BUILTIN_FONTS_BY_LOCALE[B.clientLocale]
+  or {{key="arialn",name="Arial Narrow",path="Fonts\\ARIALN.TTF"},{key="morpheus",name="Morpheus",path="Fonts\\MORPHEUS.TTF"},{key="skurri",name="Skurri",path="Fonts\\SKURRI.TTF"}}
 local function sharedMedia()
   local ok,lib=pcall(function() return LibStub and LibStub("LibSharedMedia-3.0",true) end)
   if ok and type(lib)=="table" and type(lib.List)=="function" and type(lib.Fetch)=="function" then return lib end

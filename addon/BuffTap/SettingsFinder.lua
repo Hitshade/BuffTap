@@ -230,16 +230,79 @@ add("page.15",15,nil,"Supplies",nil,"page")
 add("global.enable",1,nil,"Enable BuffTap","enable","enable disable all features","Controls every BuffTap feature. Untick individual buffs in My buffs to stop only their reminders.")
 local domain={
  [1]="personal self buff class tracking",[2]="party raid group blessing",[3]="friendly target buff blessing",[4]="nearby players list",[5]="consumable food flask elixir utility",[6]="camp sleeping bag",[7]="weapon oil stone poison imbue",[8]="customization appearance look",[9]="helpers convenience",[10]="profiles settings",[11]="diagnostics debug report log",[12]="patch notes release",[13]="blacklist ignore block guild",[14]="cleanse dispel decurse",[15]="supplies stock ammo arrows bullets reagent"}
-local aliases={ol="oil",ole="oil",huile="oil",aceite="oil",oleo="oil",town="resting",city="resting",inn="resting",ding="sound",chime="sound",ask="request",bigger="size",larger="size",tiny="size",small="size",boxes="grid",back="restore",dispel="cleanse",decurse="cleanse",oils="oil",dungeons="dungeon",raids="raid",names="names",specialization="spec"}
+local aliases={
+ ol="oil",ole="oil",huile="oil",aceite="oil",oleo="oil",town="resting",city="resting",inn="resting",
+ ding="sound",chime="sound",ask="request",bigger="size",larger="size",tiny="size",small="size",
+ boxes="grid",back="restore",dispel="cleanse",decurse="cleanse",oils="oil",dungeons="dungeon",raids="raid",
+ names="names",specialization="spec",
+ -- Russian (ruRU — folded lowercase, ё->е)
+ ["еда"]="food",["фласка"]="flask",["настой"]="flask",["эликсир"]="elixir",["масло"]="oil",["яд"]="poison",
+ ["звук"]="sound",["отдых"]="resting",["город"]="resting",["таверна"]="resting",["диспел"]="cleanse",
+ ["чистка"]="cleanse",["очищение"]="cleanse",["рес"]="revive",["воскрешение"]="revive",["рядом"]="nearby",
+ ["группа"]="group",["рейд"]="raid",["танк"]="tank",["хил"]="healer",["лекарь"]="healer",["спек"]="spec",
+ ["таланты"]="spec",["запасы"]="stock",["припасы"]="stock",["лагерь"]="camp",["костер"]="camp",
+ ["клавиша"]="key",["бинд"]="key",["размер"]="size",["спасибо"]="thank",["черный"]="blacklist",
+ -- Simplified Chinese (zhCN)
+ ["食物"]="food",["合剂"]="flask",["药剂"]="elixir",["武器油"]="oil",["磨刀石"]="stone",["毒"]="poison",["毒药"]="poison",
+ ["驱散"]="cleanse",["净化"]="cleanse",["复活"]="revive",["战复"]="rebirth",["声音"]="sound",["音效"]="sound",
+ ["休息"]="resting",["主城"]="resting",["旅馆"]="resting",["附近"]="nearby",["小队"]="party",["团队"]="raid",
+ ["坦克"]="tank",["治疗"]="healer",["天赋"]="spec",["双天赋"]="spec",["补给"]="stock",["箭矢"]="ammo",
+ ["营地"]="camp",["睡袋"]="camp",["快捷键"]="key",["按键"]="key",["大小"]="size",["感谢"]="thank",
+ ["黑名单"]="blacklist",["祝福"]="blessing",["宠物"]="pet",["灵魂石"]="soulstone",["治疗石"]="healthstone",
+ -- Traditional Chinese (zhTW)
+ ["精煉"]="flask",["藥劑"]="elixir",["毒藥"]="poison",["驅散"]="cleanse",["淨化"]="cleanse",
+ ["復活"]="revive",["戰復"]="rebirth",["聲音"]="sound",["隊伍"]="party",["團隊"]="raid",["治療"]="healer",
+ ["天賦"]="spec",["雙天賦"]="spec",["補給"]="stock",["營地"]="camp",["睡袋"]="camp",["快捷鍵"]="key",
+ ["按鍵"]="key",["感謝"]="thank",["黑名單"]="blacklist",["寵物"]="pet",["靈魂石"]="soulstone",["治療石"]="healthstone",
+ -- Korean (koKR)
+ ["음식"]="food",["영약"]="flask",["비약"]="elixir",["오일"]="oil",["마법부여"]="oil",["숫돌"]="stone",
+ ["독"]="poison",["해제"]="cleanse",["정화"]="cleanse",["부활"]="revive",["전부"]="rebirth",["소리"]="sound",
+ ["효과음"]="sound",["휴식"]="resting",["대도시"]="resting",["여관"]="resting",["주변"]="nearby",
+ ["파티"]="party",["공격대"]="raid",["공대"]="raid",["탱커"]="tank",["힐러"]="healer",["특성"]="spec",
+ ["이중"]="spec",["보급품"]="stock",["화살"]="ammo",["야영"]="camp",["침낭"]="camp",["단축키"]="key",
+ ["크기"]="size",["감사"]="thank",["차단"]="blacklist",["축복"]="blessing",["소환수"]="pet",["야수"]="pet",
+ ["영혼석"]="soulstone",["생명석"]="healthstone",
+ -- Italian (itIT — folded lowercase)
+ ["cibo"]="food",["tonico"]="flask",["elisir"]="elixir",["olio"]="oil",["pietra"]="stone",["veleno"]="poison",
+ ["purifica"]="cleanse",["dissolvi"]="cleanse",["resurrezione"]="revive",["rinascita"]="rebirth",["suono"]="sound",
+ ["riposo"]="resting",["locanda"]="resting",["vicini"]="nearby",["gruppo"]="party",["incursione"]="raid",
+ ["difensore"]="tank",["guaritore"]="healer",["specializzazione"]="spec",["scorte"]="stock",["frecce"]="ammo",
+ ["accampamento"]="camp",["tasto"]="key",["dimensione"]="size",["grazie"]="thank",["benedizione"]="blessing",
+ ["famiglio"]="pet",
+}
 local stop={a=true,an=true,the=true,["for"]=true,to=true,["in"]=true,my=true,i=true,how=true,can=true,only=true,stop=true,bring=true,show=true,buff=true,buffs=true,settings=true}
-local folds={{"Ä","a"},{"ä","a"},{"Ö","o"},{"ö","o"},{"Ü","u"},{"ü","u"},{"ß","ss"},{"É","e"},{"é","e"},{"È","e"},{"è","e"},{"Ê","e"},{"ê","e"},{"Ë","e"},{"ë","e"},{"À","a"},{"à","a"},{"Â","a"},{"â","a"},{"Á","a"},{"á","a"},{"Ã","a"},{"ã","a"},{"Å","a"},{"å","a"},{"Ç","c"},{"ç","c"},{"Î","i"},{"î","i"},{"Ï","i"},{"ï","i"},{"Í","i"},{"í","i"},{"Ô","o"},{"ô","o"},{"Ó","o"},{"ó","o"},{"Õ","o"},{"õ","o"},{"Ù","u"},{"ù","u"},{"Û","u"},{"û","u"},{"Ú","u"},{"ú","u"},{"Ñ","n"},{"ñ","n"}}
+local folds={
+ {"Ä","a"},{"ä","a"},{"Ö","o"},{"ö","o"},{"Ü","u"},{"ü","u"},{"ß","ss"},
+ {"É","e"},{"é","e"},{"È","e"},{"è","e"},{"Ê","e"},{"ê","e"},{"Ë","e"},{"ë","e"},
+ {"À","a"},{"à","a"},{"Â","a"},{"â","a"},{"Á","a"},{"á","a"},{"Ã","a"},{"ã","a"},{"Å","a"},{"å","a"},
+ {"Ç","c"},{"ç","c"},{"Ì","i"},{"ì","i"},{"Î","i"},{"î","i"},{"Ï","i"},{"ï","i"},{"Í","i"},{"í","i"},
+ {"Ò","o"},{"ò","o"},{"Ô","o"},{"ô","o"},{"Ó","o"},{"ó","o"},{"Õ","o"},{"õ","o"},
+ {"Ù","u"},{"ù","u"},{"Û","u"},{"û","u"},{"Ú","u"},{"ú","u"},{"Ñ","n"},{"ñ","n"},
+ -- Cyrillic uppercase -> lowercase (+ ё/Ё -> е so Russian searches match with or without ё)
+ {"А","а"},{"Б","б"},{"В","в"},{"Г","г"},{"Д","д"},{"Е","е"},{"Ё","е"},{"ё","е"},{"Ж","ж"},{"З","з"},
+ {"И","и"},{"Й","й"},{"К","к"},{"Л","л"},{"М","м"},{"Н","н"},{"О","о"},{"П","п"},{"Р","р"},{"С","с"},
+ {"Т","т"},{"У","у"},{"Ф","ф"},{"Х","х"},{"Ц","ц"},{"Ч","ч"},{"Ш","ш"},{"Щ","щ"},{"Ъ","ъ"},{"Ы","ы"},
+ {"Ь","ь"},{"Э","э"},{"Ю","ю"},{"Я","я"},
+ -- CJK / full-width punctuation -> space
+ {"，"," "},{"。"," "},{"："," "},{"；"," "},{"（"," "},{"）"," "},{"！"," "},{"？"," "},{"、"," "},
+ {"《"," "},{"》"," "},{"「"," "},{"」"," "},{"【"," "},{"】"," "},{"·"," "},{"—"," "},
+}
+local function hasCJKOrHangul(token)
+ for i=1,#token do if token:byte(i)>=224 then return true end end
+ return false
+end
+local function asciiLower(c) return string.char(c:byte()+32) end
 local function normalized(s)
  s=tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r",""):gsub("|T.-|t","")
- for _,pair in ipairs(folds) do s=s:gsub(pair[1],pair[2]) end
- return s:lower():gsub("[%p%c]"," "):gsub("%s+"," ")
+ if s:find("[\128-\255]") then
+  for _,pair in ipairs(folds) do s=s:gsub(pair[1],pair[2]) end
+ end
+ -- Use explicit ASCII byte ranges so C-locale %p/%c/%s/lower never corrupt UTF-8 lead or continuation bytes.
+ return s:gsub("[A-Z]",asciiLower):gsub("[^0-9a-z\128-\255]+"," ")
 end
 local function hit(text,token)
- local found=(" "..text):find(" "..token,1,true) or (#token>=5 and text:find(token,1,true))
+ local allowSubstring=#token>=5 or hasCJKOrHangul(token)
+ local found=(" "..text):find(" "..token,1,true) or (allowSubstring and text:find(token,1,true))
  if found then return found end
  -- English singular/plural alternatives; do not stem arbitrary UTF-8 words.
  if #token>4 and token:match("^[a-z]+s$") and token:sub(-2)~="ss" then
@@ -395,10 +458,10 @@ function B:FindSettings(query)
    self.settingsIndex[#self.settingsIndex+1]={entry=e,path=path,exact=normalized(e.title),localized=normalized(L(e.title)),label=normalized(e.title.." "..L(e.title).." "..(type(help)=="string" and help or "")),terms=normalized(e.terms.." "..classTerms.." "..groupedTerms.." "..dataTermsFor(e.id)),words=normalized((domain[e.tab] or "").." "..pages[e.tab].." "..path.." "..(e.view and L(views[e.view]) or ""))}
   end
  end
- local needle=normalized(query):match("^%s*(.-)%s*$")
+ local needle=normalized(query):match("^[ \t\r\n]*(.-)[ \t\r\n]*$")
  if #needle<2 then return {} end
  local tokens={}
- for word in needle:gmatch("%S+") do
+ for word in needle:gmatch("[^ \t\r\n]+") do
   if not stop[word] and not word:match("^%d+$") then tokens[#tokens+1]=aliases[word] or word end
  end
  if #tokens==0 then tokens={needle} end

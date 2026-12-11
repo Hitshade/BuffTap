@@ -4,7 +4,7 @@ from test_bufftap import test, tests, failures, ADDON
 from test_nearby import setup as NEARBY
 
 # Formerly English-only texts now pass through the translation table.
-for loc in ('deDE', 'esES', 'frFR', 'ptBR'):
+for loc in ('deDE', 'esES', 'frFR', 'ptBR', 'ruRU', 'zhCN', 'zhTW', 'koKR', 'itIT'):
     test('Nearby status line is translated ' + loc, NEARBY + """
 local B=BuffTap; platesEnabled=false; refresh()
 local key='Enable friendly nameplates (Shift+V).'
@@ -43,7 +43,7 @@ ALLOWED = {'BuffTap', 'Combat probe armed. Get into a fight (ideally with a buff
            'Combat probe results:', 'No readings were taken.'}
 try:
     lua = LuaRuntime(unpack_returned_tuples=True)
-    for loc in ('deDE', 'esES', 'frFR', 'ptBR'):
+    for loc in ('deDE', 'esES', 'frFR', 'ptBR', 'ruRU', 'zhCN', 'zhTW', 'koKR', 'itIT'):
         b = lua.table(locale=loc, Locales=lua.table())
         lua.execute((ADDON / 'Locales' / (loc + '.lua')).read_text(encoding='utf-8-sig'), 'BuffTap', b)
         known = set(dict(b.Locales[loc].items()))

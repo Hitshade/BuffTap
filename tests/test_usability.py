@@ -1,7 +1,7 @@
 from test_blessings import test
 from test_bufftap import ROOT, tests
 
-for locale,close in [('esES','Cerrar'),('esMX','Cerrar'),('deDE','Schließen'),('frFR','Fermer'),('ptBR','Fechar')]:
+for locale,close in [('esES','Cerrar'),('esMX','Cerrar'),('deDE','Schließen'),('frFR','Fermer'),('ptBR','Fechar'),('ptPT','Fechar'),('ruRU','Закрыть'),('zhCN','关闭'),('zhTW','關閉'),('koKR','닫기'),('itIT','Chiudi')]:
     test(f'{locale}: automatic selection, localized controls and unchanged action',f'''
 local oldAction=BuffTap.action
 assert(BuffTap:Text('Close')=='{close}')
@@ -14,10 +14,10 @@ f.channelButton.scripts.OnClick(); local c=f.channelButton.menu.rows[1]; c.scrip
 assert(BuffTap:Enabled(BuffTap:FindBuff('motw')) and BuffTap.button.attrs.spell==5232)
 ''',locale=locale)
 
-test('Unknown locale preserves English and normal buff selection',"assert(BuffTap:Text('Close')=='Close'); BuffTap:Options(); assert(BuffTap.options.tabs[7].text=='Weapons' and BuffTap.action.id==5232)",locale='itIT')
+test('Unknown locale preserves English and normal buff selection',"assert(BuffTap:Text('Close')=='Close'); BuffTap:Options(); assert(BuffTap.options.tabs[7].text=='Weapons' and BuffTap.action.id==5232)",locale='xxXX')
 test('Missing translation and broken translated format fall back safely',"BuffTap.locale='deDE'; BuffTap.Locales.deDE={['Value %d']='Wert %q %q'}; assert(BuffTap:Text('Unknown phrase')=='Unknown phrase'); assert(BuffTap:Text('Value %d',3)=='Value 3')")
 
-for locale in ['esES','deDE','frFR','ptBR']:
+for locale in ['esES','deDE','frFR','ptBR','ruRU','zhCN','zhTW','koKR','itIT']:
     test(f'{locale}: every translated format preserves argument types',r'''
 local count=0
 for key,value in pairs(BuffTap.Locales[BuffTap.locale]) do

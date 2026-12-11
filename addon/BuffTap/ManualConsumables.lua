@@ -132,7 +132,7 @@ local function newButton(index,holder)
   end
   button.icon=button:CreateTexture(nil,"ARTWORK"); button.icon:SetAllPoints(); button.icon:SetTexCoord(.07,.93,.07,.93)
   button.count=button:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); button.count:SetPoint("BOTTOMRIGHT",1,-1)
-  button.count:SetFont("Fonts\\FRIZQT__.TTF",10,"OUTLINE")
+  button.count:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",10,"OUTLINE")
   button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
   button:SetScript("OnEnter",function(s)
     if not GameTooltip or A.Combat() then return end
@@ -192,7 +192,7 @@ function B:UpdateManualConsumables()
     caption:SetSize(160,12); caption:SetPoint("BOTTOM",holder,"TOP",0,4); caption:EnableMouse(false); caption:Hide()
     caption.text=caption:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
     caption.text:SetAllPoints(); caption.text:SetJustifyH("CENTER"); caption.text:SetText(self:Text("Consumables"))
-    caption.text:SetFont("Fonts\\FRIZQT__.TTF",10,"OUTLINE"); caption.text:SetTextColor(.6,.63,.67)
+    caption.text:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",10,"OUTLINE"); caption.text:SetTextColor(.6,.63,.67)
     caption:SetAttribute("_onstate-safety",safety)
     caption.driverFailed=type(RegisterStateDriver)~="function" or not pcall(RegisterStateDriver,caption,"safety",condition)
     self.manualConsumableCaption=caption

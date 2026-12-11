@@ -767,7 +767,7 @@ function B:CombatProbeReading(label)
 end
 function B:ArmCombatProbe()
   self.combatProbe={armed=true,readings={}}
-  self.Print("Combat probe armed. Get into a fight (ideally with a buff from another player on you); results print when combat ends.")
+  self.Print(self:Text("Combat probe armed. Get into a fight (ideally with a buff from another player on you); results print when combat ends."))
   if not self.combatProbeFrame then
     local f=CreateFrame("Frame"); self.combatProbeFrame=f
     f:RegisterEvent("PLAYER_REGEN_DISABLED"); f:RegisterEvent("PLAYER_REGEN_ENABLED"); f:RegisterUnitEvent("UNIT_AURA","player")
@@ -784,12 +784,12 @@ function B:ArmCombatProbe()
         record("buff change in combat")
       elseif event=="PLAYER_REGEN_ENABLED" and p.inFight then
         p.armed=false; p.inFight=false
-        B.Print("Combat probe results:")
+        B.Print(B:Text("Combat probe results:"))
         for _,r in ipairs(p.readings) do
           B.Print(("%s: combat=%s chatLock=%s chatState=%s auras=%d fromOthers=%d casterHidden=%d expiryHidden=%d nameHidden=%d"):format(
             r.label,tostring(r.combat),r.chatLock,r.chatState,r.auras,r.other,r.casterSecret,r.expirySecret,r.nameSecret))
         end
-        if #p.readings==0 then B.Print("No readings were taken.") end
+        if #p.readings==0 then B.Print(B:Text("No readings were taken.")) end
       end
     end)
   end

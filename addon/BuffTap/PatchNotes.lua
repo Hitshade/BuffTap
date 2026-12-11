@@ -2,6 +2,11 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.4",title="Full language support across WoW",items={
+  "BuffTap now supports all 11 World of Warcraft client languages. Added Russian, Simplified Chinese, Traditional Chinese, Korean and Italian alongside English, German, Spanish, French and Portuguese.",
+  "Chinese and Korean clients automatically use native game fonts for the BuffTap settings window and reminders so menus, spell names and player names remain clear, including when you choose the English language override.",
+  "Settings search now understands Russian, Chinese, Korean and Italian queries, including accent-free searches and common short words.",
+  "Improved wording and consistency across German, Spanish, French and Portuguese, and finished translating remaining tooltips, stock messages and the manual thank-you button. Patch notes remain in English."}},
  {version="1.32.3",title="More dependable reminders and clearer choices",items={
   "Target choices work independently of My buffs. Nearby buff requests automatically include players who can help, without a second provider switch.",
   "Consumables and Weapons follow their own resting switches. Pausing ordinary buffs in town no longer pauses those reminders too.",
@@ -64,8 +69,6 @@ B.PatchNotes={
   "Supplies now accepts Warn below and Want values up to 9,999, useful for arrows and other large stocks. Thanks, Jackster_s!",
   "Customization > Nearby window has Hide idle and paused text. Explanations remain available on hover; invites and requests stay available.",
   "Choose consumables from the icon now works on separate Manual food, flask and elixir reminders too. Thanks, Fastpoke, for the feedback!"}},
- {version="1.30.13",title="Ready after reviving",items={
-  "Buff reminders check again promptly after you recover your corpse or accept a resurrection, including when the game takes a moment to update your character."}},
 
 }
 function B:PatchNotesUnread()

@@ -3583,7 +3583,7 @@ function B:Options()
         row.icon:SetTexture(icon or 134400)
         local preferred=self.PreferredConsumableItem and self:PreferredConsumableItem(family,self:EditorSettings("consumables"))
         local current=preferred and self:ConsumableCount(preferred.id) or 0
-        row.inventory:SetText(current>0 and ("|cff88dd88"..current.." in bags|r") or "|cff9a9a9aNo usable stock|r")
+        row.inventory:SetText(current>0 and ("|cff88dd88"..L("%d in bags",current).."|r") or ("|cff9a9a9a"..L("No usable stock").."|r"))
         if self.ConsumableExplanation then
           -- Built when the tooltip opens, so it never shows stale buff state and costs nothing otherwise.
           local rowFamily=family
@@ -3829,7 +3829,7 @@ function B:Options()
       local source,why
       if choice.key then source,why=self:WeaponChoiceSource(choice) end
       local matches=choice.key and self:CoatingWeaponMatches(hand=="main" and 16 or 17,choice)
-      local status=choice.key and (matches~=true and " (incompatible weapon)" or source and " (uses: "..source.count..")" or " (unavailable)") or ""
+      local status=choice.key and (matches~=true and L(" (incompatible weapon)") or source and L(" (uses: %d)",source.count) or L(" (unavailable)")) or ""
       row:SetText(choice.name..status); fitButtonText(row,420)
       row.icon:SetTexture(source and source.icon or (choice.key and self:WeaponChoiceIcon(choice)) or (choice.key and B.QuestionIcon) or B.NoneIcon)
       row.searchCoverageId="weap.coating"
@@ -4060,7 +4060,7 @@ function B:RegisterOptionsCategory()
   label(p,"One-tap buff maintenance for WoW Forever.",116,-52,"GameFontHighlightSmall",500)
   label(p,"Open BuffTap to manage class buffs, group assignments, friendly-target buffing, consumable reminders, timing, and the reminder icon.",18,-144,"GameFontHighlight",620)
   local open=button(p,"Open BuffTap",18,-184,132,function()
-    if A.Combat() then if B.Print then B.Print("Settings are available after combat.") end; return end
+    if A.Combat() then if B.Print then B.Print(L("Settings are available after combat.")) end; return end
     hideSettingsPanel(); B:Options()
   end)
   label(p,"You can also open it at any time with /bt.",18,-220,"GameFontDisableSmall",500)

@@ -1,3 +1,20 @@
+# BuffTap 1.32.4
+
+This update adds language coverage across every World of Warcraft client language, along with cleaner font handling and better settings search for international players.
+
+## What's new
+- **All 11 WoW client languages supported:** BuffTap now includes Russian, Simplified Chinese, Traditional Chinese, Korean, and Italian translations in addition to English (US/GB), German, Spanish (EU/Latin America), French, and Portuguese (Brazil/Portugal). BuffTap selects your game's language automatically, and you can still switch the addon back to English at any time under **Customization > Interface** (followed by a reload).
+- **Native fonts for Chinese and Korean clients:** On Simplified Chinese, Traditional Chinese, and Korean clients, BuffTap switches its settings window and reminder labels to native game fonts automatically so menu text, spell names, and player names render cleanly without missing-character boxes. This stays active even if you choose the English language override on a Chinese or Korean client.
+- **Multilingual settings search:** The sidebar search box and `/bt find` now handle Russian capitalization, Italian accents, and short Chinese, Korean, Russian, and Italian keywords such as food, flask, cleanse, poison, sound, and resting.
+
+## Improvements
+- Refined German, Spanish, French, and Portuguese translations for more consistent tone and in-game spell/item wording.
+- Finished translating remaining reminder tooltips, stock status lines, chat notices, spec labels, and the manual thank-you overlay.
+
+## Known limits
+- In-game **Patch notes** remain in English.
+- Automated checks cover translation keys, formatting and simulated UI behavior. They do not certify native wording quality or text fit on every client; native-speaker feedback is welcome.
+
 # BuffTap 1.32.3
 
 This update concentrates on reliability and making settings behave the way their labels describe.

@@ -18,11 +18,11 @@ test('ThanksInGroup answers false when solo and nil when unreadable',solo+"asser
 test('Manual thank-you is not offered for a group member',grp+"BuffTap.db.manualThanks=true; UnitNameFromGUID=function() return 'Third','Member' end; local g=UnitGUID('party1'); BuffTap:OfferManualThanks({casterGUID=g,spellId=1459,name='External buff'}); assert(not (BuffTap.manualThanksQueue and BuffTap.manualThanksQueue[g]))")
 test('Manual thank-you is dropped if the caster joins the group before it is sent',manual+"B:OfferManualThanks(a); local e=B.manualThanksQueue[a.casterGUID]; assert(e,'offer queued'); B.ThanksInGroup=function() return true end; assert(not B:SendManualThanks(e) and #sent==0 and not B.manualThanksQueue[a.casterGUID])")
 test('Outsider switch follows the first switch and saves its choice',"local B=BuffTap; B.db.moreOptions.conveniences=true; B:Options(); local h=B.helperWindow; assert(h.thanksOutsiders); B.db.helperThanks=false; B:Options(); assert(not h.thanksOutsiders:IsEnabled()); B.db.helperThanks=true; B:Options(); assert(h.thanksOutsiders:IsEnabled()); h.thanksOutsiders:SetChecked(true); h.thanksOutsiders.scripts.OnClick(h.thanksOutsiders); assert(B.db.helperThanksOutsiders==true); h.thanksOutsiders:SetChecked(false); h.thanksOutsiders.scripts.OnClick(h.thanksOutsiders); assert(B.db.helperThanksOutsiders==false)")
-for loc in ['deDE','esES','frFR','ptBR']:
+for loc in ['deDE','esES','frFR','ptBR','ruRU','zhCN','zhTW','koKR','itIT']:
  from test_bufftap import ROOT
  txt=open(str(ROOT/('addon/BuffTap/Locales/'+loc+'.lua')),encoding='utf-8').read()
  for key in ['Thank players outside my group','In a party or raid outdoors, thank buffs from players who are not in your group. Group members are never thanked. Needs the first switch. Never in instances or combat.','Thanks identified buff providers while you play solo. Never in instances or combat. Emotes are spaced one second apart, with a one-minute cooldown per player.']:
-  assert 'B.Locales.'+loc+'["'+key+'"]=' in txt,(loc,key)
+  assert '["'+key+'"]=' in txt,(loc,key)
 from test_bufftap import ROOT as _ROOT
 _RECORD=(_ROOT/'tests/nearby_preview_record.lua').read_text(encoding='utf-8-sig')
 test('Thanks card rows keep the approved spacing and stay inside the card',_RECORD+"local B=BuffTap; B.db.moreOptions.conveniences=true; B:Options(); local h=B.helperWindow; local function y(o) return o.__draw.points[1][3] end; local rows={h.checks.helperThanks,h.manualThanks,h.thanksOutsiders,h.thanksResting}; for i=2,#rows do assert(y(rows[i-1])-y(rows[i])==30) end; assert(y(h.thankMessage)<y(h.thankEmote)); assert(-y(h.thankMessage)+24<=-(y(h.thanksCard)-h.thanksCard.__draw.h))")

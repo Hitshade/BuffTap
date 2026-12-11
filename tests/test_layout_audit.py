@@ -40,6 +40,16 @@ for view in ('buff','camp','supply','nearby','binding','interface'):
     else:
         tests.append(name); print('PASS',name)
 
+for loc in ('deDE','esES','frFR','ptBR','ruRU','zhCN','zhTW','koKR','itIT'):
+    name='Layout audit: translated pages '+loc
+    try:
+        found=layout_audit.audit('PALADIN',locale=loc)
+        assert not found,found
+    except Exception as exc:
+        failures.append((name,str(exc)[:300])); print('FAIL',name,'::',exc)
+    else:
+        tests.append(name); print('PASS',name)
+
 for cls in ('DRUID','PALADIN','PRIEST'):
     name='Layout audit: combat cleansing subview '+cls
     try:

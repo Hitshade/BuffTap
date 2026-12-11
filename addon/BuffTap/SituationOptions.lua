@@ -58,7 +58,7 @@ function B:BuildContextControls(parent,category,ui)
     group.specButtons={}
     for i=1,2 do
       local spec=i
-      local button=ui.flatButton(parent,"Spec "..i,540+(i-1)*82,-38,78,function()
+      local button=ui.flatButton(parent,B:Text("Spec %d",i),540+(i-1)*82,-38,78,function()
         if A.Combat() then return end
         -- Discard unfinished input before the spec changes; never save it into the other spec.
         local f=B.options

@@ -229,13 +229,13 @@ function B:CreateButton()
       GameTooltip:AddLine(action.manual and L("Manual reminder only; no click action or key binding.") or action.secureType=="item" and L("Click or use your BuffTap binding to use it.") or L("Click or use your BuffTap binding to cast."),0.4,1,0.8,true)
     elseif action.source=="consumable" then
       GameTooltip:SetText(action.name,1,0.82,0.1)
-      GameTooltip:AddLine("Personal consumable | item "..tostring(action.itemID),0.4,1,0.8)
-      GameTooltip:AddLine("Reason: "..tostring(action.reason or action.needState or "missing"),0.85,0.85,0.85)
+      GameTooltip:AddLine(L("Personal consumable | item %s",tostring(action.itemID)),0.4,1,0.8)
+      GameTooltip:AddLine(L("Reason: %s",tostring(action.reason or action.needState or "missing")),0.85,0.85,0.85)
     else
       if GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(action.id) else GameTooltip:SetText(action.name) end
-      GameTooltip:AddLine("Target: " .. action.targetName .. " (" .. action.target .. ") | " .. action.reason,0.4,1,0.8)
-      GameTooltip:AddLine("Rank: " .. (action.rank~="" and action.rank or "not exposed") .. " | ID " .. action.id,1,1,1)
-      if action.rangeSource then GameTooltip:AddLine("Range check: "..action.rangeSource,0.75,0.75,0.75) end
+      GameTooltip:AddLine(L("Target: %s (%s) | %s",tostring(action.targetName),tostring(action.target),tostring(action.reason)),0.4,1,0.8)
+      GameTooltip:AddLine(L("Rank: %s | ID %s",action.rank~="" and action.rank or L("not exposed"),tostring(action.id)),1,1,1)
+      if action.rangeSource then GameTooltip:AddLine(L("Range check: %s",tostring(action.rangeSource)),0.75,0.75,0.75) end
     end
     if action.source=="cleanse" then GameTooltip:AddLine(L("Right-click: never offer to cleanse %s (undo on the Cleanse page).",action.debuffName or "?"),0.8,0.8,0.8,true)
     elseif B:HelperEnabled("helperDismiss") then GameTooltip:AddLine(B:DismissHelpText(),0.8,0.8,0.8,true) end

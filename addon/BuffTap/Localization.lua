@@ -7,7 +7,11 @@ if type(GetLocale)=="function" then
   local ok,value=pcall(GetLocale)
   if ok and type(value)=="string" then locale=value end
 end
-if locale=="esMX" then locale="esES" end
+local rawLocale=locale
+if locale=="esMX" then locale="esES"
+elseif locale=="ptPT" then locale="ptBR"
+elseif locale=="enGB" then locale="enUS" end
+B.rawClientLocale=rawLocale
 B.clientLocale=locale
 -- Resolve before locale-file guards and file-load labels. Switching requires reload.
 local saved=type(BuffTapProfiles)=="table" and BuffTapProfiles.global

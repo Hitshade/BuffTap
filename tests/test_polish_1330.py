@@ -86,7 +86,7 @@ local rows=B:FindSettings('hide when out of stock'); local ok=false
 for i=1,math.min(3,#rows) do if rows[i].entry.id=='cons.hideempty' then ok=true end end
 assert(ok)
 """)
-for _loc in ('esES','deDE','frFR','ptBR'):
+for _loc in ('esES','deDE','frFR','ptBR','ruRU','zhCN','zhTW','koKR','itIT'):
     test('Hide-when-out-of-stock is translated: '+_loc,"""
 local B=BuffTap; local s=B.Locales['"""+_loc+"""']; assert(s,'no locale table')
 assert(s['Hide when out of stock'] and s['Hide when out of stock']~='Hide when out of stock')

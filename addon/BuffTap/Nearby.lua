@@ -976,7 +976,7 @@ function B:InviteNearby(entry)
   local ok,result
   if mode=="REQUEST_INVITE" then ok,result=pcall(self:RequestInviteAPI(),name)
   else ok,result=pcall(C_PartyInfo.InviteUnit,name) end
-  if not ok or result==false then self.Print("The group invitation could not be requested."); return false end
+  if not ok or result==false then self.Print(self:Text("The group invitation could not be requested.")); return false end
   self.nearbyInvited[entry.guid]=GetTime(); self.nearbyLastInvite=mode..": "..name; self:RememberReportName(name)
   if A.Combat() then self:UpdateNearbyCombatList() else self:UpdateNearbyWindow() end
   return true
@@ -1838,7 +1838,7 @@ function B:UpdateNearbyWindow()
 end
 
 function B:ToggleNearby()
-  if A.Combat() then self.Print("Nearby mode can be changed after combat."); return end
+  if A.Combat() then self.Print(self:Text("Nearby mode can be changed after combat.")); return end
   -- The first time Nearby is turned on, explain it and offer invites and requests first.
   if not self.db.nearbyEnabled and not self.db.nearbyIntroSeen and self.ShowNearbyIntro then self:ShowNearbyIntro(true); return end
   self.db.nearbyEnabled=not self.db.nearbyEnabled
@@ -1885,9 +1885,9 @@ frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
   elseif event=="UI_ERROR_MESSAGE" then
     if B.nearbyClickAt and GetTime()-B.nearbyClickAt<1 and A.Text(message) then
       -- The game's distance errors are long ("You must be closer...") and get cut off in the row.
-      local far={ERR_OUT_OF_RANGE,SPELL_FAILED_OUT_OF_RANGE,ERR_USE_TOO_FAR,ERR_TOO_FAR_TO_INTERACT}
+      local far={ERR_OUT_OF_RANGE,ERR_SPELL_OUT_OF_RANGE,SPELL_FAILED_OUT_OF_RANGE,ERR_USE_TOO_FAR,ERR_TOO_FAR_TO_INTERACT,ERR_BADATTACKPOS,ERR_UNIT_TOO_FAR}
       for _,text in pairs(far) do if A.Text(text) and message==text then message=B:Text("Out of range"); break end end
-      if message:lower():find("closer",1,true) then message=B:Text("Out of range") end
+      if B.clientLocale=="enUS" and message:lower():find("closer",1,true) then message=B:Text("Out of range") end
       B.nearbyClickError=message
       -- A global UI error has no spell or recipient identity. Keep its reason,
       -- but do not label this row failed without its matching spell failure.

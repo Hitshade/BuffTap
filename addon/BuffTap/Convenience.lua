@@ -29,7 +29,7 @@ function B:GameFontLabel()
   local path=self:BaseTextFont("GameFontHighlightSmall")
   if not path then return self:Text("Game UI font") end
   local face=path:match("([^/\\]+)%.[^%.]+$") or path
-  face=({FRIZQT__="Friz Quadrata",ARIALN="Arial Narrow",MORPHEUS="Morpheus",SKURRI="Skurri"})[face:upper()] or face
+  face=({FRIZQT__="Friz Quadrata",FRIZQT___CYR="Friz Quadrata",ARIALN="Arial Narrow",MORPHEUS="Morpheus",MORPHEUS_CYR="Morpheus",SKURRI="Skurri",SKURRI_CYR="Skurri",ARKAI_T="ARKai",ARKAI_C="ARKai Bold",ARHEI="ARHei",BLEI00D="blei00d",BHEI01B="bHEI01B",["2002"]="2002",["2002B"]="2002 Bold"})[face:upper()] or face
   return self:Text("Game font: %s",face)
 end
 function B:TextSizeLabel(value)

@@ -55,9 +55,9 @@ test('Nearby guide opens and closes from the toggle',ng+"B.db.nearbyGuideOpen=tr
 
 # Nearby guide: the combat note is translated in every language file.
 cn="Nearby stays open in combat, so invitations still work. You can change this under Customization > Nearby window."
-for loc in ('deDE','esES','frFR','ptBR'):
+for loc in ('deDE','esES','frFR','ptBR','ruRU','zhCN','zhTW','koKR','itIT'):
     txt=open(ROOT/('addon/BuffTap/Locales/'+loc+'.lua'),encoding='utf-8').read()
-    assert 'B.Locales.'+loc+'["'+cn+'"]=' in txt, loc
+    assert '["'+cn+'"]=' in txt, loc
 test('Paladin hides the Off hand switch too',offrow+"playerClass='PALADIN'; B:Options(); assert(B.options.weaponOff.shown==false)")
 test('Rogue shows the Off hand switch',offrow+"playerClass='ROGUE'; B:Options(); assert(B.options.weaponOff.shown~=false)")
 test('Blacklist list rules stop inside their cards',"local B=BuffTap; B:Options(); local f=B.options; for i,l in ipairs(f.blackLists) do local x=(i==1) and 12 or 364; assert(l.title.sectionRight==x+324); if type(l.title.width)=='number' then assert(l.title.width<=x+324-(x+16+22)+0.5,tostring(l.title.width)) end end")
@@ -68,9 +68,9 @@ test('Section icons also appear for translated titles',"local B=BuffTap; B.local
 gem="local B=BuffTap; playerClass='DRUID'; B.db.group=true; B:Options(); local f=B.options; "
 test('Groups card has an emblem tile',gem+"assert(f.groupEmblem and f.groupEmblemTile); assert(f.groupEmblem.texture and tostring(f.groupEmblem.texture):find('GroupParty'),tostring(f.groupEmblem.texture))")
 test('Raid context swaps the emblem',gem+"f.groupContext='Raid'; B:Options(); assert(tostring(B.options.groupEmblem.texture):find('GroupRaid'),tostring(B.options.groupEmblem.texture))")
-for loc in ('deDE','esES','frFR','ptBR'):
+for loc in ('deDE','esES','frFR','ptBR','ruRU','zhCN','zhTW','koKR','itIT'):
     txt=open(ROOT/('addon/BuffTap/Locales/'+loc+'.lua'),encoding='utf-8').read()
     for k in ("One group spell instead of several singles.","Also buff your pet and your group's pets.","Players needed before a group spell is used.","Refresh low buffs at ready checks."):
-        assert 'B.Locales.'+loc+'["'+k+'"]=' in txt, (loc,k)
+        assert '["'+k+'"]=' in txt, (loc,k)
 test('Groups card helper lines show for a class with group spells',gem+"assert(f.smartGroup.shown~=false and f.groupCasting.shown~=false); assert(f.groupSharedCard.height==158,tostring(f.groupSharedCard.height))")
 

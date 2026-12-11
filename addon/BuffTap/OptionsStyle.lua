@@ -38,14 +38,33 @@ function T.SoundSpeaker(control,on)
 end
 
 
--- Typography: Inter (SIL Open Font License, Media/Fonts/OFL-Inter.txt), with Arial Narrow as a fallback.
+-- Typography: Inter (SIL Open Font License, Media/Fonts/OFL-Inter.txt) covers Latin and Cyrillic (ruRU).
+-- CJK/Hangul clients (zhCN, zhTW, koKR) use the client's native font so UI labels, spell names,
+-- item names and player names never render as missing-glyph tofu boxes.
 local FONT_DIR=MEDIA.."Fonts\\Inter-"
+local CJK_LOCALES={zhCN=true,zhTW=true,koKR=true}
+local CJK_NATIVE_FONT={
+  zhCN={regular="Fonts\\ARKai_T.ttf",bold="Fonts\\ARKai_C.ttf"},
+  zhTW={regular="Fonts\\blei00d.ttf",bold="Fonts\\bHEI01B.ttf"},
+  koKR={regular="Fonts\\2002.ttf",bold="Fonts\\2002B.ttf"},
+}
+local cjkLocale=CJK_LOCALES[B.locale] and B.locale or (CJK_LOCALES[B.clientLocale] and B.clientLocale or nil)
+T.usingNativeCJKFont=cjkLocale~=nil
 T.fonts={}
 local function font(key,weight,size,color,justify,flat)
   local name="BuffTapOptionsFont"..key
   local object=CreateFont(name)
-  object:SetFont(FONT_DIR..weight..".ttf",size,"")
-  if not object:GetFont() then object:SetFont("Fonts\\ARIALN.TTF",size+1,"") end
+  local fallback=STANDARD_TEXT_FONT or "Fonts\\ARIALN.TTF"
+  if cjkLocale then
+    local pair=CJK_NATIVE_FONT[cjkLocale]
+    local isBold=weight=="Bold" or weight=="SemiBold"
+    local path=(pair and (isBold and pair.bold or pair.regular)) or fallback
+    object:SetFont(path,size+1,"")
+    if not object:GetFont() then object:SetFont(fallback,size+1,"") end
+  else
+    object:SetFont(FONT_DIR..weight..".ttf",size,"")
+    if not object:GetFont() then object:SetFont(fallback,size+1,"") end
+  end
   object:SetTextColor(color[1],color[2],color[3],color[4] or 1)
   -- Dark text on gold reads as blurred with a drop shadow, so "flat" fonts have none.
   if flat then object:SetShadowColor(0,0,0,0); object:SetShadowOffset(0,0) else object:SetShadowColor(0,0,0,.5); object:SetShadowOffset(1,-1) end

@@ -178,13 +178,13 @@ function B:CraftCampEntry(entry)
   if not api then return false end
   if currentProfession()~=entry.profession then
     if api.OpenTradeSkill then pcall(api.OpenTradeSkill,entry.profession) end
-    self.Print("Profession opened. Click the recipe again to craft one item.")
+    self.Print(L("Profession opened. Click the recipe again to craft one item."))
     return false
   end
   if api.IsTradeSkillReady and read(api.IsTradeSkillReady)~=true then return false end
   local info=read(api.GetRecipeInfo,entry.recipe)
-  if type(info)~="table" or not A.Public(info.learned) or info.learned~=true then self.Print("This camp recipe is not learned."); return false end
-  if A.Number(info.numAvailable) and info.numAvailable<1 then self.Print("Missing materials for this camp recipe."); return false end
+  if type(info)~="table" or not A.Public(info.learned) or info.learned~=true then self.Print(L("This camp recipe is not learned.")); return false end
+  if A.Number(info.numAvailable) and info.numAvailable<1 then self.Print(L("Missing materials for this camp recipe.")); return false end
   if type(api.CraftRecipe)~="function" then return false end
   return pcall(api.CraftRecipe,entry.recipe,1)
 end
@@ -468,7 +468,7 @@ function B:RenderCampTray(state)
   if A.Number(screen) and screen>100 then frame:SetScale(math.min(1,(screen-40)/height)) end
 end
 function B:ToggleCampTray()
-  if A.Combat() then self.Print("Camp setup is available out of combat."); return end
+  if A.Combat() then self.Print(L("Camp setup is available out of combat.")); return end
   if not self.db then self:InitDB() end
   self:CreateCampTray()
   if self.campTrayError then self.Print(self.campTrayError); return end

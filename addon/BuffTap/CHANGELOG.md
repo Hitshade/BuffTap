@@ -1,3 +1,28 @@
+# BuffTap 1.32.4
+
+Localization maintenance release adding dictionary coverage for all 11 official World of Warcraft client locales, native CJK/Hangul font routing, UTF-8-safe multilingual settings search, and refinements across all four existing translations.
+
+## Added
+- **Five new locale files (`BuffTap.toc`, `Locales/ruRU.lua`, `Locales/zhCN.lua`, `Locales/zhTW.lua`, `Locales/koKR.lua`, `Locales/itIT.lua`):** Full 1,764-key translations (UTF-8 without BOM, LF newlines) using WoW-oriented terminology, format specifier ordering (no Lua 5.1-incompatible positional `%1$s`), WoW escape preservation, and leading/trailing whitespace parity.
+- **Regional client mapping (`Localization.lua`):** Added `rawClientLocale` plus explicit `enGB -> enUS` and `ptPT -> ptBR` normalization alongside `esMX -> esES`, covering all 11 official WoW client locales.
+- **Native CJK/Hangul font routing (`OptionsStyle.lua`, `VisualOptions.lua`, `Convenience.lua`, `ManualConsumables.lua`, `ManualThanks.lua`):** Route options and reminder fonts to native client font files (`ARKai_T`/`ARKai_C` for `zhCN`, `blei00d`/`bHEI01B` for `zhTW`, `2002`/`2002B` for `koKR`, falling back to `STANDARD_TEXT_FONT`) whenever either `B.locale` or `B.clientLocale` is CJK/Hangul, preventing missing-glyph boxes even when `languageOverride == "enUS"` on a CJK/Hangul client. `ruRU` and `itIT` continue using bundled `Inter-*.ttf` (verified Latin + Cyrillic cmap coverage). Added friendly labels for regional font files and replaced hardcoded `FRIZQT__.TTF` fallbacks.
+- **Locale audit tool (`tools/audit_locales.py`):** Validates BOM absence, Lua 5.1 execution, duplicate keys, 1:1 key parity across all 9 locale files, format/escape/color/whitespace preservation, mojibake absence, and Cyrillic/CJK/Hangul script coverage.
+
+## Fixed
+- **Settings finder UTF-8 corruption and multilingual matching (`SettingsFinder.lua`):** Replaced C-locale-dependent `string.lower`, `%p`, `%c`, and `%s` in `normalized()` and tokenization with pure ASCII byte classes (`[A-Z]` and `[^0-9a-z\128-\255]+`) so Windows C-locale byte classification cannot corrupt UTF-8 lead or continuation bytes (reproduced with `毒` = `0xE6 0xAF 0x92`). Added full 33-letter Cyrillic case folding (`Ё/ё -> е`), Italian accent folds (`Ì/ì`, `Ò/ò`), CJK full-width punctuation folding, CJK/Hangul substring matching, and curated aliases for `ruRU`, `zhCN`, `zhTW`, `koKR`, and `itIT`.
+- **Remaining unwrapped strings and locale-sensitive parsing (`Nearby.lua`, `Supplies.lua`, `Camping.lua`, `Extras.lua`, `Options.lua`, `SituationOptions.lua`, `ManualThanks.lua`, `BuffTap.lua`, `OptionsRefinement.lua`):** Wrapped remaining user-visible chat, status, button (`THANK`), spec-label, and tooltip strings in `B:Text(...)`; expanded Nearby range-error global checks (`ERR_SPELL_OUT_OF_RANGE`, `ERR_BADATTACKPOS`, `ERR_UNIT_TOO_FAR`) and gated the English `"closer"` fallback on `clientLocale == "enUS"`. Removed `B:Text()` wrapping from `PatchNotes.lua` rendering so in-game patch notes stay English-only by design.
+- **Existing four locales (`deDE.lua`, `esES.lua`, `frFR.lua`, `ptBR.lua`):** Fixed terminology, register consistency (`esES` neutral Spanish without `vosotros`, `frFR` consistent `vous` and straight apostrophes, `ptBR` `ajudante`/`Pedra de Vida`, `deDE` accuracy refinements), added the 10 newly wrapped keys, and pruned 236 dead keys to establish exact 1,764-key parity across all 9 files.
+
+## Compatibility & Known Limits
+- No SavedVariables schema changes or migrations; existing `languageOverride` (`"auto"` / `"enUS"`) behavior is unchanged.
+- `PatchNotes.lua` intentionally remains English-only.
+- Native WoW Forever 1.60.1 FreeType font rendering, CJK/Cyrillic/Italian glyph metrics, mixed client + English override display, and narrow button truncation have **not** yet been verified in the live game client.
+
+## Verification
+- `tools/audit_locales.py`: `9 locale files (11 WoW client locales) x 1764 keys, 0 errors`.
+- Full mocked Lua 5.1 release suite (`tests/run_release.py` on the identical addon code immediately prior to the 5-file beta metadata/note bump): **4,607 PASS / 0 FAIL** (exit 0), including expanded 9-file / 11-locale coverage in `test_localization_1305.py`, `test_settings_finder_1310.py`, `test_translation_gaps.py`, `test_layout_audit.py`, `test_usability.py`, `test_dualspec.py`, `test_polish_127.py`, `test_polish_1330.py`, and `test_thanks_outsiders.py`.
+- Post-bump localization validation: **136 PASS / 0 FAIL**; independent localized-search probes: **5 PASS / 0 FAIL**. Compilation of all **62** addon Lua files passed. Owner explicitly waived repeating the full suite for version-and-notes-only promotion; all other packaged files match the reviewed beta. Automated checks establish structural consistency and mocked behavior, not native translation fluency or live text fit.
+
 # BuffTap 1.32.3
 
 Maintenance release following independent source and lifecycle review and an owner-approved local beta.

@@ -113,7 +113,7 @@ function B:CreateManualThanksButton()
   f:RegisterForClicks("AnyDown","AnyUp"); f:SetClampedToScreen(true)
   f.icon=f:CreateTexture(nil,"ARTWORK"); f.icon:SetAllPoints(); f.icon:SetTexture(ICON)
   f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); f.title:SetPoint("BOTTOM",f,"BOTTOM",0,4)
-  f.title:SetText("THANK"); f.title:SetTextColor(1,1,1); f.title:SetFont("Fonts\\FRIZQT__.TTF",11,"OUTLINE")
+  f.title:SetText(B:Text("THANK")); f.title:SetTextColor(1,1,1); f.title:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",11,"OUTLINE")
   f:SetScript("OnClick",function(_,button,down)
     if down or not f:IsShown() then return end
     local entry=f.entry
