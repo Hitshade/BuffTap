@@ -362,10 +362,16 @@ function B:WeaponNeed(state,choice)
   if not state.hasEnchant then return true,"missing" end
   if not choice or not state.modern then return false end
   for _,entry in ipairs(state.entries or {}) do
-    if entry.key==choice.key then
+    local same=entry.key==choice.key
+    if not same and choice.autoMembers and entry.key then
+      for _,key in ipairs(choice.autoMembers) do if key==entry.key then same=true; break end end
+    end
+    if same then
       return entry.remaining<=threshold,"expiring",entry.remaining
     end
   end
+  -- Automatic choices never replace an existing coating.
+  if choice.autoKey then return false end
   -- A different effect is only replaced after explicit permission in options.
   return self.db.weaponReplace==true,"different"
 end
@@ -474,10 +480,50 @@ function B:AfterWeaponClick(action,down)
 end
 
 -- Temporary consumables are independent of class imbues and remain opt-in.
+-- Automatic choices pick, per check, the first member (best first) that fits the
+-- equipped weapon and is carried and usable. Stones already resolve to their
+-- highest carried usable rank. The saved preference stays the auto key.
+B.CoatingAutoChoices={
+  {key="auto-spell",name="Auto: spell damage",auto=true,members={"brilliant-wizard-oil","wizard-oil","lesser-wizard-oil","minor-wizard-oil"},
+    help="Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."},
+  {key="auto-healing",name="Auto: healing and mana",auto=true,members={"brilliant-mana-oil","lesser-mana-oil","minor-mana-oil"},
+    help="Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."},
+  {key="auto-melee",name="Auto: melee",auto=true,members={"elemental-sharpening-stone","sharpening-stone","weightstone"},
+    help="Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."},
+}
 function B:CoatingChoice(key)
   for _,choice in ipairs(self.CoatingChoices or {}) do if choice.key==key then return choice end end
+  for _,choice in ipairs(self.CoatingAutoChoices) do if choice.key==key then return choice end end
 end
-function B:CoatingPreference(hand,settings) return self:CoatingChoice((settings and settings.weaponCoatings or self:Preference("weaponCoatings"))[hand]) end
+-- Without a usable carried member, fall back to the best weapon-fitting member the
+-- player is level-eligible for, so out-of-stock reminders name something usable.
+function B:ResolveCoatingAuto(auto,slot)
+  local fitting,eligible
+  for _,key in ipairs(auto.members) do
+    local member=self:CoatingChoice(key)
+    if member and self:CoatingWeaponMatches(slot,member)==true then
+      if self:WeaponChoiceSource(member) then return member end
+      fitting=fitting or member
+      if not eligible and self:WeaponChoiceLevelEligible(member)==true then eligible=member end
+    end
+  end
+  return eligible or fitting or self:CoatingChoice(auto.members[1])
+end
+local resolvedAuto={}
+function B:CoatingPreference(hand,settings)
+  local choice=self:CoatingChoice((settings and settings.weaponCoatings or self:Preference("weaponCoatings"))[hand])
+  if not choice or not choice.auto then return choice end
+  local member=self:ResolveCoatingAuto(choice,hand=="off" and 17 or 16)
+  if not member then return nil end
+  local id=choice.key..":"..member.key
+  local copy=resolvedAuto[id]
+  if not copy then
+    copy={}; for k,v in pairs(member) do copy[k]=v end
+    copy.autoKey=choice.key; copy.autoName=choice.name; copy.autoMembers=choice.members; copy.autoHelp=choice.help
+    resolvedAuto[id]=copy
+  end
+  return copy
+end
 function B:NormalizeCoatings()
   for hand,key in pairs(self.db.weaponCoatings) do
     if (hand~="main" and hand~="off") or not A.Text(key) or not self:CoatingChoice(key) then self.db.weaponCoatings[hand]=nil end
@@ -559,7 +605,7 @@ function B:WeaponReminderSummary()
       local need,reason
       if state then need,reason=self:WeaponNeed(state,choice) end
       local status=matched~=true and "incompatible weapon" or not state.known and "unavailable" or need and reason or state.hasEnchant and "coated" or "missing"
-      parts[#parts+1]=hand.label.." oil/stone: "..choice.name.." ("..status..")"
+      parts[#parts+1]=hand.label.." oil/stone: "..(choice.autoName and choice.autoName.." -> " or "")..choice.name.." ("..status..")"
     end
   end
   return #parts>0 and table.concat(parts," | ") or "No oil or stone selected."

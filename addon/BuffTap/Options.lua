@@ -3783,7 +3783,7 @@ function B:Options()
     local preferredIcon=selected and self:WeaponChoiceIcon(selected)
     pick.icon:SetTexture(src and src.icon or preferredIcon or (selected and B.QuestionIcon) or B.NoneIcon)
     for _,row in ipairs(pick.menu.rows) do row:Hide() end
-    local choices={{name=B:ItemImbueClass(weaponClass) and L("None") or "None (manual missing-buff alert)"}}
+    local choices={{name=B:ItemImbueClass(weaponClass) and L("None") or L("None (manual missing-buff alert)")}}
     for _,choice in ipairs(self.WeaponChoices) do if choice.class==weaponClass then choices[#choices+1]=choice end end
     for i,choice in ipairs(choices) do
       local choiceKey=choice.key
@@ -3810,11 +3810,12 @@ function B:Options()
     pick.menu:Hide()
     local selected=self:CoatingPreference(hand,self:EditorSettings("weapons"))
     local src=selected and self:WeaponChoiceSource(selected)
-    pick:SetText(selected and selected.name or L("None")); fitButtonText(pick,420)
+    pick:SetText(selected and (selected.autoKey and L(selected.autoName)..(src and L(" (currently: %s)",src.name) or "") or selected.name) or L("None")); fitButtonText(pick,420)
     -- With nothing chosen the row keeps a quiet stone icon, so the dropdown reads like its neighbours.
     pick.icon:Show(); pick.icon:SetAlpha(1)
     pick.icon:SetTexture(src and src.icon or (selected and self:WeaponChoiceIcon(selected)) or (selected and B.QuestionIcon) or B.NoneIcon)
     local choices={{name=L("None")}}
+    for _,choice in ipairs(self.CoatingAutoChoices) do choices[#choices+1]=choice end
     for _,choice in ipairs(self.CoatingChoices) do choices[#choices+1]=choice end
     for i,choice in ipairs(choices) do
       local row=pick.menu.rows[i]
@@ -3826,14 +3827,25 @@ function B:Options()
         row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(18,18); row.icon:SetPoint("LEFT",6,0); row.icon:SetTexCoord(.08,.92,.08,.92); pick.menu.rows[i]=row
       end
       row.hand=hand; row.choice=choice.key
-      local source,why
-      if choice.key then source,why=self:WeaponChoiceSource(choice) end
-      local matches=choice.key and self:CoatingWeaponMatches(hand=="main" and 16 or 17,choice)
-      local status=choice.key and (matches~=true and L(" (incompatible weapon)") or source and L(" (uses: %d)",source.count) or L(" (unavailable)")) or ""
-      row:SetText(choice.name..status); fitButtonText(row,420)
-      row.icon:SetTexture(source and source.icon or (choice.key and self:WeaponChoiceIcon(choice)) or (choice.key and B.QuestionIcon) or B.NoneIcon)
+      local slot=hand=="main" and 16 or 17
+      -- Auto rows describe the member they would use right now for this hand.
+      local item=choice.auto and self:ResolveCoatingAuto(choice,slot) or choice
+      local source,why,empty
+      if choice.key then source,why,empty=self:WeaponChoiceSource(item) end
+      local matches=choice.key and self:CoatingWeaponMatches(slot,item)
+      local status
+      if not choice.key then status=""
+      elseif matches~=true then status=L(" (incompatible weapon)")
+      elseif choice.auto then status=source and L(" (currently: %s)",source.name) or empty and L(" (none in bags)") or L(" (unavailable)")
+      else status=source and L(" (uses: %d)",source.count) or L(" (unavailable)") end
+      row:SetText((choice.auto and L(choice.name) or choice.name)..status); fitButtonText(row,420)
+      row.icon:SetTexture(source and source.icon or (choice.key and self:WeaponChoiceIcon(item)) or (choice.key and B.QuestionIcon) or B.NoneIcon)
       row.searchCoverageId="weap.coating"
-      addHelp(row,choice.name,why or "Choose this temporary coating. Highest carried usable stone rank is selected. Other enchant categories are preserved.")
+      -- "None" has no source to explain, auto rows explain their group, and only multi-rank stones pick a rank.
+      local help=not choice.key and "No oil or stone for this hand. BuffTap will not remind you or offer one here. Class weapon buffs such as poisons are not affected."
+        or choice.auto and choice.help
+        or why or (#choice.ranks>1 and "Choose this temporary coating. Highest carried usable stone rank is selected. Other enchant categories are preserved." or "Choose this temporary coating. Other enchant categories are preserved.")
+      addHelp(row,choice.name,help)
     end
     pick.menu.child:SetHeight(#choices*28)
   end
