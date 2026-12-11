@@ -3783,7 +3783,7 @@ function B:Options()
     local preferredIcon=selected and self:WeaponChoiceIcon(selected)
     pick.icon:SetTexture(src and src.icon or preferredIcon or (selected and B.QuestionIcon) or B.NoneIcon)
     for _,row in ipairs(pick.menu.rows) do row:Hide() end
-    local choices={{name=B:ItemImbueClass(weaponClass) and L("None") or "None (manual missing-buff alert)"}}
+    local choices={{name=B:ItemImbueClass(weaponClass) and L("None") or L("None (manual missing-buff alert)")}}
     for _,choice in ipairs(self.WeaponChoices) do if choice.class==weaponClass then choices[#choices+1]=choice end end
     for i,choice in ipairs(choices) do
       local choiceKey=choice.key
@@ -3833,7 +3833,10 @@ function B:Options()
       row:SetText(choice.name..status); fitButtonText(row,420)
       row.icon:SetTexture(source and source.icon or (choice.key and self:WeaponChoiceIcon(choice)) or (choice.key and B.QuestionIcon) or B.NoneIcon)
       row.searchCoverageId="weap.coating"
-      addHelp(row,choice.name,why or "Choose this temporary coating. Highest carried usable stone rank is selected. Other enchant categories are preserved.")
+      -- "None" has no source to explain, and only multi-rank stones pick a rank.
+      local help=not choice.key and "No oil or stone for this hand. BuffTap will not remind you or offer one here. Class weapon buffs such as poisons are not affected."
+        or why or (#choice.ranks>1 and "Choose this temporary coating. Highest carried usable stone rank is selected. Other enchant categories are preserved." or "Choose this temporary coating. Other enchant categories are preserved.")
+      addHelp(row,choice.name,help)
     end
     pick.menu.child:SetHeight(#choices*28)
   end
