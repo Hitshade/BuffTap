@@ -1,3 +1,11 @@
+## 1.32.4 published (2026-12-10)
+
+- Owner approved publication and explicitly waived a full-suite rerun for the five-file version/notes promotion. Full beta suite: 4,607 PASS / 0 FAIL (mocked Lua 5.1); fresh review localization 136 PASS / 0 FAIL plus five independent search probes PASS. Permanent build gate: nine dictionaries x 1,764 keys, 0 errors; 62 Lua files compile; ten PatchNotes versions. All 160 other package files byte-match the reviewed beta. Notes now distinguish structural checks from native translation quality and real text fit.
+- GitHub published: source `28c6c0d49c13d8ec3182fb42cb1d600e6033d9ef`, release 477671671, asset 863687635, tag v1.32.4: https://github.com/Hitshade/BuffTap/releases/tag/v1.32.4 . Digest and size verified.
+- CurseForge file **10209823** submitted as Release for 1.60.1, automatic publication and Embedded LibDBIcon retained. Observed **Processing**, approval pending: https://www.curseforge.com/wow/addons/bufftap/files/10209823 . CDN ZIP hash verified.
+- Package `_releases/BuffTap-1.32.4.zip`: **165 files**, **8,230,633 bytes**, SHA256 `85c03e2d0946830790cd47a677b1da1c4e18163c19bd56188bb26670144e23a8`. Receipts `_releases/receipts/BuffTap-1.32.4-{build,github,curseforge}.json`. No installation this turn: installed copy remains 1.32.4-beta1, gameplay-identical to release. No WTF/SavedVariables access. No public replies requested or posted. GitHub preflight found no open/recent issues.
+- Owner asked about localization reach: CurseForge documentation describes its separate translation-management system, not an automatic ranking boost. Suggested listing supported languages in the project description; no description edit authorized or made. Native-speaker and live font/text-fit verification remains an explicit limitation.
+
 ## 1.32.4 reviewed and approved for release (2026-12-10; promotion in progress)
 
 - Owner requested a read-only review of the 1.32.4-beta1 localization changes on ef9646b plus the working tree. No release-blocking code issue found. Locale audit: nine dictionaries x 1,764 keys, 0 errors; focused localization 136 PASS / 0 FAIL, five independent multilingual search probes PASS, focused Finder checks exit 0, all 62 Lua files compile. Reviewed source matched all 165 beta archive files. Native translation fluency/font metrics remain unverified.
