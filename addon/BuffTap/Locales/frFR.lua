@@ -1770,4 +1770,12 @@ B.Locales["frFR"]={
   ["unreadable cast text"]="texte de lancer illisible",
   ["unsafe cast text"]="texte de lancer dangereux",
   ["|cff88dd88Greater allowed|r"]="|cff88dd88Supérieures autorisées|r",
+  ["Auto: spell damage"]="Auto : dégâts des sorts",
+  ["Auto: healing and mana"]="Auto : soins et mana",
+  ["Auto: melee"]="Auto : mêlée",
+  ["Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Utilise la meilleure huile de sorcier que vous portez, de brillante à mineure. Vérifié à nouveau avant chaque rappel et chaque clic. Une huile de sorcier déjà sur l'arme est conservée jusqu'à ce qu'elle arrive à expiration, et les autres revêtements ne sont jamais remplacés.",
+  ["Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Utilise la meilleure huile de mana que vous portez, de brillante à mineure. Vérifié à nouveau avant chaque rappel et chaque clic. Une huile de mana déjà sur l'arme est conservée jusqu'à ce qu'elle arrive à expiration, et les autres revêtements ne sont jamais remplacés.",
+  ["Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."]="Utilise une pierre à aiguiser élémentaire si vous en portez une, sinon votre meilleure pierre à aiguiser pour les armes tranchantes ou pierre de lest pour les armes contondantes. Vérifié à nouveau avant chaque rappel et chaque clic. Une pierre de ce groupe déjà sur l'arme est conservée jusqu'à ce qu'elle arrive à expiration, et les autres revêtements ne sont jamais remplacés.",
+  [" (currently: %s)"]=" (actuellement : %s)",
+  [" (none in bags)"]=" (rien dans les sacs)",
 }

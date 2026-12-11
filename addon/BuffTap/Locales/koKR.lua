@@ -1770,4 +1770,12 @@ B.Locales["koKR"]={
   ["unreadable cast text"]="읽을 수 없는 시전 텍스트",
   ["unsafe cast text"]="안전하지 않은 시전 텍스트",
   ["|cff88dd88Greater allowed|r"]="|cff88dd88상급 축복 허용|r",
+  ["Auto: spell damage"]="자동: 주문 피해",
+  ["Auto: healing and mana"]="자동: 치유 및 마나",
+  ["Auto: melee"]="자동: 근접",
+  ["Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="가방에 있는 가장 좋은 마술사 오일을 사용합니다(찬란한 등급부터 하급까지). 알림과 클릭 전마다 다시 확인합니다. 무기에 이미 있는 마술사 오일은 곧 만료될 때까지 유지하며, 다른 강화 효과는 절대 교체하지 않습니다.",
+  ["Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="가방에 있는 가장 좋은 마나 오일을 사용합니다(찬란한 등급부터 하급까지). 알림과 클릭 전마다 다시 확인합니다. 무기에 이미 있는 마나 오일은 곧 만료될 때까지 유지하며, 다른 강화 효과는 절대 교체하지 않습니다.",
+  ["Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."]="원소 숫돌이 있으면 우선 사용하고, 없으면 날붙이 무기에는 가장 높은 숫돌, 둔기에는 가장 높은 무게추를 사용합니다. 알림과 클릭 전마다 다시 확인합니다. 무기에 이미 있는 이 그룹의 숫돌은 곧 만료될 때까지 유지하며, 다른 강화 효과는 절대 교체하지 않습니다.",
+  [" (currently: %s)"]=" (현재: %s)",
+  [" (none in bags)"]=" (가방에 없음)",
 }

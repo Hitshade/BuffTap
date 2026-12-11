@@ -408,7 +408,7 @@ local function buildDataTerms()
  for _,id in ipairs({"weap.coating","weap.main","weap.off","sup.add","sup.stock"}) do put(id,weaponText) end
  -- Warlock stones and Mage scrolls are created or conjured, so those words lead to the main-hand choice.
  put("weap.main","create conjure make firestone spellstone stones warlock mage scroll imbue")
- put("weap.coating","create conjure make firestone spellstone")
+ put("weap.coating","create conjure make firestone spellstone auto automatic best")
  local byFamily={food={},flask={},elixir={},utility={}}
  for _,family in ipairs(B.ConsumableFamilies or {}) do
   local group=family.key=="food" and "food" or family.key=="flask" and "flask" or tostring(family.key):match("^elixir") and "elixir" or "utility"

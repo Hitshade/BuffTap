@@ -1770,4 +1770,12 @@ B.Locales["itIT"]={
   ["unreadable cast text"]="testo di lancio illeggibile",
   ["unsafe cast text"]="testo di lancio non sicuro",
   ["|cff88dd88Greater allowed|r"]="|cff88dd88Superiori consentite|r",
+  ["Auto: spell damage"]="Auto: danni magici",
+  ["Auto: healing and mana"]="Auto: cure e mana",
+  ["Auto: melee"]="Auto: mischia",
+  ["Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa il miglior olio da mago che porti, dal brillante al minore. Ricontrollato prima di ogni promemoria e clic. Un olio da mago già sull'arma resta finché non sta per scadere, e gli altri rivestimenti non vengono mai sostituiti.",
+  ["Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa il miglior olio di mana che porti, dal brillante al minore. Ricontrollato prima di ogni promemoria e clic. Un olio di mana già sull'arma resta finché non sta per scadere, e gli altri rivestimenti non vengono mai sostituiti.",
+  ["Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa una pietra per affilare elementale se ne porti una, altrimenti la tua migliore pietra per affilare per armi da taglio o pietra di bilanciamento per armi contundenti. Ricontrollato prima di ogni promemoria e clic. Una pietra di questo gruppo già sull'arma resta finché non sta per scadere, e gli altri rivestimenti non vengono mai sostituiti.",
+  [" (currently: %s)"]=" (ora: %s)",
+  [" (none in bags)"]=" (niente nelle borse)",
 }

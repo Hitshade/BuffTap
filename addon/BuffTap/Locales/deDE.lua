@@ -1770,4 +1770,12 @@ B.Locales["deDE"]={
   ["unreadable cast text"]="Zaubertext nicht lesbar",
   ["unsafe cast text"]="unsicherer Zaubertext",
   ["|cff88dd88Greater allowed|r"]="|cff88dd88Großer Segen erlaubt|r",
+  ["Auto: spell damage"]="Auto: Zauberschaden",
+  ["Auto: healing and mana"]="Auto: Heilung und Mana",
+  ["Auto: melee"]="Auto: Nahkampf",
+  ["Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Nutzt das beste Zauberöl in deinen Taschen, vom hervorragenden bis zum schwachen. Wird vor jeder Erinnerung und jedem Klick neu geprüft. Ein Zauberöl, das schon auf der Waffe ist, bleibt, bis es bald abläuft. Andere Beschichtungen werden nie ersetzt.",
+  ["Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Nutzt das beste Manaöl in deinen Taschen, vom hervorragenden bis zum schwachen. Wird vor jeder Erinnerung und jedem Klick neu geprüft. Ein Manaöl, das schon auf der Waffe ist, bleibt, bis es bald abläuft. Andere Beschichtungen werden nie ersetzt.",
+  ["Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."]="Nutzt einen Elementarwetzstein, wenn du einen dabeihast, sonst deinen höchsten Wetzstein für Klingenwaffen oder Gewichtsstein für stumpfe Waffen. Wird vor jeder Erinnerung und jedem Klick neu geprüft. Ein Stein aus dieser Gruppe, der schon auf der Waffe ist, bleibt, bis er bald abläuft. Andere Beschichtungen werden nie ersetzt.",
+  [" (currently: %s)"]=" (aktuell: %s)",
+  [" (none in bags)"]=" (keins in den Taschen)",
 }

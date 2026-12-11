@@ -1770,4 +1770,12 @@ B.Locales["zhTW"]={
   ["unreadable cast text"]="施法文字不可讀",
   ["unsafe cast text"]="不安全的施法文字",
   ["|cff88dd88Greater allowed|r"]="|cff88dd88允許強效祝福|r",
+  ["Auto: spell damage"]="自動：法術傷害",
+  ["Auto: healing and mana"]="自動：治療與法力",
+  ["Auto: melee"]="自動：近戰",
+  ["Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="使用背包中最好的巫師之油，從卓越到初級。每次提醒和點擊前都會重新檢查。武器上已有的巫師之油會保留到即將過期，且不會取代其他塗抹。",
+  ["Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="使用背包中最好的法力之油，從卓越到初級。每次提醒和點擊前都會重新檢查。武器上已有的法力之油會保留到即將過期，且不會取代其他塗抹。",
+  ["Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."]="若攜帶元素磨刀石則優先使用，否則對利刃武器使用最高等級磨刀石，對鈍器使用最高等級平衡石。每次提醒和點擊前都會重新檢查。武器上已有的本組石頭會保留到即將過期，且不會取代其他塗抹。",
+  [" (currently: %s)"]=" （目前：%s）",
+  [" (none in bags)"]=" （背包中沒有）",
 }

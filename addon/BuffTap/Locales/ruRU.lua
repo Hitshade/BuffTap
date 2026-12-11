@@ -1770,4 +1770,12 @@ B.Locales["ruRU"]={
   ["unreadable cast text"]="нечитаемый текст применения",
   ["unsafe cast text"]="небезопасный текст применения",
   ["|cff88dd88Greater allowed|r"]="|cff88dd88Великие разрешены|r",
+  ["Auto: spell damage"]="Авто: урон заклинаний",
+  ["Auto: healing and mana"]="Авто: исцеление и мана",
+  ["Auto: melee"]="Авто: ближний бой",
+  ["Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Использует лучшее волшебное масло в сумках, от превосходного до слабого. Проверяется заново перед каждым напоминанием и щелчком. Волшебное масло, уже нанесённое на оружие, остаётся, пока не начнёт истекать; другие покрытия никогда не заменяются.",
+  ["Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Использует лучшее масло маны в сумках, от превосходного до слабого. Проверяется заново перед каждым напоминанием и щелчком. Масло маны, уже нанесённое на оружие, остаётся, пока не начнёт истекать; другие покрытия никогда не заменяются.",
+  ["Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."]="Использует точильный камень стихий, если он есть, иначе лучший точильный камень для клинкового или грузик для дробящего оружия. Проверяется заново перед каждым напоминанием и щелчком. Камень из этой группы, уже нанесённый на оружие, остаётся, пока не начнёт истекать; другие покрытия никогда не заменяются.",
+  [" (currently: %s)"]=" (сейчас: %s)",
+  [" (none in bags)"]=" (нет в сумках)",
 }

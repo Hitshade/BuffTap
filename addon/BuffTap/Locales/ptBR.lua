@@ -1770,4 +1770,12 @@ B.Locales["ptBR"]={
   ["unreadable cast text"]="texto de lançamento ilegível",
   ["unsafe cast text"]="texto de lançamento inseguro",
   ["|cff88dd88Greater allowed|r"]="|cff88dd88Maiores permitidas|r",
+  ["Auto: spell damage"]="Auto: dano mágico",
+  ["Auto: healing and mana"]="Auto: cura e mana",
+  ["Auto: melee"]="Auto: corpo a corpo",
+  ["Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa o melhor óleo de mago que você carrega, do brilhante ao menor. Verificado de novo antes de cada lembrete e clique. Um óleo de mago que já esteja na arma é mantido até quase acabar, e outros revestimentos nunca são substituídos.",
+  ["Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa o melhor óleo de mana que você carrega, do brilhante ao menor. Verificado de novo antes de cada lembrete e clique. Um óleo de mana que já esteja na arma é mantido até quase acabar, e outros revestimentos nunca são substituídos.",
+  ["Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa uma pedra de amolar elemental se você tiver uma; senão, sua melhor pedra de amolar para armas de corte ou pedra de peso para armas de concussão. Verificado de novo antes de cada lembrete e clique. Uma pedra deste grupo que já esteja na arma é mantida até quase acabar, e outros revestimentos nunca são substituídos.",
+  [" (currently: %s)"]=" (agora: %s)",
+  [" (none in bags)"]=" (nada nas bolsas)",
 }

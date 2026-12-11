@@ -1770,4 +1770,12 @@ B.Locales["esES"]={
   ["unreadable cast text"]="texto de lanzamiento ilegible",
   ["unsafe cast text"]="texto de lanzamiento inseguro",
   ["|cff88dd88Greater allowed|r"]="|cff88dd88Superiores permitidas|r",
+  ["Auto: spell damage"]="Auto: daño de hechizos",
+  ["Auto: healing and mana"]="Auto: sanación y maná",
+  ["Auto: melee"]="Auto: cuerpo a cuerpo",
+  ["Uses the best wizard oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A wizard oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa el mejor aceite de zahorí que lleves, de brillante a menor. Se vuelve a comprobar antes de cada aviso y clic. Un aceite de zahorí que ya esté en el arma se mantiene hasta que esté por agotarse, y nunca se reemplazan otros recubrimientos.",
+  ["Uses the best mana oil you carry, from Brilliant down to Minor. Checked again before every reminder and click. A mana oil already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa el mejor aceite de maná que lleves, de brillante a menor. Se vuelve a comprobar antes de cada aviso y clic. Un aceite de maná que ya esté en el arma se mantiene hasta que esté por agotarse, y nunca se reemplazan otros recubrimientos.",
+  ["Uses an Elemental Sharpening Stone if you carry one, otherwise your highest sharpening stone for blades or weightstone for blunt weapons. Checked again before every reminder and click. A stone from this group already on the weapon is kept until it runs low, and other coatings are never replaced."]="Usa una piedra de afilar elemental si llevas una; si no, tu mejor piedra de afilar para armas de filo o piedra de peso para armas contundentes. Se vuelve a comprobar antes de cada aviso y clic. Una piedra de este grupo que ya esté en el arma se mantiene hasta que esté por agotarse, y nunca se reemplazan otros recubrimientos.",
+  [" (currently: %s)"]=" (ahora: %s)",
+  [" (none in bags)"]=" (nada en las bolsas)",
 }

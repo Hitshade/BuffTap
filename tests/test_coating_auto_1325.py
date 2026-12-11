@@ -1,0 +1,26 @@
+from test_minimap import test, tests, ROOT
+# Automatic oil/stone choices (owner request 2026-12-11): best carried member of a purpose group.
+base="""
+playerClass='WARRIOR'; spells={}; book={};
+Enum.WeaponSlot={MainHand=0,OffHand=1}; Enum.ItemEnchantType={None=0,Permanent=1,Temporary=2,Imbue=3}
+enchantLists={[0]={},[1]={}}
+C_Item.GetWeaponEnchantInfo=function(slot) return enchantLists[slot] end
+BuffTap.db.weaponApply=true; BuffTap.db.weaponCoatings.main='auto-spell'
+equipWeapon(16,9001)
+function coat(slot,id,remaining) enchantLists[slot]={{hasEnchant=true,enchantType=2,enchantID=id,timeLeft=remaining*1000}} end
+function mace() local old=C_Item.GetItemInfoInstant; C_Item.GetItemInfoInstant=function(id) if id==9001 then return id,'Weapon','Mace','INVTYPE_WEAPONMAINHAND',135274,2,4 end return old(id) end end
+"""
+test('Auto spell damage uses the best carried wizard oil',base+"stock(20746,25119); refresh(); assert(BuffTap.action.itemID==20746 and BuffTap.action.preference=='lesser-wizard-oil' and not BuffTap.action.manual); stock(20749,25122); refresh(); assert(BuffTap.action.itemID==20749)")
+test('Auto healing and mana uses mana oils only',base+"BuffTap.db.weaponCoatings.main='auto-healing'; stock(20750,25121); stock(20747,25120); refresh(); assert(BuffTap.action.itemID==20747)")
+test('Auto melee picks sharpening stone for blades and weightstone for maces',base+"BuffTap.db.weaponCoatings.main='auto-melee'; stock(12643,16622); stock(2862,2828); stock(7964,9900); refresh(); assert(BuffTap.action.itemID==7964); mace(); refresh(); assert(BuffTap.action.itemID==12643)")
+test('Auto melee prefers elemental sharpening stone',base+"BuffTap.db.weaponCoatings.main='auto-melee'; stock(12404,16138); stock(18262,22756); refresh(); assert(BuffTap.action.itemID==18262)")
+test('Auto keeps a group member already on the weapon until it runs low',base+"stock(20749,25122); coat(0,2627,3600); BuffTap.db.weaponReplace=true; refresh(); assert(not BuffTap.action); coat(0,2627,30); refresh(); assert(BuffTap.action.itemID==20749 and BuffTap.action.needState=='expiring')")
+test('Auto never replaces a coating outside its group even with replacement on',base+"stock(20749,25122); coat(0,26,3600); BuffTap.db.weaponReplace=true; refresh(); assert(not BuffTap.action); coat(0,9999,3600); refresh(); assert(not BuffTap.action)")
+test('Bag change between selection and click drops the prepared auto item',base+"stock(20750,25121); refresh(); assert(BuffTap.action.itemID==20750); stock(20749,25122); BuffTap.button.scripts.PreClick(nil,'LeftButton',true); assert(not BuffTap.action and not BuffTap.button.attrs.item and not next(bindings))")
+test('Auto with nothing carried gives manual reminder or skips when asked',base+"stock(20750,25121); bags[20750]=0; items[20746]={name='Lesser',icon=1,spell=25119,minLevel=30}; items[20749]={name='Brilliant',icon=1,spell=25122,minLevel=99}; refresh(); assert(BuffTap.action.manual and BuffTap.action.coating and BuffTap.action.preference=='wizard-oil' and not next(bindings)); BuffTap.db.weaponSkipEmpty=true; refresh(); assert(not BuffTap.action)")
+test('Auto on ranged or shield gets no reminder',base+"BuffTap.db.weaponCoatings.main=nil; BuffTap.db.weaponCoatings.off='auto-melee'; stock(7964,9900); equipShield(17,9003); refresh(); assert(not BuffTap.action)")
+test('Auto keys survive normalization, spec settings and profile import',base+"BuffTap.db.weaponCoatings={main='auto-melee',off='auto-bogus'}; BuffTap:InitDB(); assert(BuffTap.db.weaponCoatings.main=='auto-melee' and not BuffTap.db.weaponCoatings.off); local c=BuffTap:CleanSituationCategory('weapons',{weaponCoatings={main='auto-healing',off='auto-bogus'}}); assert(c.weaponCoatings.main=='auto-healing' and c.weaponCoatings.off==nil); local s=BuffTap:ExportSettings(); BuffTap.db.weaponCoatings={}; assert(BuffTap:ImportSettings(s)); BuffTap:InitDB(); assert(BuffTap.db.weaponCoatings.main=='auto-melee')")
+test('Supplies count the item auto would use',base+"stock(20750,25121); BuffTap.db.suppliesEnabled=true; BuffTap.supplyInventoryReady=true; BuffTap:InvalidateSupplies(true); local rows=BuffTap:SyncSupplies(true); assert(#rows==1 and rows[1].key=='coating:wizard-oil')")
+test('Options list auto rows with current item and group help',base+"stock(20750,25121); BuffTap:Options(); local pick=BuffTap.options.coatingPickers.main; local rows=pick.menu.rows; assert(#rows==16 and rows[2].choice=='auto-spell' and rows[3].choice=='auto-healing' and rows[4].choice=='auto-melee'); assert(rows[2].text:find('Auto: spell damage (currently: Consumable 20750)',1,true),rows[2].text); assert(rows[3].text:find('(none in bags)',1,true),rows[3].text); assert(pick.text:find('Auto: spell damage',1,true),pick.text); local t={}; GameTooltip.SetText=function(_,s) t[#t+1]=s end; GameTooltip.AddLine=function(_,s) t[#t+1]=s end; rows[4].scripts.OnEnter(rows[4]); assert(table.concat(t,' '):find('Elemental Sharpening Stone if you carry one',1,true))")
+test('Weapons diagnostics name the auto group and resolved item',base+"stock(20750,25121); assert(BuffTap:WeaponReminderSummary():find('Auto: spell damage -> Wizard Oil',1,true),BuffTap:WeaponReminderSummary())")
+print(f'ALL {len(tests)} SCENARIOS PASSED')
