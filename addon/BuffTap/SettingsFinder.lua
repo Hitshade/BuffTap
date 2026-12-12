@@ -86,10 +86,10 @@ add("nearby.guide",4,nil,"How Nearby works","nearbyGuideToggle","guide help icon
 add("cons.enable",5,nil,"Enable consumable reminders","consumablesEnable","food flask elixir utility",nil,nil)
 add("cons.rest",5,nil,"Pause while resting","consumableRestPause","food consumable town inn resting","All consumable categories, across this character's setups.",nil)
 add("cons.hideempty",5,nil,"Hide when out of stock","consumableHideEmpty","click icon hide empty none left zero stock consumable","Click reminders only. Off keeps the greyed icon with a 0.",nil)
-add("cons.food",5,nil,"Food","consumableRows.1.location","food where location dungeon raid everywhere group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up",nil,nil)
-add("cons.flask",5,nil,"Flask","consumableRows.2.location","flask where location dungeon raid group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
-add("cons.elixir",5,nil,"Elixirs","consumableRows.3.location","elixir where location dungeon raid auto manual choose multiple",nil,nil)
-add("cons.utility",5,nil,"Utility","consumableRows.4.location","utility equipment censer headmaster where location choose multiple",nil,nil)
+add("cons.food",5,nil,"Food","consumableRows.1","food where location dungeon raid everywhere group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up",nil,nil)
+add("cons.flask",5,nil,"Flask","consumableRows.2","flask where location dungeon raid group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
+add("cons.elixir",5,nil,"Elixirs","consumableRows.3","elixir where location dungeon raid auto manual choose multiple",nil,nil)
+add("cons.utility",5,nil,"Utility","consumableRows.4","utility equipment censer headmaster where location choose multiple",nil,nil)
 add("cons.retry",5,nil,"Retry reminders","consumeRetry","consumable retry restore",nil,nil)
 add("sup.enable",15,nil,"Enable supply warnings","supplyEnable","stock ammo arrows bullets reagent",nil,nil)
 add("sup.icon",15,nil,"Reminder icon","supplyShowIcon","stock display",nil,nil)
@@ -116,7 +116,7 @@ add("weap.timing",7,nil,"Refresh before expiry","weaponTiming","weapon seconds r
 add("weap.replace",7,nil,"Replace a different buff with my preference","weaponReplace","weapon overwrite replace",nil,nil)
 add("weap.rest",7,nil,"Pause while resting","weaponRestPause","weapon oil town inn resting","Weapon reminders only, across this character's setups.",nil)
 add("weap.empty",7,nil,"Skip when I have none","weaponSkipEmpty","weapon oil stock missing",nil,nil)
-add("weap.location",7,nil,"Where to remind","weaponLocation","weapon oil stone poison imbue dungeon raid instance everywhere location group raids only","Everywhere, dungeons and raids, any group, or raids only. Spec choices can differ.",nil)
+add("weap.location",7,nil,"Item setups","weaponsSetup","weapon oil stone poison imbue solo group dungeon raid instance everywhere location raids only setup choices",nil,nil)
 add("weap.retry",7,nil,"Retry reminders","weaponRetry","weapon retry restore",nil,nil)
 add("black.add",13,nil,"Add to blacklist","blackInput","blacklist block ignore player guild",nil,nil)
 add("black.share",13,nil,"Share across all characters","blackShared","blacklist ignore blocked players characters guild account shared",nil,nil)
@@ -200,6 +200,9 @@ add("consumables.spec",5,nil,"Different settings per spec","context.consumables.
 add("weapons.context",7,nil,"Solo / Party / Raid","context.weapons.buttons.solo","setup context inheritance","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
 add("weapons.solo",7,nil,"Reset to Solo","context.weapons.reset","use solo settings reset to solo inherit copy follow","Shown only while Party or Raid still has older separate choices. It drops them so one set of choices applies everywhere.")
 add("weapons.spec",7,nil,"Different settings per spec","context.weapons.specCheck","spec specialization 2","Opens the controls for the setup you are editing. No setup, spec or values are changed.")
+add("cons.setup",5,nil,"Item setups","consumablesSetup","solo group dungeon raid food flask elixir utility setup choices",nil,nil)
+add("weap.setup-reset",7,nil,"Follow broader setups","weaponsSetupReset","reset inherit weapon setup",nil,nil)
+add("cons.setup-reset",5,nil,"Follow broader setups","consumablesSetupReset","reset inherit consumable setup",nil,nil)
 add("look.buff.layout",8,"buff","Layout","finderVisual.size","buff reminder size opacity icon style")
 add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing")
 add("look.buff.effect",8,"buff","Effect","effectButton","buff reminder glow pulse color speed")
@@ -408,25 +411,26 @@ local function resultNote(e)
  return note
 end
 local booleanValues={["weap.rest"]="weaponsPauseResting",["cons.rest"]="consumablesPauseResting",["cons.hideempty"]="consumableHideEmpty",["helpers.rest"]="pauseResting",["look.nearby.quiet"]="quietStatusText",["helpers.quick"]="helperQuick"}
+local setupPillNames={everywhere="Solo",groups="Group",instances="Dungeons and raids",raids="Raids only"}
 function B:SettingsResultValue(e)
  local key=booleanValues[e.id]
  if key then return L("Current: %s",L(self.db[key]==true and "On" or "Off")) end
- local category=e.id=="weap.location" and "weapons" or e.id:match("^cons%.") and "consumables"
+ local category=(e.id=="weap.location") and "weapons" or (e.id=="cons.setup" or e.id:match("^cons%.")) and "consumables"
  if not category then return nil end
- local value
- if category=="weapons" then value=self:EditorSettings(category).weaponLocation
- else
+ if e.id~="weap.location" and e.id~="cons.setup" then
   local familyIndex=({["cons.food"]=1,["cons.flask"]=2,["cons.elixir"]=3,["cons.utility"]=4})[e.id]
-  local row=familyIndex and self.options.consumableRows[familyIndex]
-  if not row then return nil end
-  value=self:ConsumableLocation(row.family,self:EditorSettings(category))
+  if not familyIndex then return nil end
  end
- local context=self:EditorContext(category)
- local legacy=self.SituationLegacy and self:SituationLegacy(category)
- if not legacy and not self:SpecEnabled() then return L("Current: %s",L(self:LocationName(value))) end
- local scope=legacy and L(({solo="Solo",party="Party",raid="Raid"})[context]) or nil
- if self:SpecEnabled() then scope=(scope and scope.." / " or "")..L("Spec %d",self:EditSpec()) end
- return L("Editing %s: %s",scope,L(self:LocationName(value)))
+ local editScope=self:ItemEditScope(category)
+ local activeScope=self:ActiveItemScope(category)
+ local labelName=setupPillNames[editScope] or "Solo"
+ if not self:SpecEnabled() and editScope==activeScope then
+  return L("Current: %s",L(labelName))
+ end
+ if self:SpecEnabled() then
+  return L("Editing %s: %s",L("Spec %d",self:EditSpec()),L(labelName))
+ end
+ return L("Current: %s",L(labelName))
 end
 local function visibleAnchor(e)
  local anchor=resolve(e.id=="groups.buff" and A.Class("player")=="PALADIN" and "blessingCardB" or e.anchor)

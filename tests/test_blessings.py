@@ -63,7 +63,7 @@ CreateFrame=function(...)
 end
 BuffTap:Options(); local f=BuffTap.options; f.expandedBlessing='WARRIOR'; BuffTap:Options()
 -- 1.19: the expanded class panel adds Tank and Healer blessing rows (202 -> 262); page area is 728.
-assert(f.height==900 and f.blessingDetail.height==262)
+assert(f.height==936 and f.blessingDetail.height==262)
 for _,row in ipairs(f.blessingRows) do assert(-row.points[3]+row.height<672) end
 assert(#f.blessingPlayerRows==5)
 ''')
@@ -100,7 +100,7 @@ for _,tab in ipairs(ordered) do
  previousBottom=-y+tab.height
 end
 assert(f.width==932 and #f.tabs==15)
-assert(f.height-98-40==762) -- 1.32 page area below the slimmer banner header and above the footer.
+assert(f.height-98-40==798) -- 1.32.6 page area below the slimmer banner header and above the footer (+36 px for item Setup row).
 """)
 test('Header Close hides options and all tabs still select their own page',setup+"""
 BuffTap:Options(); local f=BuffTap.options
@@ -112,7 +112,7 @@ UIParent.GetWidth=function() return 700 end; UIParent.GetHeight=function() retur
 local original=CreateFrame
 CreateFrame=function(...) local f=original(...); f.SetScale=function(self,s) self.scale=s end; return f end
 BuffTap:Options(); local f=BuffTap.options
-assert(f.scale*932<=668 and f.scale*836<=618)
+assert(f.scale*932<=668 and f.scale*936<=618)
 """)
 
 print(f'ALL {len(tests)} SCENARIOS PASSED')

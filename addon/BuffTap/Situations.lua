@@ -272,7 +272,9 @@ function B:SyncSituation()
     self:UpdateSituationStatus(); return false
   end
   local raid=A.Call(IsInRaid)
-  local rosterChanged=raid~=self.groupContextRaid
+  local instance=self:InGroupInstance()==true
+  local rosterChanged=raid~=self.groupContextRaid or instance~=self.itemInstanceCurrent
+  self.itemInstanceCurrent=instance
   self.groupContextRaid=raid
   local changed=self.situationCurrent~=context or self.situationDirty or spec~=self.specCurrent or rosterChanged
   self.situationDeferred=nil

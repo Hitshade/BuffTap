@@ -73,7 +73,7 @@ function B:ReadinessEnabled(key)
   elseif key=="weaponstone" then
     -- Implied by choosing Firestone/Spellstone for the main hand.
     -- Preferences are class-filtered, so a Warlock stone implies a Warlock.
-    if not self:Preference("weaponReminder") or db.weaponApply~=true or self:Preference("weaponMainHand")==false then return false end
+    if not self:Preference("weaponReminder") or self:Preference("weaponApply")~=true or self:Preference("weaponMainHand")==false then return false end
     local choice=self.WeaponPreference and self:WeaponPreference("main")
     return choice~=nil and choice.class=="WARLOCK" and stoneCreation[choice.key]~=nil
   end

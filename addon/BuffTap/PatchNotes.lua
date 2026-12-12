@@ -2,6 +2,12 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.6",title="Item choices for each situation",items={
+  "Weapons and Consumables now have Solo, Group, Dungeons and raids, and Raids only buttons below the spec controls, replacing the old Where dropdowns. Existing location choices move into their matching tab automatically.",
+  "Changing a choice gives that tab its own settings. Unchanged tabs follow broader choices: Raids only takes priority over Dungeons and raids, then Group, then Solo. Use Follow broader setups to undo a tab's changes.",
+  "Different settings per spec still works: choose the spec first, then its situation button. Simply viewing another button does not change which setup is active.",
+  "Fixed the off-hand weapon switch overlapping the Oils and stones heading on some classes, and clarified the footer message in town when weapon or consumable reminders stay active while resting.",
+  "Thank you, noci__, for highlighting the need for different weapon imbues while solo and grouped!"}},
  {version="1.32.5",title="Easier searches and automatic weapon coatings",items={
   "Settings search recognizes more everyday words and phrases in every supported language, including whispers, food choices, low-stock alerts and dungeon-only weapon reminders. English searches still work.",
   "Find the English language option using its local name. Search handles more Chinese phrases without spaces, common word endings and compounds, and keeps exact setting names easy to find.",
@@ -66,8 +72,6 @@ B.PatchNotes={
   "Thank you, Fastpoke, for suggesting settings search!"}},
  {version="1.30.16",title="Weapon reminders where you want them",items={
   "Weapons now offers Everywhere or Dungeons and raids in its settings card. Applies to oils, stones, poisons and class imbues, with separate Party, Raid and spec choices. Everywhere keeps the previous behavior. Thanks, robotrex71457!"}},
- {version="1.30.15",title="A second chance nearby",items={
-  "Nearby can keep a player with an available nameplate in a deferred row after a range or sight failure. Your binding skips that player/spell for 10 seconds; click their row to retry sooner. Deferred rows move below others when you are not hovering the list. Thanks, Fastpoke!"}},
 
 }
 function B:PatchNotesUnread()

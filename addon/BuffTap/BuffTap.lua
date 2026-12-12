@@ -828,7 +828,8 @@ function B:DiagnosticsLines()
   if self.wakeDue then out[#out+1]="Next exact wake: "..string.format("%.1fs",math.max(0,self.wakeDue-GetTime())).." ("..tostring(self.wakeReason or "threshold/cooldown")..")" end
   out[#out+1]="C_Timer.After: "..tostring(C_Timer and type(C_Timer.After)=="function").." | spell range: "..tostring(C_Spell and type(C_Spell.IsSpellInRange)=="function")
   out[#out+1]="Consumables: "..(self.db and self:Preference("consumablesEnabled") and "on" or "off").." | item count: "..tostring(C_Item and type(C_Item.GetItemCount)=="function").." | secure item provider: "..tostring(type(self.SelectConsumable)=="function")
-  if self.WeaponReminderClass then out[#out+1]="Weapon reminder: "..self:WeaponReminderSummary()..(self.db.weaponApply and " | scroll application enabled" or " | manual alerts") end
+  out[#out+1]="Item setups: Weapons="..self:ActiveItemScope("weapons").." | Consumables="..self:ActiveItemScope("consumables")
+  if self.WeaponReminderClass then out[#out+1]="Weapon reminder: "..self:WeaponReminderSummary()..(self:Preference("weaponApply") and " | scroll application enabled" or " | manual alerts") end
   if self.db and self.CampingState then
     local camp=self:CampingState()
     out[#out+1]="Camp setup: "..(self.db.campReminder and "reminder on" or "reminder off").." | near="..tostring(camp.near).." | unreadable="..tostring(camp.unknown).." | snoozed="..tostring(self.campSnoozeSession or (self.campSnoozeUntil and self.campSnoozeUntil>GetTime()) or false)

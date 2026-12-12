@@ -196,7 +196,7 @@ function B:WeaponCoatingState(slot)
   if not enchant then enchant,err=paperDollEnchant(slot) end
   if not enchant then return {known=false,weapon=true,reason=err} end
   if enchant.remaining and enchant.remaining>0 then
-    local threshold=self.db.weaponApply and self:Preference("weaponSeconds") or 0
+    local threshold=self:Preference("weaponApply") and self:Preference("weaponSeconds") or 0
     self:ConsiderWake(enchant.remaining>threshold and enchant.remaining-threshold or enchant.remaining)
   end
   enchant.weapon=true
@@ -246,7 +246,7 @@ end
 function B:ImbueReminderSummary()
   if not self:WeaponReminderClass() then return "not applicable" end
   if not (self.db and self:Preference("weaponReminder")) then return "disabled" end
-  if not self.db.weaponApply and not self:WeaponReminderAvailable() then return "waiting for a learned poison or imbue" end
+  if not self:Preference("weaponApply") and not self:WeaponReminderAvailable() then return "waiting for a learned poison or imbue" end
   local parts={}
   for _,hand in ipairs(HANDS) do
     local enabled=hand.key=="main" and self:Preference("weaponMainHand")~=false or hand.key=="off" and self:WeaponReminderClass()=="ROGUE" and self:Preference("weaponOffHand")~=false
@@ -373,7 +373,7 @@ function B:WeaponNeed(state,choice)
   -- Automatic choices never replace an existing coating.
   if choice.autoKey then return false end
   -- A different effect is only replaced after explicit permission in options.
-  return self.db.weaponReplace==true,"different"
+  return self:Preference("weaponReplace")==true,"different"
 end
 
 function B:WeaponActionFor(hand)
@@ -392,7 +392,7 @@ function B:WeaponActionFor(hand)
   end
   -- Optional: no reminder for oils, stones or poisons you have none of, like buff food (noci__).
   -- Oils, stones and Rogue poisons only; Mage scrolls and Warlock stones keep their out-of-stock reminder.
-  if empty and self.db.weaponSkipEmpty and (hand.coating or (choice and choice.class=="ROGUE")) then return nil,"out of stock; reminder skipped" end
+  if empty and self:Preference("weaponSkipEmpty") and (hand.coating or (choice and choice.class=="ROGUE")) then return nil,"out of stock; reminder skipped" end
   local action={source="weapon-reminder",valid=true,key=(hand.coating and "coating-" or "weapon-")..hand.key,slot=hand.slot,coating=hand.coating,
     target="player",targetName=hand.label or (hand.slot==16 and "Main hand" or "Off hand"),name=choice and choice.name or "Weapon buff missing",
     icon=state.icon or 136026,needState=need,remaining=remaining,preference=choice and choice.key,
@@ -429,14 +429,14 @@ function B:WeaponActionFor(hand)
       end
     end
   else action.manual=true end
-  if (hand.coating or (choice and itemImbueClasses[choice.class])) and not self.db.weaponApply then action.manual=true; why="Apply your selected weapon consumable manually, or enable scroll / click application." end
+  if (hand.coating or (choice and itemImbueClasses[choice.class])) and not self:Preference("weaponApply") then action.manual=true; why="Apply your selected weapon consumable manually, or enable scroll / click application." end
   action.reason=why or (need=="different" and "Replace the different weapon buff you chose to replace." or "Apply your preferred weapon buff.")
   return action
 end
 
 function B:SelectImbueReminder()
   if not self:WeaponReminderAvailable() then return nil,"no learned coating ability" end
-  if not self.db.weaponApply and not itemImbueClasses[self:WeaponReminderClass()] then return selectManualReminder(self) end
+  if not self:Preference("weaponApply") and not itemImbueClasses[self:WeaponReminderClass()] then return selectManualReminder(self) end
   if itemImbueClasses[self:WeaponReminderClass()] and not self:WeaponPreference("main") then return nil,"no learned coating ability" end
   if not self:Preference("weaponReminder") or not self:WeaponReminderClass() then return nil,"weapon reminders disabled" end
   local fallback,why
@@ -463,7 +463,7 @@ function B:ValidateWeaponReminder(action)
     local fresh=self:WeaponActionFor(hand)
     return fresh~=nil and fresh.manual==action.manual and fresh.preference==action.preference and fresh.weaponID==action.weaponID and fresh.itemID==action.itemID and fresh.id==action.id
   end
-  if not self.db.weaponApply and not itemImbueClasses[self:WeaponReminderClass()] then return action.manual and validateManualReminder(self,action) end
+  if not self:Preference("weaponApply") and not itemImbueClasses[self:WeaponReminderClass()] then return action.manual and validateManualReminder(self,action) end
   if not self:Preference("weaponReminder") then return false end
   local hand=action.slot==16 and HANDS[1] or action.slot==17 and HANDS[2]
   if action.slot==17 and self:WeaponReminderClass()~="ROGUE" then return false end

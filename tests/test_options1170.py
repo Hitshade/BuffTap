@@ -18,11 +18,13 @@ end
 test('Selected consumable icons have a footer clear of choice labels and timing controls',probe+'''
 local B=BuffTap; B:Options()
 for _,row in ipairs(B.options.consumableRows) do
- assert(row.threshold.position[2]>400)
+ assert(row.location==nil,'per-row Where dropdown removed in favor of top setup pills')
+ assert(row.threshold.position[2]>=270)
  if row.strip then
   for _,item in ipairs(row.strip) do
-   local selectorBottom=-row.location.position[3]+row.location.h; assert(-item.position[3]>=selectorBottom+4,'selected icons must clear location control'); assert(-item.position[3]+item.h<=row.h-5,'selected icons must clear row border')
-   assert(item.position[2]+item.w<350)
+   assert(-item.position[3]>=-row.threshold.position[3]+22,'selected icons must clear refresh line')
+   assert(-item.position[3]+item.h<=row.h-5,'selected icons must clear row border')
+   assert(item.position[2]>=82 and item.position[2]+item.w<350)
   end
  end
 end
@@ -31,7 +33,7 @@ for cls in ['DRUID','PALADIN','MAGE','PRIEST','HUNTER','WARLOCK','SHAMAN','ROGUE
  test('Sidebar and weapon layout stay aligned for '+cls,probe+"playerClass='"+cls+"'; "+'''
  BuffTap:Options(); local f=BuffTap.options
  -- 1.32 window: 900 tall with the slimmer 86 px banner; sidebar items are 177 wide on a 36 px rhythm in three labelled groups.
- assert(f.w==932 and f.h==900 and #f.tabs==15 and #f.navSections==3)
+ assert(f.w==932 and f.h==936 and #f.tabs==15 and #f.navSections==3)
  assert(f.pages[1].position[2]==208 and f.pages[1].position[3]==-98)
  local groups={{1,2,3,4,14},{5,7,15,6},{9,8,13,10,11,12}}; local expected={}; local y=-134
  for _,group in ipairs(groups) do y=y-24; for _,i in ipairs(group) do if not f.tabs[i].navHidden then expected[i]=y; y=y-36 end end; y=y-4 end

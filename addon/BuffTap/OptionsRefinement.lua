@@ -751,7 +751,7 @@ function B:StandardizeOptionsPages(ui,tabs)
         for _,group in pairs(self.contextControls or {}) do if group.category=="consumables" then
           for _,control in pairs(group.buttons) do reparent(control,canvas) end
           reparent(group.active,canvas); reparent(group.reset,canvas); reparent(group.status,canvas)
-          for _,control in ipairs({group.specCheck,group.specLabel,group.specButtons and group.specButtons[1],group.specButtons and group.specButtons[2]}) do if control then reparent(control,canvas) end end
+          for _,control in ipairs({group.specCheck,group.specLabel,group.specButtons and group.specButtons[1],group.specButtons and group.specButtons[2],group.setupRow}) do if control then reparent(control,canvas) end end
         end end
         -- 1.24.4: the Buff items / Supplies tabs are gone, so the content moves up into their row.
         f.consumableBody:ClearAllPoints(); f.consumableBody:SetPoint("TOPLEFT",0,4); f.consumableBody:SetPoint("BOTTOMRIGHT",0,0)
@@ -791,7 +791,7 @@ function B:StandardizeOptionsPages(ui,tabs)
     for _,control in pairs(group.buttons) do reparent(control,page.refinedCanvas) end
     reparent(group.active,page.refinedCanvas); reparent(group.reset,page.refinedCanvas); reparent(group.status,page.refinedCanvas)
     if group.helpers then reparent(group.helpers,page.refinedCanvas) end
-    for _,control in ipairs({group.specCheck,group.specLabel,group.specButtons and group.specButtons[1],group.specButtons and group.specButtons[2]}) do if control then reparent(control,page.refinedCanvas) end end
+    for _,control in ipairs({group.specCheck,group.specLabel,group.specButtons and group.specButtons[1],group.specButtons and group.specButtons[2],group.setupRow}) do if control then reparent(control,page.refinedCanvas) end end
   end
   f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-37,138,function() B:LinkNavigate(function() f.selectTab(tabs.Nearby) end) end)
   f.pages[2].requestsShortcut:SetHeight(20)
@@ -926,7 +926,7 @@ function B:UpdateRefinedOptions()
   local f=self.options; if not f or not f.appearancePanes then return end
   self:NormalizeVisualOptions()
   local width,height=A.Call(UIParent.GetWidth,UIParent),A.Call(UIParent.GetHeight,UIParent)
-  if A.Number(width) and A.Number(height) then f:SetScale(math.min(self.db.optionsScale,(width-32)/932,(height-32)/900)) end
+  if A.Number(width) and A.Number(height) then f:SetScale(math.min(self.db.optionsScale,(width-32)/932,(height-32)/936)) end
   for _,s in ipairs(f.refinedSliders) do
     local value=self.db[s.visualKey]
     if (s.visualKey=="labelSize" or s.visualKey=="campTextSize" or s.visualKey=="supplyTextSize") and (not value or value==0) then local _,size=self:BaseTextFont("GameFontHighlightSmall"); value=A.Number(size) and size or 12 end

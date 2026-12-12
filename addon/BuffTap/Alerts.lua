@@ -255,7 +255,7 @@ function B:PlayAlert(kind,preview,previewSound,alertAction)
   -- A temporarily unavailable resting read must not let an automatic sound
   -- escape an enabled pause. Explicit previews and opt-in social alerts differ.
   local restPause=self.db.pauseResting
-  if independent then restPause=self.db[soundAction.source=="consumable" and "consumablesPauseResting" or "weaponsPauseResting"] end
+  if independent then restPause=self:Preference(soundAction.source=="consumable" and "consumablesPauseResting" or "weaponsPauseResting") end
   if not preview and not social and restPause and A.Call(IsResting)~=false then return false end
   if not preview and not self:AlertCategoryEnabled(kind) then return false end
   local now=GetTime()
@@ -300,7 +300,13 @@ function B:FriendlyStatus()
     if a.manual then return self:Text("Manual application: %s",a.name or "?") end
     return self:Text("Ready: %s - %s",a.name or "?",a.targetName or a.target or "?")
   end
-  if self.reason=="resting" then return self:Text("Reminders pause in cities and inns.") end
+  if self.reason=="resting" then
+    local extraActive=(self:Preference("weaponReminder") and not self:Preference("weaponsPauseResting"))
+      or (self:Preference("consumablesEnabled") and not self:Preference("consumablesPauseResting"))
+      or (self.db.nearbyEnabled==true and self.db.nearbyWhileResting==true)
+    if extraActive then return self:Text("Class buffs pause in cities and inns.") end
+    return self:Text("Reminders pause in cities and inns.")
+  end
   if self.reason=="mounted" then return self:Text("Reminders pause while mounted.") end
   if self.reason=="dead / ghost / player unavailable" then return self:Text("Player is dead, a ghost, or unavailable.") end
   if self.reason=="not enough mana" then

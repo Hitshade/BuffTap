@@ -6,7 +6,7 @@ local B=BuffTap; B:Options(); local f=B.options
 assert(f.combatExpiry.shown~=false and f.bgRecovery.shown~=false,'feature switches stay visible')
 assert(f.buffMoreToggle==nil,'My buffs has nothing to hide, so no More options bar')
 assert(f.classSetup:GetParent()~=f.buffContent and f.classSetup:GetText()=='Run initial setup','setup walkthrough lives on Diagnostics')
-local row=f.consumableRows[1]; assert(row.location.shown and row.threshold.shown and f.consumeMoreToggle==nil,'consumables show everything, no More options bar')
+local row=f.consumableRows[1]; assert(row.location==nil and row.threshold.shown and f.consumeMoreToggle==nil,'consumables show refresh and use top setup pills')
 assert(f.consumableRestPause.shown,'resting pause always visible')
 assert(f.consumablesEnable.shown~=false,'master switch never hidden')
 """)
@@ -56,11 +56,13 @@ IsInGroup=function() return true end
 assert(B:LocationPause('groups')==nil and B:LocationPause('raids')=='paused outside raids')
 IsInRaid=function() return true end
 assert(B:LocationPause('raids')==nil)
-B.db.weaponLocation='raids'; B:InitDB(); assert(B.db.weaponLocation=='raids','new choice survives a reload')
+B.db.itemLocationsMigrated=nil; B.db.weaponReminder=true; B.db.weaponLocation='raids'; B:InitDB()
+assert(B.db.weaponLocation=='everywhere' and not B.db.weaponReminder and B.db.itemSetups.weapons.raids.weaponReminder==true,'legacy weaponLocation migrates once into Raids only tab')
 B.db.weaponLocation='nonsense'; B:InitDB(); assert(B.db.weaponLocation=='everywhere')
-IsInRaid=function() return false end; IsInGroup=function() return false end; B.db.weaponLocation='raids'; B.situationDirty=true; B:SyncSituation()
-assert(B:CategoryRestingPause('weapons')=='paused outside raids')
-B:Options(); assert(B.options.weaponLocation:GetText()=='Raids only')
+IsInRaid=function() return false end; IsInGroup=function() return false end; B.situationDirty=true; B:SyncSituation()
+assert(not B:Preference('weaponReminder'))
+IsInRaid=function() return true end; B:SyncSituation(); assert(B:Preference('weaponReminder'))
+B:Options(); assert(B.contextControls.weapons.setupButtons.raids:GetText()=='Raids only')
 """)
 
 test('Older Party and Raid copies are cleared once and set aside',"""

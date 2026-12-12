@@ -9,8 +9,8 @@ assert(f and f:IsShown(),'options window shown')
 assert((f.enable.checked==true)==(B.db.enabled==true),'Enable BuffTap switch filled in')
 assert((f.nearbyEnable.checked==true)==(B.db.nearbyEnabled==true),'Nearby switch filled in')
 assert((f.friendlyTarget.checked==true)==(B.db.friendlyTarget==true),'Target switch filled in')
-assert(type(f.weaponLocation:GetText())=='string' and f.weaponLocation:GetText()~='','Weapons location dropdown has its value')
-assert(type(f.consumableRows[1].location:GetText())=='string' and f.consumableRows[1].location:GetText()~='','Consumable location dropdown has its value')
+assert(f.weaponLocation==nil and B.contextControls.weapons.setupButtons.everywhere:GetText()~='','Weapons setup pills filled in')
+assert(f.consumableRows[1].location==nil and B.contextControls.consumables.setupButtons.everywhere:GetText()~='','Consumables setup pills filled in')
 assert(f.versionText:GetText()=='v'..B.version,'header version filled in')
 if B:HasPersonalReminderBuffs() then
   local shown=false; for _,row in ipairs(f.buffRows or {}) do if row.shown then shown=true end end
@@ -21,20 +21,15 @@ for i=1,#f.pages do if not f.tabs[i].navHidden then f.selectTab(i); assert(f.pag
 for cls in ('DRUID','PALADIN','MAGE','PRIEST','HUNTER','WARLOCK','SHAMAN','ROGUE','WARRIOR'):
     test('Options window builds and fills in for '+cls, "playerClass='"+cls+"'; "+FILLED)
 
-# beta4 in game: the Weapons 'Where to remind' label sat on top of 'Replace a different buff'.
-test('Weapons location label and dropdown share their own row', '''
-local make=CreateFrame
-local function track(o) o.SetPoint=function(s,...) local p={...}; if p[1]=='TOPLEFT' then s.position=p end end; return o end
-CreateFrame=function(...)
- local f=track(make(...)); local mk=f.CreateFontString
- f.CreateFontString=function(s,...) return track(mk(s,...)) end
- return f
-end
+test('Weapons setup pill buttons share their own row below spec controls', '''
 local B=BuffTap; B:InitDB(); B:Options(); local f=B.options; f.selectTab(7)
-local sel=f.weaponLocation.position; local lp=f.weaponLocationLabel.position
-assert(sel[2]==154,'dropdown right of its label')
-assert(lp[2]==34 and lp[3]==sel[3]-6,'label beside the dropdown, not on the Replace row')
-assert(sel[3]<f.weaponReplace.position[3]-30,'row below Replace')
+local btns=B.contextControls.weapons.setupButtons
+for _,k in ipairs({'everywhere','groups','instances','raids'}) do
+ assert(btns[k] and btns[k]:IsShown() and btns[k].navStyle=='segment',k)
+end
+assert(btns.everywhere.navSelected and not btns.instances.navSelected)
+btns.instances.scripts.OnClick(btns.instances)
+assert(btns.instances.navSelected and not btns.everywhere.navSelected)
 ''')
 
 # An error while building search must never leave the window blank again.

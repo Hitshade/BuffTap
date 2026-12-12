@@ -1,3 +1,25 @@
+# BuffTap 1.32.6
+
+## Added
+- Independent, opt-in full snapshots for Weapons and Consumables in `itemSetups`: `Solo` (`everywhere`), `Group` (`groups`), `Dungeons and raids` (`instances`), and `Raids only` (`raids`), plus per-spec copies. Segmented pill buttons sit on their own row below the spec controls on both pages, replacing the former `Where to remind` dropdown on Weapons and per-family `Where:` dropdowns on Consumables.
+- One-time `MigrateItemLocations()` upgrade moves existing non-default `weaponLocation` and per-family `consumableLocations` (including per-spec entries and legacy `consumablesInstanceOnly`) into their matching setup tabs and clears hidden location gates so checked controls on each tab reflect full runtime behavior.
+- Selection uses only matching scopes (`raids > instances > groups > everywhere`); uncustomized scopes fall through. Viewing or switching pill tabs does not save a snapshot or change the active action. Resetting a spec-scoped snapshot via `Follow broader setups` suppresses the shared copy at that scope without deleting other specs.
+- Scoped application/replacement/stock/rest rules, Food/Flask Auto order and consumable checklist choices flow through selection, click validation, manual icons, sound gates and Supplies. Quick choices edit the live scope and spec while preserving the Options editor selection.
+
+## Fixed
+- Final review corrected migration to use `situationSettings.spec`, capture inherited choices before baseline changes, preserve elixir checklist children, and persist the migration marker with class settings.
+- Increased the options window height by 36 pixels (`936`, updating small-screen scaling and footer text positioning) and rearranged Weapons' `Timing and rules` card and Consumables' refresh rows after removing the duplicate `Where` dropdowns.
+- When ordinary class buffs pause in cities/inns (`pauseResting`) while Weapons, Consumables, or Nearby remain active while resting, the window/minimap/Broker status now states `Class buffs pause in cities and inns.` rather than implying all reminders are paused.
+- Rogue off-hand poison controls remain within their two-row class card. Other classes place the off-hand toggle in the oil/stone row and remove the duplicate label, fixing Shaman header overlap.
+- Instance transitions within an unchanged group invalidate situation-dependent state and Supplies. Runtime preference checks read current scope facts again at click time.
+
+## Validation and limits
+- Full mocked Lua 5.1 release suite and build gates are recorded in `docs/reviews/1.32.6-full-suite.txt` and `docs/HANDOFF.md`. Owner visually accepted the installed local beta in WoW Forever; owner review is not exhaustive automated native-client coverage across all classes, raids or languages.
+- Existing eligibility, cooldown, resource, replacement and secure-action restrictions remain. A scope is an independently edited complete setup, not a set of per-field inheritance overrides.
+
+## Thanks
+- Thank you, **noci__**, for the solo/group imbue use case that exposed the lost capability.
+
 # BuffTap 1.32.5
 
 ## Added

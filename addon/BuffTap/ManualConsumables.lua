@@ -91,7 +91,7 @@ function B:ManualConsumableProjection(auras,cache)
             local count=cache and cache.counts and cache.counts[item.id]
             if unknown then count=nil end
             -- Optional: a Click icon disappears while none of its item is carried (known zero only).
-            local hide=self.db.consumableHideEmpty==true and not unknown and type(count)=="number" and count<=0
+            local hide=self:Preference("consumableHideEmpty")==true and not unknown and type(count)=="number" and count<=0
             if not hide then
             entries[#entries+1]={family=family,item=item,count=count,
               name=meta and meta.name or item.name,icon=meta and meta.texture or item.icon or B:IconFor(item.id,item.useSpell),
@@ -176,7 +176,7 @@ function B:UpdateManualConsumables()
       if family and not family.hidden and self:ConsumableFamilyEnabled(family) and not self:CategoryRestingPause("consumables",family) then any=true; break end
     end
   end
-  local pause=self:ActionPauseReason({source="consumable"}) or (self.db.consumablesPauseResting and A.Call(IsResting)==true and "paused while resting")
+  local pause=self:ActionPauseReason({source="consumable"}) or (self:Preference("consumablesPauseResting") and A.Call(IsResting)==true and "paused while resting")
   if not any or unsafe() or self.editModeActive or pause then
     self.manualConsumableEntries={}; self:DisarmManualConsumables(); return
   end

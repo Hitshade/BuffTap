@@ -197,12 +197,13 @@ end
 function B:SetConsumableChoice(family,itemID)
   if not family or not self.db then return end
   if self.InvalidateSupplies then self:InvalidateSupplies(false) end
-  if itemID==nil then self.db.consumableChoices[family.key]=nil; return end
+  local settings=self:ItemEditScope("consumables")=="everywhere" and self.db or self:EditorSettings("consumables")
+  if itemID==nil then settings.consumableChoices[family.key]=nil; return end
   itemID=tonumber(itemID)
   for _,item in ipairs(family.items or {}) do
-    if item.id==itemID then self.db.consumableChoices[family.key]=itemID; return end
+    if item.id==itemID then settings.consumableChoices[family.key]=itemID; return end
   end
-  self.db.consumableChoices[family.key]=nil
+  settings.consumableChoices[family.key]=nil
 end
 
 -- Auto order (1.31): only reorders what Auto picks in a single-choice family with several items
@@ -212,9 +213,9 @@ function B:ConsumableAutoOrderApplies(family)
     and not family.hidden and type(family.items)=="table" and #family.items>1
 end
 
-function B:ConsumableAutoOrder(family)
+function B:ConsumableAutoOrder(family,settings)
   if not self:ConsumableAutoOrderApplies(family) then return "list" end
-  local map=self.db and self.db.consumableAutoOrder
+  local map=settings and settings.consumableAutoOrder or self:Preference("consumableAutoOrder")
   local value=type(map)=="table" and map[family.key]
   if value=="smallest" or value=="lowest" then return value end
   return "list"
@@ -222,8 +223,8 @@ end
 
 function B:SetConsumableAutoOrder(family,value)
   if not self.db or not self:ConsumableAutoOrderApplies(family) then return end
-  if type(self.db.consumableAutoOrder)~="table" then self.db.consumableAutoOrder={} end
-  self.db.consumableAutoOrder[family.key]=(value=="smallest" or value=="lowest") and value or nil
+  local settings=self:EditorSettings("consumables")
+  settings.consumableAutoOrder[family.key]=(value=="smallest" or value=="lowest") and value or nil
   if self.InvalidateSupplies then self:InvalidateSupplies(false) end
 end
 
@@ -239,9 +240,9 @@ function B:ConsumableAutoLevelEligible(item)
   return not (meta and A.Number(meta.minLevel) and A.Number(level) and level<meta.minLevel)
 end
 
-function B:OrderedConsumableItems(family,counts)
+function B:OrderedConsumableItems(family,counts,settings)
   local items=family and family.items or {}
-  local mode=self:ConsumableAutoOrder(family)
+  local mode=self:ConsumableAutoOrder(family,settings)
   if mode=="list" then return items end
   if not counts then local cache=self:RebuildConsumableCache(false); counts=cache and cache.counts or {} end
   local rows={}
@@ -427,7 +428,7 @@ function B:FoodPreferenceStatus(settings)
   if not self:ConsumableFamilyEnabled(family,settings) then return "disabled",self:Text("Food reminders are turned off.") end
   local chosen=self:ConsumableChoiceID(family,settings)
   if not chosen then
-    local order=self:ConsumableAutoOrder(family)
+    local order=self:ConsumableAutoOrder(family,settings)
     if order=="smallest" then return "auto",self:Text("Auto uses your lowest food stock first. This can use a weaker food before a better one.") end
     if order=="lowest" then return "auto",self:Text("Auto uses your lowest level food first. Lower level food usually gives a weaker buff.") end
     return "auto",self:Text("First usable food is selected; BuffTap does not choose the best stats.")
@@ -577,7 +578,7 @@ function B:PreferredConsumableItem(family,settings)
     end
     return nil,"preferred item no longer supported"
   end
-  for _,item in ipairs(self:OrderedConsumableItems(family,cache.counts)) do if (cache.counts[item.id] or 0)>0 and self:ConsumableAutoLevelEligible(item) then return item end end
+  for _,item in ipairs(self:OrderedConsumableItems(family,cache.counts,settings)) do if (cache.counts[item.id] or 0)>0 and self:ConsumableAutoLevelEligible(item) then return item end end
   return nil,"no supported item in bags"
 end
 
@@ -742,7 +743,7 @@ end
 function B:SelectConsumable()
   self:PruneConfirmedConsumables()
   if not self.db or not self:Preference("consumablesEnabled") then return nil,"consumables disabled" end
-  local resting=self.db.consumablesPauseResting and A.Call(IsResting)==true; if resting then return nil,"consumables paused while resting" end
+  local resting=self:Preference("consumablesPauseResting") and A.Call(IsResting)==true; if resting then return nil,"consumables paused while resting" end
   if self.stats then self.stats.consumableSelects=(self.stats.consumableSelects or 0)+1 end
   self:RebuildConsumableCache(false)
   for _,family in ipairs(self.ConsumableFamilies or {}) do

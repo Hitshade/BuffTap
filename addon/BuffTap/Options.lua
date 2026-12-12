@@ -8,7 +8,7 @@ local T=B.OptionsTheme
 local function L(key,...) return B:Text(key,...) end
 local TAB={Buffs=1,Groups=2,Target=3,Nearby=4,Consumables=5,Camping=6,Weapons=7,Appearance=8,Helpers=9,Profiles=10,Diagnostics=11,PatchNotes=12,Blacklist=13,Cleanse=14,Supplies=15}
 local TAB_NAMES={L("My buffs"),L("Groups"),L("Target"),L("Nearby"),L("Consumables"),L("Camping"),L("Weapons"),L("Customization"),L("Conveniences"),L("Profiles"),L("Diagnostics"),L("Patch notes"),L("Blacklist"),L("Cleanse"),L("Supplies")}
-local OPTIONS_WIDTH,OPTIONS_HEIGHT=932,900
+local OPTIONS_WIDTH,OPTIONS_HEIGHT=932,936
 -- Page area inside the window: right of the 196 px sidebar, below the 120 px header, above the footer.
 -- 1.32: the banner is kept but slimmer (86 px instead of 120), so every page starts 34 px higher.
 B.OptionsHeaderHeight=86
@@ -203,7 +203,7 @@ end
 function B:RestingSummary()
   local function state(paused) return L(paused and "paused" or "active") end
   local db=self.db or {}
-  return L("While resting: buffs %s, consumables %s, weapons %s, Nearby %s, thanks %s.",state(db.pauseResting==true),state(db.consumablesPauseResting==true),state(db.weaponsPauseResting==true),state(db.nearbyWhileResting~=true),state(db.helperThanksResting~=true))
+  return L("While resting: buffs %s, consumables %s, weapons %s, Nearby %s, thanks %s.",state(db.pauseResting==true),state(self:Preference("consumablesPauseResting")==true),state(self:Preference("weaponsPauseResting")==true),state(db.nearbyWhileResting~=true),state(db.helperThanksResting~=true))
 end
 local function addRestingHelp(frame,title,body)
   addHelp(frame,title,body)
@@ -2024,16 +2024,7 @@ function B:ShowQuickChoices(action,page,anchor)
     for i=1,6 do
       local row=flatButton(f,"",12,-34-(i-1)*28,274,function(s)
         if A.Combat() or not s.itemID then return end
-        if f.family and f.family.multi then
-          if B:ActiveSpec() then B.editSpec=nil end
-          B:ToggleElixir(s.itemID)
-        elseif B:ActiveSpec() then
-          B:SetSpecValue(B:ActiveSpec(),"consumables","consumableChoices",s.itemID,f.family.key)
-        elseif f.situation then
-          B:SetSituationValue(f.situation,"consumables","consumableChoices",s.itemID,f.family.key)
-        else
-          B:SetConsumableChoice(f.family,s.itemID)
-        end
+        B:SetActiveConsumableChoice(f.family,s.itemID)
         f:Hide(); B:RequestRefresh("quick item choice",0)
       end)
       row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(18,18); row.icon:SetPoint("LEFT",6,0); row.icon:SetTexCoord(.08,.92,.08,.92)
@@ -2112,9 +2103,9 @@ function B:ChooseConsumable(family,anchor,situation)
       function(key) if A.Combat() or not f.family then return end
         B:SetConsumableAutoOrder(f.family,key); B:InvalidateConsumables(); B:RequestRefresh("auto order",0); B:UpdateConsumablePicker()
       end)
-    f.autoOrder.getSelection=function() return f.family and B:ConsumableAutoOrder(f.family) or "list" end
+    f.autoOrder.getSelection=function() return f.family and B:ConsumableAutoOrder(f.family,B:EditorSettings("consumables")) or "list" end
     f.autoOrder.searchCoverageExclusion="Auto order lives in the Food and Flask item chooser; search finds those rows."
-    addHelp(f.autoOrder,"Auto order","Changes only which carried item Auto uses first. A chosen item always wins.\n\nList order: the catalog order (default).\nLowest stock first: compares total carried stock per item, not individual bag stacks; ties go to the lower level.\nLowest level first: uses lower level items first; equal levels go to the lower stock.\n\nWarning: both options can use a weaker item before a better one. Items above your level are always skipped. Applies to all setups on this character.")
+    addHelp(f.autoOrder,"Auto order","Changes only which carried item Auto uses first. A chosen item always wins.\n\nList order: the catalog order (default).\nLowest stock first: compares total carried stock per item, not individual bag stacks; ties go to the lower level.\nLowest level first: uses lower level items first; equal levels go to the lower stock.\n\nWarning: both options can use a weaker item before a better one. Items above your level are always skipped. Applies to the selected setup.")
     label(f,L("Item and benefit"),66,-157,"GameFontNormalSmall"); label(f,L("In bags"),518,-157,"GameFontNormalSmall")
     f.rows={}
     for i=1,8 do
@@ -2122,7 +2113,7 @@ function B:ChooseConsumable(family,anchor,situation)
         if A.Combat() then return end
         if f.family.multi then B:ToggleElixir(btn.itemID); B:Options(); B:UpdateConsumablePicker(); return end
         -- Clicking the chosen item again unticks it (back to Auto).
-        local current=B:ConsumableChoiceID(f.family,f.situation and B:SituationPreview(f.situation,"consumables") or B.db)
+        local current=B:ConsumableChoiceID(f.family,B:EditorSettings("consumables"))
         local value=btn.itemID
         if current==btn.itemID and not f.family.explicitChoice then value=nil end
         if f.situation then B:SetSituationValue(f.situation,"consumables","consumableChoices",value,f.family.key) else B:SetConsumableChoice(f.family,value); B:InvalidateConsumables(); B:RequestRefresh("item selected",0) end
@@ -2193,7 +2184,7 @@ function B:UpdateConsumablePicker()
   if not f.categoryKey or (f.categoryKey~="all" and not populated[f.categoryKey]) then f.categoryKey="all"; f.offset=0 end
   f.category:SetShown(family.key=="food" or family.children==B.ElixirFamilies)
   f.category:SetText(L("Category: %s",L(categoryNames[f.categoryKey] or "All")))
-  local selected=self:ConsumableChoiceID(family,f.situation and self:SituationPreview(f.situation,"consumables") or self.db)
+  local selected=self:ConsumableChoiceID(family,self:EditorSettings("consumables"))
   for _,item in ipairs(family.items or {}) do
     local count=self:ConsumableCount(item.id)
     if not f.bags:GetChecked() or count>0 then
@@ -2217,7 +2208,7 @@ function B:UpdateConsumablePicker()
   f.title:SetText(L("Choose %s",L(family.name))..(f.situation and " - "..L(({solo="Solo",party="Party",raid="Raid"})[f.situation]) or ""))
   f.auto:SetShown(not family.explicitChoice and not family.multi)
   if f.clear then f.clear:SetShown(family.multi==true) end
-  local autoOrder=self.ConsumableAutoOrder and self:ConsumableAutoOrder(family) or "list"
+  local autoOrder=self.ConsumableAutoOrder and self:ConsumableAutoOrder(family,self:EditorSettings("consumables")) or "list"
   local orderApplies=self.ConsumableAutoOrderApplies and self:ConsumableAutoOrderApplies(family)
   f.auto:SetWidth(orderApplies and 330 or 606)
   f.autoOrder:SetShown(orderApplies and true or false)
@@ -2246,7 +2237,7 @@ function B:UpdateConsumablePicker()
       addHelp(row,item.name,item.note or "Supported item; availability is checked again before use."); row:Show()
     else row.itemID=nil; row:Hide() end
   end
-  local choice=consumableChoiceLabel(family,f.situation and self:SituationPreview(f.situation,"consumables") or self.db)
+  local choice=consumableChoiceLabel(family,self:EditorSettings("consumables"))
   if family.multi then
     local n=0; for _,child in ipairs(family.children or {}) do if self:ElixirTicked(child,self:EditorSettings("consumables")) then n=n+1 end end
     f.summary:SetText(L("Ticked: %d",n)); f.title:SetText(family.children==B.ElixirFamilies and L("Choose elixirs") or L("Choose %s",L(family.name)))
@@ -2261,9 +2252,9 @@ function B:UpdateConsumablePicker()
   end
   if family.key=="food" and self.FoodPreferenceStatus then
     -- Live aura state belongs to the setup you are in now, never to a previewed one.
-    if f.situation and f.situation~=self.situationCurrent then note=note.."\n"..L("Live food status is shown only for your current setup.")
+    if self:ItemEditScope("consumables")~=self:ActiveItemScope("consumables") or self:EditSpec()~=self:ActiveSpec() then note=note.."\n"..L("Live food status is shown only for your current setup.")
     else
-      local status,text=self:FoodPreferenceStatus(f.situation and self:SituationPreview(f.situation,"consumables") or nil)
+      local status,text=self:FoodPreferenceStatus(self:EditorSettings("consumables"))
       if status~="disabled" then note=note.."\n"..L("Current food: %s",text) end
     end
   end
@@ -2307,7 +2298,7 @@ function B:Options()
     f.enable:ClearAllPoints(); f.enable:SetPoint("TOPRIGHT",-(18+14+enableWidth),-50)
     -- The live status sits in the footer bar, where it has the full window width.
     f.statusText=label(f,"",0,0,"GameFontHighlightSmall",860); f.statusText:SetWordWrap(false); f.statusText:SetJustifyH("CENTER")
-    f.statusText:ClearAllPoints(); f.statusText:SetPoint("TOP",f,"TOPLEFT",466,-879)
+    f.statusText:ClearAllPoints(); f.statusText:SetPoint("TOP",f,"TOPLEFT",466,-(OPTIONS_HEIGHT-21))
 
     f.tabs={}; f.pages={}
     local names=TAB_NAMES
@@ -2393,7 +2384,7 @@ function B:Options()
     local child=CreateFrame("Frame",nil,scroll); child:SetSize(692,1); scroll:SetScrollChild(child); f.buffScroll=scroll; f.buffChild=child; f.buffRows={}
 
     f.emptyBuffs=label(child,"No supported aura buffs for this class.",8,-12,"GameFontDisableSmall",610)
-    self:BuildContextControls(buffsPage,"buffs",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check})
+    self:BuildContextControls(buffsPage,"buffs",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check,selector=selector})
     local weapons=panel(f); f.pages[TAB.Weapons]=weapons
     local weaponsPage=weapons; weapons=CreateFrame("Frame",nil,weaponsPage); f.weaponContent=weapons; weapons:SetPoint("TOPLEFT",0,-60); weapons:SetPoint("BOTTOMRIGHT",0,0)
     f.weaponAppCard=card(weapons,12,-44,698,44); f.weaponClassCard=card(weapons,12,-98,698,100); f.coatingCard=card(weapons,12,-208,698,100); f.weaponTimingCard=card(weapons,12,-318,698,136)
@@ -2456,29 +2447,19 @@ function B:Options()
     f.weaponTiming=compactSlider(weapons,0,300,15,270,formatSeconds,function(_,v) setAndRefresh("weaponSeconds",v) end)
     f.weaponTiming:SetPoint("TOPLEFT",220,-368)
     f.weaponReplace=check(weapons,"Replace a different buff with my preference",18,-412,function(c) setAndRefresh("weaponReplace",c:GetChecked()==true) end)
-    f.weaponRestPause=check(weapons,L("Pause while resting"),18,-104,function(c) if not A.Combat() then B.db.weaponsPauseResting=c:GetChecked()==true; B:RequestRefresh("weapon resting pause",0) end end)
-    f.weaponSkipEmpty=check(weapons,L("Skip when I have none"),380,-440,function(c) if not A.Combat() then B.db.weaponSkipEmpty=c:GetChecked()==true; B:RequestRefresh("weapon skip empty",0) end end)
+    f.weaponRestPause=check(weapons,L("Pause while resting"),18,-104,function(c) if not A.Combat() then B:SetEditorPreference("weaponsPauseResting",c:GetChecked()==true); B:RequestRefresh("weapon resting pause",0) end end)
+    f.weaponSkipEmpty=check(weapons,L("Skip when I have none"),380,-440,function(c) if not A.Combat() then B:SetEditorPreference("weaponSkipEmpty",c:GetChecked()==true); B:RequestRefresh("weapon skip empty",0) end end)
     addHelp(f.weaponSkipEmpty,"Skip when I have none","No reminder for an oil, sharpening stone or poison you have run out of, the same way buff food works. Class imbues are not affected.")
     f.weaponRestTile=T.Card(weapons,12,-98,692,36)
-    addRestingHelp(f.weaponRestPause,"Pause while resting","Pauses weapon reminders in cities and inns for this character, across all setups. Ordinary buffs and consumables have separate resting choices.")
+    addRestingHelp(f.weaponRestPause,"Pause while resting","Pauses weapon reminders in cities and inns for this setup. Ordinary buffs and consumables have separate resting choices.")
     addHelp(f.weaponReplace,"Replacing an existing weapon buff","Off by default. Enable only if you want your preferred buff to replace another recognized buff. Unknown coating data always uses a manual fallback.")
-    f.weaponLocationLabel=label(weapons,L("Where to remind"),34,-449,"GameFontDisableSmall",110)
-    f.weaponLocation=selector(weapons,"",154,-452,224,function()
-      return B:LocationChoices()
-    end,function(value)
-      if A.Combat() then return end
-      B:SetSituationValue(B:EditorContext("weapons"),"weapons","weaponLocation",value)
-      B:RequestRefresh("weapon location",0); B:Options()
-    end)
-    f.weaponLocation.getSelection=function() return B:EditorSettings("weapons").weaponLocation or "everywhere" end
-    addHelp(f.weaponLocation,L("Where to remind"),L("Choose when weapon reminders appear: everywhere, only in dungeons and raids, only while in a group, or only in raids. Applies to poisons, class imbues, oils and stones."))
     f.weaponPoisonHint=label(weapons,"Poison ranks: highest carried usable rank. Preferences stay saved when out of stock.",18,-472,"GameFontDisableSmall",660)
     f.weaponHandsHint=label(weapons,"Oils and stones use a separate temporary-enchant slot. Only compatible melee weapons are eligible; shields, held items, ranged weapons and fishing poles are excluded.",18,-500,"GameFontDisableSmall",660)
     f.weaponModeHint=label(weapons,"",18,-530,"GameFontDisableSmall",660)
     -- Width stops short of the Retry reminders button to its right.
     f.weaponStatus=label(weapons,"",18,-550,"GameFontHighlightSmall",500)
     f.weaponUnavailable=label(weapons,"Class imbues are available to Rogues, Shamans and Mages.",18,-72,"GameFontDisableSmall",660)
-    self:BuildContextControls(weaponsPage,"weapons",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check})
+    self:BuildContextControls(weaponsPage,"weapons",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check,selector=selector})
     local timingLabel=buffs:CreateFontString(nil,"OVERLAY","GameFontNormal")
     timingLabel:SetPoint("BOTTOMLEFT",28,88); timingLabel:SetText(L("Default refresh timings")); f.timingLabel=timingLabel
     local timingHint=buffs:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
@@ -2737,9 +2718,9 @@ function B:Options()
       if not A.Combat() then B:EditorSettings("consumables").consumablesEnabled=c:GetChecked()==true; if B.InvalidateConsumables then B:InvalidateConsumables() end; B:RequestRefresh("consumables master",0); B:Options() end
     end)
     f.consumeBuild=label(consume,"Data: -",410,-77,"GameFontDisableSmall",260)
-    f.consumableHideEmpty=check(consume,L("Hide when out of stock"),232,-58,function(c) if not A.Combat() then B.db.consumableHideEmpty=c:GetChecked()==true; B:RequestRefresh("consumable hide empty",0) end end)
+    f.consumableHideEmpty=check(consume,L("Hide when out of stock"),232,-58,function(c) if not A.Combat() then B:SetEditorPreference("consumableHideEmpty",c:GetChecked()==true); B:RequestRefresh("consumable hide empty",0) end end)
     addHelp(f.consumableHideEmpty,"Hide when out of stock","Click reminders: hide an icon while you carry none of its item. Off (default): the icon stays, greyed with a 0, so you remember to restock.")
-    f.consumableRestPause=check(consume,L("Pause while resting"),18,-58,function(c) if not A.Combat() then B.db.consumablesPauseResting=c:GetChecked()==true; B:RequestRefresh("consumable resting pause",0) end end)
+    f.consumableRestPause=check(consume,L("Pause while resting"),18,-58,function(c) if not A.Combat() then B:SetEditorPreference("consumablesPauseResting",c:GetChecked()==true); B:RequestRefresh("consumable resting pause",0) end end)
     -- Tiles sit behind the two rules and the footer, anchored to the controls so page shifts keep them aligned.
     local function tileBehind(control,dx,dy,w,h) local t=T.Card(consume,0,0,w,h); t:ClearAllPoints(); t:SetPoint("TOPLEFT",control,"TOPLEFT",dx,dy); return t end
     f.consumeTiles={rules=tileBehind(f.consumableRestPause,-6,6,692,36)}
@@ -2773,36 +2754,26 @@ function B:Options()
       row.choice=label(row,"Best available",82,-38,"GameFontHighlightSmall",490)
       -- Shown only when a non-default Auto order is saved and Auto (not a chosen item) is in effect.
       row.orderNote=label(row,"",82,-80,"GameFontDisableSmall",260)
-      row.whereLabel=label(row,L("Where:"),82,-62,"GameFontDisableSmall",56)
-      row.location=selector(row,"",144,-57,200,function()
-        return B:LocationChoices()
-      end,function(value)
-        if A.Combat() then return end
-        B:SetSituationValue(B:EditorContext("consumables"),"consumables","consumableLocations",value,family.key)
-        B:InvalidateAura("player"); B:RequestRefresh("consumable location",0); B:Options()
-      end)
-      row.location.getSelection=function() return B:ConsumableLocation(family,B:EditorSettings("consumables")) end
-      addHelp(row.location,L("Where to remind"),L("Choose when this reminder appears: everywhere, only in dungeons and raids, only while in a group, or only in raids. Applies to Keybind and Click reminders. Pause while resting still applies."))
       row.prev=button(row,L("Choose"),592,-4,86,function(btn) B:ChooseConsumable(btn:GetParent().family,btn,B:EditorContext("consumables")) end)
       row.inventory=label(row,"",82,-45,"GameFontHighlightSmall",150) -- status sits under the item line
-      row.refreshLabel=label(row,family.protectPresent and (family.key=="utility" and "Preserve active utility; remind after expiry" or "Preserve active elixirs; remind after expiry") or "Refresh",350,-65,"GameFontDisableSmall",family.protectPresent and 320 or 62)
+      row.refreshLabel=label(row,family.protectPresent and (family.key=="utility" and "Preserve active utility; remind after expiry" or "Preserve active elixirs; remind after expiry") or "Refresh before expiry",82,-64,"GameFontDisableSmall",family.protectPresent and 480 or 186)
       addHelp(row.enable,"Maintain this consumable buff","Enable this family to monitor its selected effects. Keybind offers items on your normal binding; Click uses separate click-only icons. Enable consumable reminders above too. Preferences stay saved when supplies run out.")
-      row.threshold=compactSlider(row,30,1800,30,230,formatSeconds,function(slider,value)
+      row.threshold=compactSlider(row,30,1800,30,270,formatSeconds,function(slider,value)
         local fam=slider:GetParent().family
         if fam then B:SetSituationValue(B:EditorContext("consumables"),"consumables","consumableSeconds",value,fam.key); B:InvalidateAura("player"); B:RequestRefresh("consumable threshold",0.08) end
       end)
-      row.threshold:SetPoint("TOPLEFT",420,-62)
+      row.threshold:SetPoint("TOPLEFT",276,-60)
       if family.multi then
         -- Ticked items: a row of icons (hover for the name and stock).
         row.strip={}
         for j=1,12 do
-          local b=CreateFrame("Frame",nil,row); b:SetSize(18,18); b:SetPoint("TOPLEFT",96+(j-1)*21,-89); b:EnableMouse(true)
+          local b=CreateFrame("Frame",nil,row); b:SetSize(18,18); b:SetPoint("TOPLEFT",82+(j-1)*21,-86); b:EnableMouse(true)
           b.tex=b:CreateTexture(nil,"ARTWORK"); b.tex:SetAllPoints(); b:Hide()
           b:SetScript("OnEnter",function(s) if s.title then T.Tooltip(s,s.title,s.body) end end)
           b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
           row.strip[j]=b
         end
-        row.more=label(row,"",96+12*21,-91,"GameFontDisableSmall",40)
+        row.more=label(row,"",82+12*21,-88,"GameFontDisableSmall",40)
       end
       f.consumableRows[index]=row
     end
@@ -2818,12 +2789,12 @@ function B:Options()
         local h=(row.family and row.family.multi) and (legacy and 106 or 112) or (legacy and 84 or 88)
         row:SetHeight(h); row:ClearAllPoints(); row:SetPoint("TOPLEFT",12,y)
         row.choice:SetWordWrap(false); row.orderNote:ClearAllPoints(); row.orderNote:SetPoint("TOPLEFT",240,-45); row.orderNote:SetWidth(210); row.orderNote:SetWordWrap(false)
-        for _,control in ipairs({row.whereLabel,row.location,row.refreshLabel,row.threshold,row.threshold and row.threshold.valueText,row.orderNote}) do
+        for _,control in ipairs({row.refreshLabel,row.threshold,row.threshold and row.threshold.valueText,row.orderNote}) do
           if control then control:SetShown(not (row.family.protectPresent and (control==row.threshold or control==row.threshold.valueText))) end
         end
         if row.strip then
-          for j,b in ipairs(row.strip) do b:ClearAllPoints(); b:SetPoint("TOPLEFT",96+(j-1)*21,-89) end
-          if row.more then row.more:ClearAllPoints(); row.more:SetPoint("TOPLEFT",96+12*21,-91) end
+          for j,b in ipairs(row.strip) do b:ClearAllPoints(); b:SetPoint("TOPLEFT",82+(j-1)*21,-86) end
+          if row.more then row.more:ClearAllPoints(); row.more:SetPoint("TOPLEFT",82+12*21,-88) end
         end
         y=y-h-(legacy and 4 or 6)
       end
@@ -2836,7 +2807,7 @@ function B:Options()
     f.consumePauseStatus=label(consume,"",12,consumeFooterY-27,"GameFontHighlightSmall",510)
     f.layoutConsumables()
 
-    self:BuildContextControls(consumePage,"consumables",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check})
+    self:BuildContextControls(consumePage,"consumables",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check,selector=selector})
 
     -- CAMPING PAGE
     local camping=panel(f); f.pages[TAB.Camping]=camping; f.campingPage=camping; f.campingTab=TAB.Camping
@@ -3566,18 +3537,17 @@ function B:Options()
   f.targetChild:SetHeight(math.max(1,#targetBuffs*52))
 
   if f.consumablesEnable then
-    f.consumablesEnable:SetChecked(self:EditorSettings("consumables").consumablesEnabled==true); f.consumableRestPause:SetChecked(self.db.consumablesPauseResting==true)
-    if f.consumableHideEmpty then f.consumableHideEmpty:SetChecked(self.db.consumableHideEmpty==true) end
+    f.consumablesEnable:SetChecked(self:EditorSettings("consumables").consumablesEnabled==true); f.consumableRestPause:SetChecked(self:EditorSettings("consumables").consumablesPauseResting==true)
+    if f.consumableHideEmpty then f.consumableHideEmpty:SetChecked(self:EditorSettings("consumables").consumableHideEmpty==true) end
     f.consumeBuild:Hide()
     if self.RebuildConsumableCache then self:RebuildConsumableCache(false) end
     for index,family in ipairs(self.ConsumableVisibleFamilies or {}) do
       local row=f.consumableRows[index]
       if row then
-        row.location:SetText(L(self:LocationName(self:ConsumableLocation(family,self:EditorSettings("consumables")))))
         row.enable:SetChecked(self.ConsumableFamilySelected and self:ConsumableFamilySelected(family,self:EditorSettings("consumables")) or false)
         local choice,icon=consumableChoiceLabel(family)
         row.choice:SetText(choice)
-        local autoOrder=self.ConsumableAutoOrder and self:ConsumableAutoOrder(family) or "list"
+        local autoOrder=self.ConsumableAutoOrder and self:ConsumableAutoOrder(family,self:EditorSettings("consumables")) or "list"
         local pinned=self.ConsumableChoiceID and self:ConsumableChoiceID(family,self:EditorSettings("consumables"))
         row.orderNote:SetText((autoOrder~="list" and not pinned) and L("Auto order: %s",L(autoOrder=="smallest" and "Lowest stock first" or "Lowest level first")) or "")
         row.icon:SetTexture(icon or 134400)
@@ -3735,43 +3705,41 @@ function B:Options()
   for i,hand in ipairs({"main","off"}) do
     place(f.coatingPickers[hand],180,coatingY-44-(i-1)*36)
     place(f.coatingHandLabels[hand],34,coatingY-50-(i-1)*36)
-    f.coatingHandLabels[hand]:SetShown(weaponClass~=nil and (hand=="main" or offAllowed))
+    f.coatingHandLabels[hand]:SetShown(weaponClass~=nil and (hand=="main" or (weaponClass=="ROGUE" and offAllowed)))
   end
   f.coatingPickers.off:SetShown(offAllowed)
   place(f.weaponMain,34,weaponClass and classY-45 or coatingY-41)
-  place(f.weaponOff,34,weaponClass and classY-81 or coatingY-77)
+  -- Only Rogues have a second class-imbue row. Other classes maintain the
+  -- off-hand beside its oil/stone choice, inside that card rather than its header.
+  place(f.weaponOff,34,weaponClass=="ROGUE" and classY-81 or coatingY-77)
   for i,hand in ipairs({"main","off"}) do if f.weaponPickers[hand] then place(f.weaponPickers[hand],180,classY-44-(i-1)*36) end end
   f.weaponOff:SetShown(offAllowed)
   local timingY=coatingY-(offAllowed and 118 or 84)-10
-  -- The timing card has a title of its own now, so its rows start 28 lower than they used to.
-  place(f.weaponTimingCard,12,timingY); f.weaponTimingCard:SetHeight(146); place(f.weaponTimingLabel,34,timingY-48)
+  -- The timing card has two rows now (Refresh slider + Replace / Skip switches); situation tabs live in the top bar.
+  place(f.weaponTimingCard,12,timingY); f.weaponTimingCard:SetHeight(110); place(f.weaponTimingLabel,34,timingY-48)
   place(f.weaponTimingTitle,48,timingY-16); f.weaponTimingTitle:SetWidth(640); T.SectionTitle(f.weaponTimingTitle); f.weaponTimingTitle:Show()
   place(f.weaponTiming,228,timingY-44); place(f.weaponReplace,34,timingY-80); place(f.weaponSkipEmpty,408,timingY-80)
-  -- The label and its dropdown share the lower-left row, clear of Replace above.
-  place(f.weaponLocationLabel,34,timingY-118); place(f.weaponLocation,154,timingY-112)
-  f.weaponLocation:SetText(L(self:LocationName(self:EditorSettings("weapons").weaponLocation)))
   local function tile(t,x,y) t:ClearAllPoints(); t:SetPoint("TOPLEFT",x,y) end
   local W=f.weaponTiles
-  tile(W.timing,22,timingY-36); tile(W.replace,22,timingY-74); tile(W.rest,400,timingY-74); tile(W.skip,400,timingY-112)
+  tile(W.timing,22,timingY-36); tile(W.replace,22,timingY-74); tile(W.rest,400,timingY-74); if W.skip then T.CardShown(W.skip,false) end
   T.CardShown(W.main,weaponClass~=nil); T.CardShown(W.off,weaponClass=="ROGUE")
   T.CardShown(W.coatMain,true); T.CardShown(W.coatOff,offAllowed)
   tile(W.coatMain,22,coatingY-42); tile(W.coatOff,22,coatingY-78)
-  -- 1.32: refresh timing, replace, resting pause, where and skip always show; no explanatory notes under the cards, the status line and Retry close the page.
   local weaponMore=true
-  place(f.weaponStatus,16,timingY-160); f.weaponStatus:SetWidth(520); place(f.weaponRetry,550,timingY-154)
+  place(f.weaponStatus,16,timingY-124); f.weaponStatus:SetWidth(520); place(f.weaponRetry,550,timingY-118)
   for _,note in ipairs({f.weaponPoisonHint,f.weaponHandsHint,f.weaponModeHint}) do if note then note:Hide() end end
   for _,control in ipairs({f.weaponHint,f.weaponEnable,f.weaponApply,f.weaponMain,f.weaponTimingLabel,f.weaponTiming,f.weaponReplace,f.weaponStatus}) do control:Show() end
   T.CardShown(f.weaponTimingCard,weaponMore)
-  for _,control in ipairs({f.weaponTimingLabel,f.weaponTiming,f.weaponTiming and f.weaponTiming.valueText,f.weaponReplace,f.weaponRestPause,f.weaponSkipEmpty,f.weaponLocationLabel,f.weaponLocation}) do
+  for _,control in ipairs({f.weaponTimingLabel,f.weaponTiming,f.weaponTiming and f.weaponTiming.valueText,f.weaponReplace,f.weaponRestPause,f.weaponSkipEmpty}) do
     if control then control:SetShown(weaponMore) end
   end
-  for _,key in ipairs({"timing","replace","rest","skip"}) do if W[key] then T.CardShown(W[key],weaponMore) end end
+  for _,key in ipairs({"timing","replace","rest"}) do if W[key] then T.CardShown(W[key],weaponMore) end end
   for _,pick in pairs(f.weaponPickers) do pick:SetShown(weaponClass~=nil); pick.menu:Hide() end
-  f.weaponEnable:SetChecked(self:EditorSettings("weapons").weaponReminder==true); f.weaponApply:SetText(L(self.db.weaponApply and "Remind and apply" or "Remind only"))
-  f.weaponModeHint:SetText(L(self.db.weaponApply and "Your scroll or click applies the selected weapon buff, out of combat." or "Alerts only: apply weapon buffs manually. Your preferences remain saved."))
+  f.weaponEnable:SetChecked(self:EditorSettings("weapons").weaponReminder==true); f.weaponApply:SetText(L(self:EditorSettings("weapons").weaponApply and "Remind and apply" or "Remind only"))
+  f.weaponModeHint:SetText(L(self:EditorSettings("weapons").weaponApply and "Your scroll or click applies the selected weapon buff, out of combat." or "Alerts only: apply weapon buffs manually. Your preferences remain saved."))
   f.weaponMain:SetChecked(self:EditorSettings("weapons").weaponMainHand~=false); f.weaponOff:SetChecked(self:EditorSettings("weapons").weaponOffHand~=false)
-  f.weaponReplace:SetChecked(self.db.weaponReplace==true); f.weaponRestPause:SetChecked(self.db.weaponsPauseResting==true); f.weaponSkipEmpty:SetChecked(self.db.weaponSkipEmpty==true)
-  f.weaponOff:SetShown((weaponClass=="ROGUE" or weaponClass=="SHAMAN" or not weaponClass) and offAllowed)
+  f.weaponReplace:SetChecked(self:EditorSettings("weapons").weaponReplace==true); f.weaponRestPause:SetChecked(self:EditorSettings("weapons").weaponsPauseResting==true); f.weaponSkipEmpty:SetChecked(self:EditorSettings("weapons").weaponSkipEmpty==true)
+  f.weaponOff:SetShown(offAllowed)
   f.weaponTiming.silent=true; f.weaponTiming:SetValue(self:EditorSettings("weapons").weaponSeconds); f.weaponTiming.valueText:SetText(formatSeconds(self:EditorSettings("weapons").weaponSeconds)); f.weaponTiming.silent=false
   local status=self:WeaponReminderSummary()
   f.weaponStatus:SetText(status=="disabled" and L("Weapon reminders are off") or status)
@@ -3791,7 +3759,7 @@ function B:Options()
       if not row then row=flatButton(pick.menu.child,"",0,-(i-1)*28,466,function(control)
         if A.Combat() then return end
         B:EditorSettings("weapons").weaponChoices[control.hand]=control.choice
-        if type(B.db.smartPreset)=="table" and type(B.db.smartPreset.managed)=="table" then B.db.smartPreset.managed["weapon:"..control.hand]=nil end
+        if B:ItemEditScope("weapons")=="everywhere" and type(B.db.smartPreset)=="table" and type(B.db.smartPreset.managed)=="table" then B.db.smartPreset.managed["weapon:"..control.hand]=nil end
         B.weaponPending=nil; B:InvalidateSupplies(false); B:RequestRefresh("weapon preference",0); B:Options()
       end); row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(18,18); row.icon:SetPoint("LEFT",6,0); row.icon:SetTexCoord(.08,.92,.08,.92); pick.menu.rows[i]=row end
       row.hand=handKey; row.choice=choiceKey

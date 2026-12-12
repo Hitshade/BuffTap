@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.5"
+B.version = "1.32.6"
 B.API = {}
 local A = B.API
 
@@ -353,7 +353,7 @@ function B:InitDB()
   if self.InitSupplies then self:InitSupplies() end
   if self.NormalizeCamping then self:NormalizeCamping() end
   if self.NormalizeVisualOptions then self:NormalizeVisualOptions() end
-  self:NormalizeSituations(); self:NormalizeGroupContexts(); self:SyncSituation()
+  self:NormalizeSituations(); self:NormalizeItemSetups(); self:NormalizeGroupContexts(); self:SyncSituation()
 end
 
 function B:ResetStats()
@@ -450,7 +450,7 @@ function B:InGroupInstance()
 end
 function B:CategoryRestingPause(category,family)
   local key=category=="weapons" and "weaponsPauseResting" or category=="consumables" and "consumablesPauseResting"
-  if key and self.db and self.db[key] and A.Call(IsResting)==true then return "paused while resting" end
+  if key and self.db and self:Preference(key) and A.Call(IsResting)==true then return "paused while resting" end
   if category=="weapons" then return self:LocationPause(self:Preference("weaponLocation")) end
   if category=="consumables" and self.db then
     if family then return self:LocationPause(self:ConsumableLocation(family)) end
@@ -494,12 +494,12 @@ function B:ActionPauseReason(action)
   if action and action.nearby and self.NearbyPauseReason then return self:NearbyPauseReason() end
   if action and action.source=="consumable" then
     local base=self:BasePauseReason(); if base then return base end
-    if self.db.consumablesPauseResting and A.Call(IsResting)==true then return "resting" end
+    if self:Preference("consumablesPauseResting") and A.Call(IsResting)==true then return "resting" end
     return nil
   end
   if action and action.source=="weapon-reminder" then
     local base=self:BasePauseReason(); if base then return base end
-    if self.db.weaponsPauseResting and A.Call(IsResting)==true then return "resting" end
+    if self:Preference("weaponsPauseResting") and A.Call(IsResting)==true then return "resting" end
     return nil
   end
   return self:ReminderPauseReason()
@@ -2467,8 +2467,8 @@ function B:Select()
   local paused=self:ReminderPauseReason()
   local allowRestingExtras=paused=="resting" and (
     self.db.nearbyWhileResting==true
-    or (self:Preference("consumablesEnabled") and not self.db.consumablesPauseResting)
-    or (self:Preference("weaponReminder") and not self.db.weaponsPauseResting)
+    or (self:Preference("consumablesEnabled") and not self:Preference("consumablesPauseResting"))
+    or (self:Preference("weaponReminder") and not self:Preference("weaponsPauseResting"))
   )
   if paused and not allowRestingExtras then return nil,paused end
   local casting,castError=A.Call(UnitCastingInfo,"player")
@@ -2477,12 +2477,12 @@ function B:Select()
   if casting ~= nil or channeling ~= nil then return nil,"casting / channeling" end
   if paused=="resting" then
     -- Ordinary class buffs pause while resting; Consumables, Weapons and Nearby honor their own resting switches.
-    if self:Preference("consumablesEnabled") and not self.db.consumablesPauseResting and type(self.SelectConsumable)=="function" then
+    if self:Preference("consumablesEnabled") and not self:Preference("consumablesPauseResting") and type(self.SelectConsumable)=="function" then
       local ok,action=pcall(self.SelectConsumable,self)
       if ok and action and not (self.HelperSuppressed and self:HelperSuppressed(action)) then return action,"consumable ready" end
     end
     local deferredWeapon
-    if self:Preference("weaponReminder") and not self.db.weaponsPauseResting and type(self.SelectWeaponReminder)=="function" then
+    if self:Preference("weaponReminder") and not self:Preference("weaponsPauseResting") and type(self.SelectWeaponReminder)=="function" then
       local ok,action=pcall(self.SelectWeaponReminder,self)
       if ok and action and not (self.HelperSuppressed and self:HelperSuppressed(action)) then
         action.selectedAt=GetTime()

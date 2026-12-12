@@ -77,6 +77,43 @@ function B:BuildContextControls(parent,category,ui)
       ui.addHelp(button,B:Text("Spec %d",i),"Choose which spec you are editing. The green dot marks the spec you are in now.")
     end
   end
+  if category=="weapons" or category=="consumables" then
+    group.setupRow=CreateFrame("Frame",nil,parent); group.setupRow:SetSize(692,26); group.setupRow:Show()
+    group.setupRow:SetPoint("TOPLEFT",group.specCheck,"BOTTOMLEFT",0,-8)
+    group.setupButtons={}
+    local prefix=category=="weapons" and "weap" or "cons"
+    local coverageId=category=="weapons" and "weap.location" or "cons.setup"
+    local setupTabs={
+      {key="everywhere",label="Solo",x=0,w=70,help="Baseline choices used while solo. Group, Dungeons and raids, and Raids only follow these choices until you customize them."},
+      {key="groups",label="Group",x=76,w=82,help="Applied automatically in any party or raid. Unchanged setups follow Solo."},
+      {key="instances",label="Dungeons and raids",x=164,w=178,help="Applied automatically inside dungeons and raid instances. Takes priority over Group."},
+      {key="raids",label="Raids only",x=348,w=144,help="Applied automatically while in a raid group. Takes priority over Dungeons and raids and Group."},
+    }
+    for _,tab in ipairs(setupTabs) do
+      local scopeKey=tab.key
+      local btn=ui.flatButton(group.setupRow,tab.label,tab.x,0,tab.w,function()
+        if A.Combat() then return end
+        local f=B.options
+        if f.activeSelector then f.activeSelector:Hide() end
+        for _,map in ipairs({f.weaponPickers or {},f.coatingPickers or {}}) do for _,pick in pairs(map) do pick.menu:Hide() end end
+        if B.itemPicker then B.itemPicker:Hide() end
+        if B.consumablePicker then B.consumablePicker:Hide() end
+        B.itemEditScopes=B.itemEditScopes or {}; B.itemEditScopes[category]=scopeKey; B:Options()
+      end)
+      btn:SetSize(tab.w,26); btn.navStyle="segment"; btn:Show()
+      local text=btn.GetFontString and btn:GetFontString()
+      if text then text:ClearAllPoints(); text:SetPoint("LEFT",6,0); text:SetPoint("RIGHT",-6,0); text:SetJustifyH("CENTER"); text:SetWordWrap(false) end
+      btn.searchCoverageId=coverageId
+      ui.addHelp(btn,tab.label,tab.help)
+      group.setupButtons[scopeKey]=btn
+    end
+    group.setup=group.setupButtons.everywhere
+    B.options[category.."Setup"]=group.setupRow
+    group.setupReset=ui.button(group.setupRow,"Follow broader setups",500,0,192,function() B:ResetItemSetup(category) end)
+    B.options[category.."SetupReset"]=group.setupReset
+    group.setupReset.searchCoverageId=prefix..".setup-reset"
+    ui.addHelp(group.setupReset,"Follow broader setups","Remove this setup's changes for the selected spec and follow broader choices again. Other setups are kept.")
+  end
   if category=="buffs" then
     -- Class helpers sit beside Solo / Party / Raid but are not a setup: pet, Healthstone, Soulstone, Oath and tracking apply everywhere.
     group.helpers=ui.flatButton(parent,"Class helpers",318,-8,152,function()
@@ -233,7 +270,18 @@ function B:UpdateContextControls()
     local f=self.options
     local body=f and (category=="weapons" and f.weaponContent or category=="consumables" and f.consumableBody)
     if body then
-      body:ClearAllPoints(); body:SetPoint("TOPLEFT",0,(showBar and -20 or (category=="consumables" and 4 or 0))+lift); body:SetPoint("BOTTOMRIGHT",0,0)
+      body:ClearAllPoints(); body:SetPoint("TOPLEFT",0,(showBar and -20 or (category=="consumables" and 4 or 0))+lift-(group.setupRow and 36 or 0)); body:SetPoint("BOTTOMRIGHT",0,0)
+    end
+    if group.setupRow then
+      local page=self.options and self.options.pages[category=="weapons" and 7 or 5]
+      group.setupRow:ClearAllPoints()
+      group.setupRow:SetPoint("TOPLEFT",group.specCheck,"BOTTOMLEFT",(page and page.bannerCard) and -6 or 0,-8)
+      local scope=self:ItemEditScope(category)
+      for key,btn in pairs(group.setupButtons or {}) do
+        B.OptionsTheme.Navigation(btn,key==scope)
+      end
+      group.setupReset:SetShown(scope~="everywhere")
+      group.setupReset:SetEnabled(scope~="everywhere" and self:ItemSetupCustomized(category) and not A.Combat())
     end
     if specOn then group.status:SetText(self:Text("Editing Spec %d; active Spec %d.",self:EditSpec(),self:SpecGroup()))
     elseif compact then elseif helpers then group.status:SetText("") elseif not legacy then group.status:SetText("") else group.status:SetText(self:Text(context=="solo" and "Party or Raid still has its own older choices. Open them to review or reset." or custom and (context=="party" and "Party has its own changes." or "Raid has its own changes.") or (context=="party" and "Following Solo. Change anything here to give Party its own." or "Following Solo. Change anything here to give Raid its own."))) end
