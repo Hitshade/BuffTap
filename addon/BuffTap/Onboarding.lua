@@ -175,13 +175,29 @@ local function recommendations(self)
   return ordered
 end
 
+-- Page regions are reused by kind and owner. Clear the cursors when rebuilding
+-- a page so repeated navigation does not accumulate hidden game frames.
+local function pageRegion(parent,kind,create)
+  local pools=parent.onboardingPools
+  if not pools then return create() end
+  local pool=pools[kind]
+  if not pool then pool={used=0}; pools[kind]=pool end
+  pool.used=pool.used+1
+  local region=pool[pool.used]
+  if not region then region=create(); pool[pool.used]=region end
+  region:ClearAllPoints(); region:Show()
+  return region
+end
+
 local function text(parent,font,x,y,width,value)
-  local fs=parent:CreateFontString(nil,"OVERLAY",font)
+  local fs=pageRegion(parent,"text",function() return parent:CreateFontString(nil,"OVERLAY",font) end)
+  fs:SetFontObject(font)
   fs:SetPoint("TOPLEFT",x,y); fs:SetWidth(width); fs:SetJustifyH("LEFT"); fs:SetWordWrap(true)
   fs:SetText(value and B:Text(value) or ""); return fs
 end
 local function button(parent,label,x,y,width,variant,onClick)
-  local b=CreateFrame("Button",nil,parent,"BackdropTemplate"); b:SetSize(width,30); b:SetPoint("TOPLEFT",x,y)
+  local b=pageRegion(parent,"button",function() return CreateFrame("Button",nil,parent,"BackdropTemplate") end)
+  b:SetSize(width,30); b:SetPoint("TOPLEFT",x,y)
   b:SetText(B:Text(label)); T.Variant(b,variant)
   b:SetScript("OnClick",function() if not A.Combat() then onClick() end end)
   return b
@@ -213,8 +229,31 @@ end
 local function clearPage(f)
   for _,region in ipairs(f.pageRegions or {}) do region:Hide() end
   f.pageRegions={}
+  for _,parent in ipairs(f.pagePoolOwners) do
+    for _,pool in pairs(parent.onboardingPools) do
+      for i=1,pool.used do pool[i]:Hide() end
+      pool.used=0
+    end
+  end
 end
 local function track(f,...) for _,r in ipairs({...}) do f.pageRegions[#f.pageRegions+1]=r end end
+local function pageScroll(f,kind,height)
+  local scroll=pageRegion(f,kind,function()
+    local frame=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate")
+    T.SmoothWheel(frame,36)
+    local body=CreateFrame("Frame",nil,frame)
+    body.onboardingPools={}
+    f.pagePoolOwners[#f.pagePoolOwners+1]=body
+    frame:SetScrollChild(body)
+    frame.pageBody=body
+    return frame
+  end)
+  scroll:SetPoint("TOPLEFT",24,-198); scroll:SetSize(WIDTH-68,height)
+  scroll:SetVerticalScroll(0)
+  track(f,scroll)
+  return scroll,scroll.pageBody
+end
+
 
 -- Keep the policy separate from the older advanced recommendation catalog.
 local QUICK_FIELDS={nearby="nearbyEnabled",sounds="sound",resting="pauseResting",bounce="helperBounce",
@@ -389,7 +428,10 @@ function B:OnboardingWelcomePage()
     or "Your class buffs are ready. These extras are recommended; switch off anything you do not want."))
   local y=-180
   for _,spec in ipairs(self:FirstRunChoices()) do
-    local c=CreateFrame("CheckButton",nil,f,"UICheckButtonTemplate")
+    local c=pageRegion(f,"check",function()
+      local check=CreateFrame("CheckButton",nil,f,"UICheckButtonTemplate")
+      return check
+    end)
     c:SetSize(24,24); c:SetPoint("TOPLEFT",22,y)
     c.Text:SetFontObject(T.fonts.Body); c.Text:SetText(self:Text(spec.label)); c.Text:SetWidth(WIDTH-96); c.Text:SetJustifyH("LEFT")
     c:SetChecked(f.quickSelection[spec.key]==true); T.Check(c)
@@ -428,10 +470,9 @@ function B:OnboardingCopyPage()
   local f=self.onboarding; clearPage(f); f.stage="copy"; f.choices={}
   track(f,text(f,T.fonts.Title,24,-120,WIDTH-48,"Copy settings from"))
   track(f,text(f,T.fonts.Muted,24,-150,WIDTH-48,"Copies profile preferences and matching class settings. Recommended extras are not added."))
-  local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT",24,-198); scroll:SetSize(WIDTH-68,300); track(f,scroll); T.SmoothWheel(scroll,36)
+  local _,body=pageScroll(f,"copyScroll",300)
   local names=self:OnboardingCopySources()
-  local body=CreateFrame("Frame",nil,scroll); body:SetSize(WIDTH-88,math.max(300,#names*38)); scroll:SetScrollChild(body)
+  body:SetSize(WIDTH-88,math.max(300,#names*38))
   for i,name in ipairs(names) do
     button(body,name,0,-(i-1)*38,WIDTH-88,nil,function()
       local source=B.ClassCopySources and B:ClassCopySources(name)[1] or nil
@@ -500,10 +541,8 @@ function B:OnboardingFeaturesPage()
     B:FinishOnboarding(); B:ShowSuppliesOptions()
   end))
   -- Keep the final guide within its pane as class-specific tips are added.
-  local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT",24,-198); scroll:SetSize(WIDTH-68,258); T.SmoothWheel(scroll,36)
-  local body=CreateFrame("Frame",nil,scroll); body:SetSize(WIDTH-88,258); scroll:SetScrollChild(body)
-  f.featureScroll=scroll; track(f,scroll)
+  local scroll,body=pageScroll(f,"featureScroll",258)
+  body:SetSize(WIDTH-88,258); f.featureScroll=scroll
   local y=0
   local class=A.Class("player")
   local binding=#self.db.keys>0 and table.concat(self.db.keys,", ") or self:Text("none: click the reminder")
@@ -567,7 +606,7 @@ function B:ShowOnboarding(force)
     f:SetScript("OnHide",function(frame) if not A.Combat() then frame:SetPropagateKeyboardInput(true) end end)
     f:RegisterEvent("PLAYER_REGEN_DISABLED")
     f:SetScript("OnEvent",function(frame) frame:StopMovingOrSizing(); frame:Hide() end)
-    self.onboarding=f; f.pageRegions={}
+    self.onboarding=f; f.pageRegions={}; f.onboardingPools={}; f.pagePoolOwners={f}
   end
   self.onboarding.reviewMode=force==true
   self.onboarding.quickSelection=nil

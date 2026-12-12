@@ -1288,11 +1288,8 @@ SlashCmdList.BUFFTAP=function(text)
     if arg~="on" and arg~="off" then say("Use on or off."); return end
     local on=arg=="on"
     local key=cmd=="smartgroup" and "smartGroup" or (cmd=="target" and "friendlyTarget" or (cmd=="consumables" and "consumablesEnabled" or cmd))
-    if cmd=="consumables" and B.ActiveSpec and B:ActiveSpec() and B:SpecRoutes("consumables","consumablesEnabled") then
-      B:SetSpecValue(B:ActiveSpec(),"consumables","consumablesEnabled",on)
-    elseif cmd=="consumables" and B.SetSituationValue then
-      local sit=(B.situationCurrent=="party" or B.situationCurrent=="raid") and B:SituationValues(B.situationCurrent,"consumables") and B.situationCurrent or "solo"
-      B:SetSituationValue(sit,"consumables","consumablesEnabled",on)
+    if cmd=="consumables" then
+      B:SetActiveConsumablesEnabled(on)
     else
       B.db[key]=on
     end

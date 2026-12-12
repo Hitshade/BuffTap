@@ -970,6 +970,9 @@ function T.StyleSlider(s,low,high,step,onChange)
   end
   edit:SetScript("OnTextChanged",function(_,user) if user then edit.unsaved=true end end)
   edit:SetScript("OnEnterPressed",commit)
+  edit:SetScript("OnEditFocusLost",function()
+    if edit.unsaved then edit.unsaved=nil; update(s,s:GetValue() or low) end
+  end)
   edit:SetScript("OnEscapePressed",function() edit.unsaved=nil; edit:ClearFocus(); update(s,s:GetValue() or low) end)
   track:SetScript("OnMouseUp",function() local callback=s:GetScript("OnMouseUp"); if callback then callback(s) end end)
   local enable,disable=s.Enable,s.Disable

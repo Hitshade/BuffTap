@@ -225,7 +225,8 @@ end
 
 function B:SupplyWarningText(entry)
   if entry.state=="unusable" then return L("%s: %d carried, none usable",L(entry.name),entry.carried) end
-  return L(entry.name)..": "..tostring(entry.count).."/"..entry.settings.target
+  local stock=tostring(entry.count).."/"..entry.settings.target
+  return L(entry.name)..": "..(entry.uses and L("%s uses",stock) or stock)
 end
 
 -- The Supplies list is always shown, even with warnings off, so tracked items can be seen and removed.

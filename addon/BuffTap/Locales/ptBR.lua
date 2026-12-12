@@ -1803,4 +1803,12 @@ B.Locales["ptBR"]={
   ["Follow addon language"]="Seguir o idioma do addon",
   ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="Aplica-se imediatamente a pedidos de bônus e sussurros de agradecimento. O texto personalizado é mantido.",
   ["Thank you for %s!"]="Valeu por %s!",
+  ["%d uses"]="%d usos",
+  ["%s uses"]="%s usos",
+  ["Alert when usable stock falls below this number. Zero stock always warns."]="Avisa quando o estoque utilizável cai abaixo desse valor. Sempre avisa quando acaba.",
+  ["Changes save when you leave the field. Press Escape to cancel."]="As alterações são salvas ao sair do campo. Pressione Esc para cancelar.",
+  ["Desired stock. Always at least Warn below."]="Estoque desejado. Deve ser pelo menos igual ao limite de aviso.",
+  ["Want was raised to %d to match Warn below."]="O estoque desejado foi aumentado para %d para igualar o limite de aviso.",
+  ["the buff"]="o bônus",
+  ["other buffs"]="outros bônus",
 }

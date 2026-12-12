@@ -181,3 +181,24 @@ active=1; B:SyncSituation(); assert(B:Preference('consumableFamilies').food==tru
 active=2; B:SyncSituation(); assert(B:Preference('consumableFamilies').food==false)
 """)
 print('ITEM SETUP TESTS COMPLETE')
+
+test('Consumable baseline order and choice stay with the edited spec', setup+'''
+B:SetSpecEnabled(true); B:SetEditSpec(2)
+local f=B:ConsumableFamily('food')
+B:SetConsumableAutoOrder(f,'smallest'); B:SetConsumableChoice(f,6888)
+assert(B:SpecValues(2,'consumables').consumableAutoOrder.food=='smallest')
+assert(B:SpecValues(2,'consumables').consumableChoices.food==6888)
+assert(B.db.consumableChoices.food==nil and B.db.consumableAutoOrder.food==nil)
+''')
+
+case('Consumables slash switch uses the active scenario and spec', '''
+edit('consumables','groups').consumablesEnabled=true
+B:SetSpecEnabled(true); B:SetEditSpec(2)
+edit('consumables','raids').consumablesEnabled=true
+context='party'; B:SyncSituation()
+SlashCmdList.BUFFTAP('consumables off')
+assert(B:ItemEditScope('consumables')=='raids' and B:EditSpec()==2)
+assert(B.db.itemSetups.spec[1].consumables.groups.consumablesEnabled==false)
+assert(B.db.itemSetups.consumables.groups.consumablesEnabled==true)
+assert(B.db.itemSetups.spec[2].consumables.raids.consumablesEnabled==true)
+''')

@@ -920,6 +920,17 @@ function B:RequestableBuffs(entry,scope)
   end
   return #list>0 and list or nil
 end
+local function truncateChat(text,limit)
+  if #text<=limit then return text end
+  -- If the next byte is a continuation, remove the partial final character.
+  local last=limit
+  local nextByte=text:byte(last+1)
+  while nextByte and nextByte>=128 and nextByte<192 do
+    last=last-1
+    nextByte=text:byte(last+1)
+  end
+  return text:sub(1,last)
+end
 function B:BuffRequestText(list)
   local names={}; local blessing=false
   for _,def in ipairs(list) do
@@ -934,7 +945,7 @@ function B:BuffRequestText(list)
   template=template:gsub("[|%c]","")
   local message
   if template:find("%%s") then message=template:gsub("%%s",function() return joined end,1) else message=template.." ("..joined..")" end
-  return message:sub(1,250)
+  return truncateChat(message,250)
 end
 function B:RequestBuffFrom(entry,scope)
   self:PruneNearbyHistory()
@@ -942,16 +953,21 @@ function B:RequestBuffFrom(entry,scope)
   local list=self:RequestableBuffs(entry,scope); if not list or not A.Text(entry.guid) then return false end
   self.nearbyRequested=self.nearbyRequested or {}
   local at=self.nearbyRequested[entry.guid]; if at and GetTime()-at<REQUEST_COOLDOWN then return false end
-  if C_ChatInfo and type(C_ChatInfo.InChatMessagingLockdown)=="function" and A.Call(C_ChatInfo.InChatMessagingLockdown)==true then return false end
+  if C_ChatInfo and type(C_ChatInfo.InChatMessagingLockdown)=="function" and A.Call(C_ChatInfo.InChatMessagingLockdown)~=false then return false end
+  local kind=Enum and Enum.AddOnRestrictionType and Enum.AddOnRestrictionType.Chat
+  local inactive=Enum and Enum.AddOnRestrictionState and Enum.AddOnRestrictionState.Inactive
+  local restriction=C_RestrictedActions and C_RestrictedActions.GetAddOnRestrictionState
+  if A.Number(kind) and A.Number(inactive) and type(restriction)=="function" and A.Call(restriction,kind)~=inactive then return false end
   local name=self:NearbyCastName({target=entry.unit,targetGUID=entry.guid})
-  if not A.Text(name) or type(SendChatMessage)~="function" then return false end
+  local send=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+  if not A.Text(name) or type(send)~="function" then return false end
   local channel=scope~="nearby" and self.GroupRequestChannel and self:GroupRequestChannel(entry) or nil
   local ok,result
   if channel then
     -- Group chat names the player, so the request still reaches the right person.
     local short=name -- Forever surnames are part of the name, not a realm suffix.
-    ok,result=pcall(SendChatMessage,(short..": "..self:BuffRequestText(list)):sub(1,255),channel)
-  else ok,result=pcall(SendChatMessage,self:BuffRequestText(list),"WHISPER",nil,name) end
+    ok,result=pcall(send,truncateChat(short..": "..self:BuffRequestText(list),255),channel)
+  else ok,result=pcall(send,self:BuffRequestText(list),"WHISPER",nil,name) end
   if not ok or result==false then return false end
   self.nearbyRequested[entry.guid]=GetTime()
   self:UpdateNearbyWindow()

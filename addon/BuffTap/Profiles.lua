@@ -2,7 +2,7 @@
 local _,B=...
 local A=B.API
 -- An explicit allowlist prevents new buff/class options from becoming shared by accident.
-local shared={quietStatusText=true,nearbyInCombat=true,nearbyInCombatRule=true,manualThanks=true,thankMessage=true,reminderOnTop=true,campOnTop=true,supplyOnTop=true,iconStyle=true,campIconStyle=true,labelPosition=true,showSwipe=true,showOutOfRange=true,optionsPatchDot=true,optionsScale=true,optionsAccentMode=true,optionsAccentColor=true,optionsReduceMotion=true,nearbyScale=true,nearbyRows=true,nearbyWidth=true,nearbyNameVersion=true,nearbyFullNames=true,nearbyOpacity=true,labelSize=true,labelOutline=true,labelGap=true,campTextFont=true,campTextColor=true,campTextSize=true,campTextOutline=true,campTextGap=true,campShowCountdown=true,campShowStacks=true,effectStyle=true,effectColor=true,effectSpeed=true,effectUrgency=true,effectOnce=true,campReminder=true,campSize=true,campOpacity=true,campEffectStyle=true,campEffectColor=true,campEffectSpeed=true,campWarningVersion=true,campTrackBenefits=true,campTrackBag=true,campSound=true,campAnywhere=true,campWarning=true,campX=true,campY=true,nearbyEnabled=true,nearbyBuffing=true,nearbyShowAll=true,nearbyInvites=true,nearbyLocked=true,nearbyOnTop=true,nearbyFont=true,nearbyFontSize=true,nearbyFontOutline=true,nearbyShowLevel=true,nearbyMarkSocial=true,nearbyHideHeader=true,nearbyKeepLine=true,nearbyWhileResting=true,nearbyHoldShort=true,nearbyCastResult=true,nearbyAnimate=true,nearbyReturnFavor=true,nearbySocialAlert=true,nearbySocialFriends=true,nearbySocialGuild=true,socialSound=true,cleanseSound=true,cleanseSoundEnabled=true,socialSoundEnabled=true,nearbyKeys=true,nearbyManaFloor=true,blockedPlayers=true,blockedGuilds=true,blockIgnored=true,blacklistTargets=true,blacklistInInstances=true,helperDismissMinutes=true,helperThankDelay=true,readyCheckTopUp=true,pauseNotes=true,nearbyX=true,nearbyY=true,showReminder=true,keys=true,size=true,opacity=true,x=true,y=true,glow=true,pulse=true,
+local shared={nearbyAnimateRule=true,nearbyRestingRule=true,quietStatusText=true,nearbyInCombat=true,nearbyInCombatRule=true,manualThanks=true,thankMessage=true,reminderOnTop=true,campOnTop=true,supplyOnTop=true,iconStyle=true,campIconStyle=true,labelPosition=true,showSwipe=true,showOutOfRange=true,optionsPatchDot=true,optionsScale=true,optionsAccentMode=true,optionsAccentColor=true,optionsReduceMotion=true,nearbyScale=true,nearbyRows=true,nearbyWidth=true,nearbyNameVersion=true,nearbyFullNames=true,nearbyOpacity=true,labelSize=true,labelOutline=true,labelGap=true,campTextFont=true,campTextColor=true,campTextSize=true,campTextOutline=true,campTextGap=true,campShowCountdown=true,campShowStacks=true,effectStyle=true,effectColor=true,effectSpeed=true,effectUrgency=true,effectOnce=true,campReminder=true,campSize=true,campOpacity=true,campEffectStyle=true,campEffectColor=true,campEffectSpeed=true,campWarningVersion=true,campTrackBenefits=true,campTrackBag=true,campSound=true,campAnywhere=true,campWarning=true,campX=true,campY=true,nearbyEnabled=true,nearbyBuffing=true,nearbyShowAll=true,nearbyInvites=true,nearbyLocked=true,nearbyOnTop=true,nearbyFont=true,nearbyFontSize=true,nearbyFontOutline=true,nearbyShowLevel=true,nearbyMarkSocial=true,nearbyHideHeader=true,nearbyKeepLine=true,nearbyWhileResting=true,nearbyHoldShort=true,nearbyCastResult=true,nearbyAnimate=true,nearbyReturnFavor=true,nearbySocialAlert=true,nearbySocialFriends=true,nearbySocialGuild=true,socialSound=true,cleanseSound=true,cleanseSoundEnabled=true,socialSoundEnabled=true,nearbyKeys=true,nearbyManaFloor=true,blockedPlayers=true,blockedGuilds=true,blockIgnored=true,blacklistTargets=true,blacklistInInstances=true,helperDismissMinutes=true,helperThankDelay=true,readyCheckTopUp=true,pauseNotes=true,nearbyX=true,nearbyY=true,showReminder=true,keys=true,size=true,opacity=true,x=true,y=true,glow=true,pulse=true,
   nearbyRankUpgrades=true,
   showBuffName=true,showTargetName=true,showTimer=true,showGroupBadge=true,labelFont=true,labelColor=true,
   manualConsumablesDetached=true,manualConsumablesX=true,manualConsumablesY=true,
@@ -86,7 +86,8 @@ function B:ProfileSettings(legacy)
       for key in pairs(shared) do db.profile[key]=clone(backup[key]) end
     end
     self.profileNeedsRecovery=nil
-    if rawget(legacy,"profilesMigrated")~=1 then
+    local alreadyMigrated=rawget(legacy,"profilesMigrated")==1
+    if not alreadyMigrated then
       -- A newly visited character keeps an independent profile on upgrade.
       local own=db.keys.char
       local name=cleanName(own) or "Character settings"
@@ -105,6 +106,17 @@ function B:ProfileSettings(legacy)
     -- Preserve that choice on an already-migrated character before removing the raw field.
     if db.profile.cleanseSound==nil and A.Text(rawget(legacy,"cleanseSound")) then
       db.profile.cleanseSound=clone(rawget(legacy,"cleanseSound"))
+    end
+    -- Existing AceDB values already reflect the old character-local migrations.
+    for _,profile in pairs(db.sv.profiles) do
+      if type(profile)=="table" and profile~=db.profile then
+        if profile.nearbyAnimateRule==nil and type(profile.nearbyAnimate)=="boolean" then profile.nearbyAnimateRule=1 end
+        if profile.nearbyRestingRule==nil and type(profile.nearbyWhileResting)=="boolean" then profile.nearbyRestingRule=1 end
+      end
+    end
+    if alreadyMigrated then
+      if db.profile.nearbyAnimateRule==nil and (rawget(legacy,"nearbyAnimateRule")==1 or type(db.profile.nearbyAnimate)=="boolean") then db.profile.nearbyAnimateRule=1 end
+      if db.profile.nearbyRestingRule==nil and (rawget(legacy,"nearbyRestingRule")==1 or type(db.profile.nearbyWhileResting)=="boolean") then db.profile.nearbyRestingRule=1 end
     end
     -- Remove shared raw fields so every subsequent write reaches AceDB.
     for key in pairs(shared) do rawset(legacy,key,nil) end
@@ -320,10 +332,10 @@ function B:ImportSettings(text)
       if data.class[key]~=nil and (sameClass or not classSpellKeys[key]) then
         if key=="supplySettings" and not sameClass and type(data.class[key])=="table" then
           -- Supplies mix class items (poisons, stones) with shared ones: from another class,
-          -- only food, drink and coatings come over; this class's own entries stay.
+          -- only consumables, coatings and custom items come over; class items stay.
           if type(self.db.supplySettings)~="table" then self.db.supplySettings={} end
           for k,v in pairs(data.class[key]) do
-            if type(k)=="string" and (k:match("^consumable:") or k:match("^coating:")) then self.db.supplySettings[k]=clone(v) end
+            if type(k)=="string" and (k:match("^consumable:") or k:match("^coating:") or k:match("^custom:")) then self.db.supplySettings[k]=clone(v) end
           end
         else self.db[key]=clone(data.class[key]) end
       end

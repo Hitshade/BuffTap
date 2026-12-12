@@ -195,9 +195,12 @@ function B:ConsumableChoiceID(family,settings)
 end
 
 function B:SetConsumableChoice(family,itemID)
-  if not family or not self.db then return end
+  if A.Combat() or not family or not self.db then return end
   if self.InvalidateSupplies then self:InvalidateSupplies(false) end
-  local settings=self:ItemEditScope("consumables")=="everywhere" and self.db or self:EditorSettings("consumables")
+  -- A baseline preference can reuse the current bag counts. Scoped edits go
+  -- through the setup editor so their choice stays with the selected spec.
+  local baseline=self:ItemEditScope("consumables")=="everywhere" and not self:EditSpec()
+  local settings=baseline and self.db or self:EditorSettings("consumables")
   if itemID==nil then settings.consumableChoices[family.key]=nil; return end
   itemID=tonumber(itemID)
   for _,item in ipairs(family.items or {}) do

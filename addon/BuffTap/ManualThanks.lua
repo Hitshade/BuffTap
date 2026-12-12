@@ -29,7 +29,7 @@ function B:SetManualThanksMessage(text)
   if A.Combat() or type(text)~="string" then return false end
   text=text:gsub("[%c|]",""):match("^%s*(.-)%s*$")
   if #text>180 then return false,self:Text("Please keep the thank-you message under 180 bytes.") end
-  self.db.thankMessage=(text=="" or text==self:ChatText(DEFAULT)) and DEFAULT or text
+  self.db.thankMessage=(text=="" or text==DEFAULT or text==self:Text(DEFAULT) or text==self:ChatText(DEFAULT)) and DEFAULT or text
   return true
 end
 function B:ManualThanksText(entry)
@@ -38,7 +38,7 @@ function B:ManualThanksText(entry)
     local chatName=self:ChatSpellName(id,name)
     if chatName then names[#names+1]=chatName else unknown=true end
   end
-  if unknown then names[#names+1]=#names==0 and "the buff" or "other buffs" end
+  if unknown then names[#names+1]=self:ChatText(#names==0 and "the buff" or "other buffs") end
   table.sort(names)
   if #names==0 then return end
   local template=self:ManualThanksTemplate()
@@ -88,8 +88,8 @@ function B:SendManualThanks(entry)
   if not text or type(send)~="function" then return false end
   local cooldown=self.helperThankCooldowns or {}; self.helperThankCooldowns=cooldown
   if GetTime()-(cooldown["guid:"..entry.guid] or -1000)<60 or GetTime()-(cooldown["name:"..entry.name] or -1000)<60 then self:DropManualThanks(entry.guid); return false end
-  local ok=pcall(send,text,"WHISPER",nil,entry.name)
-  if not ok then self:ThanksTrace("manual whisper call failed"); return false end
+  local ok,result=pcall(send,text,"WHISPER",nil,entry.name)
+  if not ok or result==false then self:ThanksTrace("manual whisper call failed"); return false end
   cooldown["guid:"..entry.guid]=GetTime(); cooldown["name:"..entry.name]=GetTime()
   -- Winning manual action cancels the automatic route for this provider.
   for key,pending in pairs(self.helperThankPending or {}) do if pending.guid==entry.guid then self.helperThankPending[key]=nil end end

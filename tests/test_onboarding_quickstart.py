@@ -79,3 +79,15 @@ test('Explicit close button keeps the recommended switches as they stand',
      "local B=BuffTap; B.db.onboardingVersion=nil; B.db.welcomeSeen=false; local original=CreateFrame; local buttons={}; CreateFrame=function(...) local f=original(...); buttons[#buttons+1]=f; return f end; B:ShowOnboarding(); CreateFrame=original; local close; for _,f in ipairs(buttons) do if f.glyph then close=f end end; assert(close); close.scripts.OnClick(close); assert(B.db.welcomeSeen and B.db.sound and B.db.nearbyEnabled)")
 test('Quick-start completion persists after database normalization',FRESH+APPLY+
      "B:InitDB(); B:ScheduleWelcome(); advance(4); assert(B.db.sound and B.db.nearbyEnabled and not B:OnboardingPending() and not B.onboarding.shown)")
+
+test('Wizard rebuild reuses welcome controls and the copy scroller', '''
+local B=BuffTap
+B:ShowOnboarding(true)
+local f=B.onboarding; local check=f.choices[1].check
+B:OnboardingCopyPage()
+local scroll=f.onboardingPools.copyScroll[1]
+B:OnboardingWelcomePage()
+assert(f.choices[1].check==check)
+B:OnboardingCopyPage()
+assert(f.onboardingPools.copyScroll[1]==scroll and #f.onboardingPools.copyScroll==1)
+''')

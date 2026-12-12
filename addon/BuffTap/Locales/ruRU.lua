@@ -1803,4 +1803,12 @@ B.Locales["ruRU"]={
   ["Follow addon language"]="Использовать язык аддона",
   ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="Сразу применяется к просьбам о бафах и личным сообщениям с благодарностью. Пользовательский текст сохраняется.",
   ["Thank you for %s!"]="Спасибо за %s!",
+  ["%d uses"]="Применений: %d",
+  ["%s uses"]="Применений: %s",
+  ["Alert when usable stock falls below this number. Zero stock always warns."]="Предупреждает, если доступный запас ниже этого числа. При нулевом запасе предупреждает всегда.",
+  ["Changes save when you leave the field. Press Escape to cancel."]="Изменения сохраняются при выходе из поля. Нажмите Esc для отмены.",
+  ["Desired stock. Always at least Warn below."]="Желаемый запас. Не ниже порога предупреждения.",
+  ["Want was raised to %d to match Warn below."]="Желаемый запас увеличен до %d, чтобы соответствовать порогу предупреждения.",
+  ["the buff"]="эффект",
+  ["other buffs"]="другие эффекты",
 }

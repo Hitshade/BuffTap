@@ -1258,19 +1258,55 @@ function B:BuildSupplyOptions(parent)
     row.shortfall=label(row,"",521,-15,"GameFontHighlightSmall",74); row.shortfall:SetJustifyH("CENTER")
     for _,field in ipairs({"minimum","target"}) do
       local key=field
-      row[field]:SetScript("OnEnterPressed",function(e)
-        if A.Combat() then return end
-        local entry=e:GetParent().entry; local value=tonumber(e:GetText())
-        if entry and A.Number(value) then
-          entry.settings[key]=math.max(1,math.min(9999,math.floor(value)))
-          entry.settings.target=math.max(entry.settings.minimum,entry.settings.target)
+      local edit=row[key]
+      if edit.SetMaxLetters then edit:SetMaxLetters(4) end
+      local function commit(e)
+        if not e.supplyDirty then return end
+        e.supplyDirty=nil
+        local entry=row.entry
+        if A.Combat() or not entry or B.db.supplySettings[entry.key]~=entry.settings then return end
+        local settings=entry.settings
+        local value=tonumber(e:GetText())
+        if A.Number(value) then
+          settings[key]=math.max(1,math.min(9999,math.floor(value)))
+          if settings.target<settings.minimum then
+            settings.target=settings.minimum
+            f.supplyFeedback=L("Want was raised to %d to match Warn below.",settings.target)
+          end
           B:InvalidateSupplies(false)
+          if f.updatingSupplies then f.supplyCommitDuringUpdate=true end
         end
-        e:ClearFocus(); B:UpdateSupplyOptions()
+        e:SetText(tostring(settings[key]))
+        if not f.updatingSupplies then B:UpdateSupplyOptions() end
+      end
+      edit:SetScript("OnEditFocusGained",function()
+        f.supplyFeedback=nil
+        f.supplyHint:SetText(L("Changes save when you leave the field. Press Escape to cancel."))
       end)
-      row[field]:SetScript("OnEscapePressed",function(e) e:ClearFocus(); B:UpdateSupplyOptions() end)
+      edit:SetScript("OnTextChanged",function(e,userInput) if userInput then e.supplyDirty=true end end)
+      edit:SetScript("OnEditFocusLost",function(e)
+        if e.supplyDirty then commit(e)
+        elseif not f.updatingSupplies then B:UpdateSupplyOptions() end
+      end)
+      edit:SetScript("OnEnterPressed",function(e) e.supplyDirty=true; commit(e); e:ClearFocus() end)
+      edit:SetScript("OnEscapePressed",function(e)
+        e.supplyDirty=nil
+        e:ClearFocus()
+        B:UpdateSupplyOptions()
+      end)
+      edit:SetScript("OnTabPressed",function(e)
+        local backwards=IsShiftKeyDown()
+        if (key=="target" and backwards) or (key=="minimum" and not backwards) then
+          e:ClearFocus()
+          local nextEdit=row[key=="minimum" and "target" or "minimum"]
+          nextEdit:SetFocus(); nextEdit:HighlightText()
+        else
+          e:ClearFocus()
+        end
+      end)
     end
-    addHelp(row.minimum,"Warn below","Alert when usable stock falls below this number. Zero stock always warns. Press Enter to save.")
+    addHelp(row.minimum,"Warn below","Alert when usable stock falls below this number. Zero stock always warns.")
+    addHelp(row.target,"Want","Desired stock. Always at least Warn below.")
     row.remove=button(row,L("Remove"),604,-9,62,function(b) local entry=b:GetParent().entry; if entry and entry.itemID and not A.Combat() then B:RemoveSupplyItem(entry.itemID); B:UpdateSupplyOptions() end end)
     row.remove:SetSize(62,24); addHelp(row.remove,"Stop tracking","Remove this item from Supplies.")
     addHelp(row.target,L("Desired stock"),"Your personal target quantity. Missing shows how many more usable items would reach it. BuffTap does not buy them. Press Enter to save.")
@@ -1303,6 +1339,8 @@ end
 function B:UpdateSupplyOptions()
   local f=self.options
   if not f or not f.supplyBody or A.Combat() then return end
+  if f.updatingSupplies then return end
+  f.updatingSupplies=true
   local entries=self:SupplyDisplayEntries()
   f.supplyEnable:SetChecked(self.db.suppliesEnabled)
   if self.NormalizeSupplyReminder then self:NormalizeSupplyReminder() end
@@ -1326,7 +1364,7 @@ function B:UpdateSupplyOptions()
       row.state:SetText(L(states[entry.state] or "Unknown"))
       local good,warn=entry.state=="ok",(entry.state=="empty" or entry.state=="low" or entry.state=="unusable")
       if good then row.state:SetTextColor(.42,.82,.5) elseif warn then row.state:SetTextColor(1,.62,.2) else row.state:SetTextColor(unpack(T.muted)) end
-      row.count:SetText(entry.count~=nil and tostring(entry.count) or "?")
+      row.count:SetText(entry.count~=nil and (entry.uses and L("%d uses",entry.count) or tostring(entry.count)) or "?")
       if not row.minimum:HasFocus() then row.minimum:SetText(tostring(entry.settings.minimum)) end
       if not row.target:HasFocus() then row.target:SetText(tostring(entry.settings.target)) end
       row.shortfall:SetText(entry.shortfall~=nil and tostring(entry.shortfall) or "?")
@@ -1337,8 +1375,12 @@ function B:UpdateSupplyOptions()
   end
   f.supplyEmpty:Hide()
   f.supplyEmpty:SetText(L(not self.db.enabled and "Enable BuffTap to resume supply tracking." or "Nothing tracked yet. Drag an item from your bags onto this list to track it."))
-  f.supplyHint:SetText(L(self:SupplySnoozed() and "Stock alerts are snoozed for 10 minutes; ready-check summaries remain available." or
+  f.supplyHint:SetText(f.supplyFeedback or L(self:SupplySnoozed() and "Stock alerts are snoozed for 10 minutes; ready-check summaries remain available." or
     "Drag any item from your bags onto the list to track it. Warnings do not block your buff queue."))
+  f.updatingSupplies=nil
+  if f.supplyCommitDuringUpdate then
+    f.supplyCommitDuringUpdate=nil; self:UpdateSupplyOptions()
+  end
 end
 
 function B:ShowSuppliesOptions()
@@ -1459,7 +1501,7 @@ local function consumableChoiceLabel(family,settings)
       return (info and info.name or item.name), (info and info.texture or B:IconFor(item.id,item.useSpell,item.icon))
     end
   end
-  return typeLabel and (typeLabel..L(" (none in bags)")) or L("Best available (none in bags)"),familyIcon(family)
+  return L("Best available (none in bags)"),familyIcon(family)
 end
 
 -- Helpers share the main window and tab lifecycle. Compact descriptions keep
@@ -1591,8 +1633,10 @@ function B:BuildHelperPage(parent)
   label(q,L("Message"),28,-390,"GameFontHighlightSmall",74)
   f.requestMessage=editbox(q,110,-384,580,false); f.requestMessage:SetFontObject(T.fonts.Small); f.requestMessage:SetJustifyH("LEFT"); f.requestMessage:SetMaxLetters(200)
   f.requestMessage:SetScript("OnEnterPressed",function(s)
+    if A.Combat() then return end
     local text=(s:GetText() or ""):gsub("[|%c]","")
-    B.db.requestMessage=(text==B:ChatText("Hi! Could I get %s, please? Thank you!")) and "" or text; s:ClearFocus(); B:Options()
+    local default="Hi! Could I get %s, please? Thank you!"
+    B.db.requestMessage=(text==default or text==B:Text(default) or text==B:ChatText(default)) and "" or text; s:ClearFocus(); B:Options()
   end)
   f.requestMessage:SetScript("OnEscapePressed",function(s) s:ClearFocus(); B:Options() end)
   addHelp(f.requestMessage,L("Message"),L("%s is replaced with the buff names. Clear the box and press Enter to restore the default."))
@@ -2039,7 +2083,10 @@ function B:ShowQuickChoices(action,page,anchor)
     button(f,"All items",92,-210,92,function()
       f:Hide()
       local sit=f.situation
-      if B:ActiveSpec() then B.editSpec=nil; sit=sit or safePickerSituation(B.situationCurrent) or "solo" end
+      B.editSpec=nil
+      B.itemEditScopes=B.itemEditScopes or {}
+      B.itemEditScopes.consumables=B:ActiveItemScope("consumables")
+      sit=sit or safePickerSituation(B.situationCurrent) or "solo"
       B:ChooseConsumable(f.family,nil,sit)
     end)
     button(f,L("Close"),192,-210,94,function() f:Hide() end)
@@ -2172,7 +2219,8 @@ function B:ChooseConsumable(family,anchor,situation)
       B:RequestRefresh("elixirs cleared",0); B:Options(); B:UpdateConsumablePicker()
     end)
     button(f,L("Done"),540,-508,86,function() f:Hide() end)
-    f.search:SetScript("OnTextChanged",function() f.offset=0; B:UpdateConsumablePicker() end)
+    f.search:SetScript("OnTextChanged",function() if not f.resettingSearch then f.offset=0; B:UpdateConsumablePicker() end end)
+    f.search:SetScript("OnEscapePressed",function(box) box:ClearFocus(); f:Hide() end)
     f:RegisterEvent("PLAYER_REGEN_DISABLED")
     f:SetScript("OnEvent",function(_,event)
       if event=="PLAYER_REGEN_DISABLED" then f:Hide()
@@ -2181,7 +2229,7 @@ function B:ChooseConsumable(family,anchor,situation)
     if UISpecialFrames then table.insert(UISpecialFrames,"BuffTapItemPicker") end
   end
   f:ClearAllPoints(); f:SetPoint("CENTER",self.options,"CENTER")
-  f.family=family; f.situation=situation; f.offset=0; f.categoryKey="all"; local bagsOnly=self.pickerBagsOnly; if bagsOnly==nil then bagsOnly=self.db.pickerBagsOnly~=false end; f.bags:SetChecked(bagsOnly); f.search:SetText("")
+  f.family=family; f.situation=situation; f.offset=0; f.categoryKey="all"; local bagsOnly=self.pickerBagsOnly; if bagsOnly==nil then bagsOnly=self.db.pickerBagsOnly~=false end; f.bags:SetChecked(bagsOnly); f.resettingSearch=true; f.search:SetText(""); f.resettingSearch=nil
   if family.multi then
     -- Ticked set is stored per elixir; seed it from the old single choice the first time.
     local values=self:EditorSettings("consumables").consumableFamilies
@@ -2200,7 +2248,10 @@ local pickerStats={
   critical="critical strike",fishing="fishing skill",herbalism="herbalism skill",
 }
 local function pickerMagnitude(note,stat)
-  return tonumber(note:match("(%d+%.?%d*)%%? "..stat) or note:match(stat.."[^%d%.;]* (%d+%.?%d*)"))
+  note=note:gsub(" for %d+%.?%d* %a+","")
+  return tonumber(note:match("(%d+%.?%d*)%%? "..stat)
+    or note:match("(%d+%.?%d*)%%? [%a ]- and "..stat)
+    or note:match(stat.."[^%d%.;]* (%d+%.?%d*)"))
 end
 local function pickerEffect(item,category)
   local note=(item.note or ""):lower()
@@ -2423,6 +2474,7 @@ function B:UpdateConsumablePicker()
 end
 
 function B:Options()
+  if self.options and self.options.chatLanguageChoice then self.options.chatLanguageChoice:SetText(self:ChatLanguagePreference()=="enUS" and "English" or L("Follow addon language")) end
   if self.options and self.options.languageChoice then self.options.languageChoice:SetText(self:LanguagePreference()=="enUS" and "English" or L("Automatic (game language)")) end
   if A.Combat() then return end
   local f=self.options
@@ -3120,6 +3172,15 @@ function B:Options()
     f.resetAllButton=button(app,L("Reset all settings"),18,-572,156,function() if not A.Combat() then f.resetConfirm:Show() end end); T.Variant(f.resetAllButton,"danger")
     f.resetConfirm=CreateFrame("Frame",nil,app,"BackdropTemplate"); f.resetConfirm:SetSize(480,144); f.resetConfirm:SetPoint("CENTER",app,"CENTER")
     f.resetConfirm:EnableMouse(true)
+    T.Popup(f.resetConfirm,app)
+    f.resetConfirm:EnableKeyboard(true)
+    f.resetConfirm:SetPropagateKeyboardInput(true)
+    f.resetConfirm:SetScript("OnKeyDown",function(frame,key)
+      if A.Combat() then return end
+      frame:SetPropagateKeyboardInput(key~="ESCAPE")
+      if key=="ESCAPE" then frame:Hide() end
+    end)
+    f.resetConfirm:SetScript("OnShow",function(frame) frame:SetPropagateKeyboardInput(true) end)
     f.resetConfirm:SetFrameLevel(app:GetFrameLevel()+10)
     f.resetConfirm:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
     f.resetConfirm:SetBackdropColor(0.08,0.04,0.04,1); f.resetConfirm:SetBackdropBorderColor(0.65,0.4,0.2,1)
@@ -3314,6 +3375,7 @@ function B:Options()
       e:SetScript("OnTextChanged",function(s,userInput) if userInput then s.unsaved=true end end)
       e:SetScript("OnEnterPressed",function(s) local v=tonumber(s:GetText()); if v and not A.Combat() then if key=="opacity" then v=math.max(0,math.min(100,v))/100 end; setAndRefresh(key,v) end; s.unsaved=nil; s:ClearFocus(); B:Options() end)
       e:SetScript("OnEscapePressed",function(s) s.unsaved=nil; s:ClearFocus(); B:Options() end)
+      e:SetScript("OnEditFocusLost",function(s) if s.unsaved then s.unsaved=nil; if not A.Combat() then B:Options() end end end)
     end
     acceptEdit(f.sizeEdit,"size"); acceptEdit(f.opacityEdit,"opacity"); acceptEdit(f.xEdit,"x"); acceptEdit(f.yEdit,"y")
 
@@ -3718,7 +3780,7 @@ function B:Options()
         if self.ConsumableExplanation then
           -- Built when the tooltip opens, so it never shows stale buff state and costs nothing otherwise.
           local rowFamily=family
-          row:SetScript("OnEnter",function(s)
+          row.consumableTooltip=function(s)
             if not GameTooltip then return end
             local text=B:ConsumableInventorySummary(rowFamily,20)
             if B:EditorContext("consumables")~=B.situationCurrent then text=text.."\n"..L("Current status is not shown while editing another setup.")
@@ -3727,8 +3789,12 @@ function B:Options()
               if A.Text(explain) and explain~="" then text=text.."\n\n"..explain end
             end
             T.Tooltip(s,L("Consumable stock and status"),text)
-          end)
-          row:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+          end
+          if not row.consumableTooltipHooked then
+            row.consumableTooltipHooked=true
+            row:HookScript("OnEnter",function(frame) frame.consumableTooltip(frame) end)
+            row:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+          end
         else addHelp(row,"Supported items in bags",self:ConsumableInventorySummary(family,20)) end
         row.name:SetText(self:Text(family.name)..self:SpecTag("consumables",family))
         local active=self:ConsumableFamilyEnabled(family,self:EditorSettings("consumables"))
@@ -3772,8 +3838,6 @@ function B:Options()
           end
           row.choice:SetText(#names==0 and L("None selected") or L("%d selected",#names))
           row.icon:SetTexture(first or B.NoneIcon)
-          local isElixir=family.children==self.ElixirFamilies
-          addHelp(row,family.name,(#names>0 and (table.concat(names,"\n").."\n\n") or "")..(not isElixir and L("Tick each item to keep up. Each one gets its own reminder. The two Firewaters share one effect, so only one of them can be ticked.") or "")..(isElixir and L("Tick each elixir to keep up. Each one gets its own reminder. Elixirs of the same line replace each other, so only one of them can be ticked.") or ""))
         elseif chosen then
           local count=self:ConsumableCount(chosen)
           row.inventory:SetText(count>0 and ("|cff88dd88"..L("%d in bags",count).."|r") or ("|cffffbb44"..L("Out of stock").."|r"))

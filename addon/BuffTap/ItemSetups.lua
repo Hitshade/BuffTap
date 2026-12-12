@@ -52,15 +52,17 @@ function B:ItemSetupPreview(category,scope,spec)
  end
  return out
 end
-function B:SetItemSetupValue(category,key,value,mapKey)
- if A.Combat() or categoryFor[key]~=category then return false end
- local scope=self:ItemEditScope(category); if not scopes[scope] then return false end
- local spec=self:EditSpec(); local target=root(self,spec,true)
+local function setItemSetupValue(self,category,scope,spec,key,value,mapKey)
+ if A.Combat() or categoryFor[key]~=category or not scopes[scope] then return false end
+ local target=root(self,spec,true)
  target[category]=target[category] or {}
  local values=target[category][scope]
  if type(values)~='table' then values=self:ItemSetupPreview(category,scope,spec); target[category][scope]=values end
  if mapKey~=nil then values[key]=values[key] or {}; values[key][mapKey]=value else values[key]=copy(value) end
  return self:SituationChanged()
+end
+function B:SetItemSetupValue(category,key,value,mapKey)
+ return setItemSetupValue(self,category,self:ItemEditScope(category),self:EditSpec(),key,value,mapKey)
 end
 function B:ResetItemSetup(category)
  if A.Combat() then return end
@@ -143,7 +145,7 @@ end
 function B:NormalizeItemSetups()
  self:MigrateItemLocations()
  local source=type(self.db.itemSetups)=='table' and self.db.itemSetups or {}; local out={spec={}}
- local function cleanRoot(src,dest)
+ local function cleanRoot(src,dest,spec)
   if type(src)~='table' then return end
   for category,list in pairs(fields) do
    local setups=src[category]
@@ -153,16 +155,10 @@ function B:NormalizeItemSetups()
      local data=setups[scope]
      if data==false then dest[category][scope]=false
      elseif type(data)=='table' then
-      local clean=self:CleanSituationCategory(category,data); local values=base(self,category,false)
+      local clean=self:CleanSituationCategory(category,data); local values=base(self,category,spec)
       for _,key in ipairs(list) do
        if maps[key] then
         values[key]=clean[key] or {}
-        if key=='consumableAutoOrder' then
-         for k,v in pairs(type(data[key])=='table' and data[key] or {}) do
-          local family=self:ConsumableFamily(k)
-          if family and self:ConsumableAutoOrderApplies(family) and (v=='lowest' or v=='smallest') then values[key][k]=v end
-         end
-        end
        elseif clean[key]~=nil then values[key]=clean[key]
        elseif type(data[key])=='boolean' then values[key]=data[key] end
       end
@@ -173,7 +169,7 @@ function B:NormalizeItemSetups()
   end
  end
  cleanRoot(source,out)
- for i=1,2 do out.spec[i]={}; cleanRoot(type(source.spec)=='table' and source.spec[i],out.spec[i]) end
+ for i=1,2 do out.spec[i]={}; cleanRoot(type(source.spec)=='table' and source.spec[i],out.spec[i],i) end
  self.db.itemSetups=out; self.itemSetupEditors=nil
 end
 -- Read scope facts each time, including at PreClick: an event cannot leave a stale setup castable.
@@ -189,6 +185,17 @@ function B:ActiveItemScope(category)
   if matches(self,scope) and type(saved(self,category,scope,spec))=='table' then chosen=scope end
  end
  return chosen
+end
+function B:SetActiveConsumablesEnabled(on)
+ if A.Combat() then return end
+ local scope=self:ActiveItemScope("consumables")
+ local spec=self:ActiveSpec()
+ if scope=="everywhere" then
+  if spec then self:SetSpecValue(spec,"consumables","consumablesEnabled",on)
+  else self.db.consumablesEnabled=on end
+  return
+ end
+ return setItemSetupValue(self,"consumables",scope,spec,"consumablesEnabled",on)
 end
 function B:SetActiveConsumableChoice(family,itemID)
  if A.Combat() or not family then return end

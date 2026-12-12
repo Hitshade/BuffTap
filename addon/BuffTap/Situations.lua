@@ -5,11 +5,11 @@ local groups={solo=true,party=true,raid=true}
 local keys={
   buffs={"buffs","priorities","buffSeconds","buffCharges","seconds"},
   weapons={"weaponLocation","weaponReminder","weaponMainHand","weaponOffHand","weaponChoices","weaponCoatings","weaponSeconds"},
-  consumables={"consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableLocations","consumableAutoTypes"},
+  consumables={"consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableLocations","consumableAutoOrder","consumableAutoTypes"},
 }
 local categoryFor={}; for category,list in pairs(keys) do for _,key in ipairs(list) do categoryFor[key]=category end end
 local limits={seconds={15,180},weaponSeconds={0,300}}
-local maps={buffs=true,priorities=true,buffSeconds=true,buffCharges=true,weaponChoices=true,weaponCoatings=true,consumableFamilies=true,consumableChoices=true,consumableSeconds=true,consumableModes=true,consumableLocations=true,consumableAutoTypes=true}
+local maps={buffs=true,priorities=true,buffSeconds=true,buffCharges=true,weaponChoices=true,weaponCoatings=true,consumableFamilies=true,consumableChoices=true,consumableSeconds=true,consumableModes=true,consumableLocations=true,consumableAutoOrder=true,consumableAutoTypes=true}
 local function clone(value)
   if type(value)~="table" then return value end
   local copy={}; for key,v in pairs(value) do if type(key)=="string" and (type(v)=="boolean" or A.Text(v) or A.Number(v)) then copy[key]=v end end
@@ -128,7 +128,13 @@ function B:CleanSituationCategory(category,source)
           elseif key=="weaponChoices" or key=="weaponCoatings" then
             if (name=="main" or name=="off") and v==false then clean[name]=false
             elseif (name=="main" or name=="off") and A.Text(v) then
-              local choice=key=="weaponChoices" and self:WeaponChoice(v) or self:CoatingChoice(v)
+              local choice
+              if key=="weaponCoatings" then choice=self:CoatingChoice(v)
+              else
+                for _,candidate in ipairs(self.WeaponChoices or {}) do
+                  if candidate.key==v and (not class or candidate.class==class) then choice=candidate; break end
+                end
+              end
               if choice and (key=="weaponCoatings" or not class or choice.class==class) then clean[name]=v end
             end
           else
@@ -137,6 +143,7 @@ function B:CleanSituationCategory(category,source)
               if v==false or (key=="consumableFamilies" and v=="default") then clean[name]=v
               elseif key=="consumableFamilies" and type(v)=="boolean" then clean[name]=v
               elseif key=="consumableLocations" and (v=="everywhere" or v=="instances" or v=="groups" or v=="raids") then clean[name]=v
+              elseif key=="consumableAutoOrder" and self:ConsumableAutoOrderApplies(family) and (v=="lowest" or v=="smallest") then clean[name]=v
               elseif key=="consumableAutoTypes" and v~="all" and self:ConsumableAutoTypeAllowed(family,v) then clean[name]=v
               elseif key=="consumableModes" and not family.hidden and (v=="auto" or v=="manual") then clean[name]=v
               elseif key=="consumableSeconds" then clean[name]=bounded(v,30,1800)

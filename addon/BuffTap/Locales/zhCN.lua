@@ -1803,4 +1803,12 @@ B.Locales["zhCN"]={
   ["Follow addon language"]="跟随插件语言",
   ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="立即应用于增益请求和感谢密语。保留自定义文字。",
   ["Thank you for %s!"]="感谢你施放%s！",
+  ["%d uses"]="%d 次使用",
+  ["%s uses"]="%s 次使用",
+  ["Alert when usable stock falls below this number. Zero stock always warns."]="可用库存低于此数量时提醒。库存为零时始终提醒。",
+  ["Changes save when you leave the field. Press Escape to cancel."]="离开输入框时自动保存。按 Esc 取消。",
+  ["Desired stock. Always at least Warn below."]="目标库存，至少等于预警下限。",
+  ["Want was raised to %d to match Warn below."]="目标数量已提高至 %d，以匹配预警下限。",
+  ["the buff"]="增益",
+  ["other buffs"]="其他增益",
 }

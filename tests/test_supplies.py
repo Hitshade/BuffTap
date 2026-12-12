@@ -183,6 +183,15 @@ assert(BuffTap.db.supplySettings['consumable:flask'].minimum==12 and BuffTap.db.
 row.target:SetText('9999'); row.target.scripts.OnEnterPressed(row.target)
 assert(BuffTap.db.supplySettings['consumable:flask'].target==9999 and BuffTap.db.consumableChoices.flask==13510)
 ''')
+test('Supply focus loss saves edits and Escape cancels them', flask+'''
+BuffTap:ShowSuppliesOptions(); local row=BuffTap.options.supplyRows[1]
+local edit=row.minimum
+edit:SetText('13'); edit.scripts.OnTextChanged(edit,true); edit.scripts.OnEditFocusLost(edit)
+assert(row.entry.settings.minimum==13 and row.entry.settings.target==13)
+edit:SetText('20'); edit.scripts.OnTextChanged(edit,true); edit.scripts.OnEscapePressed(edit)
+edit.scripts.OnEditFocusLost(edit)
+assert(row.entry.settings.minimum==13 and edit:GetText()=='13')
+''')
 test('Supply badge clicks open integrated options or snooze', flask+'''
 bags[13510]=0; bagEvent(); local badge=BuffTap.supplyBadge
 badge.scripts.OnClick(badge,'LeftButton'); assert(BuffTap.options.activeTab==15 and BuffTap.options.supplyBody.shown)

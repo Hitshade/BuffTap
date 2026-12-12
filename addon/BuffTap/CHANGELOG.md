@@ -1,3 +1,24 @@
+# BuffTap 1.32.10
+
+### Supplies and saved settings
+
+- Supply quantity edits commit on focus loss, Tab, or Enter. Escape cancels. The page explains when it raises the restock target to match the warning threshold, and charged coatings identify stock in uses.
+- Cross-class profile imports retain custom item thresholds. Shared profiles preserve Nearby animation and resting choices, and unavailable class identity during startup no longer removes valid weapon setup choices.
+
+### Consumable setups and options
+
+- The item picker and Auto order respect the selected spec and scenario. The slash toggle writes to the active setup, including per-spec overrides of inherited scenarios.
+- Corrected weakest-first ordering for shared stat bonuses and fixed the picker fallback label. Restored checklist status tooltips and Escape dismissal for the reset prompt.
+
+### Setup wizard and chat
+
+- Setup pages reuse controls and scroll panes across navigation.
+- Buff requests use the available chat API, check applicable chat restrictions, and truncate at UTF-8 character boundaries. Saving a built-in request or thank-you template retains automatic language selection.
+
+Thanks to **user_8o4xyajxbiv95cu3** for the Supplies feedback.
+
+Validation: 4,733 passed, zero failed in the full mocked Lua 5.1 suite. The owner checked the installed beta in WoW Forever.
+
 # BuffTap 1.32.9
 
 Outgoing buff requests and thank-you whispers default to English, including known buff names. Change this under Customization > Interface. Custom message wording is preserved.

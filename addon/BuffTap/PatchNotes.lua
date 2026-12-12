@@ -2,6 +2,12 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.10",title="Supplies, setups and chat",items={
+  "Supplies quantities save when you leave the field. Escape cancels your edit. Charged coatings show remaining uses.",
+  "Preserved custom Supplies thresholds on cross-class import, weapon choices during startup, and Nearby preferences on shared profiles.",
+  "Corrected weakest-first ordering for consumables with shared stat bonuses and cleaned up the picker fallback label.",
+  "Consumable choices follow the selected scenario and spec. Buff requests keep accented characters intact.",
+  "Thanks to user_8o4xyajxbiv95cu3 for the feedback on Supplies."}},
  {version="1.32.9",title="Patch notes layout fix",items={
   "Choose the language for buff requests and thank-you whispers under Customization > Interface. English includes known buff names, even on a translated game client.",
   "Thanks to GhostvOne for reporting the outgoing message language issue.",
@@ -54,23 +60,7 @@ B.PatchNotes={
   "Scrolling is smoother everywhere. My buffs, Groups, Target, Blacklist, Diagnostics and the rest glide the way Patch notes does. Lists made of whole rows still move one row at a time.",
   "Real pictures instead of question marks: the Minor Wizard Oil row on Supplies, food and elixir rows, tracking, Camping and the click icons now show the proper item or spell icon. Nothing selected shows a red circle with a cross.",
   "Consumables rows are easier to read. What you have in bags and the Auto order note sit on one line under the item, and the Refresh slider can always be changed, even while that consumable is switched off.",
-  "A few more tidy-ups: more room for the thank-you message, a rearranged Appearance card for Combat cleansing (Class colors is now a short switch), taller Blacklist lists, lined-up Diagnostics buttons, and a Groups page that no longer offers a different party choice per buff, since in a party it is just yes or no."}},
- {version="1.32.0",title="A calmer, clearer BuffTap",items={
-  "BuffTap has grown substantially since its release, and the settings started to look more intimidating than they should. This redesign keeps every tool and every option. It just makes them easier to find, read and use.",
-  "Every page follows the same recipe: a banner picture on top, titled cards, and one switch per row with its current value on the right. Pages show everything at once now, with no More options bars to open, and explanations live in tooltips.",
-  "A calmer look: softer panels, fewer outlines, a banner picture on each page, popups and menus that stand out from the window behind them, and a sidebar grouped into Buffing, Items and Settings. Helpers is now Conveniences, and Buff requests moved to the Nearby page.",
-  "Times read the way you say them: 5 min instead of 300 sec. Sliders snap to whole minutes past 2 minutes, and you can type 5m or 90s.",
-  "One set of choices: My buffs, Weapons and Consumables no longer keep separate Party and Raid copies, since group buffing already takes over when you group up. Different settings per spec still works. Older Party and Raid changes are cleared once when you update, so what you see on each page is what you get everywhere.",
-  "Weapons and each consumable can now remind Everywhere, in Dungeons and raids, In any group or Raids only, so flask and oil reminders stay quiet while you quest.",
-  "Groups is tidier: an All buffs card for the settings every buff shares, and an Each buff card with a list that says who gets each buff, class icons on every switch, and raid group switches for a single buff kept out of the way until you ask for them.",
-  "Conveniences, Cleanse & revive, Nearby, Consumables, Weapons, Supplies and Camping share the new layout, so every page feels familiar. Cleanse lists only what your class can remove, and How Nearby works sits at the bottom of Nearby.",
-  "My buffs lost the extras nobody needed. The setup walkthrough moved to Diagnostics as Run initial setup.",
-  "A friendlier first run: new players get one page of plain switches and a single Finish setup button, then a page of shortcuts. Esc or the close button counts as Finish. Buffing friendly players you target stays off but is one switch away. Run it again any time from Diagnostics > Run initial setup.",
-  "Better starting defaults: new characters begin with weapon buffs on remind and apply, empty hands skipped, a sound for every alert, and readiness helpers for Hunters, Warlocks and Paladins. Characters you already set up keep what they have.",
-  "Why nothing shows: Diagnostics > Why nothing shows lists, line by line, whether BuffTap is on, paused, blocked or simply has nothing to do. Reset all settings now sits beside Run initial setup there.",
-  "Groups > Each buff: the second group number is now an Own group threshold link. Click it to give just that buff its own number; the shared one still covers everything else.",
-  "Customization is tidier: even spacing, compact Camping and Supplies pages, and on Interface the custom colour box only appears when you pick Custom colour.",
-  "Fixes: Hawk is no longer hidden while Cheetah is active unless you chose Cheetah, the My buffs list no longer runs under the settings below it, tooltips close as soon as you move away or scroll, Keybind and Click each explain themselves, and buttons in a row share one size."}}
+  "A few more tidy-ups: more room for the thank-you message, a rearranged Appearance card for Combat cleansing (Class colors is now a short switch), taller Blacklist lists, lined-up Diagnostics buttons, and a Groups page that no longer offers a different party choice per buff, since in a party it is just yes or no."}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

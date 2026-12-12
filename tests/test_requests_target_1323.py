@@ -29,3 +29,28 @@ assert(centre(f.restoreButton)==centre(f.dismissMinutes) and centre(f.restoreBut
 local x=xy(f.restoreButton); local dx=xy(f.dismissMinutes)
 assert(dx-(x+f.restoreButton:GetWidth())>=12)
 """)
+
+test('Long outgoing request truncates at a UTF-8 character boundary', '''
+local B=BuffTap
+B.db.requestMessage=string.rep('x',249)..string.char(195,169)..'%s'
+local text=B:BuffRequestText({{name='Mark of the Wild',ranks={1126}}})
+assert(text==string.rep('x',249))
+''')
+
+test('Restricted requests never start cooldown and native chat API gets the whisper', '''
+local B=BuffTap; local sent=0
+B.RequestableBuffs=function() return {{name='Mark of the Wild',ranks={1126}}} end
+B.NearbyCastName=function() return 'Provider' end
+B.UpdateNearbyWindow=function() end
+local entry={guid='Player-Test',unit='target'}
+Enum=Enum or {}; Enum.AddOnRestrictionType={Chat=1}; Enum.AddOnRestrictionState={Inactive=0}
+local state=1
+C_RestrictedActions={GetAddOnRestrictionState=function() return state end}
+C_ChatInfo={InChatMessagingLockdown=function() return false end,SendChatMessage=function(text,channel,_,name)
+  assert(text:find('Mark of the Wild',1,true) and channel=='WHISPER' and name=='Provider')
+  sent=sent+1
+end}
+assert(not B:RequestBuffFrom(entry,'nearby') and sent==0 and not B:RequestCooling(entry))
+state=0
+assert(B:RequestBuffFrom(entry,'nearby') and sent==1 and B:RequestCooling(entry))
+''')

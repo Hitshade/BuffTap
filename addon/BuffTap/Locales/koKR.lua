@@ -1803,4 +1803,12 @@ B.Locales["koKR"]={
   ["Follow addon language"]="애드온 언어 따르기",
   ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="버프 요청과 감사 귓속말에 즉시 적용됩니다. 사용자 지정 문구는 유지됩니다.",
   ["Thank you for %s!"]="%s 버프 감사합니다!",
+  ["%d uses"]="%d회 사용",
+  ["%s uses"]="%s회 사용",
+  ["Alert when usable stock falls below this number. Zero stock always warns."]="사용 가능한 수량이 이 값보다 적으면 경고합니다. 수량이 0이면 항상 경고합니다.",
+  ["Changes save when you leave the field. Press Escape to cancel."]="입력란을 벗어나면 변경 사항이 저장됩니다. 취소하려면 Esc를 누르세요.",
+  ["Desired stock. Always at least Warn below."]="목표 수량입니다. 경고 기준 이상이어야 합니다.",
+  ["Want was raised to %d to match Warn below."]="경고 기준에 맞춰 목표 수량을 %d개로 높였습니다.",
+  ["the buff"]="강화 효과",
+  ["other buffs"]="다른 강화 효과",
 }
