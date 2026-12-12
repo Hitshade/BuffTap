@@ -1,8 +1,10 @@
-## 1.32.11 final review and release preparation (2026-12-12)
+## 1.32.11 published on GitHub and submitted to CurseForge (2026-12-12)
 
 - Read Neon’s completed beta2 handoff. Independently reran both nested and standalone selector error regressions. Both passed and live scenario/spec queries recover after exceptions in the mock. Checked all 168 working-tree package file hashes against the beta receipt and its ZIP SHA-256.
 - Neon’s full final beta2 Lua 5.1 mocked suite ended with **4,750 PASS / 0 FAIL**, docs/reviews/1.32.11-beta2-full-suite.txt. No newer GitHub issues returned. Stable promotion changes version and notes only. Beta1 has owner gameplay confirmation; beta2 live gameplay has not been independently verified. The Options page split remains deferred.
 - Stable package _releases/BuffTap-1.32.11.zip: 168 files, 8,252,330 bytes, SHA256 de145d761eff06ce2357527c0e5e319b7bab9dccbad0ca74768262898c27f74f. Receipt _releases/receipts/BuffTap-1.32.11-build.json. Verified 163 files match the final beta byte for byte. Preflight passed.
+- GitHub release 479863863, asset 871911855, source 7a8a7d254c06c11cfc488cba5e8ceedcbaecaf49, tag v1.32.11. Published as Latest and verified asset digest and size. https://github.com/Hitshade/BuffTap/releases/tag/v1.32.11 .
+- CurseForge file 10256862 submitted as Release for 1.60.1 with automatic publication on approval and Embedded LibDBIcon retained. Last observed Uploading. CDN download matches the GitHub and canonical ZIP hash and size. Recent comments reviewed; no reply posted. https://www.curseforge.com/wow/addons/bufftap/files/10256862 .
 
 ## 1.32.11-beta2 hardening, polish, nested-pass fix and performance cleanup (2026-12-12)
 
