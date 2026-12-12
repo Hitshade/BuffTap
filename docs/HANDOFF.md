@@ -1,7 +1,11 @@
-## 1.32.8 release preparation (2026-12-12)
+## 1.32.8 published on GitHub and submitted to CurseForge (2026-12-12)
 
 - Owner accepted beta8 and authorized revised notes, packaging and publication to GitHub and CurseForge. Promoted version and rewrote all three note audiences. Full mocked Lua 5.1 release suite: **4726 PASS / 0 FAIL**, docs/reviews/1.32.8-full-suite.txt. GitHub issue search found no open or newly updated results. CurseForge 1.32.7 observed Approved.
 - Canonical package _releases/BuffTap-1.32.8.zip: **168 files**, **8,242,948 bytes**, SHA256 **c7220d4ce9c0fcb3915d435d3d2be8e5afeb3fe9f10205668d0e27b653e11bf8**. Receipt _releases/receipts/BuffTap-1.32.8-build.json. Manifest matches accepted beta8 except the five release/version files. No install or saved-settings access during release preparation.
+
+- GitHub source 4eceb3ca17e8ba4a0c1d7211ce0ad89328a4cbe2 and annotated tag v1.32.8 pushed atomically. Release 479259017, asset 869108522, public and Latest. Server digest and size match the package. https://github.com/Hitshade/BuffTap/releases/tag/v1.32.8 . Receipt _releases/receipts/BuffTap-1.32.8-github.json.
+- CurseForge file 10240175 submitted as Release for 1.60.1 with automatic publication and embedded LibDBIcon. Last author dashboard status Uploading. CDN byte verification: matched package . https://www.curseforge.com/wow/addons/bufftap/files/10240175 . Receipt _releases/receipts/BuffTap-1.32.8-curseforge.json. No duplicate upload.
+
 
 ## 1.32.8-beta8 weakest-first picker sorting (2026-12-12)
 
