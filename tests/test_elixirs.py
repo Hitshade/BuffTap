@@ -59,19 +59,30 @@ B:Options(); assert(B.options.appearancePanes.supply and B.options.supplyShowIco
 B:SetAppearanceView('supply'); B:Options()""")
 test('Choose window uses the orange check box and Clear all empties the list',"""local B=BuffTap; consumables('ferocity'); B:Options()
 local fam=B:ConsumableFamily('ferocity'); B:ChooseConsumable(fam,B.options); local f=B.itemPicker; B.db.pickerBagsOnly=false; f.bags:SetChecked(false); B:UpdateConsumablePicker()
-local row=f.rows[1]; local was=row.tick:GetChecked(); row.tick:GetScript('OnClick')(row.tick); B:UpdateConsumablePicker()
-assert(f.rows[1].tick:GetChecked()~=was,'tick toggles')
+assert(f.rows[1].categoryHeader:IsShown()); local row=f.rows[2]; local was=row.tick:GetChecked(); row.tick:GetScript('OnClick')(row.tick); B:UpdateConsumablePicker()
+assert(f.rows[2].tick:GetChecked()~=was,'tick toggles')
 f.clear:GetScript('OnClick')(f.clear); for _,c in ipairs(B.ElixirFamilies) do assert(not B:ElixirTicked(c)) end""")
+test('Elixir regeneration ranks keep mana and health separate and sort weakest first',"""
+local B=BuffTap; B:Options(); B:ChooseConsumable(B:ConsumableFamily('ferocity'))
+local f=B.itemPicker; f.bags:SetChecked(false); f.categoryKey='regeneration'; B:UpdateConsumablePicker()
+local ids={}
+for offset=0,f.maxOffset do
+  f.offset=offset; B:UpdateConsumablePicker()
+  if offset==0 then for _,row in ipairs(f.rows) do if row.itemID then ids[#ids+1]=row.itemID end end
+  elseif f.rows[8].itemID then ids[#ids+1]=f.rows[8].itemID end
+end
+assert(table.concat(ids,',')=='3382,3388,3826,20004,250339,250340,20007,250341,250336',table.concat(ids,','))
+""")
 test('Supplies look settings are its own',"""local B=BuffTap; B:NormalizeSupplyReminder(); B:VisualSetting('supplyEffectStyle','pulse'); B:VisualSetting('supplyIconStyle','modern')
 assert(B.db.supplyEffectStyle=='pulse' and B.db.supplyIconStyle=='modern' and B.db.effectStyle~='pulse')""")
 test('Clicking the chosen food again unticks it; ticked elixirs untick too',"""local B=BuffTap; stock(6888,1248377); B:Options()
 local fam=B:ConsumableFamily('food'); B:ChooseConsumable(fam,B.options); local f=B.itemPicker
-local row=f.rows[1]; row.tick:GetScript('OnClick')(row.tick); assert(B:ConsumableChoiceID(fam)==row.itemID,'chosen')
-f.rows[1].tick:GetScript('OnClick')(f.rows[1].tick); assert(B:ConsumableChoiceID(fam)==nil,'unticked back to Auto')
-assert(not f.rows[1].tick:GetChecked())
+local row=f.rows[2]; row.tick:GetScript('OnClick')(row.tick); assert(B:ConsumableChoiceID(fam)==row.itemID,'chosen')
+f.rows[2].tick:GetScript('OnClick')(f.rows[2].tick); assert(B:ConsumableChoiceID(fam)==nil,'unticked back to Auto')
+assert(not f.rows[2].tick:GetChecked())
 local el=B:ConsumableFamily('ferocity'); B:ChooseConsumable(el,B.options); f.bags:SetChecked(false); B:UpdateConsumablePicker()
-local r=f.rows[1]; r.tick:GetScript('OnClick')(r.tick); B:UpdateConsumablePicker(); local on=f.rows[1].tick:GetChecked()
-f.rows[1].tick:GetScript('OnClick')(f.rows[1].tick); B:UpdateConsumablePicker(); assert(f.rows[1].tick:GetChecked()~=on,'elixir toggles both ways')""")
+local r=f.rows[2]; r.tick:GetScript('OnClick')(r.tick); B:UpdateConsumablePicker(); local on=f.rows[2].tick:GetChecked()
+f.rows[2].tick:GetScript('OnClick')(f.rows[2].tick); B:UpdateConsumablePicker(); assert(f.rows[2].tick:GetChecked()~=on,'elixir toggles both ways')""")
 test('Supplies preview shows the supplies sample, not the buff reminder',"""local B=BuffTap; B:Options(); local f=B.options
 if f.selectTab then f.selectTab(8) end; f.activeTab=8; B:SetAppearanceView('supply'); B:UpdateOptionsPreviews()
 local p=B.optionsPreviews.supply.icon; assert(tostring(p.icon.texture):find('INV_Crate_01'),'crate with nothing tracked '..tostring(p.icon.texture))

@@ -842,7 +842,7 @@ function B:StandardizeOptionsPages(ui,tabs)
     if f.whyNothing then place(f.whyNothing,holder,218,-724,180,28) end
     -- Reset all settings is a start-over action: it sits with Run initial setup, not with the look and sound pages.
     if f.resetAllButton then
-      place(f.resetAllButton,holder,440,-724,180,28); reparent(f.resetConfirm,holder); f.resetConfirm:ClearAllPoints(); f.resetConfirm:SetPoint("TOPLEFT",16,-640); f.resetConfirm:Hide()
+      place(f.resetAllButton,holder,440,-724,180,28); reparent(f.resetConfirm,holder); f.resetConfirm:ClearAllPoints(); f.resetConfirm:SetPoint("CENTER",holder,"CENTER"); f.resetConfirm:SetFrameLevel(holder:GetFrameLevel()+20); f.resetConfirm:Hide()
     end
     f.classSetup:SetScript("OnEnter",function(c) T.Tooltip(c,B:Text("Run initial setup"),B:Text("Walks you through choosing your class buffs again, like the first time you installed BuffTap. Your current settings stay until you change them.")) end)
     f.classSetup:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)

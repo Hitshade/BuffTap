@@ -44,7 +44,7 @@ test('Sound cycle preferences remain separate and unavailable choices recover',"
 test('Appearance preview never changes secure payload, action or bindings',"BuffTap:Options(); local action=BuffTap.action; local binding=bindings.MOUSEWHEELDOWN; local spell=BuffTap.button.attrs.spell; BuffTap:PreviewAppearance(); local p=BuffTap.appearancePreview; assert(p.shown and not p.protected and not p.attrs.type1); assert(BuffTap.action==action and BuffTap.button.attrs.spell==spell and bindings.MOUSEWHEELDOWN==binding)")
 test('Appearance preview honors visibility and closes on combat or page change',"BuffTap:Options(); BuffTap.db.showBuffName=true; BuffTap.db.showTargetName=false; BuffTap.db.showTimer=true; BuffTap.db.showGroupBadge=false; BuffTap:PreviewAppearance(); local p=BuffTap.appearancePreview; assert(p.nameLabel.shown and not p.recipient.shown and p.timer.shown and not p.count.shown); p.scripts.OnEvent(p,'PLAYER_REGEN_DISABLED'); assert(not p.shown); BuffTap:PreviewAppearance(); BuffTap.options.selectTab(1); assert(not p.shown)")
 test('Combat cannot create an appearance preview',"combat=true; BuffTap:PreviewAppearance(); assert(not BuffTap.appearancePreview)")
-test('Reset needs confirmation, cancel and window close preserve settings',"BuffTap.db.size=90; BuffTap:Options(); local f=BuffTap.options; f.resetAllButton.scripts.OnClick(); assert(f.resetConfirm.shown and BuffTap.db.size==90); f:Hide(); assert(not f.resetConfirm.shown and BuffTap.db.size==90); BuffTap:Options(); f.resetAllButton.scripts.OnClick(); f.selectTab(1); assert(not f.resetConfirm.shown and BuffTap.db.size==90)")
+test('Reset needs confirmation, cancel and window close preserve settings',"BuffTap.db.size=90; BuffTap:Options(); local f=BuffTap.options; f.resetAllButton.scripts.OnClick(); assert(f.resetConfirm.shown and BuffTap.db.size==90); f.cancelResetButton.scripts.OnClick(); assert(not f.resetConfirm.shown and BuffTap.db.size==90); f.resetAllButton.scripts.OnClick(); f:Hide(); assert(not f.resetConfirm.shown and BuffTap.db.size==90); BuffTap:Options(); f.resetAllButton.scripts.OnClick(); f.selectTab(1); assert(not f.resetConfirm.shown and BuffTap.db.size==90)")
 test('Confirmed reset clears assignments and restores defaults',"BuffTap.db.size=90; BuffTap.blessingPlayers={test={choice='bom'}}; BuffTap:Options(); local f=BuffTap.options; f.resetAllButton.scripts.OnClick(); f.confirmResetButton.scripts.OnClick(); assert(BuffTap.db.size==64 and not BuffTap.blessingPlayers and not f.resetConfirm.shown)")
 test('Confirmed reset remains blocked in combat',"BuffTap.db.size=90; BuffTap:Options(); combat=true; BuffTap.options.confirmResetButton.scripts.OnClick(); assert(BuffTap.db.size==90)")
 test('Status explains real suspension states without guessing exclusion cause',"BuffTap.db.enabled=false; assert(BuffTap:FriendlyStatus()=='BuffTap is disabled.'); BuffTap.db.enabled=true; combat=true; assert(BuffTap:FriendlyStatus()=='Reminders pause during combat.'); combat=false; BuffTap.action=nil; BuffTap.reason='mounted'; assert(BuffTap:FriendlyStatus()=='Reminders pause while mounted.'); BuffTap.reason='nothing actionable'; BuffTap.rangeBlocked=false; assert(BuffTap:FriendlyStatus()=='All your buffs are up.')")
@@ -70,15 +70,15 @@ local original=CreateFrame
 CreateFrame=function(...)
  local f=original(...)
  f.SetSize=function(self,w,h) self.width=w; self.height=h end
- f.SetPoint=function(self,...) local p={...}; if p[1]=='TOPLEFT' then self.points=p end end
+ f.SetPoint=function(self,...) local p={...}; if p[1]=='TOPLEFT' or p[1]=='CENTER' then self.points=p end end
  return f
 end
 BuffTap:Options(); local f=BuffTap.options
 for _,control in ipairs({f.reminderSoundButton,f.supplySoundButton,f.channelButton,f.soundInterval}) do
  assert(-control.points[3]+control.height<=624 and control.points[2]+control.width<=724)
 end
--- Reset all settings lives on Diagnostics now; its confirmation sits above the bottom row inside that page.
-assert(-f.resetConfirm.points[3]+f.resetConfirm.height<=724 and f.resetConfirm.points[2]+f.resetConfirm.width<=724)
+-- Reset all settings lives on Diagnostics now; its confirmation is centered in that page.
+assert(f.resetConfirm.points[1]=='CENTER' and f.resetConfirm.width==480 and f.resetConfirm.height==144)
 ''')
 
 print(f'ALL {len(tests)} SCENARIOS PASSED')

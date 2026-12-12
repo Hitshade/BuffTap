@@ -2,6 +2,12 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.8",title="Easier consumable browsing",items={
+  "Browse collapsible Elixir groups by benefit. Comparable Food, Flask and Elixir effects run from weakest to strongest.",
+  "Utility rows show what each item does. Natural Flasks show where their extra bonuses apply.",
+  "Elixir and Firewater descriptions reflect the December 11 hotfix.",
+  "Run Full check-up in Diagnostics for more detail on skipped group members and why BuffTap offered a single cast.",
+  "Fixed the chooser scrollbar on first open and the overlapping reset confirmation."}},
  {version="1.32.7",title="Auto food and flasks by benefit",items={
   "Browse Food and Flask by benefit. Click a category to collapse it, or search directly for an item.",
   "Food and Flask item choosers now offer an optional Auto type, such as Strength food or a Mana flask. Any type keeps the previous behavior. Select Auto first if you have a specific item chosen.",
@@ -67,17 +73,7 @@ B.PatchNotes={
   "Group spells while alone: for Druid, Mage, Priest and Paladin, the Solo tab button Solo group spells lets you pick the group spell (like Arcane Brilliance) or the single-target spell for yourself. It no longer needs Party buffing turned on, and the default keeps things as they were.",
   "Search finds more of what you type, such as lowest stock, blocked players and group spell names. If nothing matches closely, a few Related settings may be suggested.",
   "Clearer wording and tooltips for the resting pauses, Retry reminders, Restore, the blacklist checkbox and Buff requests. Food and Flask show their Auto order under the name.",
-  "Layout fixes: a few buttons that sat too close to the header line were moved, and the Auto order line no longer overlaps other text."}},
- {version="1.31.0",title="Find your settings",items={
-  "Find a setting: type in the search box at the top of the sidebar, or use /bt find followed by a few words. Results open the right page and highlight the setting without changing anything. Try food hover, oil dungeon or hide nearby text.",
-  "Some results also show your current choice, such as where weapon reminders appear or whether a resting pause is on.",
-  "Nearby and its window appearance settings now link to each other, and Consumables has a Hover choices shortcut to the matching Helpers option.",
-  "Location choices on Weapons and Consumables now have visible labels. Resting pauses, Restore buttons and dismiss tips explain exactly what they cover.",
-  "The My buffs light shows whether any personal buffs are selected, and the spec bar names the spec you are in. Blacklist explains what Profiles > Share settings transfers.",
-  "Food and Flask can use up older stock: in the item chooser, set Auto order to Lowest stock first or Lowest level first. Either may use a weaker item before a better one. Items above your level are still skipped, a chosen item always wins, and List order stays the default.",
-  "Thank you, chinibop, for suggesting the option to use up your remaining food stock first!",
-  "Thank you, Fastpoke, for suggesting settings search!"}},
-
+  "Layout fixes: a few buttons that sat too close to the header line were moved, and the Auto order line no longer overlaps other text."}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

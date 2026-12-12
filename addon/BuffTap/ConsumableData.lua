@@ -56,7 +56,7 @@ B.ConsumableFamilies = {
   {
     key="ferocity", name="Elixir of Ferocity", defaultOn=false, defaultSeconds=60, pendingSeconds=2,
     auraNames={"Elixir of Ferocity"},
-    items={{id=250350,useSpell=1250985,auraIDs={1250985},name="Elixir of Ferocity",note="18 Strength & Agility / 30 min"}},
+    items={{id=250350,useSpell=1250985,auraIDs={1250985},name="Elixir of Ferocity",note="18 Strength & Agility / 1 hour"}},
   },
 }
 
@@ -217,63 +217,63 @@ elixir.defaultChoice=250350
 elixir.protectPresent=true
 elixir.auraNames={}
 elixir.items={
-  {id=250350,useSpell=1250985,auraIDs={1250985},name="Elixir of Ferocity",note="Drink to increase your Strength and Agility by 18. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=9155,useSpell=11390,auraIDs={11390},name="Arcane Elixir",note="Increases spell damage by up to 20 for 30 min. (3 Sec Cooldown)"},
+  {id=250350,useSpell=1250985,auraIDs={1250985},name="Elixir of Ferocity",note="Drink to increase your Strength and Agility by 18. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=9155,useSpell=11390,auraIDs={11390},name="Arcane Elixir",note="Increases spell damage by up to 20 for 1 hour. (3 Sec Cooldown)"},
   {id=22192,useSpell=27653,auraIDs={27653},name="Bloodkelp Elixir of Dodging",note="Increases chance to dodge by 3% for 30 min."},
   {id=22193,useSpell=27652,auraIDs={27652},name="Bloodkelp Elixir of Resistance",note="Increases all magical resistances by 15 for 30 min."},
-  {id=250332,useSpell=1250925,auraIDs={1250925},name="Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 30. Lasts 30 min. (3 Sec Cooldown)"},
+  {id=250332,useSpell=1250925,auraIDs={1250925},name="Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 30. Lasts 1 hour. (3 Sec Cooldown)"},
   {id=8949,useSpell=11328,auraIDs={11328},name="Elixir of Agility",note="Increases Agility by 15 for 1 hour. (3 Sec Cooldown)"},
   {id=13453,useSpell=17537,auraIDs={17537},name="Elixir of Brute Force",note="Increases Strength and Stamina by 18 for 1 hour. (3 Sec Cooldown)"},
-  {id=250328,useSpell=1250918,auraIDs={1250918},name="Elixir of Cunning",note="Drink to gain 25 Agility and Intellect for 30 min. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250328,useSpell=1250918,auraIDs={1250918},name="Elixir of Cunning",note="Drink to gain 25 Agility and Intellect for 1 hour. (3 Sec Cooldown)"},
   {id=8951,useSpell=11349,auraIDs={11349},name="Elixir of Defense",note="Increases armor by 250 for 1 hour. (3 Sec Cooldown)"},
-  {id=6373,useSpell=7844,auraIDs={7844},name="Elixir of Fire Power",note="Increases spell fire damage by up to 10 for 30 min. (3 Sec Cooldown)"},
-  {id=250334,useSpell=1250928,auraIDs={1250928},name="Elixir of Fortitude",note="Drink to increase your maximum health by 200. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=17708,useSpell=21920,auraIDs={21920},name="Elixir of Frost Power",note="Increases spell frost damage by up to 15 for 30 min. (3 Sec Cooldown)"},
+  {id=6373,useSpell=7844,auraIDs={7844},name="Elixir of Fire Power",note="Increases spell fire damage by up to 10 for 1 hour. (3 Sec Cooldown)"},
+  {id=250334,useSpell=1250928,auraIDs={1250928},name="Elixir of Fortitude",note="Drink to increase your maximum health by 200. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=17708,useSpell=21920,auraIDs={21920},name="Elixir of Frost Power",note="Increases spell frost damage by up to 15 for 1 hour. (3 Sec Cooldown)"},
   {id=9187,useSpell=11334,auraIDs={11334},name="Elixir of Greater Agility",note="Increases Agility by 25 for 1 hour. (3 Sec Cooldown)"},
   {id=13445,useSpell=11348,auraIDs={11348},name="Elixir of Greater Defense",note="Increases armor by 450 for 1 hour. (3 Sec Cooldown)"},
-  {id=250335,useSpell=1250931,auraIDs={1250931},name="Elixir of Greater Fortitude",note="Drink to increase your maximum health by 400. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250335,useSpell=1250931,auraIDs={1250931},name="Elixir of Greater Fortitude",note="Drink to increase your maximum health by 400. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=9179,useSpell=11396,auraIDs={11396},name="Elixir of Greater Intellect",note="Increases Intellect by 25 for 1 hour. (3 Sec Cooldown)"},
-  {id=250347,useSpell=1250979,auraIDs={1250979},name="Elixir of Greater Spirit",note="Drink to increase your Spirit by 18. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250347,useSpell=1250979,auraIDs={1250979},name="Elixir of Greater Spirit",note="Drink to increase your Spirit by 18. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=9206,useSpell=11405,auraIDs={11405},name="Elixir of Greater Strength",note="Increases your Strength by 25 for 1 hour. (3 Sec Cooldown)"},
-  {id=21546,useSpell=1310077,auraIDs={1310077},name="Elixir of Holy Power",note="Increases spell Holy damage by up to 40 for 30 min. (3 Sec Cooldown)"},
-  {id=250354,useSpell=1250989,auraIDs={1250989},name="Elixir of Intellect",note="Drink to increase your Intellect by 10. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=21546,useSpell=1310077,auraIDs={1310077},name="Elixir of Holy Power",note="Increases spell Holy damage by up to 40 for 1 hour. (3 Sec Cooldown)"},
+  {id=250354,useSpell=1250989,auraIDs={1250989},name="Elixir of Intellect",note="Drink to increase your Intellect by 10. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=3390,useSpell=3160,auraIDs={3160},name="Elixir of Lesser Agility",note="Increases Agility by 8 for 1 hour. (3 Sec Cooldown)"},
   {id=3389,useSpell=3220,auraIDs={3220},name="Elixir of Lesser Defense",note="Increases armor by 150 for 1 hour. (3 Sec Cooldown)"},
   {id=3825,useSpell=3593,auraIDs={3593},name="Elixir of Lesser Fortitude",note="Increases the player's maximum health by 120 for 1 hour. (3 Sec Cooldown)"},
-  {id=250353,useSpell=1250988,auraIDs={1250988},name="Elixir of Lesser Intellect",note="Drink to increase your Intellect by 6. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=250345,useSpell=1250976,auraIDs={1250976},name="Elixir of Lesser Spirit",note="Drink to increase your Spirit by 6. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250353,useSpell=1250988,auraIDs={1250988},name="Elixir of Lesser Intellect",note="Drink to increase your Intellect by 6. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=250345,useSpell=1250976,auraIDs={1250976},name="Elixir of Lesser Spirit",note="Drink to increase your Spirit by 6. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=2457,useSpell=2374,auraIDs={2374},name="Elixir of Minor Agility",note="Increases Agility by 4 for 1 hour. (3 Sec Cooldown)"},
   {id=5997,useSpell=673,auraIDs={673},name="Elixir of Minor Defense",note="Increases armor by 50 for 1 hour. (3 Sec Cooldown)"},
-  {id=247755,useSpell=1245249,auraIDs={1245249},name="Elixir of Minor Force",note="Increases Physical damage by 1 for 30 min. (3 Sec Cooldown)"},
+  {id=247755,useSpell=1245249,auraIDs={1245249},name="Elixir of Minor Force",note="Increases Physical damage by 1 for 1 hour. (3 Sec Cooldown)"},
   {id=2458,useSpell=2378,auraIDs={2378},name="Elixir of Minor Fortitude",note="Increases the player's maximum health by 27 for 1 hour. (3 Sec Cooldown)"},
-  {id=250344,useSpell=1250974,auraIDs={1250974},name="Elixir of Minor Spirit",note="Drink to increase your Spirit by 3. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250344,useSpell=1250974,auraIDs={1250974},name="Elixir of Minor Spirit",note="Drink to increase your Spirit by 3. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=2454,useSpell=2367,auraIDs={2367},name="Elixir of Minor Strength",note="Increases Strength by 4 for 1 hour. (3 Sec Cooldown)"},
-  {id=250343,useSpell=1250972,auraIDs={1250972},name="Elixir of Nature Power",note="Drink to increase nature spell damage by up to 40. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250343,useSpell=1250972,auraIDs={1250972},name="Elixir of Nature Power",note="Drink to increase nature spell damage by up to 40. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=3391,useSpell=3164,auraIDs={3164},name="Elixir of Ogre Strength",note="Increases Strength by 8 for 1 hour. (3 Sec Cooldown)"},
-  {id=250338,useSpell=1250941,auraIDs={1250941},name="Elixir of Sages",note="Drink to increase your Spirit by 25 and chance to critically hit by 2%. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=9264,useSpell=11474,auraIDs={11474},name="Elixir of Shadow Power",note="Increases spell shadow damage by up to 40 for 30 min. (3 Sec Cooldown)"},
-  {id=250346,useSpell=1250978,auraIDs={1250978},name="Elixir of Spirit",note="Drink to increase your Spirit by 10. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=250349,useSpell=1250984,auraIDs={1250984},name="Elixir of Strength",note="Drink to increase your Strength by 10. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=250336,useSpell=1250932,auraIDs={1250932},name="Elixir of Wicked Regeneration",note="Drink to restore 9 health and 10 mana every 5 sec. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=3383,useSpell=3166,auraIDs={3166},name="Elixir of Wisdom",note="Increases Intellect by 3 for 30 minutes. (3 Sec Cooldown)"},
-  {id=250351,useSpell=1250986,auraIDs={1250986},name="Elixir of the Grizzly",note="Drink to increase your Strength by 25 and chance to critically hit by 2%. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=13452,useSpell=17538,auraIDs={17538},name="Elixir of the Mongoose",note="Increases Agility by 25 and chance to get a critical hit by 2%. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=250337,useSpell=1250940,auraIDs={1250940},name="Elixir of the Owl",note="Drink to increase your Intellect by 25 and chance to critically hit by 2%. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=250329,useSpell=1250920,auraIDs={1250920},name="Elixir of the Phalanx",note="Drink to gain 400 maximum health and 500 armor for 30 min. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250338,useSpell=1250941,auraIDs={1250941},name="Elixir of Sages",note="Drink to increase your Spirit by 25 and chance to critically hit by 2%. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=9264,useSpell=11474,auraIDs={11474},name="Elixir of Shadow Power",note="Increases spell shadow damage by up to 40 for 1 hour. (3 Sec Cooldown)"},
+  {id=250346,useSpell=1250978,auraIDs={1250978},name="Elixir of Spirit",note="Drink to increase your Spirit by 10. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=250349,useSpell=1250984,auraIDs={1250984},name="Elixir of Strength",note="Drink to increase your Strength by 10. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=250336,useSpell=1250932,auraIDs={1250932},name="Elixir of Wicked Regeneration",note="Drink to restore 9 health and 10 mana every 5 sec. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=3383,useSpell=3166,auraIDs={3166},name="Elixir of Wisdom",note="Increases Intellect by 3 for 1 hour. (3 Sec Cooldown)"},
+  {id=250351,useSpell=1250986,auraIDs={1250986},name="Elixir of the Grizzly",note="Drink to increase your Strength by 25 and chance to critically hit by 2%. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=13452,useSpell=17538,auraIDs={17538},name="Elixir of the Mongoose",note="Increases Agility by 25 and chance to get a critical hit by 2%. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=250337,useSpell=1250940,auraIDs={1250940},name="Elixir of the Owl",note="Drink to increase your Intellect by 25 and chance to critically hit by 2%. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=250329,useSpell=1250920,auraIDs={1250920},name="Elixir of the Phalanx",note="Drink to gain 400 maximum health and 500 armor for 1 hour. (3 Sec Cooldown)"},
   {id=13447,useSpell=17535,auraIDs={17535},name="Elixir of the Sages",note="Increases Intellect and Spirit by 18 for 1 hour. (3 Sec Cooldown)"},
-  {id=250348,useSpell=1250981,auraIDs={1250981},name="Elixir of the Whale",note="Drink to increase your Spirit by 25 and chance to critically hit by 2%. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250348,useSpell=1250981,auraIDs={1250981},name="Elixir of the Whale",note="Drink to increase your Spirit by 25 and chance to critically hit by 2%. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=13454,useSpell=17539,auraIDs={17539},name="Greater Arcane Elixir",note="Increases spell damage by up to 35 for 1 hour. (3 Sec Cooldown)"},
-  {id=250333,useSpell=1250926,auraIDs={1250926},name="Greater Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 40. Lasts 30 min. (3 Sec Cooldown)"},
-  {id=250341,useSpell=1250948,auraIDs={1250948},name="Greater Mageblood Elixir",note="Drink to regenerate 20 mana every 5 seconds. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=250342,useSpell=1250971,auraIDs={1250971},name="Lesser Arcane Elixir",note="Drink to increase spell damage by up to 15. Lasts for 30 min. (3 Sec Cooldown)"},
-  {id=250331,useSpell=1250924,auraIDs={1250924},name="Lesser Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 20. Lasts 30 min. (3 Sec Cooldown)"},
-  {id=250340,useSpell=1250944,auraIDs={1250944},name="Lesser Mageblood Elixir",note="Drink to regenerate 6 mana every 5 seconds. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=250333,useSpell=1250926,auraIDs={1250926},name="Greater Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 40. Lasts 1 hour. (3 Sec Cooldown)"},
+  {id=250341,useSpell=1250948,auraIDs={1250948},name="Greater Mageblood Elixir",note="Drink to regenerate 20 mana every 5 seconds. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=250342,useSpell=1250971,auraIDs={1250971},name="Lesser Arcane Elixir",note="Drink to increase spell damage by up to 15. Lasts for 1 hour. (3 Sec Cooldown)"},
+  {id=250331,useSpell=1250924,auraIDs={1250924},name="Lesser Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 20. Lasts 1 hour. (3 Sec Cooldown)"},
+  {id=250340,useSpell=1250944,auraIDs={1250944},name="Lesser Mageblood Elixir",note="Drink to regenerate 6 mana every 5 seconds. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=3388,useSpell=3222,auraIDs={3222},name="Lesser Troll's Blood Elixir",note="Regenerate 6 health every 5 sec for 1 hour. (3 Sec Cooldown)"},
   {id=20007,useSpell=24363,auraIDs={24363},name="Mageblood Elixir",note="Regenerate 12 mana per 5 sec for 1 hour. (3 Sec Cooldown)"},
   {id=20004,useSpell=24361,auraIDs={24361},name="Major Troll's Blood Elixir",note="Regenerate 20 health every 5 sec for 1 hour. (3 Sec Cooldown)"},
-  {id=247754,useSpell=1245244,auraIDs={1245244},name="Minor Arcane Elixir",note="Increases spell damage by up to 5 for 30 min. (3 Sec Cooldown)"},
-  {id=250330,useSpell=1250922,auraIDs={1250922},name="Minor Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 10. Lasts 30 min. (3 Sec Cooldown)"},
-  {id=250339,useSpell=1250942,auraIDs={1250942},name="Minor Mageblood Elixir",note="Drink to regenerate 3 mana every 5 seconds. Lasts for 30 min. (3 Sec Cooldown)"},
+  {id=247754,useSpell=1245244,auraIDs={1245244},name="Minor Arcane Elixir",note="Increases spell damage by up to 5 for 1 hour. (3 Sec Cooldown)"},
+  {id=250330,useSpell=1250922,auraIDs={1250922},name="Minor Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 10. Lasts 1 hour. (3 Sec Cooldown)"},
+  {id=250339,useSpell=1250942,auraIDs={1250942},name="Minor Mageblood Elixir",note="Drink to regenerate 3 mana every 5 seconds. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=3382,useSpell=3219,auraIDs={3219},name="Minor Troll's Blood Elixir",note="Regenerate 2 health every 5 sec for 1 hour. (3 Sec Cooldown)"},
   {id=3826,useSpell=3223,auraIDs={3223},name="Troll's Blood Elixir",note="Regenerate 12 health every 5 sec for 1 hour. (3 Sec Cooldown)"},
 }
@@ -301,11 +301,11 @@ local function displayMetadata(item,kind)
   if lower:find("healing",1,true) then add("healing") end
   if lower:find("armor",1,true) or lower:find("defense",1,true) or lower:find("dodge",1,true) then add("armor") end
   if lower:find("resistance",1,true) then add("resistance") end
-  if lower:find("regener",1,true) or lower:find(" mana per ",1,true) then add("regeneration") end
+  if lower:find("regener",1,true) or lower:find(" mana per ",1,true) or (lower:find("restore",1,true) and lower:find("every",1,true)) then add("regeneration") end
   if #categories==0 then add("other") end
   if #categories>1 and kind=="elixir" then add("hybrid") end
   item.displayCategories=categories
-  item.benefitShort=(note:match("^(.-)[%.] ?") or note):gsub("Additionally,.*$",""):gsub("%s+$","")
+  item.benefitShort=(note:match("^(.-)[%.;]") or note):gsub("Additionally,.*$",""):gsub("%s+$","")
 end
 for _,item in ipairs(food.items or {}) do displayMetadata(item,"food") end
 for _,family in ipairs(B.ConsumableFamilies) do if family.key=="flask" then for _,item in ipairs(family.items) do displayMetadata(item,"flask") end end end
@@ -349,8 +349,8 @@ B.ConsumableFamilies[#B.ConsumableFamilies+1]={
   key="utility",name="Utility (selected)",defaultOn=false,defaultSeconds=60,pendingSeconds=2,
   protectPresent=true,auraNames={"Firewater","Gift of Arthas","Dragonbreath Chili"},
   items={
-    {id=246948,useSpell=17038,auraIDs={17038},name="Distilled Firewater",note="35 melee attack power and increased size for 20 min."},
-    {id=12820,useSpell=17038,auraIDs={17038},name="Winterfall Firewater",note="35 melee attack power and increased size for 20 min. Shares the Firewater effect."},
+    {id=246948,useSpell=17038,auraIDs={17038},name="Distilled Firewater",note="35 melee attack power and increased size for 30 min."},
+    {id=12820,useSpell=17038,auraIDs={17038},name="Winterfall Firewater",note="35 melee attack power and increased size for 30 min. Shares the Firewater effect."},
     {id=12217,useSpell=15852,auraIDs={15852},name="Dragonbreath Chili",note="Occasional fire damage when striking enemies in melee for 10 min."},
     {id=9088,useSpell=11371,auraIDs={11371},name="Gift of Arthas",note="10 Shadow resistance and a reactive disease effect for 30 min."},
   },
@@ -393,6 +393,7 @@ do
       item.auraIDs={item.useSpell}; utility.items[#utility.items+1]=item
       if item.equippedSlot then B.EquipmentBuffItems[item.id]=item end
     end
+    for _,item in ipairs(utility.items) do displayMetadata(item,"utility") end
     B.UtilityFamilies=B.MakeChecklist(utility,"utility:",{firewater={246948,12820},magical_awareness={281371,275730},zanza={20079,20080,20081}},{magical_awareness=true})
   end
 end

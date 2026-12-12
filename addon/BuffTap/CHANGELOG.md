@@ -1,3 +1,12 @@
+# BuffTap 1.32.8
+
+- Elixir browsing uses collapsible benefit groups. Food, Flask and Elixir display ranks compare like effects in ascending order, separating damage schools and health/mana regeneration. Picker ordering does not feed Auto selection.
+- Utility rows display curated benefit summaries, and Natural Flask rows show the location restrictions for their secondary effects. Updated affected Elixir and Firewater descriptions for the December 11 Forever hotfix. Refresh still uses live aura timing.
+- Full check-up reports more skipped group recipients, including known coverage and incomplete aura scans, and explains single-cast fallback using the existing group threshold, rank, assignment and usability decisions.
+- Styled the row-based scrollbar on creation and moved the reset confirmation clear of the Diagnostics controls.
+
+Full mocked Lua 5.1 release suite: 4726 passed, zero failures.
+
 # BuffTap 1.32.7
 
 Food and Flask are grouped by benefit and sorted by name within each group. Click a heading to collapse it. Search still shows matching items from collapsed groups.

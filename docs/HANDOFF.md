@@ -1,3 +1,58 @@
+## 1.32.8 release preparation (2026-12-12)
+
+- Owner accepted beta8 and authorized revised notes, packaging and publication to GitHub and CurseForge. Promoted version and rewrote all three note audiences. Full mocked Lua 5.1 release suite: **4726 PASS / 0 FAIL**, docs/reviews/1.32.8-full-suite.txt. GitHub issue search found no open or newly updated results. CurseForge 1.32.7 observed Approved.
+- Canonical package _releases/BuffTap-1.32.8.zip: **168 files**, **8,242,948 bytes**, SHA256 **c7220d4ce9c0fcb3915d435d3d2be8e5afeb3fe9f10205668d0e27b653e11bf8**. Receipt _releases/receipts/BuffTap-1.32.8-build.json. Manifest matches accepted beta8 except the five release/version files. No install or saved-settings access during release preparation.
+
+## 1.32.8-beta8 weakest-first picker sorting (2026-12-12)
+
+- Owner requested weakest-to-strongest browsing order. Food, Flask and Elixir category rows sort comparable effects by curated stat amounts, with separate school and regeneration groups. Auto order and checklist behavior are unchanged. 111 focused mocked Lua 5.1 checks passed, zero failures (docs/reviews/1.32.8-beta8-focused.txt), including mana/health regeneration ordering. Package _releases/betas/BuffTap-1.32.8-beta8.zip: 168 files, 8,243,007 bytes, SHA256 7a96396e6a18f7e03aa1928b4540dce6e45458ef2771e3144a441cd9251af2f2. Receipt _releases/betas/BuffTap-1.32.8-beta8-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.8-beta8-20261212-022055.zip. Install receipt _releases/betas/BuffTap-1.32.8-beta8-installed.json. No WTF/SavedVariables access. Uncommitted and unpublished. Live layout check pending.
+
+## 1.32.8-beta7 Natural Flask location text (2026-12-12)
+
+- Restored the conditional bonus and zone list directly in Natural Flask picker rows. The Flask picker uses six taller rows and keeps scrollbar range aligned. Hover text remains intact. 119 focused mocked Lua 5.1 checks passed, zero failures (docs/reviews/1.32.8-beta7-focused.txt), followed by a wording-only adjustment and final canonical preflight. Package _releases/betas/BuffTap-1.32.8-beta7.zip: 168 files, 8,242,009 bytes, SHA256 737d934a4dcb474c7c2a5da1f0172174da95484947b96cea31e2c23c215cfbf1. Receipt _releases/betas/BuffTap-1.32.8-beta7-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.8-beta7-20261212-021427.zip. Install receipt _releases/betas/BuffTap-1.32.8-beta7-installed.json. No WTF/SavedVariables access. Uncommitted and unpublished; live layout check pending.
+
+## 1.32.8-beta6 chooser scrollbar (2026-12-12)
+
+- The row-based chooser created a native OptionsSliderTemplate after the main window was styled. It now creates a bare slider and applies the existing thin rail and thumb immediately. Wheel and slider callbacks remain the same. 119 focused mocked Lua 5.1 checks passed, zero failures (docs/reviews/1.32.8-beta6-verified.txt). Package _releases/betas/BuffTap-1.32.8-beta6.zip: 168 files, 8,241,785 bytes, SHA256 e853e0243deecedd2b2e420e1dd128e6f24cd12cce36de0a190b32be13cabad2. Receipt _releases/betas/BuffTap-1.32.8-beta6-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.8-beta6-20261212-021259.zip. Install receipt _releases/betas/BuffTap-1.32.8-beta6-installed.json. No WTF/SavedVariables access. Uncommitted and unpublished. Live first-open visuals pending.
+
+## 1.32.8-beta5 reset confirmation layout (2026-12-12)
+
+- Moved the Diagnostics reset confirmation into a centered panel above the report area. Cancel, close and tab changes dismiss the prompt. No live reset performed. Focused mocked Lua 5.1: 94 PASS / 0 FAIL (docs/reviews/1.32.8-beta5-reset.txt). Package _releases/betas/BuffTap-1.32.8-beta5.zip: 168 files, 8,241,725 bytes, SHA256 46d3f3d0e8387a607bbb2712760ef993ad8ddef3ff881f99bccddc5674fc1e64. Receipt _releases/betas/BuffTap-1.32.8-beta5-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.8-beta5-20261212-021032.zip. Install receipt _releases/betas/BuffTap-1.32.8-beta5-installed.json. No WTF/SavedVariables access. Uncommitted and unpublished.
+
+## 1.32.8-beta4 consumable picker cleanup (2026-12-12)
+
+- Added collapsible Elixir display categories using the same left-aligned renderer as Food and Flask, without changing checklist choices. Utility rows get benefit summaries from existing catalog notes. Flask summaries fit one line; full effects remain on hover. Focused mocked Lua 5.1: 110 PASS / 0 FAIL (docs/reviews/1.32.8-beta4-focused.txt). Package _releases/betas/BuffTap-1.32.8-beta4.zip: 168 files, 8,241,609 bytes, SHA256 9aabbf57953040fcab2e5dc3b20a37acb4be80bc0c7003dcf050293b95786e7e. Build receipt _releases/betas/BuffTap-1.32.8-beta4-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.8-beta4-20261212-020808.zip. Install receipt _releases/betas/BuffTap-1.32.8-beta4-installed.json. No WTF/SavedVariables access. Uncommitted and unpublished, live visual check pending.
+
+## 1.32.8-beta3 shopping experiment removed (2026-12-12)
+
+- Owner requested removing the shopping prototype, retaining tooltip and group diagnostics updates, aligning category headers to the left, and installing a local beta. Restored shopping-touched files from the SHA-verified beta1 archive before applying the visual change. Food and Flask share the collapsible header renderer; Elixir uses an already left-aligned category dropdown. 119 focused mocked Lua 5.1 checks passed, zero failures (docs/reviews/1.32.8-beta3-focused.txt). Package _releases/betas/BuffTap-1.32.8-beta3.zip: 168 files, 8,241,141 bytes, SHA256 b75f2bed894aa66e95d1112aedbe5a30cd9630ab625142b73895022df2aa98e5. Build receipt _releases/betas/BuffTap-1.32.8-beta3-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.8-beta3-20261212-020416.zip. Install receipt _releases/betas/BuffTap-1.32.8-beta3-installed.json. No WTF/SavedVariables access. Uncommitted and unpublished. Live layout check pending.
+
+## 1.32.8-beta2 shopping list beta (2026-12-12)
+
+- Owner requested linked Consumables and Weapons stock targets and one scenario/spec shopping list in Supplies. The list is a movable standalone window. Auction House row searches remain a follow-up pending verification. Scoped targets follow the current selection with broader defaults and support removal overrides. Shopping quantities count items, including oil bottles, and deduplicate identical pools. Focused mocked Lua 5.1: 120 PASS / 0 FAIL, docs/reviews/1.32.8-beta2-focused.txt. Canonical package _releases/betas/BuffTap-1.32.8-beta2.zip: 168 files, 8,245,478 bytes, SHA256 21fd588d08de0138efbff2d4d8deaf584fbd97ad92d9a86fc7df9520f99d66d2. Build receipt _releases/betas/BuffTap-1.32.8-beta2-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.8-beta2-20261212-015825.zip. Install receipt _releases/betas/BuffTap-1.32.8-beta2-installed.json. No WTF/SavedVariables access. Source uncommitted, beta unpublished, live layout check pending.
+
+## 1.32.8-beta1 tooltip and diagnostics beta (2026-12-12)
+
+- Owner requested a beta combining the prepared tooltip edits with group diagnostics. Added captured recipient coverage and single-cast reasons using existing decision paths. Focused mocked Lua 5.1 checks passed, 417 PASS / 0 FAIL (docs/reviews/1.32.8-beta1-focused.txt), including Druid, Mage and Priest threshold reasons. Canonical package _releases/betas/BuffTap-1.32.8-beta1.zip: 168 files, 8,240,996 bytes, SHA256 7b8e0804fc239f20eb475135efef64f38496d46539bce9f70e5e081a0f521073. Receipt _releases/betas/BuffTap-1.32.8-beta1-receipt.json. Preflight passed: 65 Lua modules, 1,795 locale keys, 10 PatchNotes entries. No install, publication or SavedVariables access. Source uncommitted.
+
+## Tea and smoothie coverage checked (2026-12-12)
+
+- Closed the specific competitor-review lead. Compared the six healing teas and six spirit smoothies listed in https://www.zockify.com/forever/professions/cooking/ with ConsumableData.lua and ConsumableTypes.lua. All 12 are already supported on the 1.32.7 baseline, including Mrrggl Smrrthle (249873), which lacks Smoothie in its name. Teas use Well Fed 1249927 (Healing); smoothies use 1249926 (Spirit). Goldthorn Tea is also supported separately (Herbalism, 1249907).
+- No missing mapping identified in these two lines. Scope was the published tea/smoothie lists, not all Forever food. No addon changes or live tests.
+
+## Competitor review follow-up (2026-12-12)
+
+- Reviewed Forever release notes, issue trackers and player requests against published BuffTap 1.32.7 (826b57b) and local base 8274cef with queued tooltip edits. Findings and reproduction criteria: docs/reviews/competitors-2026-12-12.md.
+- Highest priority follow-ups are live camp/elixir spell conflicts and missed-wake or invisible-click regression checks. Hunter pet suppression and newer consumable mappings are verification leads. Kept shopping lists, automatic BiS, and a separate raid dashboard on watch. No confirmed BuffTap regression, addon edits, tests, build or publication from this review.
+
+## December 11 consumables hotfix follow-up (2026-12-12)
+
+- Caught up to clean published baseline 8274cef, release tag v1.32.7 on 826b57b. Prior agent completed publication and recorded a fresh 4,722 PASS / 0 FAIL full suite.
+- Compared catalog and reminder logic to Blizzard's Dec 11 announcement: https://us.forums.blizzard.com/en/wow/t/adjustments-to-consumables-are-now-live-december-11/2447585/1 . Updated 38 static tooltip rows, including the Ferocity fallback and both Firewaters. Affected alchemy elixir notes now show 1 hour; Firewaters show 30 minutes. Left quest-source Bloodkelp elixirs and mixed utility Gift of Arthas pending live duration verification. Flask recipe costs changed; the announcement documents no cast-time or flask duration change. Runtime refresh uses live aura data.
+- Canonical --check passed (65 Lua modules, 168 files, 1,795 locale keys, zero locale errors). Tooltip edits remain uncommitted. No package, install, publication or saved-settings changes.
+
+- Follow-up scan found no other stale active Firewater or Elixir duration text beyond the flagged Bloodkelp entries and Gift of Arthas. The old Elixir of Wisdom duration also appears in a historical changelog entry. No additional addon changes or tests in this follow-up.
+
 ## 1.32.7 published; tinect credited (2026-12-11)
 
 - **GitHub:** owner clicked Publish. Release **479110176**, public, not draft/prerelease, Latest, tag v1.32.7 on 826b57b, published 2026-12-12T03:06:14Z: https://github.com/Hitshade/BuffTap/releases/tag/v1.32.7 . Asset **868344554** BuffTap-1.32.7.zip, 8,240,786 bytes, GitHub digest sha256:8e22bcab...2cbc = canonical ZIP. Receipt _releases/receipts/BuffTap-1.32.7-github.json.
@@ -155,6 +210,8 @@
 6. **Publication (owner approval required):** Commit/push `main`, tag `v<version>`, publish GitHub Release with `CHANGELOG.md` notes and verified asset SHA-256, then submit CurseForge project `1710644` as Release for `1.60.1` with `RELEASE-NOTES.md` and automatic publication (retaining Embedded `LibDBIcon`). Record actual observed status (`Processing` / `Under Review` / `Approved`) and receipts in `_releases/receipts/` and `docs/HANDOFF.md`. Release author identity: `Hitshade <283539417+Hitshade@users.noreply.github.com>`.
 
 ## Deferred and open watch list
+
+- **Queued for the next update: December 11 consumables hotfix.** Include the existing 38 local tooltip corrections in ConsumableData.lua. Verify the freshly applied live aura durations of Bloodkelp Elixir of Dodging, Bloodkelp Elixir of Resistance, and Gift of Arthas. Update their tooltip durations only if verified. See the December 11 hotfix follow-up above.
 
 - Auto flask order decision and stale `ForeverDataBuild` label (`71091` vs client `71346`).
 - Watch list: ~800 legacy hard-coded `y` offsets in options code (new rows must use `T.PlaceCentered` and `T.ControlHeight`); profile import re-validation trace; mocked `layout_audit` covers geometry within 30 units, not native FreeType rendering.

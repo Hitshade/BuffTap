@@ -2137,6 +2137,7 @@ function B:ChooseConsumable(family,anchor,situation)
       row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(24,24); row.icon:SetPoint("TOPLEFT",32,-4)
       row.name=label(row,"",62,-3,"GameFontHighlightSmall",380)
       row.benefit=label(row,"",62,-18,"GameFontDisableSmall",380)
+      row.benefit:SetWordWrap(false)
       row.stock=label(row,"",448,-9,"GameFontHighlightSmall",124)
       row.categoryHeader=flatButton(f,"",20,-175-(i-1)*34,580,function(btn)
         local collapsed=f.collapsedTypes[f.family.key]
@@ -2148,11 +2149,10 @@ function B:ChooseConsumable(family,anchor,situation)
       row.categoryHeader:Hide()
       f.rows[i]=row
     end
-    f.scroll=CreateFrame("Slider",nil,f,"OptionsSliderTemplate"); f.scroll:SetOrientation("VERTICAL")
+    f.scroll=CreateFrame("Slider",nil,f); f.scroll:SetOrientation("VERTICAL")
     f.scroll:SetSize(16,268); f.scroll:SetPoint("TOPLEFT",610,-175); f.scroll:SetMinMaxValues(0,1); f.scroll:SetValueStep(1)
     if f.scroll.SetObeyStepOnDrag then f.scroll:SetObeyStepOnDrag(true) end
-    if f.scroll.Text then f.scroll.Text:Hide() end
-    if f.scroll.Low then f.scroll.Low:Hide() end; if f.scroll.High then f.scroll.High:Hide() end
+    T.ThinVertical(f.scroll)
     f.scroll:SetScript("OnValueChanged",function(self,value)
       if self.silent then return end
       f.offset=math.floor(value+0.5); B:UpdateConsumablePicker()
@@ -2192,6 +2192,68 @@ function B:ChooseConsumable(family,anchor,situation)
   self:UpdateConsumablePicker(); f:Show()
 end
 
+-- Display ranks come from the curated English catalog notes. They never feed
+-- Auto selection, and a number is only compared within the same kind of effect.
+local pickerStats={
+  stamina="stamina",strength="strength",agility="agility",intellect="intellect",spirit="spirit",
+  ["attack-power"]="attack power",["spell-power"]="spell damage",healing="healing power",
+  critical="critical strike",fishing="fishing skill",herbalism="herbalism skill",
+}
+local function pickerMagnitude(note,stat)
+  return tonumber(note:match("(%d+%.?%d*)%%? "..stat) or note:match(stat.."[^%d%.;]* (%d+%.?%d*)"))
+end
+local function pickerEffect(item,category)
+  local note=(item.note or ""):lower()
+  if category=="spell-power" then
+    for _,school in ipairs({"fire","frost","holy","nature","shadow"}) do
+      if note:find("spell "..school,1,true) or note:find(school.." spell",1,true) then
+        return school,pickerMagnitude(note,"damage")
+      end
+    end
+    return "",pickerMagnitude(note,"spell damage")
+  elseif category=="regeneration" then
+    local health=note:match("(%d+) health")
+    local mana=note:match("(%d+) mana")
+    if health and mana then return "mixed" end
+    local period=tonumber(note:match("every (%d+) sec") or note:match("per (%d+) sec"))
+    local amount=tonumber(health or mana)
+    return health and "health" or mana and "mana" or "mixed",period and amount and amount/period
+  elseif category=="armor" then
+    if note:find("dodge",1,true) then return "dodge",pickerMagnitude(note,"dodge") end
+    return "armor",pickerMagnitude(note,"armor")
+  elseif category=="health" then
+    local health=pickerMagnitude(note,"maximum health")
+    if health then return "",health end
+    return "stamina",pickerMagnitude(note,"stamina")
+  elseif category=="mana" then
+    return "",pickerMagnitude(note,"maximum mana")
+  elseif category=="resistance" then
+    return "",pickerMagnitude(note,"resistance")
+  elseif category=="healing" then
+    return "",pickerMagnitude(note,"healing power") or pickerMagnitude(note,"healing done")
+  elseif category=="attack-power" then
+    if note:find("physical damage",1,true) then return "physical",pickerMagnitude(note,"physical damage") end
+    return "",pickerMagnitude(note,"attack power")
+  end
+  local stat=pickerStats[category]
+  return "",stat and pickerMagnitude(note,stat)
+end
+
+local function sortPickerEffects(items,category)
+  local ranks={}
+  for _,item in ipairs(items) do
+    local effect,power=pickerEffect(item,category)
+    ranks[item]={effect=effect,power=power or math.huge,name=item.name:lower()}
+  end
+  table.sort(items,function(a,b)
+    local x,y=ranks[a],ranks[b]
+    if x.effect~=y.effect then return x.effect<y.effect end
+    if x.power~=y.power then return x.power<y.power end
+    if x.name~=y.name then return x.name<y.name end
+    return a.id<b.id
+  end)
+end
+
 function B:UpdateConsumablePicker()
   local f=self.itemPicker
   if not f or not f.family or A.Combat() then return end
@@ -2199,6 +2261,7 @@ function B:UpdateConsumablePicker()
   local settings=self:EditorSettings("consumables")
   local selected=self:ConsumableChoiceID(family,settings)
   local typed=self:ConsumableAutoTypeApplies(family)
+  local elixirs=family.children==B.ElixirFamilies
   if typed then
     f.categoryChoices=self:ConsumableAutoTypeChoices(family)
     f.category:SetText(L("Auto type: %s",self:ConsumableAutoTypeName(self:ConsumableAutoType(family,settings))))
@@ -2228,25 +2291,25 @@ function B:UpdateConsumablePicker()
         for _,key in ipairs(item.displayCategories or {}) do if key==f.categoryKey then categoryMatch=true end end
       end
       if categoryMatch and (query=="" or name:lower():find(query,1,true) or item.name:lower():find(query,1,true) or tostring(item.id):find(query,1,true)) then
-        list[#list+1]={id=item.id,name=name,count=count,note=item.note,benefitShort=item.benefitShort,icon=item.icon,equippedSlot=item.equippedSlot}
+        list[#list+1]={id=item.id,name=name,count=count,note=item.note,benefitShort=item.benefitShort,icon=item.icon,equippedSlot=item.equippedSlot,categories=item.displayCategories}
       end
     end
   end
   table.sort(list,function(a,b)
-    if not typed and (a.count>0)~=(b.count>0) then return a.count>0 end
+    if not typed and not elixirs and (a.count>0)~=(b.count>0) then return a.count>0 end
     if a.name==b.name then return a.id<b.id end
     return a.name:lower()<b.name:lower()
   end)
   local matchingCount=#list
-  if typed then
+  if (typed or elixirs) and query=="" then
     f.collapsedTypes=f.collapsedTypes or {}
     local collapsed=f.collapsedTypes[family.key] or {}
     f.collapsedTypes[family.key]=collapsed
-    local activeType=not selected and self:ConsumableAutoType(family,settings) or "all"
+    local activeType=typed and (not selected and self:ConsumableAutoType(family,settings) or "all") or f.categoryKey
     local categories={}
     for _,choice in ipairs(f.categoryChoices) do
       if choice.key~="all" and (activeType=="all" or activeType==choice.key) then
-        categories[#categories+1]={key=choice.key,name=self:ConsumableAutoTypeName(choice.key)}
+        categories[#categories+1]={key=choice.key,name=typed and self:ConsumableAutoTypeName(choice.key) or L(choice.name)}
       end
     end
     table.sort(categories,function(a,b) return a.name:lower()<b.name:lower() end)
@@ -2254,25 +2317,33 @@ function B:UpdateConsumablePicker()
     for _,category in ipairs(categories) do
       local members={}
       for _,item in ipairs(list) do
-        if (self.ConsumableTypesByItem[item.id] or {})[category.key] then
-          members[#members+1]=item
+        if typed then
+          if (self.ConsumableTypesByItem[item.id] or {})[category.key] then members[#members+1]=item end
+        else
+          for _,key in ipairs(item.categories or {}) do
+            if key==category.key then members[#members+1]=item; break end
+          end
         end
       end
       if #members>0 then
-        local closed=query=="" and collapsed[category.key]
-        if query=="" then
-          category.caption=(closed and "+  " or "-  ")..category.name.." ("..#members..")"
-          grouped[#grouped+1]=category
-        end
+        local closed=collapsed[category.key]
+        category.caption=(closed and "+  " or "-  ")..category.name.." ("..#members..")"
+        grouped[#grouped+1]=category
         if not closed then
+          sortPickerEffects(members,category.key)
           for _,item in ipairs(members) do grouped[#grouped+1]=item end
         end
       end
     end
     -- Search shows each matching item once and ignores collapsed headings.
-    if query=="" then list=grouped end
+    list=grouped
   end
-  f.maxOffset=math.max(0,#list-8); f.offset=math.max(0,math.min(f.offset or 0,f.maxOffset))
+  local flask=family.key=="flask"
+  local visibleRows=flask and 6 or 8
+  local rowStep=flask and 44 or 34
+  f.maxOffset=math.max(0,#list-visibleRows); f.offset=math.max(0,math.min(f.offset or 0,f.maxOffset))
+  f.summary:ClearAllPoints(); f.summary:SetPoint("TOPLEFT",20,-445)
+  f.hint:ClearAllPoints(); f.hint:SetPoint("TOPLEFT",20,-466)
   f.scroll.silent=true; f.scroll:SetMinMaxValues(0,math.max(1,f.maxOffset)); f.scroll:SetValue(f.offset); f.scroll.silent=false
   f.scroll:SetShown(f.maxOffset>0); f.empty:SetShown(#list==0)
   f.title:SetText(L("Choose %s",L(family.name))..(f.situation and " - "..L(({solo="Solo",party="Party",raid="Raid"})[f.situation]) or ""))
@@ -2286,12 +2357,22 @@ function B:UpdateConsumablePicker()
   local autoText=({smallest="Auto - lowest stock first",lowest="Auto - lowest level first"})[autoOrder] or "Auto - first usable supported item"
   f.auto:SetText(L(autoText)..(not selected and ("  |cffff6b13"..L("(selected)").."|r") or ""))
   for i,row in ipairs(f.rows) do
-    local item=list[f.offset+i]
+    local item=i<=visibleRows and list[f.offset+i] or nil
+    local y=-175-(i-1)*rowStep
+    row:ClearAllPoints(); row:SetPoint("TOPLEFT",20,y); row:SetHeight(rowStep-2)
+    row.categoryHeader:ClearAllPoints(); row.categoryHeader:SetPoint("TOPLEFT",20,y); row.categoryHeader:SetHeight(rowStep-2)
     row.categoryHeader:SetShown(item~=nil and item.caption~=nil)
     if item and item.caption then
       row.itemID=nil; row:Hide()
       row.categoryHeader.categoryKey=item.key
       row.categoryHeader:SetText(item.caption)
+      local caption=row.categoryHeader:GetFontString()
+      if caption then
+        caption:ClearAllPoints()
+        caption:SetPoint("LEFT",row.categoryHeader,"LEFT",10,0)
+        caption:SetPoint("RIGHT",row.categoryHeader,"RIGHT",-10,0)
+        caption:SetJustifyH("LEFT")
+      end
     elseif item then
       row.itemID=item.id; row.mark:SetText(selected==item.id and "(o)" or "( )")
       local blockedBy; local rowSel=selected==item.id
@@ -2303,7 +2384,11 @@ function B:UpdateConsumablePicker()
       end
       local info=self.ConsumableItemInfo and self:ConsumableItemInfo(item.id,item)
       row.name:SetText(((info and info.name) or item.name)..(blockedBy and ("  |cff9a7a3c"..L("Same line as %s",blockedBy).."|r") or "")); row.stock:SetText(item.count>0 and ("|cff88dd88"..item.count.."|r") or ("|cffffc466"..L("Out of stock").."|r"))
-      row.benefit:SetText(item.benefitShort or "")
+      local benefit=item.benefitShort or ""
+      if flask and item.note and item.note:find(" only in ",1,true) then
+        benefit=item.note:gsub("; adds ",". Extra: "):gsub(" Chance",""):gsub(" reduced chance to be dodged or parried"," less dodge/parry"):gsub(" only in ","\nExtra bonus only in ")
+      end
+      row.benefit:SetText(benefit)
       if item.equippedSlot then row.stock:SetText(self:ConsumableStockLabel(item,item.count)) end
       row.icon:SetTexture((info and info.texture) or B:IconFor(item.id,item.useSpell,item.icon))
       row:SetBackdropColor(rowSel and 0.16 or 0.065,rowSel and 0.12 or 0.085,rowSel and 0.08 or 0.10,1)
@@ -3032,14 +3117,15 @@ function B:Options()
     f.minimapCheck=check(app,L("Minimap button"),200,-582,function(s) if A.Combat() then return end; B.db.minimap.hide=not s:GetChecked(); B:SyncBroker() end)
     f.brokerCheck=check(app,L("Broker display"),440,-582,function(s) if A.Combat() then return end; B.db.brokerEnabled=s:GetChecked()==true; B:SyncBroker(); B:Options() end)
     addHelp(f.brokerCheck,L("Broker display"),L("Requires a broker bar addon. Shows the next reminder, not a total missing-buff count. Disable takes effect after reloading the UI."))
-    f.resetAllButton=button(app,L("Reset all settings"),18,-572,156,function() f.resetConfirm:Show() end); T.Variant(f.resetAllButton,"danger")
-    f.resetConfirm=CreateFrame("Frame",nil,app,"BackdropTemplate"); f.resetConfirm:SetSize(686,76); f.resetConfirm:SetPoint("TOPLEFT",16,-528)
+    f.resetAllButton=button(app,L("Reset all settings"),18,-572,156,function() if not A.Combat() then f.resetConfirm:Show() end end); T.Variant(f.resetAllButton,"danger")
+    f.resetConfirm=CreateFrame("Frame",nil,app,"BackdropTemplate"); f.resetConfirm:SetSize(480,144); f.resetConfirm:SetPoint("CENTER",app,"CENTER")
+    f.resetConfirm:EnableMouse(true)
     f.resetConfirm:SetFrameLevel(app:GetFrameLevel()+10)
     f.resetConfirm:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
     f.resetConfirm:SetBackdropColor(0.08,0.04,0.04,1); f.resetConfirm:SetBackdropBorderColor(0.65,0.4,0.2,1)
-    label(f.resetConfirm,L("Reset all settings? This removes your saved preferences and assignments."),10,-6,"GameFontHighlightSmall",660)
-    button(f.resetConfirm,L("Cancel"),488,-40,90,function() f.resetConfirm:Hide() end)
-    f.confirmResetButton=button(f.resetConfirm,L("Confirm reset"),340,-40,140,function()
+    label(f.resetConfirm,L("Reset all settings? This removes your saved preferences and assignments."),18,-20,"GameFontHighlight",444)
+    f.cancelResetButton=button(f.resetConfirm,L("Cancel"),208,-102,102,function() f.resetConfirm:Hide() end)
+    f.confirmResetButton=button(f.resetConfirm,L("Confirm reset"),322,-102,140,function()
       if not A.Combat() then f.resetConfirm:Hide(); B:ResetEverything(); B:RequestRefresh("reset settings",0); B:Options() end
     end)
     T.Variant(f.confirmResetButton,"danger")

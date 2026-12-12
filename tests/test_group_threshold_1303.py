@@ -13,11 +13,17 @@ for single,group,name,class_token in [('motw',21849,'Gift of the Wild','DRUID'),
     test('One missing recipient selects group '+class_token,setup+f"assert(B.action and B.action.id=={group} and B.action.groupCount==1); B.button.scripts.PreClick(nil,'LeftButton',true); assert(B.button.attrs.type1=='spell')")
     test('One still respects disabled group spells '+class_token,setup+"B.db.smartGroup=false; refresh(); assert(B.action and not B.action.groupCast)")
 
+    test('Below-threshold report explains individual cast '+class_token,
+         setup+"B.db.groupNeed=2; B:Refresh(true); "
+         "assert(B.action and not B.action.groupCast); local log=table.concat(B.diagnostics,' | '); "
+         "assert(log:find('matching buff already active',1,true),log); "
+         "assert(log:find('1 eligible, needs 2',1,true),log)")
+
 # The existing Paladin fixture enables explicit assignments with one member per class.
 from test_blessings import setup as paladin
 test('One enables Greater for a single assigned class member',paladin+"BuffTap.db.blessingNeed=1; refresh(); assert(BuffTap.action and BuffTap.action.id==25782 and BuffTap.action.groupCount==1); BuffTap.button.scripts.PreClick(nil,'LeftButton',true); assert(BuffTap.button.attrs.type1=='spell')")
 test('Greater one still respects explicit skip',paladin+"BuffTap.db.blessingNeed=1; BuffTap.db.blessingClasses.WARRIOR='skip'; BuffTap.db.blessingClasses.PRIEST='skip'; refresh(); assert(not BuffTap.action)")
-print('NEW_THRESHOLD_CASES',12)
+print('NEW_THRESHOLD_CASES',15)
 if __name__=='__main__':
     print('FOCUSED_FINAL',len(tests),'PASS',len(failures),'FAIL')
     if failures: raise SystemExit(1)

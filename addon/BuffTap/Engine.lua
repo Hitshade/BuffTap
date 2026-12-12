@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.7"
+B.version = "1.32.8"
 B.API = {}
 local A = B.API
 
@@ -2404,6 +2404,9 @@ function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds)
             if isMissing and not (self.HelperSuppressed and self:HelperSuppressed(action)) then
               action.needState=source; action.remaining=remaining; action.threshold=threshold
               missing[#missing+1]={entry=entry,action=action,reason=source,threshold=threshold,remaining=remaining}
+            elseif not isMissing and self.captureDiagnostics and entry.unit~="player" and not entry.quickTarget then
+              local detail=source=="present" and "matching buff already active" or source=="aura scan incomplete" and "buff information incomplete" or source
+              self:AddDiag(b.key.." skipped "..entry.unit..": "..tostring(detail))
             elseif isMissing then
               self:AddDiag(b.key.." -> "..entry.unit..": "..self:HelperSuppressionReason(action).."; use Restore reminders in Conveniences")
             end
@@ -2636,6 +2639,7 @@ function B:Select()
           self:AddDiag("solo version: "..groupDef.key.." not used -> "..tostring(soloWhy))
         end
       end
+      local groupWhy
       if not soloMode and not self.queuePass and self:GroupPreference("group") and self:GroupPreference("smartGroup") and groupDef and (self:Enabled(groupDef) or (blessingPlan and b.kind=="blessing")) then
         self:AddDiag(groupDef.key.." candidates="..#missing.." threshold="..self:BlessingGroupNeed(groupDef).." scope="..tostring(self:GroupCastScope(groupDef)))
         local buckets={}
@@ -2664,9 +2668,12 @@ function B:Select()
             else self:AddDiag(groupDef.key.." -> "..entry.unit..": "..tostring(rankWhy)) end
           end
         end
+        if next(buckets)==nil then groupWhy="no eligible recipients for the group spell" end
         local keys={}; for key in pairs(buckets) do keys[#keys+1]=key end; table.sort(keys)
         for _,key in ipairs(keys) do
-          local bucket=buckets[key]; local safe=#bucket>=self:BlessingGroupNeed(groupDef)
+          local bucket=buckets[key]; local required=self:BlessingGroupNeed(groupDef)
+          local safe=#bucket>=required
+          local blocked=not safe and (#bucket.." eligible, needs "..required) or nil
           self:AddDiag(groupDef.key.." scope="..tostring(key).." counted="..#bucket.." threshold="..self:BlessingGroupNeed(groupDef))
           -- A group cast would also hit recipients whose reminder was dismissed.
           for _,entry in ipairs(roster) do
@@ -2674,7 +2681,7 @@ function B:Select()
             if affected and self.HelperSuppressed and self:HelperSuppressed({key=b.key,target=entry.unit,targetGUID=A.Call(UnitGUID,entry.unit)}) then safe=false end
             if affected and safe then
               local allowed,why=groupRecipientSafe(self,b,entry,scans,scanErrors)
-              if not allowed then safe=false; self:AddDiag(groupDef.key.." group blocked -> "..entry.unit..": "..why) end
+              if not allowed then safe=false; blocked=entry.unit..": "..why; self:AddDiag(groupDef.key.." group blocked -> "..blocked) end
             end
           end
           if blessingPlan and b.kind=="blessing" and not self:BlessingGreaterSafe(b.key,key,roster) then safe=false end
@@ -2688,7 +2695,8 @@ function B:Select()
               if not entry.pet and not self:GroupSelected(b,entry.group or 1) then safe=false end
             end
           end
-          if safe and #bucket>=self:BlessingGroupNeed(groupDef) then
+          if not safe then groupWhy=blocked or "recipient assignment or reminder protection blocks the group spell" end
+          if safe then
             local rankCounts={}
             for _,candidate in ipairs(bucket) do rankCounts[candidate.action.id]=(rankCounts[candidate.action.id] or 0)+1 end
             for _,candidate in ipairs(bucket) do
@@ -2698,8 +2706,14 @@ function B:Select()
               -- recipients verified for this exact rank justify its reagent cost.
               local verified=rankCounts[ga.id] or 0
               local valid,fail
-              if verified>=self:BlessingGroupNeed(groupDef)
-                and not (self.GroupFallbackBlocked and self:GroupFallbackBlocked(ga)) then valid,fail=self:Validate(ga) end
+              if verified<required then
+                groupWhy=verified.." eligible for this rank, needs "..required
+              elseif self.GroupFallbackBlocked and self:GroupFallbackBlocked(ga) then
+                groupWhy="a recent group cast failed for this scope"
+              else
+                valid,fail=self:Validate(ga)
+                groupWhy=fail or groupWhy
+              end
               if fail and self.captureDiagnostics then
                 local usable,noPower=A.SpellUsable(ga.id)
                 local stock={}
@@ -2731,7 +2745,16 @@ function B:Select()
           action.reason,action.threshold=need.reason,need.threshold
           action.needState,action.remaining=need.reason,need.remaining
           local valid,fail=self:Validate(action)
-          if valid then action.selectedAt=GetTime(); return action,"ready" end
+          if valid then
+            if self.captureDiagnostics and groupDef and not soloMode and not self.queuePass then
+              local detail=groupWhy
+              if not detail and not self:GroupPreference("group") then detail="group buffing is off"
+              elseif not detail and not self:GroupPreference("smartGroup") then detail="automatic group spells are off"
+              elseif not detail then detail="group spell is disabled or unavailable" end
+              self:AddDiag(b.key.." single cast -> "..need.entry.unit..": "..detail)
+            end
+            action.selectedAt=GetTime(); return action,"ready"
+          end
           self:AddDiag(b.key .. " -> " .. need.entry.unit .. ": " .. (fail or "not valid"))
         end
       end

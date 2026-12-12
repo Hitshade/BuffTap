@@ -729,7 +729,7 @@ function T.Navigation(button,selected)
 end
 
 -- Thin scrollbars: faint rail and a slim thumb. Mouse wheel and thumb dragging are unchanged.
-local function thinVertical(bar)
+function T.ThinVertical(bar)
   if not bar or bar.visualThin or type(bar.GetThumbTexture)~="function" then return end
   bar.visualThin=true
   if type(bar.SetBackdrop)=="function" and bar.GetBackdrop and bar:GetBackdrop() then bar:SetBackdrop(nil) end
@@ -797,7 +797,7 @@ function T.ScrollBar(scroll)
   local bar=scroll.ScrollBar
   if not bar then for _,child in ipairs({scroll:GetChildren()}) do if child:GetObjectType()=="Slider" then bar=child; break end end end
   if not bar then return end
-  scroll.visualScroll=true; thinVertical(bar)
+  scroll.visualScroll=true; T.ThinVertical(bar)
   bar:ClearAllPoints(); bar:SetPoint("TOPLEFT",scroll,"TOPRIGHT",8,-2); bar:SetPoint("BOTTOMLEFT",scroll,"BOTTOMRIGHT",8,2)
   -- A bar only shows when there is something to scroll.
   local function fit(_,_,range)
@@ -842,7 +842,7 @@ function T.Polish(root)
         if not frame.visualRound and type(frame.GetBackdrop)=="function" and frame:GetBackdrop() then T.Button(frame) else retintButton(frame) end
       elseif kind=="CheckButton" then if not frame.visualCheck then T.Check(frame) end
       elseif kind=="Slider" then
-        if not frame.visualTrack and frame.GetOrientation and frame:GetOrientation()=="VERTICAL" then thinVertical(frame) end
+        if not frame.visualTrack and frame.GetOrientation and frame:GetOrientation()=="VERTICAL" then T.ThinVertical(frame) end
       elseif kind=="Frame" then
         if not frame.visualRound and type(frame.GetBackdrop)=="function" and frame:GetBackdrop() then T.Round(frame,6,"surface") end
       end
