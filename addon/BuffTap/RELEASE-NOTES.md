@@ -1,9 +1,7 @@
-# BuffTap 1.32.10
+# BuffTap 1.32.11
 
-**Supplies is easier to edit.** Change **Warn below** or **Want**, then click away or press Tab to save. Escape cancels an edit. BuffTap shows when it raises **Want** to match **Warn below**, and weapon oils show their remaining uses. Custom supply thresholds carry over when you import settings from another class.
+Performance, reliability, and small UI polish update on top of 1.32.10.
 
-**Consumable choices stay with your setup.** Food and flask choices and Auto order follow the scenario and spec you select. The consumables slash command works on your active setup. Several foods and elixirs now appear in the right weakest-first order.
-
-The setup wizard reuses its controls as you move between pages. Long buff requests keep accented and multibyte characters intact when shortened.
-
-Thanks to **user_8o4xyajxbiv95cu3** for the Supplies feedback!
+- **Smoother performance in raids, cities, and idle play:** Cuts unnecessary inventory, spec, group, and aura checks during normal refreshes and filters out unrelated world unit updates when listeners have no work to do.
+- **Small fixes and polish:** Role marks are now included in full profile exports, pressing Enter submits New and Rename profile boxes, changing Nearby's short-buff toggle takes effect immediately, multi-class group diagnostics keep each class's reason separate, outgoing chat language shows up in search for requests and thanks, and tight translated labels have more room.
+- **Extra safety:** Adds stronger combat and restricted-value checks and stops missing font previews from piling up.

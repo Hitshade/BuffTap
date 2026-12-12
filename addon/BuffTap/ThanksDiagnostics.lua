@@ -49,6 +49,9 @@ function B:RecordThanksResolution(aura,pending)
 end
 -- These events are hints only: every emote still needs normal live identity validation.
 function B:ThanksUnitEvent(kind,unit)
+  if kind=="NAME_PLATE_UNIT_REMOVED" then
+    if not (self.helperThankQueue and #self.helperThankQueue>0) then return end
+  elseif not (self.helperThankPending and next(self.helperThankPending)~=nil) then return end
   if not self:SoloThanksAllowed() then return end
   if kind=="NAME_PLATE_UNIT_REMOVED" then
     for _,candidate in ipairs(self.helperThankQueue or {}) do

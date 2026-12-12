@@ -152,7 +152,7 @@ add("reset.all",11,nil,"Reset all settings","resetAllButton","reset defaults all
 add("interface.accent",8,"interface","Accent colour","accentMode","theme color colour active custom saved hex",nil,nil)
 add("interface.scale",8,"interface","Window scale","optionsScaleSlider","interface options size scale",nil,nil)
 add("interface.motion",8,"interface","Reduce animation","reduceMotion","motion animation",nil,nil)
-add("interface.chatlanguage",8,"interface","Outgoing message language","chatLanguageChoice","english pm whisper chat output",nil,nil)
+add("interface.chatlanguage",8,"interface","Outgoing message language","chatLanguageChoice","english pm whisper chat output request thank",nil,nil)
 add("interface.language",8,"interface","Language","languageChoice","english translation locale","All characters. Reload to apply. Spell and item names keep the game's language.",nil)
 add("interface.reset",8,"interface","Restore interface defaults","restoreInterface","interface theme reset defaults",nil,nil)
 add("thanks.enable",9,nil,"Thank players who buff me solo","helpers.checks.helperThanks","thank emote solo",nil,nil)
@@ -718,7 +718,7 @@ function B:BuildSettingsFinder()
  -- Back sits in the empty spot at the bottom of the sidebar.
  -- A soft accent halo so the way back is easy to notice.
  local halo=CreateFrame("Frame",nil,back,"BackdropTemplate"); halo:SetPoint("TOPLEFT",-3,3); halo:SetPoint("BOTTOMRIGHT",3,-3); halo:SetFrameLevel(math.max(0,back:GetFrameLevel()-1)); halo:EnableMouse(false)
- halo:SetBackdrop({edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=3}); do local c=T.accent; halo:SetBackdropBorderColor(c[1],c[2],c[3],.35) end; back.halo=halo
+ halo:SetBackdrop({edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=3}); do local c=T.accent; halo:SetBackdropBorderColor(c[1],c[2],c[3],.35) end; T.Track(halo,"accentBorder"); back.halo=halo
  back:Hide()
  -- Bounded, click-through context note; the live gameplay footer remains untouched.
  local notice=CreateFrame("Frame",nil,f,"BackdropTemplate"); f.settingsNoticePanel=notice

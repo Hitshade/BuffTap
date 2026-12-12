@@ -682,7 +682,15 @@ function B:ProfileRecord(startMs)
   self.profileStats=p
 end
 
-function B:Refresh(captureDiagnostics)
+local refreshBeforeHooks,refreshPassHooks,refreshAfterHooks={},{},{}
+function B:RegisterRefreshHook(phase,fn)
+  if type(fn)~="function" then return end
+  if phase=="before" then refreshBeforeHooks[#refreshBeforeHooks+1]=fn
+  elseif phase=="pass" then refreshPassHooks[#refreshPassHooks+1]=fn
+  elseif phase=="after" then refreshAfterHooks[#refreshAfterHooks+1]=fn end
+end
+
+local function runCoreRefresh(self,captureDiagnostics)
   if not self.db then return end
   if self.SyncReadiness then self:SyncReadiness() end
   if A.Combat() then self.dirty=true; self:SyncSituation(); return end
@@ -762,6 +770,27 @@ function B:Refresh(captureDiagnostics)
     else self:ScheduleRefresh(1,"out-of-range recheck") end
   end
   self:ProfileRecord(profileStart)
+end
+
+local function runRefreshPass(self,captureDiagnostics)
+  runCoreRefresh(self,captureDiagnostics)
+  for _,fn in ipairs(refreshPassHooks) do fn(self,captureDiagnostics) end
+end
+
+function B:Refresh(captureDiagnostics)
+  for _,fn in ipairs(refreshBeforeHooks) do fn(self,captureDiagnostics) end
+  local priorPassDepth=self.itemSetupPassDepth or 0
+  if self.BeginItemSetupPass then self:BeginItemSetupPass() end
+  local okRefresh,result=pcall(runRefreshPass,self,captureDiagnostics)
+  if not okRefresh and priorPassDepth==0 then
+    self.itemSetupPassDepth=nil; self.itemSetupPass=nil
+  elseif self.EndItemSetupPass then
+    self:EndItemSetupPass()
+  end
+  self.classListPassActive=nil; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
+  if not okRefresh then error(result,0) end
+  for _,fn in ipairs(refreshAfterHooks) do fn(self,captureDiagnostics) end
+  return result
 end
 
 -- Cleanse and resurrection are independent options: they watch their own targets and group
@@ -997,8 +1026,8 @@ local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
     return
   end
   if event=="UNIT_FLAGS" or event=="PVP_TIMER_UPDATE" then
-    if B.db.pvpProtection and (arg=="player" or B:IsWatchedUnit(arg) or (A.Text(arg) and (arg:match("^party%d+$") or arg:match("^raid%d+$")))) then B:InvalidateRoster(); B:RequestRefresh("PvP flags changed",0) end
-    if arg=="pet" and B.ReadinessEnabled and B:ReadinessEnabled("pet") then B:RequestRefresh("pet flags changed",.05) end
+    if B.db.pvpProtection and (A.Text(arg) and (arg=="player" or arg:match("^party%d+$") or arg:match("^raid%d+$")) or B:IsWatchedUnit(arg)) then B:InvalidateRoster(); B:RequestRefresh("PvP flags changed",0) end
+    if A.Text(arg) and arg=="pet" and B.ReadinessEnabled and B:ReadinessEnabled("pet") then B:RequestRefresh("pet flags changed",.05) end
     -- A nearby player flagging or unflagging changes their PvP marker in the Nearby window.
     if B.db.pvpProtection and A.Text(arg) and arg:match("^nameplate%d+$") and B.nearbyUnits and B.nearbyUnits[arg] then
       B.nearbySnapshot=nil; if B.nearbyFrame and B.UpdateNearbyWindow then B:StartTimer("nearby-pvp",.2,function() if not A.Combat() then B:UpdateNearbyWindow() end end) end
@@ -1062,7 +1091,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     if B.InvalidateConsumables then B:InvalidateConsumables(arg) end
     if B.RefreshInventoryWindows then B:RefreshInventoryWindows() end
   elseif event=="UNIT_AURA" then
-    if arg=="player" and B.ScanFavors then B:ScanFavors() end
+    if A.Text(arg) and arg=="player" and B.ScanFavors then B:ScanFavors() end
     if not B:IsWatchedUnit(arg) and not (B:HelperEnabled("helperCoverage") and A.Text(arg) and arg:match("^party[1-4]$")) then return end
     B:InvalidateAura(arg)
   elseif event=="UNIT_CONNECTION" then
@@ -1087,11 +1116,11 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   if event=="SPELL_DATA_LOAD_RESULT" and (not A.Number(arg) or not (B.requested and B.requested[arg])) then return end
   -- Mana reserve: crossing the floor in either direction re-checks Nearby straight away
   -- (otherwise the list kept offering buffs after mana dropped below the reserve).
-  if event=="UNIT_POWER_UPDATE" and arg=="player" and B.ManaFloorReached and (tonumber(B.db.nearbyManaFloor) or 0)>0 then
+  if event=="UNIT_POWER_UPDATE" and A.Text(arg) and arg=="player" and B.ManaFloorReached and (tonumber(B.db.nearbyManaFloor) or 0)>0 then
     B.manaFloorAt=nil; local below=B:ManaFloorReached()
     if below~=B.manaFloorState then B.manaFloorState=below; B.nearbySnapshot=nil; B:RequestRefresh("mana reserve",.05); if B.nearbyFrame and B.UpdateNearbyWindow and not A.Combat() then B:UpdateNearbyWindow() end; return end
   end
-  if event=="UNIT_POWER_UPDATE" and (arg~="player" or not B.powerBlocked) then return end
+  if event=="UNIT_POWER_UPDATE" and (not A.Text(arg) or arg~="player" or not B.powerBlocked) then return end
   if event=="SPELL_UPDATE_COOLDOWN" then
     local hadEvidence=B.gcdEvidence and next(B.gcdEvidence)
     B.gcdEvidence=nil

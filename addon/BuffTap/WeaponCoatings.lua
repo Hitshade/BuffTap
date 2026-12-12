@@ -329,7 +329,7 @@ function B:WeaponChoiceSource(choice)
       local spellFn=C_Item and C_Item.GetItemSpell
       if type(spellFn)~="function" then return nil,"Weapon consumable spell API unavailable." end
       local spellOK,spellName,spellID=pcall(spellFn,id)
-      if spellOK and spellID==nil and spellName==nil then
+      if spellOK and A.Public(spellID) and A.Public(spellName) and spellID==nil and spellName==nil then
         self:RequestItemData(id)
         return nil,"Preferred weapon consumable item data is loading."
       end
@@ -377,7 +377,7 @@ function B:WeaponNeed(state,choice)
 end
 
 function B:WeaponActionFor(hand)
-  local choice=hand.coating and self:CoatingPreference(hand.key) or self:WeaponPreference(hand.key)
+  local choice=hand.choice or (hand.coating and self:CoatingPreference(hand.key) or self:WeaponPreference(hand.key))
   if hand.coating and not choice then return nil end
   if hand.coating and self:CoatingWeaponMatches(hand.slot,choice)~=true then return nil,"Selected coating does not match this weapon." end
   local state=hand.coating and self:TemporaryCoatingState(hand.slot) or self:WeaponCoatingState(hand.slot)
@@ -574,15 +574,16 @@ function B:TemporaryCoatingState(slot)
   end
   return state
 end
-function B:SelectWeaponReminder()
+local function selectWeaponReminderInner(self)
   local resting=self:CategoryRestingPause("weapons"); if resting then return nil,"weapon reminders "..resting end
   local action,why=self:SelectImbueReminder()
   if action and not action.manual then return action end
   if not self:Preference("weaponReminder") then return action,why end
   local fallback=action
   for _,hand in ipairs(HANDS) do
-    if self:Preference(hand.key=="main" and "weaponMainHand" or "weaponOffHand")~=false and self:CoatingPreference(hand.key) then
-      local candidate,err=self:WeaponActionFor({slot=hand.slot,key=hand.key,coating=true})
+    local choice=self:Preference(hand.key=="main" and "weaponMainHand" or "weaponOffHand")~=false and self:CoatingPreference(hand.key)
+    if choice then
+      local candidate,err=self:WeaponActionFor({slot=hand.slot,key=hand.key,coating=true,choice=choice})
       if candidate and not (self.HelperSuppressed and self:HelperSuppressed(candidate)) then
         if not candidate.manual then return candidate end
         fallback=fallback or candidate
@@ -591,6 +592,13 @@ function B:SelectWeaponReminder()
     end
   end
   return fallback,why or "weapon coatings present"
+end
+function B:SelectWeaponReminder()
+  if self.BeginItemSetupPass then self:BeginItemSetupPass() end
+  local ok,action,reason=pcall(selectWeaponReminderInner,self)
+  if self.EndItemSetupPass then self:EndItemSetupPass() end
+  if not ok then error(action,0) end
+  return action,reason
 end
 
 function B:WeaponReminderSummary()

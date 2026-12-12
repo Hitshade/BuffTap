@@ -80,17 +80,27 @@ end
 -- Draw a menu row's or a box's text in a font choice's own font; with no font, back to the
 -- theme's font. Buttons re-apply their font objects on hover, so the font goes into copies of
 -- the button's own normal/highlight/disabled font objects rather than onto the text directly.
-local previewFonts,previewCount={},0
+local previewFonts,previewCount,scratchPreview={},0,nil
 local function previewObject(base,path)
   if (type(base)~="table" and type(base)~="userdata") or type(CreateFont)~="function" then return nil end
   local id=tostring(base)..path
   local obj=previewFonts[id]
+  if obj==false then return nil end
   if not obj then
-    previewCount=previewCount+1
-    obj=CreateFont("BuffTapFontPreview"..previewCount)
+    obj=scratchPreview
+    if not obj then
+      previewCount=previewCount+1
+      obj=CreateFont("BuffTapFontPreview"..previewCount)
+    end
     if obj.CopyFontObject then obj:CopyFontObject(base) end
     local _,size,flags=base:GetFont()
-    if not pcall(obj.SetFont,obj,path,A.Number(size) and size or 13,flags or "") then return nil end
+    local ok,applied=pcall(obj.SetFont,obj,path,A.Number(size) and size or 13,flags or "")
+    if not ok or applied==false then
+      scratchPreview=obj
+      previewFonts[id]=false
+      return nil
+    end
+    scratchPreview=nil
     previewFonts[id]=obj
   end
   return obj

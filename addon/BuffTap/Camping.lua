@@ -342,7 +342,7 @@ function B:CreateCampReminder()
         action(menu,"Snooze 10 minutes",10,-10,156,function() B:SnoozeCamping(600) end)
         action(menu,"Snooze 30 minutes",10,-40,156,function() B:SnoozeCamping(1800) end)
         action(menu,"Hide until reload",10,-70,156,function() B:SnoozeCamping(0) end)
-        UISpecialFrames=UISpecialFrames or {}; UISpecialFrames[#UISpecialFrames+1]="BuffTapCampSnooze"; menu:Hide()
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="BuffTapCampSnooze" end; menu:Hide()
       end
       local menu=B.campSnoozeMenu; menu:ClearAllPoints(); menu:SetPoint("TOPLEFT",s,"TOPRIGHT",6,0); menu:SetShown(not menu:IsShown())
     else B:ToggleCampTray() end
@@ -398,7 +398,7 @@ function B:CreateCampTray()
   frame.rows={}
   frame.footer=text(frame,"",16,-313,"GameFontDisableSmall",246)
   frame:SetScript("OnHide",function() self.campTrayOpen=false; if not A.Combat() then self:UpdateCamping() end end)
-  UISpecialFrames=UISpecialFrames or {}; UISpecialFrames[#UISpecialFrames+1]="BuffTapCampSetup"
+  if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="BuffTapCampSetup" end
   frame:Hide()
 end
 function B:RenderCampTray(state)
@@ -542,10 +542,11 @@ function B:UpdateCamping()
   if delay then self:StartTimer("camp",math.max(.1,delay),function() self:UpdateCamping() end) end
 end
 local events=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","UNIT_AURA","BAG_UPDATE_DELAYED","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","SKILL_LINES_CHANGED","SPELL_UPDATE_COOLDOWN","BAG_UPDATE_COOLDOWN","ITEM_DATA_LOAD_RESULT","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_MOUNT_DISPLAY_CHANGED","PLAYER_UPDATE_RESTING","UPDATE_STEALTH","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST"}) do events:RegisterEvent(event) end
+for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","BAG_UPDATE_DELAYED","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","SKILL_LINES_CHANGED","SPELL_UPDATE_COOLDOWN","BAG_UPDATE_COOLDOWN","ITEM_DATA_LOAD_RESULT","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_MOUNT_DISPLAY_CHANGED","PLAYER_UPDATE_RESTING","UPDATE_STEALTH","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST"}) do events:RegisterEvent(event) end
+if events.RegisterUnitEvent then pcall(events.RegisterUnitEvent,events,"UNIT_AURA","player") else pcall(events.RegisterEvent,events,"UNIT_AURA") end
 events:SetScript("OnEvent",function(_,event,unit)
-  if not B.db or (event=="UNIT_AURA" and unit~="player") then return end
-  if event=="ITEM_DATA_LOAD_RESULT" and (not B.campRequestedItems or not B.campRequestedItems[unit]) then return end
+  if not B.db or (event=="UNIT_AURA" and (not A.Text(unit) or unit~="player")) then return end
+  if event=="ITEM_DATA_LOAD_RESULT" and (not A.Number(unit) or not B.campRequestedItems or not B.campRequestedItems[unit]) then return end
   if event=="BAG_UPDATE_DELAYED" or event=="TRADE_SKILL_LIST_UPDATE" or event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_CLOSE" or event=="SKILL_LINES_CHANGED" then B.campEntries=nil end
   -- In combat the camp icon is hidden anyway; leaving combat triggers a fresh update.
   if A.Combat() and event~="PLAYER_REGEN_DISABLED" then return end

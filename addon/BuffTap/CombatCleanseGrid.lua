@@ -252,16 +252,20 @@ local showMovers=B.ShowEditMovers
 function B:ShowEditMovers(...) showMovers(self,...); if self:CanCleanseAnything() then self:ShowCombatGridEditPreview() end end
 local hideMovers=B.HideEditMovers
 function B:HideEditMovers(...) self:HideCombatGridEditPreview(); hideMovers(self,...) end
-local refresh=B.Refresh
-function B:Refresh(...) local result=refresh(self,...); if not A.Combat() then self:SyncCombatGrid() end; return result end
+B:RegisterRefreshHook("after",function(self)
+  if not A.Combat() then self:SyncCombatGrid() end
+end)
+local function isGroupUnit(unit)
+  return A.Text(unit) and (unit=="player" or unit:match("^party%d+$")~=nil or unit:match("^raid%d+$")~=nil)
+end
 local events=CreateFrame("Frame")
 for _,event in ipairs({"GROUP_ROSTER_UPDATE","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","UNIT_NAME_UPDATE","UNIT_CONNECTION","UNIT_FACTION"}) do events:RegisterEvent(event) end
-events:SetScript("OnEvent",function(_,event)
-  if event=="PLAYER_REGEN_DISABLED" then B:HideCombatGridEditPreview()
-  else
-    B.combatGridRosterRevision=(B.combatGridRosterRevision or 0)+1
-    if not A.Combat() then B:ScheduleCombatGridSync() end
-  end
+events:SetScript("OnEvent",function(_,event,unit)
+  if event=="PLAYER_REGEN_DISABLED" then B:HideCombatGridEditPreview(); return end
+  if (event=="UNIT_NAME_UPDATE" or event=="UNIT_CONNECTION" or event=="UNIT_FACTION") and not isGroupUnit(unit) then return end
+  if not (B.db and B.db.enabled and B.db.cleanseEnabled and B.db.combatCleanseGroup==true) and not B.combatGridFrame then return end
+  B.combatGridRosterRevision=(B.combatGridRosterRevision or 0)+1
+  if not A.Combat() then B:ScheduleCombatGridSync() end
 end)
 B.combatGridEvents=events
 

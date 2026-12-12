@@ -168,12 +168,9 @@ events:SetScript("OnEvent",function(_,event,unit,_,spellID)
 end)
 
 -- Every completed out-of-combat refresh renews the plan from the auras it just read.
-local baseRefresh=B.Refresh
-function B:Refresh(...)
-  local result=baseRefresh(self,...)
+B:RegisterRefreshHook("after",function(self)
   if self.db and not A.Combat() then
     local ok,err=pcall(self.PlanCombatExpiry,self)
     if not ok then self.combatExpiryPlan=nil; self.combatExpiryError=tostring(err) end
   end
-  return result
-end
+end)

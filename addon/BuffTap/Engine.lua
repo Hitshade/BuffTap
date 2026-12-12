@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.10"
+B.version = "1.32.11"
 B.API = {}
 local A = B.API
 
@@ -108,6 +108,7 @@ local function fold(v)
   foldCache[v]=cached; foldCount=foldCount+1
   return cached
 end
+A.Fold=fold
 
 -- Binding strings are literal API inputs. Preserve printable punctuation
 -- from key capture while rejecting whitespace and control characters.
@@ -2073,7 +2074,7 @@ end
 function B.ClassColoredName(unit,class)
   local ok,name,realm=pcall(UnitName,unit)
   if not ok or not A.Text(name) then return nil end
-  if not A.Text(class) then local ok2,_,token=pcall(UnitClass,unit); class=ok2 and token or nil end
+  if not A.Text(class) then local ok2,_,token=pcall(UnitClass,unit); class=ok2 and A.Text(token) and token or nil end
   local c=RAID_CLASS_COLORS and class and RAID_CLASS_COLORS[class]
   if A.Text(realm) and realm~="" then name=name.." "..realm end
   return c and string.format("|cff%02x%02x%02x%s|r",math.floor(c.r*255+0.5),math.floor(c.g*255+0.5),math.floor(c.b*255+0.5),name) or name
@@ -2090,7 +2091,7 @@ function B:SetBlessingRemember(entry,on)
     local value=self.blessingPlayers and self.blessingPlayers[guid]
     if not value or not (value.choice or value.raidChoice) then return end
     local ok,_,class=pcall(UnitClass,entry.unit)
-    saved[guid]={choice=value.choice,raidChoice=value.raidChoice,name=B.FullUnitName(entry.unit),class=(ok and class) or entry.class}
+    saved[guid]={choice=value.choice,raidChoice=value.raidChoice,name=B.FullUnitName(entry.unit),class=(ok and A.Text(class) and class) or entry.class}
   else
     local old=saved[guid]
     if type(old)=="table" and (old.choice or old.raidChoice) then
@@ -2639,7 +2640,7 @@ function B:Select()
           self:AddDiag("solo version: "..groupDef.key.." not used -> "..tostring(soloWhy))
         end
       end
-      local groupWhy
+      local groupWhy,groupWhyByKey=nil,{}
       if not soloMode and not self.queuePass and self:GroupPreference("group") and self:GroupPreference("smartGroup") and groupDef and (self:Enabled(groupDef) or (blessingPlan and b.kind=="blessing")) then
         self:AddDiag(groupDef.key.." candidates="..#missing.." threshold="..self:BlessingGroupNeed(groupDef).." scope="..tostring(self:GroupCastScope(groupDef)))
         local buckets={}
@@ -2695,9 +2696,9 @@ function B:Select()
               if not entry.pet and not self:GroupSelected(b,entry.group or 1) then safe=false end
             end
           end
-          if not safe then groupWhy=blocked or "recipient assignment or reminder protection blocks the group spell" end
+          if not safe then local msg=blocked or "recipient assignment or reminder protection blocks the group spell"; groupWhyByKey[key]=msg; groupWhy=msg end
           if safe then
-            local rankCounts={}
+            local rankCounts,failedValidations={},{}
             for _,candidate in ipairs(bucket) do rankCounts[candidate.action.id]=(rankCounts[candidate.action.id] or 0)+1 end
             for _,candidate in ipairs(bucket) do
               local ga,need=candidate.action,candidate.need
@@ -2707,12 +2708,20 @@ function B:Select()
               local verified=rankCounts[ga.id] or 0
               local valid,fail
               if verified<required then
-                groupWhy=verified.." eligible for this rank, needs "..required
+                local msg=verified.." eligible for this rank, needs "..required
+                groupWhyByKey[key]=msg; groupWhy=msg
               elseif self.GroupFallbackBlocked and self:GroupFallbackBlocked(ga) then
-                groupWhy="a recent group cast failed for this scope"
+                local msg="a recent group cast failed for this scope"
+                groupWhyByKey[key]=msg; groupWhy=msg
               else
-                valid,fail=self:Validate(ga)
-                groupWhy=fail or groupWhy
+                local vkey=tostring(ga.id)..":"..tostring(ga.target)
+                if failedValidations[vkey]~=nil and not self.captureDiagnostics then
+                  valid,fail=false,failedValidations[vkey] or nil
+                else
+                  valid,fail=self:Validate(ga)
+                  if not valid then failedValidations[vkey]=fail or false end
+                end
+                if fail then groupWhyByKey[key]=fail; groupWhy=fail end
               end
               if fail and self.captureDiagnostics then
                 local usable,noPower=A.SpellUsable(ga.id)
@@ -2747,7 +2756,8 @@ function B:Select()
           local valid,fail=self:Validate(action)
           if valid then
             if self.captureDiagnostics and groupDef and not soloMode and not self.queuePass then
-              local detail=groupWhy
+              local bucketKey=self:GroupCastScope(groupDef)=="raid" and "raid" or need.entry.class
+              local detail=(bucketKey and groupWhyByKey[bucketKey]) or groupWhy
               if not detail and not self:GroupPreference("group") then detail="group buffing is off"
               elseif not detail and not self:GroupPreference("smartGroup") then detail="automatic group spells are off"
               elseif not detail then detail="group spell is disabled or unavailable" end

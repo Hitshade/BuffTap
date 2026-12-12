@@ -2,6 +2,11 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.11",title="Performance, polish and reliability",items={
+  "Reduced redundant inventory, talent, and aura work during normal refreshes, group checks, and raids.",
+  "Filtered unrelated world unit updates out of combat cleanse and thank-you listeners so BuffTap stays quieter in busy areas.",
+  "Saved role marks now export with full profile backups, pressing Enter submits profile creation and rename dialogs, and disabling short buffs updates Nearby immediately.",
+  "Improved multi-class group check-up messages, search terms for outgoing message language, and label spacing across languages, with added combat and restricted-data safeguards."}},
  {version="1.32.10",title="Supplies, setups and chat",items={
   "Supplies quantities save when you leave the field. Escape cancels your edit. Charged coatings show remaining uses.",
   "Preserved custom Supplies thresholds on cross-class import, weapon choices during startup, and Nearby preferences on shared profiles.",
@@ -53,14 +58,7 @@ B.PatchNotes={
  {version="1.32.2",title="Your blessing, your spec",items={
   "Personal blessing reminders keep an enabled blessing you applied yourself, such as Wisdom, instead of replacing it with a higher-priority Kings. It still refreshes when due. Group buffing keeps its existing assignments.",
   "My buffs priorities now save separately when Different settings per spec is enabled. Every buff row shows the spec you are editing; buff refresh timers remain shared.",
-  "Thank you, antarek and Skjoldur, for reporting the blessing and spec behavior!"}},
- {version="1.32.1",title="Tidier pages and a clearer way back",items={
-  "New on Consumables: Hide when out of stock. When it is on, the Click icon for something you have run out of goes away instead of sitting there greyed out with a 0. It is off unless you turn it on.",
-  "A Back button now appears at the bottom of the sidebar whenever a link takes you to another page, such as Friend sound, Window appearance, Customize look or Open Nearby. One click returns you to where you were.",
-  "Scrolling is smoother everywhere. My buffs, Groups, Target, Blacklist, Diagnostics and the rest glide the way Patch notes does. Lists made of whole rows still move one row at a time.",
-  "Real pictures instead of question marks: the Minor Wizard Oil row on Supplies, food and elixir rows, tracking, Camping and the click icons now show the proper item or spell icon. Nothing selected shows a red circle with a cross.",
-  "Consumables rows are easier to read. What you have in bags and the Auto order note sit on one line under the item, and the Refresh slider can always be changed, even while that consumable is switched off.",
-  "A few more tidy-ups: more room for the thank-you message, a rearranged Appearance card for Combat cleansing (Class colors is now a short switch), taller Blacklist lists, lined-up Diagnostics buttons, and a Groups page that no longer offers a different party choice per buff, since in a party it is just yes or no."}}
+  "Thank you, antarek and Skjoldur, for reporting the blessing and spec behavior!"}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

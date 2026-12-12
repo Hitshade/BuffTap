@@ -391,7 +391,7 @@ function B:NearbyRecipientSafe(unit)
   -- On PvP realms everyone in a contested zone is flagged, and buffing them changes nothing for you.
   local inside,kind=false,nil
   pcall(function() inside,kind=IsInInstance() end)
-  local strict=self.db.pvpProtection==true and inside==true and (kind=="pvp" or kind=="arena")
+  local strict=self.db.pvpProtection==true and A.Public(inside) and A.Public(kind) and inside==true and (kind=="pvp" or kind=="arena")
   if strict or self:PvPGuardActive() then
     local pvp,ffa=A.Call(UnitIsPVP,unit),A.Call(UnitIsPVPFreeForAll,unit)
     if pvp~=false or ffa~=false then
@@ -422,11 +422,20 @@ local function fits(def,class)
 end
 -- Compare preferences without allocating a new signature every scan. The copy
 -- changes only when preferences do; it is never written to SavedVariables.
+local NEARBY_NEED_KEYS={"buffs","priorities","seconds","buffSeconds","buffCharges","salvationVersion","soloGroupVersion","group","smartGroup","targetSeconds","targetBuffs","targetBuffSeconds","targetClasses","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities","blessingSelf","blessingSaved","situationSettings","groupContextSettings"}
 local function sameSettings(current,previous,depth)
   if type(current)~="table" or type(previous)~="table" then return current==previous end
   if depth>8 then return false end
   for key,value in pairs(current) do if not sameSettings(value,previous[key],depth+1) then return false end end
   for key in pairs(previous) do if current[key]==nil then return false end end
+  return true
+end
+local function sameNeedSettings(db,previous)
+  if type(db)~="table" or type(previous)~="table" then return false end
+  if db.nearbyHoldShort~=previous.nearbyHoldShort then return false end
+  for _,key in ipairs(NEARBY_NEED_KEYS) do
+    if not sameSettings(rawget(db,key),previous[key],1) then return false end
+  end
   return true
 end
 local function copySettings(current,seen)
@@ -436,10 +445,15 @@ local function copySettings(current,seen)
   for key,value in pairs(current) do out[key]=copySettings(value,seen) end
   return out
 end
+local function copyNeedSettings(db)
+  local out,seen={nearbyHoldShort=db.nearbyHoldShort},{}
+  for _,key in ipairs(NEARBY_NEED_KEYS) do out[key]=copySettings(rawget(db,key),seen) end
+  return out
+end
 function B:CheckNearbyNeedSettings()
   if self.nearbyNeedSettingsChecked then return end
-  if self.nearbyNeedBook~=self.resolveCache or not sameSettings(self.db,self.nearbyNeedSettings,0) then
-    self.nearbyNeedCache={}; self.nearbyNeedSettings=copySettings(self.db,{})
+  if self.nearbyNeedBook~=self.resolveCache or not sameNeedSettings(self.db,self.nearbyNeedSettings) then
+    self.nearbyNeedCache={}; self.nearbyNeedSettings=copyNeedSettings(self.db)
     self.nearbyNeedBook=self.resolveCache
   end
   if self.classListPassActive then self.nearbyNeedSettingsChecked=true end
@@ -1887,12 +1901,12 @@ frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
   B:SyncNearby()
   if not B.db.nearbyEnabled then return end
   if event=="UNIT_SPELLCAST_SUCCEEDED" then
-    if unit=="player" and B:NearbyResultSpell(spellID,true) then B:CancelTimer('nearby-result-fail'); B:SetNearbyResult("ok") end
+    if A.Text(unit) and unit=="player" and B:NearbyResultSpell(spellID,true) then B:CancelTimer('nearby-result-fail'); B:SetNearbyResult("ok") end
     B:NearbyCastSucceeded(unit,spellID,message); return
   elseif event=="UNIT_SPELLCAST_FAILED" then
-    if unit=='player' and B.nearbyCastAttempt and A.Number(spellID) and B.nearbyCastAttempt.id==spellID then B.nearbyCastAttempt=nil end
+    if A.Text(unit) and unit=='player' and B.nearbyCastAttempt and A.Number(spellID) and B.nearbyCastAttempt.id==spellID then B.nearbyCastAttempt=nil end
     -- The game's reason usually arrives as a UI error just before or after; wait a moment for it.
-    if unit=="player" and B:NearbyResultSpell(spellID) then
+    if A.Text(unit) and unit=="player" and B:NearbyResultSpell(spellID) then
       local failed=B.nearbyResult; failed.failed=true
       B:StartTimer("nearby-result-fail",.1,function()
         if B.nearbyResult==failed and failed.failed then B:SetNearbyResult("fail",B.nearbyClickError) end
@@ -1954,23 +1968,19 @@ function B:WatchNearbyRange()
     B:WatchNearbyRange()
   end)
 end
-local refresh=B.Refresh
-function B:Refresh(...)
+B:RegisterRefreshHook("before",function(self)
   if self.db then self:SyncNearby() end
   self.classListPassActive=true; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
   self.nearbySnapshot=nil
-  local okRefresh,result=pcall(refresh,self,...)
-  self.classListPassActive=nil; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
-  if okRefresh and self.db and not A.Combat() then
+end)
+B:RegisterRefreshHook("after",function(self)
+  if self.db and not A.Combat() then
     local ok,err=pcall(self.UpdateNearbyWindow,self)
     if not ok then self.nearbySetupError="Nearby window unavailable"; self:AddDiag(self.nearbySetupError) end
     self:WatchNearbyRange()
     if self.db.nearbyEnabled and self.nextWakeDelay then self:ScheduleWake(self.nextWakeDelay+.03,"nearby threshold/retry") end
   end
-  self.classListPassActive=nil; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
-  if not okRefresh then error(result,0) end
-  return result
-end
+end)
 local validate=B.Validate
 function B:Validate(action)
   if action and action.nearby and not self:NearbyEntry(action.target,true) then return false,"nearby player no longer eligible" end

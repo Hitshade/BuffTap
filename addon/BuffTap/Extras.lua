@@ -230,15 +230,12 @@ events:SetScript("OnEvent",function(_,event,timer)
 end)
 
 -- Pause notes: say once per zone why reminders went quiet when it is not obvious.
-local refresh=B.Refresh
-function B:Refresh(...)
-  local a,b,c=refresh(self,...)
+B:RegisterRefreshHook("after",function(self)
   if self.db and self.db.pauseNotes~=false and self.db.enabled and self.buffDataUnavailable and not self.pauseNoteShown and not A.Combat() then
     self.pauseNoteShown=true
     self.Print(L("Reminders are paused here because the game is not sharing buff information. They resume when it does. Turn this note off under Diagnostics."))
   end
-  return a,b,c
-end
+end)
 
 -- Shared text window --------------------------------------------------------
 local T=B.OptionsTheme

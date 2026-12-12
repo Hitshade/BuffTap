@@ -54,7 +54,7 @@ function B:BuildContextControls(parent,category,ui)
     -- Long translations must not run into the status text that starts at x 232.
     if group.specCheck.Text and type(group.specCheck.Text.SetWidth)=="function" then group.specCheck.Text:SetWidth(184); group.specCheck.Text:SetWordWrap(false) end
     ui.addHelp(group.specCheck,"Different settings per spec","Keep separate choices for your two specs. Buff choices and priorities, weapon buffs, consumables, and weapon and consumable timers follow your active spec. Buff refresh timers are shared. You can prepare Spec 2 before learning dual spec.")
-    group.specLabel=ui.label(parent,"Editing",470,-43,"GameFontDisableSmall",64); group.specLabel:SetJustifyH("RIGHT")
+    group.specLabel=ui.label(parent,"Editing",438,-43,"GameFontDisableSmall",96); group.specLabel:SetJustifyH("RIGHT")
     group.specButtons={}
     for i=1,2 do
       local spec=i
@@ -97,7 +97,6 @@ function B:BuildContextControls(parent,category,ui)
         if f.activeSelector then f.activeSelector:Hide() end
         for _,map in ipairs({f.weaponPickers or {},f.coatingPickers or {}}) do for _,pick in pairs(map) do pick.menu:Hide() end end
         if B.itemPicker then B.itemPicker:Hide() end
-        if B.consumablePicker then B.consumablePicker:Hide() end
         B.itemEditScopes=B.itemEditScopes or {}; B.itemEditScopes[category]=scopeKey; B:Options()
       end)
       btn:SetSize(tab.w,26); btn.navStyle="segment"; btn:Show()
@@ -252,9 +251,10 @@ function B:UpdateContextControls()
         local page=self.options and self.options.pages[category=="buffs" and 1 or category=="weapons" and 7 or 5]
         group.specCheck:ClearAllPoints()
         if page and page.bannerCard then group.specCheck:SetPoint("TOPLEFT",page.bannerCard,"BOTTOMLEFT",category=="buffs" and 1 or 6,-40+lift) else group.specCheck:SetPoint("TOPLEFT",12,-36+lift) end
-        group.specLabel:ClearAllPoints(); group.specLabel:SetPoint("TOPLEFT",470,-43+lift)
+        group.specLabel:ClearAllPoints(); group.specLabel:SetPoint("TOPLEFT",438,-43+lift)
         for i,button in ipairs(group.specButtons) do button:ClearAllPoints(); button:SetPoint("TOPLEFT",540+(i-1)*82,-38+lift) end
       end
+      if group.specCheck.Text and type(group.specCheck.Text.SetWidth)=="function" then group.specCheck.Text:SetWidth((specOn or legacy) and 184 or 420) end
       group.specCheck:SetShown(showBar==true); group.specCheck:SetChecked(specOn==true)
       group.specLabel:SetShown(specOn==true)
       for i,button in ipairs(group.specButtons) do
@@ -264,7 +264,7 @@ function B:UpdateContextControls()
       end
       local parentFrame=group.status:GetParent()
       group.status:ClearAllPoints(); group.status:SetPoint("TOPLEFT",parentFrame,"TOPLEFT",showBar and 232 or 18,-40+lift)
-      group.status:SetWidth(specOn and 230 or (showBar and 468 or 680)); group.status:SetWordWrap(false)
+      group.status:SetWidth(specOn and 200 or (showBar and 468 or 680)); group.status:SetWordWrap(false)
     end
     -- Weapons and Consumables start right under the status row, so they step down to make room for the bar.
     local f=self.options

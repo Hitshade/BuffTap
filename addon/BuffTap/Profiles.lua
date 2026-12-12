@@ -15,7 +15,7 @@ local shared={nearbyAnimateRule=true,nearbyRestingRule=true,quietStatusText=true
   supplyEffectStyle=true,supplyEffectColor=true,supplyEffectSpeed=true}
 local classKeys={"groupContextSettings","situationSettings","seconds","rebuffVersion","buffs","priorities","buffSeconds","buffCharges","buffAlerts","group","smartGroup","groupNeed","blessingNeed",
   "salvationVersion","salvationMigration","friendlyTarget","targetSeconds","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities",
-  "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","blessingRoleChoices","blessingRolePriorities","roleGuess","targetBuffs","targetBuffSeconds","targetClasses","raidGroups",
+  "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","blessingRoleChoices","blessingRolePriorities","roleMarks","roleGuess","targetBuffs","targetBuffSeconds","targetClasses","raidGroups",
   "blessingSelf","blessingSaved","consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableAutoOrder","consumableAutoTypes","soloGroupVersion","supplyCustom","supplyReminder","supplyAnywhere","pickerBagsOnly","consumableHideEmpty","suppliesEnabled","suppliesChat","suppliesSound","suppliesReadyCheck","supplySettings",
   "itemSetups","itemLocationsMigrated","weaponLocation","weaponReminder","weaponMainHand","weaponOffHand","weaponApply","weaponReplace","weaponSkipEmpty","helperTrackingFollow","weaponChoices","weaponCoatings","weaponSeconds","weaponsPauseResting","consumablesPauseResting","consumablesInstanceOnly","consumableLocations","buffPets",
   "helperTracking","helperTreasure","helperTracker","helperCoverage","helperPet","helperHealthstone","helperSoulstone","helperOath","oathAssigned","helperDemon","soulstoneParty","soulstoneRaid","soulstoneAssigned","soulstoneAssignedGUID","cleanseEnabled","cleanseTypes","cleanseSelf","cleanseGroup","cleanseTarget","cleanseNearby","cleansePreferAbolish","cleanseBorder","reviveEnabled","reviveGroup","reviveTarget","reviveRebirth","cleanseFirst","combatCleanse","combatCleanseGroup","combatGrid","smartShift","smartPreset"}
@@ -296,7 +296,7 @@ local function decode(text)
 end
 -- private=true (Full check-up): leave out the names on your blacklist, which a public bug report shouldn't carry.
 local PRIVATE={blockedPlayers=true,blockedGuilds=true}
-local privateClassKeys={blessingSaved=true,oathAssigned=true,soulstoneAssigned=true,soulstoneAssignedGUID=true}
+local privateClassKeys={blessingSaved=true,oathAssigned=true,soulstoneAssigned=true,soulstoneAssignedGUID=true,roleMarks=true}
 function B:ExportSettings(private)
   local data={shared={},class={}}
   for key in pairs(shared) do if not (private and PRIVATE[key]) then data.shared[key]=clone(PRIVATE[key] and self:BlacklistStore(key=="blockedGuilds" and "guild" or "player") or self.db[key]) end end

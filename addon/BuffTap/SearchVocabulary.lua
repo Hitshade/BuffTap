@@ -12,6 +12,7 @@ B.SearchIntentTerms={
  ["cleanse.self"]="cleanse combat self",
  ["cleanse.never"]="never cleanse ignore debuff",
  ["interface.language"]="english language interface",
+ ["interface.chatlanguage"]="whisper message request thank",
  ["cons.food"]="food stock lowest first order",
 }
 B.SearchVocabulary={

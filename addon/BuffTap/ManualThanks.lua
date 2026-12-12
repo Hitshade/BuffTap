@@ -216,10 +216,9 @@ function B:UpdateManualThanks()
     end
   end
 end
-local refresh=B.Refresh
-function B:Refresh(...)
-  local result=refresh(self,...); self:UpdateManualThanks(); return result
-end
+B:RegisterRefreshHook("after",function(self)
+  self:UpdateManualThanks()
+end)
 local event=B.HelperEvent
 function B:HelperEvent(kind,...)
   local result=event(self,kind,...)

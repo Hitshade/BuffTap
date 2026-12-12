@@ -260,6 +260,7 @@ end
 
 function B:InvalidateSituationState()
   self.blessingClassList=nil
+  if self.ClearItemSetupPass then self:ClearItemSetupPass() end
   self.groupAttempt=nil; self.groupFallbacks={}; self:CancelTimer("group-outcome")
   self.situationRevision=(self.situationRevision or 0)+1
   self.rankChoiceCache=nil; self.resolveCache=nil; self.coverCache=nil

@@ -251,12 +251,9 @@ function B:UpdateCleansePage(...)
   end
 end
 
-local refresh=B.Refresh
-function B:Refresh(...)
-  local result=refresh(self,...)
+B:RegisterRefreshHook("after",function(self)
   if self.db and not A.Combat() then self:SyncCombatCleanse() end
-  return result
-end
+end)
 local events=CreateFrame("Frame")
 for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","GROUP_ROSTER_UPDATE"}) do events:RegisterEvent(event) end
 events:SetScript("OnEvent",function(_,event)

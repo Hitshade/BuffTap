@@ -1,3 +1,50 @@
+# BuffTap 1.32.11
+
+Performance improvements, defensive hardening, and targeted fixes since 1.32.10.
+
+### Performance optimizations
+- **Item setup pass caching and fast short-circuits (`ItemSetups.lua`, `BuffTap.lua`, `Consumables.lua`, `ManualConsumables.lua`, `Supplies.lua`, `WeaponCoatings.lua`, `Situations.lua`):** Short-circuits `B:Preference` and `B:ActiveItemScope` when no scenario setup is stored for that category, checks saved tables before live API queries in priority order (`raids > instances > groups`), and caches active spec/scope state across a refresh or projection pass (`BeginItemSetupPass` / `EndItemSetupPass` with guaranteed error cleanup) while keeping `PreClick` and direct queries live.
+- **Unfiltered event reductions (`CombatCleanseGrid.lua`, `ThanksDiagnostics.lua`, `Camping.lua`):** Filters `CombatCleanseGrid` `UNIT_NAME_UPDATE` / `UNIT_CONNECTION` / `UNIT_FACTION` events to `player`/`partyN`/`raidN` and skips work when the grid is off and inactive; short-circuits `ThanksUnitEvent` before `SoloThanksAllowed()` when queues are empty; switches `Camping.lua` `UNIT_AURA` registration to `RegisterUnitEvent("UNIT_AURA", "player")` with explicit unit/item-ID guards.
+- **Raid group-cast validation dedupe & Nearby scan narrowing (`Engine.lua`, `Nearby.lua`, `WeaponCoatings.lua`):** Deduplicates repeated failed `Validate(ga)` calls per `(spellID, target)` inside a raid bucket while keeping diagnostic capture verbose; narrows `Nearby.lua` `CheckNearbyNeedSettings()` to the 21 raw `BuffTapDB` keys relevant to Nearby needs (plus shared `nearbyHoldShort`); reuses resolved coating preference in `WeaponCoatings:WeaponActionFor`.
+
+### Defensive hardening & bug fixes (`beta2`)
+- **Nested item-setup pass error unwinding (`Consumables.lua`, `WeaponCoatings.lua`, `ManualConsumables.lua`, `BuffTap.lua`):** Wraps `SelectConsumable`, `SelectWeaponReminder`, and `ManualConsumableProjection` pass bodies in `pcall` via zero-closure module-local helpers so thrown errors cleanly unwind `EndItemSetupPass()` without leaving `itemSetupPassDepth` positive, plus defense-in-depth reset in `BuffTap:Refresh` (resolves the independent release review blocker).
+- **Restricted/secret-value edge guards & combat safety (`Consumables.lua`, `WeaponCoatings.lua`, `Nearby.lua`, `Cleanse.lua`, `Engine.lua`, `Helpers.lua`, `BuffTap.lua`, `Options.lua`, `OptionsStyle.lua`):** Guards `A.Public`/`A.Text`/`A.Number` before comparisons or indexing (including cooldown `enabled`, item spell nil checks, instance `inside`/`kind`, `UnitBuff` name nil checks, `UnitClass`, `GetShapeshiftFormID`, and `OnEvent` `unit`/`arg` comparisons); adds missing `if A.Combat() then return end` guards on `SetCleanseNever`, `SetCleanseBuiltInAllowed`, `cleanseInput` Add/Enter, and collapsible category headers; removes duplicate `SECTION_ICONS["spell availability"]` entry in `OptionsStyle.lua`.
+- **Preview font reuse (`VisualOptions.lua`):** Reuses a single scratch font object when `SetFont` returns `false` on a missing SharedMedia font and caches failed lookups, preventing repeated global `CreateFont` allocations.
+- **Multi-class diagnostics, Nearby cache, Profiles, Search & localized spacing (`Engine.lua`, `Nearby.lua`, `Profiles.lua`, `ProfileOptions.lua`, `SettingsFinder.lua`, `SearchVocabulary.lua`, `OptionsStyle.lua`, `Options.lua`, `SituationOptions.lua`):** Keeps per-class `groupWhyByKey` diagnostics distinct across multiple class buckets; checks shared `db.nearbyHoldShort` in `CheckNearbyNeedSettings()`; exports/imports `roleMarks` in `Profiles.lua` (stripped on private diagnostic exports); adds `OnEnterPressed` submission to profile Create and Rename boxes; adds `"request"` / `"thank"` search terms for `interface.chatlanguage` and registers `settingsBackButton.halo` for accent repaints; widens localized Thank Delay/Emote/Message labels and Spec `Editing`/checkbox text without clipping or overlap.
+
+### Structural cleanup
+- **Flattened refresh pipeline (`BuffTap.lua`, `Helpers.lua`, `Nearby.lua`, `Extras.lua`, `CombatExpiry.lua`, `ManualThanks.lua`, `CombatCleanse.lua`, `CombatCleanseGrid.lua`):** Replaced the 8-deep TOC-order `B:Refresh` wrapper chain with `B:RegisterRefreshHook("before" | "pass" | "after", fn)` preserving exact execution order and `classListPassActive` scope.
+- **Shared folding & minor deduplication (`Engine.lua`, `Consumables.lua`, `Supplies.lua`, `SituationOptions.lua`, `Cleanse.lua`, `Options.lua`, `Camping.lua`):** Exposed shared `A.Fold`, removed duplicated button setup and Cleanse text updates, removed dead `consumablePicker` check and redundant double `L()` lookup, and guarded `UISpecialFrames` writes.
+
+### Deferred items
+- Splitting `Options.lua` and retiring hidden pre-1.32 widgets (`OptionsRefinement.lua`) is deferred to a future architectural pass per owner decision.
+- Other behavior-changing items (such as remaining `T.Row` hover unification and `ConsumableChecklistExplanation` path in `Options.lua`) remain deferred for separate owner approval. (`Onboarding.lua` frame reuse and slider `edit.unsaved` focus-loss reset were already shipped in `1.32.10`.)
+
+### Benchmarks (mocked Lua 5.1)
+Measured in the headless Lua 5.1 (`lupa.lua51`) harness comparing `1.32.10` (BEFORE) vs. `1.32.11-beta2` (AFTER) across six scripted workloads with deterministic behavior traces (`_briefs/006-1.32.11-beta2-hardening-and-fixes-evidence.md`):
+
+| Workload | Latency (median ms) | Lua Heap Alloc (KiB) | Mocked WoW API Calls | `C_Timer` Created | Trace Parity |
+| --- | --- | --- | --- | --- | --- |
+| `startup` (5 trials) | `160.1 -> 199.8` (`+24.8%`, noise) | `40,681.6 -> 40,689.8` (`+0.0%`) | `1,593 -> 759` (`-52.4%`) | `164 -> 164` (`0.0%`) | Exact |
+| `idle` (50 iters) | `5.69 -> 3.19` (`-44.0%`) | `355.9 -> 225.9` (`-36.5%`) | `3,400 -> 300` (`-91.2%`) | `100 -> 0` (`-100%`) | Gameplay exact* |
+| `busy_nearby` (40 plates, 25 iters) | `226.3 -> 249.6` (`+10.3%`, noise) | `18,674.4 -> 18,620.8` (`-0.3%`) | `211,000 -> 189,825` (`-10.0%`) | `50 -> 50` (`0.0%`) | Exact |
+| `raid_40` (40-player outdoor fallback, 15 iters) | `95.69 -> 19.89` (`-79.2%`) | `12,019.8 -> 3,694.6` (`-69.3%`) | `136,620 -> 17,520` (`-87.2%`) | `45 -> 15` (`-66.7%`) | Gameplay exact* |
+| `combat_cycle` (25 cycles) | `53.10 -> 30.39` (`-42.8%`) | `3,268.6 -> 2,335.0` (`-28.6%`) | `37,625 -> 3,025` (`-92.0%`) | `125 -> 125` (`0.0%`) | Gameplay exact* |
+| `switches` (10x spec/ctx/profile/Options) | `415.2 -> 454.0` (`+9.3%`, noise) | `12,291.1 -> 10,862.9` (`-11.6%`) | `301,231 -> 188,761` (`-37.3%`) | `0 -> 0` (`0.0%`) | Exact + `roleMarks` export** |
+
+Benchmark caveats:
+1. Measurements come from the mocked Lua 5.1 harness (`lupa.lua51`), not live WoW Forever profiling; real-client CPU scaling depends on native C-API cost, though eliminated API calls, Lua allocations, and timer creations are real in-client reductions.
+2. `raid_40` models a worst-case outdoor 40-player validation-failure fallback (group buff fails validation across 40 missing recipients); routine single-pass raid refreshes without validation failures will see smaller gains.
+3. Wall-clock timings on `startup`, `busy_nearby`, and `switches` are sensitive to host background load variance across runs, whereas Lua heap allocations (`-0.3%` to `-69.3%`), mocked API calls (`-10.0%` to `-92.0%`), and timer creations (`-66.7%` / `-100%`) remain identical and deterministic.
+4. `*` Trace parity is byte-identical across all gameplay state (`action`, `attrs`, `reason`, `mana`, `range`, `bindings`, `supplies`, `nearby`, `grid`, `prints`); the only timer delta is intentionally dropping spurious `combat-grid-setup` timers triggered by non-group `nameplate` unit events. `**` In `switches`, `ExportSettings(false)` intentionally adds `"roleMarks"={};` and is otherwise byte-identical.
+
+### Validation
+- Full mocked Lua 5.1 release suite (`tests/run_release.py`, `docs/reviews/1.32.11-beta2-full-suite.txt`): **4,750 PASS / 0 FAIL** (including 9 regressions in `tests/test_performance_cleanup_13211.py` and 8 regressions in `tests/test_hardening_fixes_13211.py`).
+- Locale audit (`tools/audit_locales.py`): **9 locale files (11 WoW client locales) x 1,807 keys, 0 errors**.
+- Layout audit (`tests/test_layout_audit.py`): `BASELINE = 0` findings across all 9 classes and all 9 dictionaries.
+- Owner verified `1.32.11-beta1` running smoothly in WoW Forever; `1.32.11-beta2` live gameplay testing is still pending.
+
 # BuffTap 1.32.10
 
 ### Supplies and saved settings

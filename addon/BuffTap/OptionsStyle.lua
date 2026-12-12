@@ -870,6 +870,7 @@ function T.Refresh()
       local color=control.soundEnabled and T.accent or T.muted; control:SetVertexColor(color[1],color[2],color[3],1)
     elseif kind=="accentIcon" then control:SetVertexColor(r,g,b,1)
     elseif kind=="rule" then control:SetColorTexture(unpack(T.rule))
+    elseif kind=="accentBorder" then control:SetBackdropBorderColor(r,g,b,.35)
     end
   end
 end
@@ -999,7 +1000,7 @@ end
 local SECTION_ICONS={["what to remove"]="Cleanse",["never cleanse"]="Blacklist",["who"]="Groups",["resurrection"]="Helpers",
   ["binding"]="Customization",["default sounds"]="Customization",["quick access"]="Helpers",["effect"]="Customization",["icon"]="Customization",
   ["layout"]="Customization",["text"]="Customization",["position"]="Customization",["visible labels"]="Customization",["title bar"]="Customization",
-  ["window appearance"]="Customization",["interface"]="Customization",["how nearby works"]="Nearby",["player list"]="Nearby",["the list"]="Nearby",["current benefits"]="Camping",["all buffs"]="Groups",["on who"]="Groups",["thank-yous"]="Helpers",["everyday helpers"]="Helpers",["combat cleansing"]="Cleanse",["preview"]="Customization",["appearance"]="Customization",["class readiness"]="Buffs",["blessings by class"]="Buffs",["spell availability"]="Buffs",["independent target"]="Buffs",["each buff"]="Buffs",["buffing nearby"]="Nearby",
+  ["window appearance"]="Customization",["interface"]="Customization",["how nearby works"]="Nearby",["player list"]="Nearby",["the list"]="Nearby",["current benefits"]="Camping",["all buffs"]="Groups",["on who"]="Groups",["thank-yous"]="Helpers",["everyday helpers"]="Helpers",["combat cleansing"]="Cleanse",["preview"]="Customization",["appearance"]="Customization",["class readiness"]="Buffs",["blessings by class"]="Buffs",["independent target"]="Buffs",["each buff"]="Buffs",["buffing nearby"]="Nearby",
   ["reminders"]="Buffs",["setup"]="Customization",["oils and stones"]="Weapons",["poisons"]="Weapons",["add to blacklist"]="Blacklist",["sharing"]="Profiles",["rules"]="Customization",
   ["players"]="Groups",["guilds"]="Groups",["default target"]="Customization",["spell availability"]="Target",["default refresh"]="Buffs",
   ["solo thanks"]="Groups",["buff requests"]="Nearby",["conveniences"]="Helpers",["class helpers"]="Buffs",["pet and tracking"]="Buffs",["tracking"]="Target",["track / supply"]="Supplies",["timing and rules"]="Weapons"}

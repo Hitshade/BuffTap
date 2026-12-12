@@ -76,6 +76,8 @@ end
 
 function B:SupplyDefinitions()
   local entries,seen={},{}
+  if self.BeginItemSetupPass then self:BeginItemSetupPass() end
+  local ok,err=pcall(function()
   if self:Preference("weaponReminder") and (self:WeaponReminderClass()=="ROGUE" or self:ItemImbueClass(self:WeaponReminderClass())) then
     for _,hand in ipairs({"main","off"}) do
       local active=hand=="main" and self:Preference("weaponMainHand") or hand=="off" and self:Preference("weaponOffHand")
@@ -141,6 +143,9 @@ function B:SupplyDefinitions()
         icon=icon,itemID=id,detail="Your own tracked item. Stock warning only; BuffTap never uses it."})
     end
   end
+  end)
+  if self.EndItemSetupPass then self:EndItemSetupPass() end
+  if not ok then error(err,0) end
   return entries
 end
 
@@ -277,7 +282,7 @@ function B:SyncSupplies(silent)
   if #newWarnings>0 and not silent then
     if self.db.suppliesChat then
       local parts={}; for _,entry in ipairs(newWarnings) do parts[#parts+1]=self:SupplyWarningText(entry) end
-      self.Print(self:Text(L("Low supplies: %s"),table.concat(parts,"; ")))
+      self.Print(self:Text("Low supplies: %s",table.concat(parts,"; ")))
     end
     if self.db.suppliesSound then self:PlayAlert("supply") end
   end

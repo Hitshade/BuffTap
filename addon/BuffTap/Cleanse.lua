@@ -69,6 +69,7 @@ end
 function B:CleanseNeverIcons() return globalTable(self,"cleanseNeverIcons") end
 function B:CleanseBuiltInAllowed() return globalTable(self,"cleanseBuiltInAllowed") end
 function B:SetCleanseNever(name,blocked,icon)
+  if A.Combat() then return end
   if not A.Text(name) then return end
   name=name:match("^%s*(.-)%s*$"); if name=="" then return end
   local key=name:lower()
@@ -78,6 +79,7 @@ function B:SetCleanseNever(name,blocked,icon)
   self:RequestRefresh("never cleanse changed",0)
 end
 function B:SetCleanseBuiltInAllowed(id,allowed)
+  if A.Combat() then return end
   if not B.CleanseBuiltInNever[id] then return end
   self:CleanseBuiltInAllowed()[id]=allowed and true or nil
   self:RequestRefresh("never cleanse changed",0)
@@ -124,8 +126,8 @@ local function activeAbolish(unit)
     elseif type(UnitBuff)=="function" then
       local ok,n,_,_,_,_,_,_,_,_,id=pcall(UnitBuff,unit,i)
       if not ok then return nil end
-      if n==nil then break end
       if not A.Public(n) then return nil end
+      if n==nil then break end
       local kind=A.Number(id) and ABOLISH_AURAS[id]
       if kind then active[kind]=true end
     else break end
@@ -679,6 +681,7 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   ui.button(pop,"Close",442,-16,100,function() pop:Hide() end)
   f.cleanseInput=ui.editbox(pop,18,-82,372,false); f.cleanseInput:SetMaxLetters(80)
   local function add()
+    if A.Combat() then return end
     local text=f.cleanseInput:GetText()
     if A.Text(text) then B:SetCleanseNever(text,true); f.cleanseInput:SetText(""); f.cleanseInput:ClearFocus(); B:UpdateCleansePage() end
   end
@@ -878,9 +881,6 @@ function B:UpdateCleansePage()
     f.cleanseBorderGlow:SetVertexColor(color[1],color[2],color[3],1)
     f.cleanseBorderGlow:SetShown(d.cleanseBorder==true)
   end
-  local class=A.Class("player")
-  f.cleanseAbolishInfo:SetShown(class=="DRUID" or class=="PRIEST")
-  f.cleanseAbolishInfo:SetText(self:Text(class=="PRIEST" and "Uses Abolish Disease when learned; otherwise Cure Disease." or "Uses Abolish Poison when learned; otherwise Cure Poison."))
   for key,check in pairs(f.cleanseWho) do check:SetChecked(key=="cleanseNearby" and d[key]==true or key~="cleanseNearby" and d[key]~=false) end
   f.cleanseBorder:SetChecked(d.cleanseBorder~=false)
   -- Never list: built-in entries first (locked), then the shared list, by name.

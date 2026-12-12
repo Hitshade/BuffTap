@@ -59,10 +59,7 @@ end
 
 -- Action controls share the same visual treatment as selectors and navigation.
 local function button(parent,text,x,y,w,fn)
-  local b=flatButton(parent,text,x,y,w,fn)
-  b:SetSize(w or 110,26); b:SetPoint("TOPLEFT",x,y); b:SetText(L(text)); b:SetScript("OnClick",fn)
-  fitButtonText(b,w or 110)
-  return b
+  return flatButton(parent,text,x,y,w,fn)
 end
 local function arrowButton(parent,text,x,y,w,fn)
   local b=flatButton(parent,text,x,y,w,fn); b:SetBackdropColor(1,1,1,.04); b:SetBackdropBorderColor(1,1,1,.08)
@@ -1872,10 +1869,10 @@ function B:BuildHelperPage(parent)
       row(f.thanksOutsiders); row(f.thanksResting)
       -- 1.32.1: these two rows are taller, so the dropdowns, the message box and Reset have room to breathe.
       row(nil,nil,function(ry)
-        at(f.thankEmoteLabel,32,ry-15); at(f.thankEmote,100,ry-8)
-        at(f.thankDelayLabel,370,ry-15); at(f.thankDelay,420,ry-8)
+        at(f.thankEmoteLabel,32,ry-15); at(f.thankEmote,108,ry-8)
+        at(f.thankDelayLabel,342,ry-15); at(f.thankDelay,440,ry-8)
       end,40)
-      row(nil,nil,function(ry) at(f.thankMessageLabel,32,ry-15); at(f.thankMessage,106,ry-8); f.thankMessage:SetHeight(26); at(f.thankMessageReset,614,ry-8) end,40)
+      row(nil,nil,function(ry) at(f.thankMessageLabel,32,ry-15); at(f.thankMessage,126,ry-8); f.thankMessage:SetHeight(26); at(f.thankMessageReset,614,ry-8) end,40)
     end
     endCard(f.thanksCard,top)
     -- Everyday helpers
@@ -1898,8 +1895,8 @@ function B:BuildHelperPage(parent)
     f.dismissValue:SetShown(not open); f.dismissLabel:Hide()
     f.thanksSummary:Hide()
     f.thankEmoteLabel:SetText(L("Emote")); f.thankMessageLabel:SetText(L("Message"))
-    for _,w in ipairs({{f.thankEmoteLabel,56},{f.thankDelayLabel,46},{f.thankMessageLabel,56}}) do w[1]:SetWidth(w[2]) end
-    f.thankEmote:SetWidth(222); f.thankDelay:SetWidth(270); f.thankMessage:SetWidth(500); f.dismissMinutes:SetWidth(150)
+    for _,w in ipairs({{f.thankEmoteLabel,72},{f.thankDelayLabel,92},{f.thankMessageLabel,88}}) do w[1]:SetWidth(w[2]) end
+    f.thankEmote:SetWidth(214); f.thankDelay:SetWidth(250); f.thankMessage:SetWidth(480); f.dismissMinutes:SetWidth(150)
   end
   f.layoutConveniences(true)
   addHelp(f.restoreButton,"Restore reminders","Restores dismissed reminders and stronger-buff suppressions. It does not retry paused consumable effects; use Retry reminders on the Consumables page. Camp snooze: Camping > Resume reminder. Stock snooze: Supplies > Restore alerts. Global pause: minimap menu > Resume reminders.")
@@ -2187,6 +2184,7 @@ function B:ChooseConsumable(family,anchor,situation)
       row.benefit:SetWordWrap(false)
       row.stock=label(row,"",448,-9,"GameFontHighlightSmall",124)
       row.categoryHeader=flatButton(f,"",20,-175-(i-1)*34,580,function(btn)
+        if A.Combat() then return end
         local collapsed=f.collapsedTypes[f.family.key]
         collapsed[btn.categoryKey]=not collapsed[btn.categoryKey]
         B:UpdateConsumablePicker()

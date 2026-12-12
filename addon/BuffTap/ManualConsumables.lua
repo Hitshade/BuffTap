@@ -62,10 +62,10 @@ end
 
 -- Projection reads effect state and existing stock/metadata only. It never validates,
 -- confirms uses, starts retries, quarantines items, or installs protected payloads.
-function B:ManualConsumableProjection(auras,cache)
+local function manualConsumableProjectionInner(self,auras,cache)
   local entries,seen={},{}
+  if not self:Preference("consumablesEnabled") then return entries end
   local nextWake
-  if not self.db or not self.db.enabled or not self:Preference("consumablesEnabled") then return entries end
   for _,family in ipairs(self.ConsumableFamilies or {}) do
     if not family.multi and self:ConsumableMode(family)=="manual" and self:ConsumableFamilyEnabled(family) and not self:CategoryRestingPause("consumables",family) then
       local missing,state,_,_,wake=self:ConsumableFamilyState(family,auras)
@@ -102,6 +102,15 @@ function B:ManualConsumableProjection(auras,cache)
       end
     end
   end
+  return entries,nextWake
+end
+
+function B:ManualConsumableProjection(auras,cache)
+  if not self.db or not self.db.enabled then return {} end
+  if self.BeginItemSetupPass then self:BeginItemSetupPass() end
+  local ok,entries,nextWake=pcall(manualConsumableProjectionInner,self,auras,cache)
+  if self.EndItemSetupPass then self:EndItemSetupPass() end
+  if not ok then error(entries,0) end
   return entries,nextWake
 end
 

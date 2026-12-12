@@ -52,6 +52,19 @@ function B:ItemSetupPreview(category,scope,spec)
  end
  return out
 end
+function B:ClearItemSetupPass()
+ if self.itemSetupPassDepth and self.itemSetupPassDepth>0 then self.itemSetupPass={} else self.itemSetupPass=nil end
+end
+function B:BeginItemSetupPass()
+ local depth=(self.itemSetupPassDepth or 0)+1
+ self.itemSetupPassDepth=depth
+ if depth==1 then self.itemSetupPass={} end
+end
+function B:EndItemSetupPass()
+ local depth=(self.itemSetupPassDepth or 0)-1
+ if depth<=0 then self.itemSetupPassDepth=nil; self.itemSetupPass=nil
+ else self.itemSetupPassDepth=depth end
+end
 local function setItemSetupValue(self,category,scope,spec,key,value,mapKey)
  if A.Combat() or categoryFor[key]~=category or not scopes[scope] then return false end
  local target=root(self,spec,true)
@@ -59,6 +72,7 @@ local function setItemSetupValue(self,category,scope,spec,key,value,mapKey)
  local values=target[category][scope]
  if type(values)~='table' then values=self:ItemSetupPreview(category,scope,spec); target[category][scope]=values end
  if mapKey~=nil then values[key]=values[key] or {}; values[key][mapKey]=value else values[key]=copy(value) end
+ self:ClearItemSetupPass()
  return self:SituationChanged()
 end
 function B:SetItemSetupValue(category,key,value,mapKey)
@@ -69,7 +83,7 @@ function B:ResetItemSetup(category)
  local scope=self:ItemEditScope(category); if not scopes[scope] then return end
  local spec=self:EditSpec(); local target=root(self,spec,true); target[category]=target[category] or {}
  if spec then target[category][scope]=false else target[category][scope]=nil end
- self:SituationChanged(); self:Options()
+ self:ClearItemSetupPass(); self:SituationChanged(); self:Options()
 end
 function B:MigrateItemLocations()
  if not self.db or self.db.itemLocationsMigrated==1 then return end
@@ -170,7 +184,7 @@ function B:NormalizeItemSetups()
  end
  cleanRoot(source,out)
  for i=1,2 do out.spec[i]={}; cleanRoot(type(source.spec)=='table' and source.spec[i],out.spec[i],i) end
- self.db.itemSetups=out; self.itemSetupEditors=nil
+ self.db.itemSetups=out; self.itemSetupEditors=nil; self:ClearItemSetupPass()
 end
 -- Read scope facts each time, including at PreClick: an event cannot leave a stale setup castable.
 local function matches(self,scope)
@@ -179,12 +193,47 @@ local function matches(self,scope)
  local context=self:DetectSituation()
  return A.Call(IsInRaid)==true or A.Call(IsInGroup)==true or context=='party' or context=='raid'
 end
-function B:ActiveItemScope(category)
- local spec=self:ActiveSpec(); local chosen='everywhere'
- for _,scope in ipairs({'groups','instances','raids'}) do
-  if matches(self,scope) and type(saved(self,category,scope,spec))=='table' then chosen=scope end
+local function activeSpecForPass(self)
+ local cache=self.itemSetupPass
+ if cache then
+  if cache.spec~=nil then return cache.spec or nil end
+  local spec=self:ActiveSpec()
+  cache.spec=spec or false
+  return spec
  end
- return chosen
+ return self:ActiveSpec()
+end
+local function matchesForPass(self,scope)
+ local cache=self.itemSetupPass
+ if cache then
+  local m=cache[scope]
+  if m~=nil then return m end
+  m=matches(self,scope)
+  cache[scope]=m
+  return m
+ end
+ return matches(self,scope)
+end
+local function hasCategorySetup(all,category)
+ if type(all)~='table' then return false end
+ if all[category] and next(all[category])~=nil then return true end
+ local sp=all.spec
+ if sp then
+  for i=1,2 do
+   local entry=sp[i]
+   if entry and entry[category] and next(entry[category])~=nil then return true end
+  end
+ end
+ return false
+end
+function B:ActiveItemScope(category)
+ local all=self.db and self.db.itemSetups
+ if not hasCategorySetup(all,category) then return 'everywhere' end
+ local spec=activeSpecForPass(self)
+ for _,scope in ipairs({'raids','instances','groups'}) do
+  if type(saved(self,category,scope,spec))=='table' and matchesForPass(self,scope) then return scope end
+ end
+ return 'everywhere'
 end
 function B:SetActiveConsumablesEnabled(on)
  if A.Combat() then return end
@@ -193,6 +242,7 @@ function B:SetActiveConsumablesEnabled(on)
  if scope=="everywhere" then
   if spec then self:SetSpecValue(spec,"consumables","consumablesEnabled",on)
   else self.db.consumablesEnabled=on end
+  self:ClearItemSetupPass()
   return
  end
  return setItemSetupValue(self,"consumables",scope,spec,"consumablesEnabled",on)
@@ -204,15 +254,18 @@ function B:SetActiveConsumableChoice(family,itemID)
  if family.multi then self:ToggleElixir(itemID)
  else self:EditorSettings('consumables').consumableChoices[family.key]=itemID end
  self.editSpec=oldSpec; self.itemEditScopes=oldScopes
+ self:ClearItemSetupPass()
 end
 local preference=B.Preference
 function B:Preference(key)
  local category=categoryFor[key]; if not category then return preference(self,key) end
- local spec=self:ActiveSpec(); local chosen
- for _,scope in ipairs({'groups','instances','raids'}) do
-  if matches(self,scope) then local value=saved(self,category,scope,spec); if type(value)=='table' then chosen=value end end
+ local all=self.db and self.db.itemSetups
+ if not hasCategorySetup(all,category) then return preference(self,key) end
+ local spec=activeSpecForPass(self)
+ for _,scope in ipairs({'raids','instances','groups'}) do
+  local value=saved(self,category,scope,spec)
+  if type(value)=='table' and matchesForPass(self,scope) then return value[key] end
  end
- if chosen then return chosen[key] end
  return preference(self,key)
 end
 local editor=B.EditorSettings

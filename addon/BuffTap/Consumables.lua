@@ -8,16 +8,7 @@ local A=B.API
 -- Consumables are deliberately whitelist-driven. Unknown items are never turned
 -- into secure actions, so beta database changes fail by omission rather than by
 -- guessing from tooltip text.
-local normCache,normCount={},0
-local function norm(v)
-  if not A.Text(v) then return "" end
-  local cached=normCache[v]
-  if cached then return cached end
-  cached=v:lower():gsub("%s*%b()$", "")
-  if normCount>=2000 then normCache,normCount={},0 end
-  normCache[v]=cached; normCount=normCount+1
-  return cached
-end
+local norm=A.Fold
 
 function B:ConsumableEquipped(item)
   if not item or not item.equippedSlot then return true end
@@ -88,8 +79,9 @@ local function safeCooldown(itemID,slot)
   else ok,startTime,duration,enabled=pcall(fn,itemID) end
   if not ok then return nil,nil,nil,"item cooldown API failed" end
   -- Some clients report the enabled flag as 1/0 instead of true/false.
+  if not A.Public(enabled) then return nil,nil,nil,"item cooldown unreadable" end
   if enabled==1 then enabled=true elseif enabled==0 then enabled=false end
-  if not A.Number(startTime) or not A.Number(duration) or not A.Public(enabled) or type(enabled)~="boolean" then
+  if not A.Number(startTime) or not A.Number(duration) or type(enabled)~="boolean" then
     return nil,nil,nil,"item cooldown unreadable"
   end
   return startTime,duration,enabled,nil
@@ -749,8 +741,7 @@ function B:PruneConfirmedConsumables()
   end
 end
 
-function B:SelectConsumable()
-  self:PruneConfirmedConsumables()
+local function selectConsumableInner(self)
   if not self.db or not self:Preference("consumablesEnabled") then return nil,"consumables disabled" end
   local resting=self:Preference("consumablesPauseResting") and A.Call(IsResting)==true; if resting then return nil,"consumables paused while resting" end
   if self.stats then self.stats.consumableSelects=(self.stats.consumableSelects or 0)+1 end
@@ -767,6 +758,15 @@ function B:SelectConsumable()
     end
   end
   return nil,"no consumable action"
+end
+
+function B:SelectConsumable()
+  self:PruneConfirmedConsumables()
+  if self.BeginItemSetupPass then self:BeginItemSetupPass() end
+  local ok,action,reason=pcall(selectConsumableInner,self)
+  if self.EndItemSetupPass then self:EndItemSetupPass() end
+  if not ok then error(action,0) end
+  return action,reason
 end
 
 -- Pre/PostClick run for both input phases; neither proves an item was used.

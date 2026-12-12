@@ -86,6 +86,8 @@ import test_thanks_identity
 import test_review_corrections
 import test_directed_thanks
 import test_performance_beta
+import test_performance_cleanup_13211
+import test_hardening_fixes_13211
 import test_corrections11611
 import test_camping
 import test_options1170

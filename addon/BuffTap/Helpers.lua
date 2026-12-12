@@ -229,7 +229,7 @@ local gatheringIDs={[2383]=true,[2580]=true,[8388]=true,[43308]=true,[2481]=true
 local function trackerUsable(id)
   if id~=5225 then return true end
   local ok,form=pcall(GetShapeshiftFormID)
-  return ok and form==1
+  return ok and A.Number(form) and form==1
 end
 function B:GatheringTrackers(includeTreasure)
   local out={}
@@ -258,7 +258,7 @@ end
 function B:TrackingChoices()
   local out,seen={},{}
   for _,e in ipairs(self:GatheringTrackers()) do e.learned=true; out[#out+1]=e; seen[e.id]=true end
-  local ok,_,class=pcall(UnitClass,"player"); if not ok then class=nil end
+  local ok,_,class=pcall(UnitClass,"player"); if not ok or not A.Text(class) then class=nil end
   for _,b in ipairs(self.Buffs or {}) do
     if b.kind=="tracking" and (b.class==class or b.class=="ALL") then
       local known=false
@@ -854,9 +854,7 @@ function B:HelperEvent(event,arg,arg2,spellID)
   end
 end
 
-local originalRefresh=B.Refresh
-function B:Refresh(...)
-  originalRefresh(self,...)
+B:RegisterRefreshHook("pass",function(self)
   if A.Combat() or not self.db or not self.db.enabled then
     self.helperThankSeen=nil
     if self.coverageFrame then self.coverageFrame:Hide() end
@@ -865,7 +863,7 @@ function B:Refresh(...)
   if self:HelperEnabled("helperDiscovery") and self.helperDiscoverDirty then self:DiscoverConsumables() end
   if self:HelperEnabled("helperThanks") and not self.helperThankSeen then self:ObserveSoloThanks() end
   if self.UpdateCoverageDisplay then self:UpdateCoverageDisplay() end
-end
+end)
 
 function B:RefreshBuffCastAuras(attempt)
   if A.Combat() or not self.db.enabled or not attempt or A.Call(UnitGUID,attempt.unit)~=attempt.guid then return end
