@@ -242,6 +242,11 @@ end
 
 function B:OrderedConsumableItems(family,counts,settings)
   local items=family and family.items or {}
+  if self:ConsumableAutoType(family,settings)~="all" then
+    local filtered={}
+    for _,item in ipairs(items) do if self:ConsumableAutoTypeMatches(family,item,settings) then filtered[#filtered+1]=item end end
+    items=filtered
+  end
   local mode=self:ConsumableAutoOrder(family,settings)
   if mode=="list" then return items end
   if not counts then local cache=self:RebuildConsumableCache(false); counts=cache and cache.counts or {} end
@@ -616,6 +621,7 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
   if not A.Number(info.minLevel) or not A.Number(level) or level<info.minLevel then return false,"item level unavailable or not met" end
   local configured=self:ConsumableChoiceID(family)
   if configured and configured~=action.itemID then return false,"preferred item changed" end
+  if not configured and not self:ConsumableAutoTypeMatches(family,static) then return false,"Auto type changed" end
   local count,why
   if forceInventory then count,why=safeItemCount(action.itemID)
   else count,why=self:ConsumableCount(action.itemID) end

@@ -1,3 +1,25 @@
+# BuffTap 1.32.7
+
+Food and Flask are grouped by benefit and sorted by name within each group. Click a heading to collapse it. Search still shows matching items from collapsed groups.
+
+## Added
+- Optional curated effect-type filters for Food and Flask Auto selection. New class-owned consumableAutoTypes map follows existing baseline/spec layers and complete scenario snapshots. Default Any type is unstored and preserves prior Auto behavior; explicit item choices bypass Auto filtering.
+- A compact ConsumableTypes module classifies supported foods by verified effect IDs and flasks by item ID. No parsing of localized runtime tooltip text, class/spec guessing or new polling. Unknown/unclassified items are excluded from a specific type, while Any type retains the existing catalog.
+- The existing ordered-candidate path filters before list/lowest-stock/lowest-level sorting, so action selection, preview and click-only icons agree. Click validation rejects an Auto item after its type changes. Supplies aggregate only matching items, while explicitly selected items remain authoritative.
+- Food/Flask chooser uses its existing category row for Auto type, disabled while an explicit item is selected. Elixir browsing remains a display filter. Chosen purpose and candidate are shown on the main row. All new UI keys translated across nine dictionaries.
+
+## Catalog audit
+- Fresh item tooltips for all 219 whitelist entries across 610 preserved candidates: every configured use-spell link present, zero current-whitelist fetch errors. Food/Flask subset is 135 items. Method, results and limitations: docs/reviews/consumables-1.32.7/AUDIT-REPORT.md. Raw tooltip captures were kept locally and are not committed.
+- Replaced generic Classic/Forever Flask notes with current effects. Natural flasks are grouped by their always-present Stamina; their conditional secondary bonuses are described but not exposed as universally available Auto targets.
+- Existing food/flask coverage and replacement policy is unchanged. Other candidate records are not automatically added from tooltip existence alone; acquisition and feature-scope verification remain necessary.
+
+## Validation
+- Full release suite (single fresh run): **4,722 PASS / 0 FAIL**, exit 0, mocked Lua 5.1 only. Log: `docs/reviews/1.32.7-full-suite.txt`. New regressions in `tests/test_consumable_types_1327.py` are registered in `tests/run_release.py`.
+- The owner accepted the installed 1.32.7-beta2 in WoW Forever. That review is not exhaustive native-client coverage across classes, raids or languages; no other live-client verification is claimed.
+
+## Thanks
+Inspired by **tinect**'s contribution of purpose-based weapon coating Auto choices.
+
 # BuffTap 1.32.6
 
 ## Added

@@ -112,7 +112,7 @@ function B:SupplyDefinitions()
       if chosen or not family.explicitChoice then
         local ids,effects={},{}; local name=family.name; local icon
         for _,item in ipairs(family.items or {}) do
-          if not item.equippedSlot and (not chosen or chosen==item.id) then
+          if not item.equippedSlot and ((chosen and chosen==item.id) or (not chosen and self:ConsumableAutoTypeMatches(family,item))) then
             ids[#ids+1]=item.id
             effects[item.id]=item.useSpell
             if chosen then name=item.name or name; icon=item.icon end

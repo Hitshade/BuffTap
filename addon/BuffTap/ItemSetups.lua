@@ -5,9 +5,9 @@ local A=B.API
 local scopes={groups=true,instances=true,raids=true}
 local fields={
  weapons={'weaponReminder','weaponMainHand','weaponOffHand','weaponChoices','weaponCoatings','weaponSeconds','weaponLocation','weaponApply','weaponReplace','weaponSkipEmpty','weaponsPauseResting'},
- consumables={'consumablesEnabled','consumableFamilies','consumableChoices','consumableSeconds','consumableModes','consumableLocations','consumableAutoOrder','consumablesPauseResting','consumableHideEmpty'},
+ consumables={'consumablesEnabled','consumableFamilies','consumableChoices','consumableSeconds','consumableModes','consumableLocations','consumableAutoOrder','consumableAutoTypes','consumablesPauseResting','consumableHideEmpty'},
 }
-local maps={weaponChoices=true,weaponCoatings=true,consumableFamilies=true,consumableChoices=true,consumableSeconds=true,consumableModes=true,consumableLocations=true,consumableAutoOrder=true}
+local maps={weaponChoices=true,weaponCoatings=true,consumableFamilies=true,consumableChoices=true,consumableSeconds=true,consumableModes=true,consumableLocations=true,consumableAutoOrder=true,consumableAutoTypes=true}
 local categoryFor={}; for category,list in pairs(fields) do for _,key in ipairs(list) do categoryFor[key]=category end end
 local function copy(v)
  if type(v)~='table' then return v end

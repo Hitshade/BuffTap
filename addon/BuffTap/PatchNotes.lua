@@ -2,6 +2,13 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.7",title="Auto food and flasks by benefit",items={
+  "Browse Food and Flask by benefit. Click a category to collapse it, or search directly for an item.",
+  "Food and Flask item choosers now offer an optional Auto type, such as Strength food or a Mana flask. Any type keeps the previous behavior. Select Auto first if you have a specific item chosen.",
+  "Lowest stock first and Lowest level first work within your chosen type. If you carry no matching item, Auto does not substitute another benefit. Scenario and spec setups keep their own choices.",
+  "A specific chosen item still takes priority. Existing food and flask buffs are preserved, and ordinary use restrictions remain.",
+  "Reviewed the consumable mappings and clarified Flask benefits, including the zone-limited extra bonuses on Natural flasks.",
+  "Thanks to tinect for the weapon Auto selection idea that inspired these filters!"}},
  {version="1.32.6",title="Item choices for each situation",items={
   "Weapons and Consumables now have Solo, Group, Dungeons and raids, and Raids only buttons below the spec controls, replacing the old Where dropdowns. Existing location choices move into their matching tab automatically.",
   "Changing a choice gives that tab its own settings. Unchanged tabs follow broader choices: Raids only takes priority over Dungeons and raids, then Group, then Solo. Use Follow broader setups to undo a tab's changes.",
@@ -70,8 +77,6 @@ B.PatchNotes={
   "Food and Flask can use up older stock: in the item chooser, set Auto order to Lowest stock first or Lowest level first. Either may use a weaker item before a better one. Items above your level are still skipped, a chosen item always wins, and List order stays the default.",
   "Thank you, chinibop, for suggesting the option to use up your remaining food stock first!",
   "Thank you, Fastpoke, for suggesting settings search!"}},
- {version="1.30.16",title="Weapon reminders where you want them",items={
-  "Weapons now offers Everywhere or Dungeons and raids in its settings card. Applies to oils, stones, poisons and class imbues, with separate Party, Raid and spec choices. Everywhere keeps the previous behavior. Thanks, robotrex71457!"}},
 
 }
 function B:PatchNotesUnread()

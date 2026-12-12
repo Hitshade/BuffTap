@@ -43,14 +43,14 @@ B.ConsumableFamilies = {
       "Flask of Natural Precision","Flask of Natural Swiftness","Flask of Supreme Power",
       "Flask of Petrification","Flask of the Titans","Flask of Chromatic Resistance"},
     items={
-      {id=274273,useSpell=1293740,auraIDs={1293740},name="Flask of Natural Accuracy",note="Forever"},
-      {id=274274,useSpell=1293741,auraIDs={1293741},name="Flask of Natural Aggression",note="Forever"},
-      {id=274275,useSpell=1293742,auraIDs={1293742},name="Flask of Natural Precision",note="Forever"},
-      {id=274276,useSpell=1293743,auraIDs={1293743},name="Flask of Natural Swiftness",note="Forever"},
-      {id=13510,useSpell=17626,auraIDs={17626},name="Flask of the Titans",note="Classic"},
-      {id=13511,useSpell=17627,auraIDs={17627},name="Flask of Distilled Wisdom",note="Classic"},
-      {id=13512,useSpell=17628,auraIDs={17628},name="Flask of Supreme Power",note="Classic"},
-      {id=13513,useSpell=17629,auraIDs={17629},name="Flask of Chromatic Resistance",note="Classic"},
+      {id=274273,useSpell=1293740,auraIDs={1293740},name="Flask of Natural Accuracy",note="30 Stamina for 2 hours; adds 2% Hit Chance only in Mount Hyjal, Hyjal Summit and Barrow Deeps."},
+      {id=274274,useSpell=1293741,auraIDs={1293741},name="Flask of Natural Aggression",note="30 Stamina for 2 hours; adds 2% Critical Strike Chance only in Mount Hyjal, Hyjal Summit and Barrow Deeps."},
+      {id=274275,useSpell=1293742,auraIDs={1293742},name="Flask of Natural Precision",note="30 Stamina for 2 hours; adds 2% reduced chance to be dodged or parried only in Mount Hyjal, Hyjal Summit and Barrow Deeps."},
+      {id=274276,useSpell=1293743,auraIDs={1293743},name="Flask of Natural Swiftness",note="30 Stamina for 2 hours; adds 2% Haste only in Mount Hyjal, Hyjal Summit and Barrow Deeps."},
+      {id=13510,useSpell=17626,auraIDs={17626},name="Flask of the Titans",note="1200 maximum health for 2 hours. Persists through death."},
+      {id=13511,useSpell=17627,auraIDs={17627},name="Flask of Distilled Wisdom",note="2000 maximum mana for 2 hours. Persists through death."},
+      {id=13512,useSpell=17628,auraIDs={17628},name="Flask of Supreme Power",note="150 spell damage for 2 hours. Persists through death."},
+      {id=13513,useSpell=17629,auraIDs={17629},name="Flask of Chromatic Resistance",note="25 resistance to all schools of magic for 2 hours. Persists through death."},
     },
   },
   {
@@ -308,6 +308,7 @@ local function displayMetadata(item,kind)
   item.benefitShort=(note:match("^(.-)[%.] ?") or note):gsub("Additionally,.*$",""):gsub("%s+$","")
 end
 for _,item in ipairs(food.items or {}) do displayMetadata(item,"food") end
+for _,family in ipairs(B.ConsumableFamilies) do if family.key=="flask" then for _,item in ipairs(family.items) do displayMetadata(item,"flask") end end end
 for _,item in ipairs(elixir.items or {}) do displayMetadata(item,"elixir") end
 local ELIXIR_LINES={
   agility={2457,3390,8949,9187,13452}, strength={2454,3391,9206,250349}, fortitude={2458,3825,250334,250335},

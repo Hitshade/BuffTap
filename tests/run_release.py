@@ -1,3 +1,4 @@
+__import__('test_consumable_types_1327')
 __import__('test_weapon_group_1326')
 __import__('test_neon_review_1323')
 __import__('test_customization_polish_132')

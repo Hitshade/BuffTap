@@ -1,12 +1,14 @@
-# BuffTap 1.32.6
+# BuffTap 1.32.7
 
-## Different item choices for different situations
-Weapons and Consumables each have **Solo**, **Group**, **Dungeons and raids**, and **Raids only** buttons on a row below **Different settings per spec**, replacing the old **Where** dropdowns on both pages. Choose a situation button, then use the controls below to configure that setup for any class, including Shaman imbues, Rogue poisons, oils, stones, food, flasks, elixirs and utility items.
+Food and Flask are grouped by benefit and sorted by name within each group. Click a heading to collapse it. Search still shows matching items from collapsed groups.
 
-**Solo** is your baseline, and **Group**, **Dungeons and raids**, and **Raids only** follow broader choices until you change something on that tab. Any previous **Where** restrictions (for example, Elixirs set to Dungeons and raids) move into their matching tab automatically when you update. BuffTap uses the most specific configured tab that matches where you are: Raids only, then Dungeons and raids, then Group, then Solo. **Follow broader setups** removes a tab's custom changes.
+## Choose the benefit, let Auto choose the carried item
+Open **Consumables**, pick the scenario and spec you want to edit, then click **Choose** for Food or Flask. With **Auto** selected, the **Auto type** dropdown lets you choose a benefit such as Strength, Intellect, Healing or Mana where supported. **Any type** keeps the previous selection behavior.
 
-Removing the duplicate per-card **Where** dropdowns also gives Consumables a full-width refresh row and simplifies the **Timing and rules** card on Weapons. The spec switch and Spec 1 / Spec 2 buttons retain their own row; simply viewing another tab never changes the active setup in game.
+Your Auto order applies inside that type: Lowest stock first uses the smallest total carried supply among matching items; Lowest level first also stays within the type. Auto does not switch to an unrelated benefit if matching stock runs out. A specific item choice still wins; select Auto again to edit its type.
 
-Also fixed the off-hand weapon switch overlapping a heading on classes with one class-imbue row, anchored the footer status properly at the bottom of the taller window, and updated the town status message to say **Class buffs pause in cities and inns.** whenever weapon, consumable, or nearby reminders remain active while resting.
+These choices save separately with your scenario and spec setups. Existing food or flask buffs remain protected. Click-only reminders, the normal binding, previews and Supplies tracking use the same type selection.
 
-Thank you, **noci__**, for asking about different imbues while questing and grouped!
+The catalog audit refreshed current item mapping evidence and clarified Flask descriptions. Natural flasks appear under Stamina, which they grant generally; their extra bonuses apply only in the named raid zones shown in their descriptions.
+
+Thanks to **tinect** for the weapon Auto choices that inspired this extension.

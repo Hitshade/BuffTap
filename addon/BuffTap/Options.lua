@@ -1444,12 +1444,14 @@ local function consumableChoiceLabel(family,settings)
   if not id then
     if family.explicitChoice then return L("Choose an item"),familyIcon(family) end
     local item=B.PreferredConsumableItem and B:PreferredConsumableItem(family,settings)
+    local kind=B:ConsumableAutoType(family,settings)
+    local typeLabel=kind~="all" and L("Auto: %s",B:ConsumableAutoTypeName(kind))
     if item then
       local info=B.ConsumableItemInfo and B:ConsumableItemInfo(item.id,item)
       local name=(info and info.name) or item.name or ("Item "..tostring(item.id))
-      return L("Best available: %s",name), (info and info.texture or B:IconFor(item.id,item.useSpell,item.icon))
+      return typeLabel and (typeLabel..": "..name) or L("Best available: %s",name), (info and info.texture or B:IconFor(item.id,item.useSpell,item.icon))
     end
-    return L("Best available (none in bags)"),familyIcon(family)
+    return typeLabel and (typeLabel..L(" (none in bags)")) or L("Best available (none in bags)"),familyIcon(family)
   end
   for _,item in ipairs(family.items or {}) do
     if item.id==id then
@@ -1457,7 +1459,7 @@ local function consumableChoiceLabel(family,settings)
       return (info and info.name or item.name), (info and info.texture or B:IconFor(item.id,item.useSpell,item.icon))
     end
   end
-  return L("Best available (none in bags)"),familyIcon(family)
+  return typeLabel and (typeLabel..L(" (none in bags)")) or L("Best available (none in bags)"),familyIcon(family)
 end
 
 -- Helpers share the main window and tab lifecycle. Compact descriptions keep
@@ -2091,7 +2093,16 @@ function B:ChooseConsumable(family,anchor,situation)
     f.bags=check(f,L("In bags only"),410,-54,function(c) B.pickerBagsOnly=c:GetChecked()==true; B.db.pickerBagsOnly=B.pickerBagsOnly; f.offset=0; B:UpdateConsumablePicker() end)
     f.category=selector(f,L("Category: All"),20,-88,606,
       function() return f.categoryChoices or {{key="all",name="All"}} end,
-      function(key) f.categoryKey=key; f.offset=0; B:UpdateConsumablePicker() end,"scroll")
+      function(key)
+        if B:ConsumableAutoTypeApplies(f.family) then
+          if B:ConsumableChoiceID(f.family,B:EditorSettings("consumables")) then return end
+          B:SetConsumableAutoType(f.family,key); B:Options()
+        else f.categoryKey=key end
+        f.offset=0; B:UpdateConsumablePicker()
+      end,"scroll")
+    f.category.getSelection=function()
+      return B:ConsumableAutoTypeApplies(f.family) and B:ConsumableAutoType(f.family,B:EditorSettings("consumables")) or f.categoryKey or "all"
+    end
     f.auto=flatButton(f,"",20,-120,330,function()
       if A.Combat() then return end
       if f.situation then B:SetSituationValue(f.situation,"consumables","consumableChoices",nil,f.family.key) else B:SetConsumableChoice(f.family,nil); B:InvalidateConsumables(); B:RequestRefresh("auto selected",0) end; B:Options(); B:UpdateConsumablePicker()
@@ -2127,6 +2138,14 @@ function B:ChooseConsumable(family,anchor,situation)
       row.name=label(row,"",62,-3,"GameFontHighlightSmall",380)
       row.benefit=label(row,"",62,-18,"GameFontDisableSmall",380)
       row.stock=label(row,"",448,-9,"GameFontHighlightSmall",124)
+      row.categoryHeader=flatButton(f,"",20,-175-(i-1)*34,580,function(btn)
+        local collapsed=f.collapsedTypes[f.family.key]
+        collapsed[btn.categoryKey]=not collapsed[btn.categoryKey]
+        B:UpdateConsumablePicker()
+      end)
+      row.categoryHeader:SetHeight(32)
+      row.categoryHeader.searchCoverageExclusion="Item chooser category heading."
+      row.categoryHeader:Hide()
       f.rows[i]=row
     end
     f.scroll=CreateFrame("Slider",nil,f,"OptionsSliderTemplate"); f.scroll:SetOrientation("VERTICAL")
@@ -2177,31 +2196,82 @@ function B:UpdateConsumablePicker()
   local f=self.itemPicker
   if not f or not f.family or A.Combat() then return end
   local family=f.family; local list={}; local query=(f.search:GetText() or ""):lower()
-  local categoryNames={all="All",stamina="Stamina",strength="Strength",agility="Agility",intellect="Intellect",spirit="Spirit",["attack-power"]="Attack Power",["spell-power"]="Spell Power",healing="Healing",armor="Armor / Defense",health="Health / Fortitude",regeneration="Regeneration",resistance="Resistance",hybrid="Hybrid",other="Other"}
-  local populated={}; for _,item in ipairs(family.items or {}) do for _,key in ipairs(item.displayCategories or {}) do populated[key]=true end end
-  f.categoryChoices={{key="all",name="All"}}
-  for _,key in ipairs({"stamina","strength","agility","intellect","spirit","attack-power","spell-power","healing","armor","health","regeneration","resistance","hybrid","other"}) do if populated[key] then f.categoryChoices[#f.categoryChoices+1]={key=key,name=categoryNames[key]} end end
-  if not f.categoryKey or (f.categoryKey~="all" and not populated[f.categoryKey]) then f.categoryKey="all"; f.offset=0 end
-  f.category:SetShown(family.key=="food" or family.children==B.ElixirFamilies)
-  f.category:SetText(L("Category: %s",L(categoryNames[f.categoryKey] or "All")))
-  local selected=self:ConsumableChoiceID(family,self:EditorSettings("consumables"))
+  local settings=self:EditorSettings("consumables")
+  local selected=self:ConsumableChoiceID(family,settings)
+  local typed=self:ConsumableAutoTypeApplies(family)
+  if typed then
+    f.categoryChoices=self:ConsumableAutoTypeChoices(family)
+    f.category:SetText(L("Auto type: %s",self:ConsumableAutoTypeName(self:ConsumableAutoType(family,settings))))
+    f.category:SetEnabled(not selected)
+    addHelp(f.category,"Auto type","Auto considers only items of this type, then applies your Auto order within that type. A specific chosen item always wins. Select Auto to change the type. Saved for the setup and spec you are editing.")
+    f.category.searchCoverageExclusion="Food and Flask Auto types are reached through their item chooser."
+  else
+    f.category:SetScript("OnEnter",nil); f.category:SetScript("OnLeave",nil)
+    local categoryNames={all="All",stamina="Stamina",strength="Strength",agility="Agility",intellect="Intellect",spirit="Spirit",["attack-power"]="Attack Power",["spell-power"]="Spell Power",healing="Healing",armor="Armor / Defense",health="Health / Fortitude",regeneration="Regeneration",resistance="Resistance",hybrid="Hybrid",other="Other"}
+    local populated={}; for _,item in ipairs(family.items or {}) do for _,key in ipairs(item.displayCategories or {}) do populated[key]=true end end
+    f.categoryChoices={{key="all",name="All"}}
+    for _,key in ipairs({"stamina","strength","agility","intellect","spirit","attack-power","spell-power","healing","armor","health","regeneration","resistance","hybrid","other"}) do if populated[key] then f.categoryChoices[#f.categoryChoices+1]={key=key,name=categoryNames[key]} end end
+    if not f.categoryKey or (f.categoryKey~="all" and not populated[f.categoryKey]) then f.categoryKey="all"; f.offset=0 end
+    f.category:SetText(L("Category: %s",L(categoryNames[f.categoryKey] or "All")))
+    f.category:SetEnabled(true)
+  end
+  f.category:SetShown(typed or family.children==B.ElixirFamilies)
   for _,item in ipairs(family.items or {}) do
     local count=self:ConsumableCount(item.id)
     if not f.bags:GetChecked() or count>0 then
       local info=self.ConsumableItemInfo and self:ConsumableItemInfo(item.id,item)
       local name=(info and info.name) or item.name
-      local categoryMatch=f.categoryKey=="all"
-      for _,key in ipairs(item.displayCategories or {}) do if key==f.categoryKey then categoryMatch=true end end
+      local categoryMatch
+      if typed then categoryMatch=selected~=nil or self:ConsumableAutoTypeMatches(family,item,settings)
+      else
+        categoryMatch=f.categoryKey=="all"
+        for _,key in ipairs(item.displayCategories or {}) do if key==f.categoryKey then categoryMatch=true end end
+      end
       if categoryMatch and (query=="" or name:lower():find(query,1,true) or item.name:lower():find(query,1,true) or tostring(item.id):find(query,1,true)) then
         list[#list+1]={id=item.id,name=name,count=count,note=item.note,benefitShort=item.benefitShort,icon=item.icon,equippedSlot=item.equippedSlot}
       end
     end
   end
   table.sort(list,function(a,b)
-    if (a.count>0)~=(b.count>0) then return a.count>0 end
+    if not typed and (a.count>0)~=(b.count>0) then return a.count>0 end
     if a.name==b.name then return a.id<b.id end
-    return a.name<b.name
+    return a.name:lower()<b.name:lower()
   end)
+  local matchingCount=#list
+  if typed then
+    f.collapsedTypes=f.collapsedTypes or {}
+    local collapsed=f.collapsedTypes[family.key] or {}
+    f.collapsedTypes[family.key]=collapsed
+    local activeType=not selected and self:ConsumableAutoType(family,settings) or "all"
+    local categories={}
+    for _,choice in ipairs(f.categoryChoices) do
+      if choice.key~="all" and (activeType=="all" or activeType==choice.key) then
+        categories[#categories+1]={key=choice.key,name=self:ConsumableAutoTypeName(choice.key)}
+      end
+    end
+    table.sort(categories,function(a,b) return a.name:lower()<b.name:lower() end)
+    local grouped={}
+    for _,category in ipairs(categories) do
+      local members={}
+      for _,item in ipairs(list) do
+        if (self.ConsumableTypesByItem[item.id] or {})[category.key] then
+          members[#members+1]=item
+        end
+      end
+      if #members>0 then
+        local closed=query=="" and collapsed[category.key]
+        if query=="" then
+          category.caption=(closed and "+  " or "-  ")..category.name.." ("..#members..")"
+          grouped[#grouped+1]=category
+        end
+        if not closed then
+          for _,item in ipairs(members) do grouped[#grouped+1]=item end
+        end
+      end
+    end
+    -- Search shows each matching item once and ignores collapsed headings.
+    if query=="" then list=grouped end
+  end
   f.maxOffset=math.max(0,#list-8); f.offset=math.max(0,math.min(f.offset or 0,f.maxOffset))
   f.scroll.silent=true; f.scroll:SetMinMaxValues(0,math.max(1,f.maxOffset)); f.scroll:SetValue(f.offset); f.scroll.silent=false
   f.scroll:SetShown(f.maxOffset>0); f.empty:SetShown(#list==0)
@@ -2217,7 +2287,12 @@ function B:UpdateConsumablePicker()
   f.auto:SetText(L(autoText)..(not selected and ("  |cffff6b13"..L("(selected)").."|r") or ""))
   for i,row in ipairs(f.rows) do
     local item=list[f.offset+i]
-    if item then
+    row.categoryHeader:SetShown(item~=nil and item.caption~=nil)
+    if item and item.caption then
+      row.itemID=nil; row:Hide()
+      row.categoryHeader.categoryKey=item.key
+      row.categoryHeader:SetText(item.caption)
+    elseif item then
       row.itemID=item.id; row.mark:SetText(selected==item.id and "(o)" or "( )")
       local blockedBy; local rowSel=selected==item.id
       if family.multi then
@@ -2259,7 +2334,7 @@ function B:UpdateConsumablePicker()
     end
   end
   f.hint:SetText(note)
-  f.count:SetText(L("%d matching items",#list)..(f.maxOffset>0 and (" - "..L("scroll for more")) or ""))
+  f.count:SetText(L("%d matching items",matchingCount)..(f.maxOffset>0 and (" - "..L("scroll for more")) or ""))
 end
 
 function B:Options()

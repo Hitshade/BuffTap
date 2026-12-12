@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.6"
+B.version = "1.32.7"
 B.API = {}
 local A = B.API
 
@@ -168,7 +168,7 @@ function B:InitDB()
     nearbyRankUpgrades=false,
     groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={},
     pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
-    pickerBagsOnly=true, consumableHideEmpty=false, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={},
+    pickerBagsOnly=true, consumableHideEmpty=false, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={}, consumableAutoTypes={},
     suppliesEnabled=false, suppliesChat=false, suppliesSound=false, suppliesReadyCheck=false, supplySettings={},
     weaponReminder=true, weaponMainHand=true, weaponOffHand=true,
     consumablesPauseResting=false, weaponsPauseResting=false, weaponLocation="everywhere", weaponSkipEmpty=false, helperTrackingFollow=true,
@@ -300,6 +300,10 @@ function B:InitDB()
     if not family or not (self.ConsumableAutoOrderApplies and self:ConsumableAutoOrderApplies(family)) or (value~="smallest" and value~="lowest") then
       self.db.consumableAutoOrder[key]=nil
     end
+  end
+  if type(self.db.consumableAutoTypes)~="table" then self.db.consumableAutoTypes={} end
+  for key,value in pairs(self.db.consumableAutoTypes) do
+    if value=="all" or not self:ConsumableAutoTypeAllowed(self:ConsumableFamily(key),value) then self.db.consumableAutoTypes[key]=nil end
   end
   -- Personal solo version policy: absent or invalid always means "follow Party settings".
   if self.db.soloGroupVersion~="group" and self.db.soloGroupVersion~="single" then self.db.soloGroupVersion=nil end
