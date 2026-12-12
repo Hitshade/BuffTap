@@ -1,7 +1,12 @@
-## 1.32.9 release preparation (2026-12-12)
+## 1.32.9 published on GitHub and submitted to CurseForge (2026-12-12)
 
 - Owner authorized packaging, publishing to GitHub and CurseForge, and posting a revised English/French reply to the reporter. Full mocked Lua 5.1 release suite: **4727 PASS / 0 FAIL**, docs/reviews/1.32.9-full-suite.txt. One obsolete footer anchor assertion was updated and passed on rerun against identical addon code. GitHub issue search found no open or newly updated results. CurseForge 1.32.8 observed public.
 - Canonical package _releases/BuffTap-1.32.9.zip: **168 files**, **8,245,307 bytes**, SHA256 **17e1e4b32366a56ed6745d4d138846ff3e6de2ca70f50abd49b5ed9eb30b7eb7**. Receipt _releases/receipts/BuffTap-1.32.9-build.json. Manifest matches accepted beta4 except the five release/version and note files. Corrected the verified reporter handle to GhostvOne. No install or saved-settings access during release preparation.
+
+- GitHub source 2b8d245f98ce8867db09bd228dffaa5b72373024 and annotated tag v1.32.9 pushed atomically. Public Latest release 479561098, verified asset 870527366. https://github.com/Hitshade/BuffTap/releases/tag/v1.32.9 . Receipt _releases/receipts/BuffTap-1.32.9-github.json.
+- CurseForge file 10247522 submitted as Release for 1.60.1, automatic publication, embedded LibDBIcon. Last observed Uploading. CDN verification: matched canonical ZIP. https://www.curseforge.com/wow/addons/bufftap/files/10247522 . Receipt _releases/receipts/BuffTap-1.32.9-curseforge.json.
+- Posted and verified English/French reply in GhostvOne's original language thread, explaining Reload UI, the independent outgoing-language setting and the release submission. https://www.curseforge.com/wow/addons/bufftap/comments . Receipt _releases/receipts/BuffTap-1.32.9-ghostvone-reply.json.
+
 
 ## 1.32.9-beta4 localized thanks and reporter credit (2026-12-12)
 
