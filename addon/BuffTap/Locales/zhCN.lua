@@ -1799,4 +1799,8 @@ B.Locales["zhCN"]={
   ["Herbalism"]="草药学",
   ["Auto considers only items of this type, then applies your Auto order within that type. A specific chosen item always wins. Select Auto to change the type. Saved for the setup and spec you are editing."]="自动选择只考虑此类型的物品，再按你的自动顺序排序。手动指定的物品始终优先。选择自动后可更改类型。保存到正在编辑的配置和专精。",
   ["Health"]="生命值",
+  ["Outgoing message language"]="发送消息的语言",
+  ["Follow addon language"]="跟随插件语言",
+  ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="立即应用于增益请求和感谢密语。保留自定义文字。",
+  ["Thank you for %s!"]="感谢你施放%s！",
 }

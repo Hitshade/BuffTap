@@ -34,5 +34,6 @@ assert(f.accentHex:IsShown() and f.accentPick:IsShown() and f.accentSwatchText:G
 test('Patch notes list ends above the recent-updates note',RECORD+"""
 local B=BuffTap; B:Options(); local f=B.options
 assert(f.patchScroll and f.patchNote)
-assert(f.patchScroll.__draw.points[2][3]>=150)
+local point,relative,anchor,_,gap=f.patchScroll:GetPoint(2)
+assert(point=='BOTTOMRIGHT' and relative==f.patchNote and anchor=='TOPRIGHT' and gap>=12)
 """)

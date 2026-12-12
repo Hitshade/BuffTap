@@ -38,3 +38,36 @@ function B:Text(key,...)
   ok,value=pcall(string.format,key,...)
   return ok and value or key
 end
+
+-- The chat choice is account-wide and applies immediately. Forever's online
+-- language preference is separate from GetLocale, so use an explicit default.
+function B:ChatLanguagePreference()
+  local global=self.profileDB and self.profileDB.global
+  return global and global.chatLanguage=="addon" and "addon" or "enUS"
+end
+
+function B:SetChatLanguagePreference(value)
+  if (value~="enUS" and value~="addon") or not self.profileDB or self.API.Combat() then return false end
+  self.profileDB.global.chatLanguage=value=="addon" and "addon" or nil
+  return true
+end
+
+function B:ChatInEnglish()
+  return self:ChatLanguagePreference()=="enUS" or self.locale=="enUS"
+end
+
+function B:ChatText(key)
+  if self:ChatInEnglish() then return key end
+  return self:Text(key)
+end
+
+function B:ChatSpellName(spellID,clientName)
+  local A=self.API
+  if not self:ChatInEnglish() or self.clientLocale=="enUS" then return clientName end
+  if not A.Number(spellID) then return end
+  for _,def in ipairs(self.Buffs or {}) do
+    for _,id in ipairs(def.ranks or {}) do
+      if id==spellID then return def.name end
+    end
+  end
+end

@@ -1,3 +1,28 @@
+## 1.32.9 release preparation (2026-12-12)
+
+- Owner authorized packaging, publishing to GitHub and CurseForge, and posting a revised English/French reply to the reporter. Full mocked Lua 5.1 release suite: **4727 PASS / 0 FAIL**, docs/reviews/1.32.9-full-suite.txt. One obsolete footer anchor assertion was updated and passed on rerun against identical addon code. GitHub issue search found no open or newly updated results. CurseForge 1.32.8 observed public.
+- Canonical package _releases/BuffTap-1.32.9.zip: **168 files**, **8,245,307 bytes**, SHA256 **17e1e4b32366a56ed6745d4d138846ff3e6de2ca70f50abd49b5ed9eb30b7eb7**. Receipt _releases/receipts/BuffTap-1.32.9-build.json. Manifest matches accepted beta4 except the five release/version and note files. Corrected the verified reporter handle to GhostvOne. No install or saved-settings access during release preparation.
+
+## 1.32.9-beta4 localized thanks and reporter credit (2026-12-12)
+
+- Credited GhostvOne in the three note audiences. Follow addon language now localizes the default thanks template as well as the inserted buff name, while preserving custom wording. English remains the default for generated messages. 137 focused mocked Lua 5.1 checks passed, zero failures (docs/reviews/1.32.9-beta4-chat.txt). Package _releases/betas/BuffTap-1.32.9-beta4.zip: 168 files, 8,245,302 bytes, SHA256 ee8045a075757b52f6bf5a68f9298670adae0a7581dda8d260d16cfecd3cc51c. Receipt _releases/betas/BuffTap-1.32.9-beta4-receipt.json. Installed 168 byte-verified files. Backup _releases/betas/installed-before-1.32.9-beta4-20261212-093343.zip. Install receipt _releases/betas/BuffTap-1.32.9-beta4-installed.json. No WTF/SavedVariables access. Unpublished.
+
+- Verified UI language separately at owner request: 137 mocked checks passed (docs/reviews/1.32.9-beta4-reload-review.txt), including saved English on a French client followed by cold load and English navigation, plus independent outgoing chat. Switching UI language requires Reload UI. No live reproduction or addon changes in this review.
+
+## 1.32.9-beta3 outgoing language layout (2026-12-12)
+
+- Expanded the Interface card to contain the outgoing chat language help and Restore interface defaults with bottom padding. Visual-only edit, canonical preflight passed, no new suite run. Package _releases/betas/BuffTap-1.32.9-beta3.zip: 168 files, 8,244,971 bytes, SHA256 5f0b6a2df4f4acc1852136a0c67e3cd8cf1dd9465fe32b3f97e1875a370e4f06. Build receipt _releases/betas/BuffTap-1.32.9-beta3-receipt.json. Installed 168 byte-verified files. Backup _releases/betas/installed-before-1.32.9-beta3-20261212-093051.zip and install receipt _releases/betas/BuffTap-1.32.9-beta3-installed.json. No WTF/SavedVariables access. Unpublished.
+
+## 1.32.9-beta2 outgoing chat language (2026-12-12)
+
+- Added account-wide English default and Follow addon language for generated player chat. Forever is realmless and Preferred Online Language is separate from UI locale; no verified realm-language API used. Requests use English catalog names in English mode; manual thanks resolves known aura spell IDs and uses a generic English fallback when unknown. Custom text and native emotes are preserved. Focused mocked Lua 5.1: 137 PASS / 0 FAIL (docs/reviews/1.32.9-beta2-chat.txt). Package _releases/betas/BuffTap-1.32.9-beta2.zip: 168 files, 8,244,970 bytes, SHA256 386993e0aacdeda3608192d51f1bbb0bb78fe56fc924d37e07251f650f157023. Receipt _releases/betas/BuffTap-1.32.9-beta2-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.9-beta2-20261212-092753.zip. Install receipt _releases/betas/BuffTap-1.32.9-beta2-installed.json. No publication or WTF/SavedVariables access. Uncommitted.
+
+## 1.32.9-beta1 patch notes footer fix (2026-12-12)
+
+- Fixed the Patch Notes viewport and recent-updates notice using shared footer anchors. The release link anchors to the page bottom, the notice sits above it and the viewport ends above the notice. 120 focused mocked Lua 5.1 checks passed, zero failures (docs/reviews/1.32.9-beta1-layout.txt). Package _releases/betas/BuffTap-1.32.9-beta1.zip: 168 files, 8,242,824 bytes, SHA256 027ec06e1e2055de4923da6125814dafc10a018a2998a72a9503e83ca0bd424b. Receipt _releases/betas/BuffTap-1.32.9-beta1-receipt.json. Installed 168 byte-verified files to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.32.9-beta1-20261212-024534.zip. Install receipt _releases/betas/BuffTap-1.32.9-beta1-installed.json. No WTF/SavedVariables access. Uncommitted and unpublished; live visual check pending.
+
+- Supplies triage (2026-12-12): Food/Flask Auto already aggregates usable matching stock. Weapon coating Auto resolves a single concrete member and falls back to a compatible coating when stock is empty, so empty stock can still warn. Supplies uses that member key and count rather than the whole Auto category. A missing compatible equipped weapon suppresses the row. Verified in source only. Candidate improvement is a stable pooled row for compatible Auto members. No runtime changes or release in this triage.
+
 ## 1.32.8 published on GitHub and submitted to CurseForge (2026-12-12)
 
 - Owner accepted beta8 and authorized revised notes, packaging and publication to GitHub and CurseForge. Promoted version and rewrote all three note audiences. Full mocked Lua 5.1 release suite: **4726 PASS / 0 FAIL**, docs/reviews/1.32.8-full-suite.txt. GitHub issue search found no open or newly updated results. CurseForge 1.32.7 observed Approved.

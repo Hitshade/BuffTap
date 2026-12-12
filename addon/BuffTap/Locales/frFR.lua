@@ -1799,4 +1799,8 @@ B.Locales["frFR"]={
   ["Herbalism"]="Herboristerie",
   ["Auto considers only items of this type, then applies your Auto order within that type. A specific chosen item always wins. Select Auto to change the type. Saved for the setup and spec you are editing."]="Auto ne considère que les objets de ce type, puis applique votre ordre automatique parmi eux. Un objet choisi reste toujours prioritaire. Sélectionnez Auto pour changer le type. Enregistré pour la configuration et la spécialisation en cours de modification.",
   ["Health"]="Santé",
+  ["Outgoing message language"]="Langue des messages envoyés",
+  ["Follow addon language"]="Suivre la langue de l’addon",
+  ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="S’applique immédiatement aux demandes de buffs et aux remerciements privés. Le texte personnalisé est conservé.",
+  ["Thank you for %s!"]="Merci pour %s !",
 }

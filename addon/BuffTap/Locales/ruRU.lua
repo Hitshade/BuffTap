@@ -1799,4 +1799,8 @@ B.Locales["ruRU"]={
   ["Herbalism"]="Травничество",
   ["Auto considers only items of this type, then applies your Auto order within that type. A specific chosen item always wins. Select Auto to change the type. Saved for the setup and spec you are editing."]="Автовыбор рассматривает только предметы этого типа и применяет к ним выбранный порядок. Указанный вручную предмет всегда имеет приоритет. Выберите Авто, чтобы изменить тип. Сохраняется для редактируемого набора и специализации.",
   ["Health"]="Здоровье",
+  ["Outgoing message language"]="Язык исходящих сообщений",
+  ["Follow addon language"]="Использовать язык аддона",
+  ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="Сразу применяется к просьбам о бафах и личным сообщениям с благодарностью. Пользовательский текст сохраняется.",
+  ["Thank you for %s!"]="Спасибо за %s!",
 }

@@ -1,3 +1,11 @@
+# BuffTap 1.32.9
+
+Outgoing buff requests and thank-you whispers default to English, including known buff names. Change this under Customization > Interface. Custom message wording is preserved.
+
+Fixed overlapping text at the bottom of Patch notes. The notice and link to older releases stay below the list as you scroll.
+Default thank-you wording also follows the selected message language. Thanks to **GhostvOne** for reporting the issue.
+
+
 # BuffTap 1.32.8
 
 Open **Choose** on Consumables to browse Elixirs in collapsible benefit groups. Within Food, Flask and Elixir categories, comparable effects run from weakest to strongest. Your Auto selection still follows its own order.

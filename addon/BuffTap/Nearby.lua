@@ -924,12 +924,13 @@ function B:BuffRequestText(list)
   local names={}; local blessing=false
   for _,def in ipairs(list) do
     if def.kind~="blessing" or not blessing then
-      names[#names+1]=A.Call(C_Spell and C_Spell.GetSpellName,def.ranks[#def.ranks]) or def.name
+      local english=self:ChatInEnglish()
+      names[#names+1]=english and def.name or (A.Call(C_Spell and C_Spell.GetSpellName,def.ranks[#def.ranks]) or def.name)
       if def.kind=="blessing" then blessing=true end
     end
   end
   local joined=table.concat(names,", ")
-  local template=A.Text(self.db.requestMessage) and self.db.requestMessage~="" and self.db.requestMessage or self:Text("Hi! Could I get %s, please? Thank you!")
+  local template=A.Text(self.db.requestMessage) and self.db.requestMessage~="" and self.db.requestMessage or self:ChatText("Hi! Could I get %s, please? Thank you!")
   template=template:gsub("[|%c]","")
   local message
   if template:find("%%s") then message=template:gsub("%%s",function() return joined end,1) else message=template.." ("..joined..")" end

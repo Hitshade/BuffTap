@@ -84,3 +84,21 @@ assert all(set(d)==set(dictionaries['deDE']) for d in dictionaries.values())
 print('PASS Dictionary key parity');tests.append('Dictionary key parity')
 print('LOCALIZATION_FINAL',len(tests),'PASS',len(failures),'FAIL')
 if failures:raise SystemExit(1)
+
+test('French UI can send English generated messages and buff names', """
+local B=BuffTap
+C_Spell.GetSpellName=function() return 'Marque du fauve' end
+local def={name='Mark of the Wild',ranks={1126}}
+assert(B:Text('Close')=='Fermer')
+assert(B:BuffRequestText({def})=='Hi! Could I get Mark of the Wild, please? Thank you!')
+assert(B:ManualThanksText({buffs={[1126]='Marque du fauve'}})=='Thank you for Mark of the Wild!')
+assert(B:ManualThanksText({buffs={[999999]='Mystere'}})=='Thank you for the buff!')
+B.db.thankMessage='Cheers for %s'
+assert(B:ManualThanksText({buffs={[1126]='Marque du fauve'}})=='Cheers for Mark of the Wild')
+B:SetChatLanguagePreference('addon')
+assert(B:BuffRequestText({def}):find('Marque du fauve',1,true))
+assert(B:ManualThanksText({buffs={[1126]='Marque du fauve'}})=='Cheers for Marque du fauve')
+B:SetManualThanksMessage(''); assert(B:ManualThanksText({buffs={[1126]='Marque du fauve'}})=='Merci pour Marque du fauve !')
+B.locale='enUS'
+assert(B:BuffRequestText({def})=='Hi! Could I get Mark of the Wild, please? Thank you!')
+""",locale='frFR')

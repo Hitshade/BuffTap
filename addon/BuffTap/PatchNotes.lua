@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.9",title="Patch notes layout fix",items={
+  "Choose the language for buff requests and thank-you whispers under Customization > Interface. English includes known buff names, even on a translated game client.",
+  "Thanks to GhostvOne for reporting the outgoing message language issue.",
+  "The recent-updates notice and release link now stay clear of the scrolling patch notes."}},
  {version="1.32.8",title="Easier consumable browsing",items={
   "Browse collapsible Elixir groups by benefit. Comparable Food, Flask and Elixir effects run from weakest to strongest.",
   "Utility rows show what each item does. Natural Flasks show where their extra bonuses apply.",
@@ -66,14 +70,7 @@ B.PatchNotes={
   "Why nothing shows: Diagnostics > Why nothing shows lists, line by line, whether BuffTap is on, paused, blocked or simply has nothing to do. Reset all settings now sits beside Run initial setup there.",
   "Groups > Each buff: the second group number is now an Own group threshold link. Click it to give just that buff its own number; the shared one still covers everything else.",
   "Customization is tidier: even spacing, compact Camping and Supplies pages, and on Interface the custom colour box only appears when you pick Custom colour.",
-  "Fixes: Hawk is no longer hidden while Cheetah is active unless you chose Cheetah, the My buffs list no longer runs under the settings below it, tooltips close as soon as you move away or scroll, Keybind and Click each explain themselves, and buttons in a row share one size."}},
- {version="1.31.1",title="Usability upgrades",items={
-  "A round of changes to make BuffTap easier to understand. Nothing here changes how your buffs work unless you choose to change a setting.",
-  "Group spells are easier to find. My buffs > Party and Raid now have a Group spells button that opens the group spell settings directly, and the settings say whether you are editing Party or Raid.",
-  "Group spells while alone: for Druid, Mage, Priest and Paladin, the Solo tab button Solo group spells lets you pick the group spell (like Arcane Brilliance) or the single-target spell for yourself. It no longer needs Party buffing turned on, and the default keeps things as they were.",
-  "Search finds more of what you type, such as lowest stock, blocked players and group spell names. If nothing matches closely, a few Related settings may be suggested.",
-  "Clearer wording and tooltips for the resting pauses, Retry reminders, Restore, the blacklist checkbox and Buff requests. Food and Flask show their Auto order under the name.",
-  "Layout fixes: a few buttons that sat too close to the header line were moved, and the Auto order line no longer overlaps other text."}}
+  "Fixes: Hawk is no longer hidden while Cheetah is active unless you chose Cheetah, the My buffs list no longer runs under the settings below it, tooltips close as soon as you move away or scroll, Keybind and Click each explain themselves, and buttons in a row share one size."}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

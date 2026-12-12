@@ -1799,4 +1799,8 @@ B.Locales["koKR"]={
   ["Herbalism"]="약초채집",
   ["Auto considers only items of this type, then applies your Auto order within that type. A specific chosen item always wins. Select Auto to change the type. Saved for the setup and spec you are editing."]="자동 선택은 이 유형의 아이템만 대상으로 하며, 그 안에서 선택한 자동 순서를 적용합니다. 직접 고른 아이템이 항상 우선합니다. 유형을 바꾸려면 자동을 선택하세요. 편집 중인 구성과 전문화에 저장됩니다.",
   ["Health"]="생명력",
+  ["Outgoing message language"]="보내는 메시지 언어",
+  ["Follow addon language"]="애드온 언어 따르기",
+  ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="버프 요청과 감사 귓속말에 즉시 적용됩니다. 사용자 지정 문구는 유지됩니다.",
+  ["Thank you for %s!"]="%s 버프 감사합니다!",
 }

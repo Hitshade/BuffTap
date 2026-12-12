@@ -22,18 +22,24 @@ function B:ManualThanksName(guid)
 end
 function B:ManualThanksTemplate()
   local text=self.db.thankMessage
-  if text=="Thank you for [buff]!" then return DEFAULT end
-  return A.Text(text) and text or DEFAULT
+  if text==DEFAULT or text=="Thank you for [buff]!" or not A.Text(text) then return self:ChatText(DEFAULT) end
+  return text
 end
 function B:SetManualThanksMessage(text)
   if A.Combat() or type(text)~="string" then return false end
   text=text:gsub("[%c|]",""):match("^%s*(.-)%s*$")
   if #text>180 then return false,self:Text("Please keep the thank-you message under 180 bytes.") end
-  self.db.thankMessage=text~="" and text or DEFAULT
+  self.db.thankMessage=(text=="" or text==self:ChatText(DEFAULT)) and DEFAULT or text
   return true
 end
 function B:ManualThanksText(entry)
-  local names={}; for _,name in pairs(entry.buffs or {}) do names[#names+1]=name end; table.sort(names)
+  local names,unknown={},false
+  for id,name in pairs(entry.buffs or {}) do
+    local chatName=self:ChatSpellName(id,name)
+    if chatName then names[#names+1]=chatName else unknown=true end
+  end
+  if unknown then names[#names+1]=#names==0 and "the buff" or "other buffs" end
+  table.sort(names)
   if #names==0 then return end
   local template=self:ManualThanksTemplate()
   local replacement=table.concat(names,", "); local pieces={}; local at=1

@@ -1592,7 +1592,7 @@ function B:BuildHelperPage(parent)
   f.requestMessage=editbox(q,110,-384,580,false); f.requestMessage:SetFontObject(T.fonts.Small); f.requestMessage:SetJustifyH("LEFT"); f.requestMessage:SetMaxLetters(200)
   f.requestMessage:SetScript("OnEnterPressed",function(s)
     local text=(s:GetText() or ""):gsub("[|%c]","")
-    B.db.requestMessage=(text==B:Text("Hi! Could I get %s, please? Thank you!")) and "" or text; s:ClearFocus(); B:Options()
+    B.db.requestMessage=(text==B:ChatText("Hi! Could I get %s, please? Thank you!")) and "" or text; s:ClearFocus(); B:Options()
   end)
   f.requestMessage:SetScript("OnEscapePressed",function(s) s:ClearFocus(); B:Options() end)
   addHelp(f.requestMessage,L("Message"),L("%s is replaced with the buff names. Clear the box and press Enter to restore the default."))
@@ -1884,7 +1884,7 @@ function B:UpdateHelperOptions()
   f.requestEnable:SetChecked(self.db.nearbyRequests==true)
   f.groupRequestEnable:SetChecked(self.db.groupRequests==true)
   f.groupRequestPartyChat:SetChecked(self.db.groupRequestPartyChat==true); f.groupRequestPartyChat:SetEnabled(self.db.groupRequests==true)
-  if not f.requestMessage:HasFocus() then f.requestMessage:SetText(self.db.requestMessage~="" and self.db.requestMessage or self:Text("Hi! Could I get %s, please? Thank you!")) end
+  if not f.requestMessage:HasFocus() then f.requestMessage:SetText(self.db.requestMessage~="" and self.db.requestMessage or self:ChatText("Hi! Could I get %s, please? Thank you!")) end
   for key,c in pairs(f.requestChecks) do c:SetChecked(self:RequestEnabled(self:FindBuff(key) or {key=key})); c:SetEnabled(self.db.nearbyRequests==true or self.db.groupRequests==true) end
   f.thanksResting:SetChecked(self.db.helperThanksResting==true)
   if f.thanksOutsiders then f.thanksOutsiders:SetChecked(self.db.helperThanksOutsiders==true); f.thanksOutsiders:SetEnabled(self.db.helperThanks==true) end

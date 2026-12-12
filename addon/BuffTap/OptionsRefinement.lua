@@ -340,7 +340,7 @@ function B:BuildRefinedOptions(ui,tabs)
   -- Quick access and the buff reminder position share one card: icons and reset on the first row, coordinates on the second.
   section(ui,binding,"Quick access",12,-504,692,118); place(f.minimapCheck,binding,26,-544); place(f.brokerCheck,binding,200,-544)
   local interface=f.appearancePanes.interface
-  section(ui,interface,"Interface",12,-12,692,416)
+  section(ui,interface,"Interface",12,-12,692,516)
   ui.label(interface,"Accent colour",26,-62,"GameFontHighlightSmall",180)
   f.accentMode=ui.selector(interface,"",226,-56,462,function() return {{key="gold",name="BuffTap gold"},{key="class",name="My class"},{key="custom",name="Custom colour"}} end,function(v) B:VisualSetting("optionsAccentMode",v) end)
   f.accentRowLabel=ui.label(interface,"Active accent",26,-106,"GameFontHighlightSmall",190)
@@ -362,7 +362,18 @@ function B:BuildRefinedOptions(ui,tabs)
   f.languageChoice:SetText(B:LanguagePreference()=="enUS" and "English" or B:Text("Automatic (game language)"))
   ui.label(interface,"All characters. Reload to apply. Spell and item names keep the game's language.",26,-330,"GameFontDisableSmall",458)
   f.languageReload=ui.button(interface,"Reload UI",510,-328,178,function() if not B.API.Combat() and ReloadUI then ReloadUI() end end)
-  local restoreInterface=T.Confirm(ui.button(interface,"Restore interface defaults",462,-380,230,function()
+  ui.label(interface,"Outgoing message language",26,-390,"GameFontHighlightSmall",186)
+  f.chatLanguageChoice=ui.selector(interface,"",226,-384,462,function()
+    return {{key="enUS",name="English"},{key="addon",name="Follow addon language"}}
+  end,function(value)
+    if B:SetChatLanguagePreference(value) then
+      f.chatLanguageChoice:SetText(value=="enUS" and "English" or B:Text("Follow addon language"))
+      B:Options()
+    end
+  end)
+  f.chatLanguageChoice:SetText(B:ChatLanguagePreference()=="enUS" and "English" or B:Text("Follow addon language"))
+  ui.label(interface,"Applies immediately to buff requests and thank-you whispers. Custom text is kept.",26,-425,"GameFontDisableSmall",662)
+  local restoreInterface=T.Confirm(ui.button(interface,"Restore interface defaults",462,-474,230,function()
     if A.Combat() then return end
     B.db.optionsAccentMode="class"; B.db.optionsAccentColor="75c8da"; B.db.optionsScale=1; B.db.optionsReduceMotion=false
     B:NormalizeVisualOptions(); if T.Refresh then T.Refresh() end; B:Options()
@@ -655,7 +666,7 @@ function B:BuildPatchNotesPage(ui,tabs)
   local f=self.options; local p=CreateFrame("Frame",nil,f,"BackdropTemplate"); p:Hide(); p:SetPoint("TOPLEFT",B.OptionsPageLeft,B.OptionsPageTop); p:SetPoint("BOTTOMRIGHT",B.OptionsPageRight,B.OptionsPageBottom); T.Surface(p,"panel"); f.pages[tabs.PatchNotes]=p
   f.patchDot=f.tabs[tabs.PatchNotes]:CreateTexture(nil,"OVERLAY"); f.patchDot:SetTexture(T.media.."UICornerFill"); f.patchDot:SetSize(7,7); f.patchDot:SetPoint("CENTER",f.tabs[tabs.PatchNotes],"RIGHT",-14,0); T.Track(f.patchDot,"accentIcon")
   f.patchUnread=ui.check(p,"Mark new patch notes",18,-74,function(c) B.db.optionsPatchDot=c:GetChecked()==true; B:UpdateRefinedOptions() end)
-  local scroll=CreateFrame("ScrollFrame",nil,p,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",18,-116); scroll:SetPoint("BOTTOMRIGHT",-34,152); f.patchScroll=scroll
+  local scroll=CreateFrame("ScrollFrame",nil,p,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",18,-116); f.patchScroll=scroll
   -- Smaller wheel steps: the template scrolls half a page per notch, too far with every release open.
   T.SmoothWheel(scroll,48)
   local child=CreateFrame("Frame",nil,scroll); child:SetSize(660,1); scroll:SetScrollChild(child)
@@ -701,12 +712,17 @@ function B:BuildPatchNotesPage(ui,tabs)
     if entry.thanks then item.thanks=body:CreateFontString(nil,"OVERLAY"); item.thanks:SetFontObject(T.fonts.Muted); item.thanks:SetWidth(590); item.thanks:SetJustifyH("LEFT"); item.thanks:SetText(entry.thanks) end
     entries[index]=item
   end
-  relayout(); p:HookScript("OnShow",relayout)
-  -- The note sits below the scroll area (which ends 152 px above the page bottom), not over its last lines.
+  -- The footer and scroll viewport share anchors so changes to page height cannot overlap them.
   f.patchNote=ui.label(p,"Recent updates only. The complete history is available on GitHub.",26,-618,"GameFontDisableSmall",670)
   local link=ui.editbox(p,26,-650,664,false); link:SetFontObject("GameFontHighlightSmall"); link:SetJustifyH("LEFT"); link:SetTextInsets(8,8,0,0); link:SetText("https://github.com/Hitshade/BuffTap/releases"); link:SetScript("OnEditFocusGained",function(s) s:HighlightText() end); link:SetScript("OnEscapePressed",function(s) s:ClearFocus() end)
+  link:ClearAllPoints()
+  link:SetPoint("BOTTOMLEFT",p,"BOTTOMLEFT",26,28)
+  f.patchNote:ClearAllPoints()
+  f.patchNote:SetPoint("BOTTOMLEFT",link,"TOPLEFT",0,12)
+  scroll:SetPoint("BOTTOMRIGHT",f.patchNote,"TOPRIGHT",-26,12)
   link:SetScript("OnEnterPressed",function(s) s:ClearFocus() end)
   link:SetScript("OnTextChanged",function(s,user) if user then s:SetText("https://github.com/Hitshade/BuffTap/releases"); s:HighlightText() end end)
+  relayout(); p:HookScript("OnShow",relayout)
 end
 function B:StandardizeOptionsPages(ui,tabs)
   local f=self.options; f.pageHeaders={}

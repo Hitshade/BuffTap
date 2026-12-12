@@ -152,6 +152,7 @@ add("reset.all",11,nil,"Reset all settings","resetAllButton","reset defaults all
 add("interface.accent",8,"interface","Accent colour","accentMode","theme color colour active custom saved hex",nil,nil)
 add("interface.scale",8,"interface","Window scale","optionsScaleSlider","interface options size scale",nil,nil)
 add("interface.motion",8,"interface","Reduce animation","reduceMotion","motion animation",nil,nil)
+add("interface.chatlanguage",8,"interface","Outgoing message language","chatLanguageChoice","english pm whisper chat output",nil,nil)
 add("interface.language",8,"interface","Language","languageChoice","english translation locale","All characters. Reload to apply. Spell and item names keep the game's language.",nil)
 add("interface.reset",8,"interface","Restore interface defaults","restoreInterface","interface theme reset defaults",nil,nil)
 add("thanks.enable",9,nil,"Thank players who buff me solo","helpers.checks.helperThanks","thank emote solo",nil,nil)

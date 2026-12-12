@@ -1,3 +1,12 @@
+# BuffTap 1.32.9
+
+Outgoing buff requests and thank-you whispers default to English, including known buff names. Change this under Customization > Interface. Custom message wording is preserved.
+
+Anchored the Patch Notes scroll viewport above the footer. The disclaimer and history link stay outside the scrollable content as the options frame changes height.
+Default thank-you wording also follows the selected message language. Thanks to **GhostvOne** for reporting the issue.
+
+Full mocked Lua 5.1 release suite: 4727 passed after rechecking one obsolete footer test assertion. No addon code changes during validation.
+
 # BuffTap 1.32.8
 
 - Elixir browsing uses collapsible benefit groups. Food, Flask and Elixir display ranks compare like effects in ascending order, separating damage schools and health/mana regeneration. Picker ordering does not feed Auto selection.
