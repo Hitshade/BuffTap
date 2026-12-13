@@ -49,6 +49,7 @@ EXCLUDED_FILENAMES = {"luac.out", ".DS_Store", "Thumbs.db"}
 EXCLUDED_SUFFIXES = {".bak", ".pyc", ".orig"}
 
 DEFAULT_WOW_ADDON_DIR = Path(r"C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap")
+HANDOFF_WARN_BYTES = 25 * 1024
 
 
 def fail(msg: str) -> "NoReturn":
@@ -133,6 +134,13 @@ def print_status_snapshot(root: Path, addon_dir: Path, handoff_path: Path) -> No
     print(f"SUITE:   {suite_summary}")
 
     if handoff_path.is_file():
+        handoff_bytes = handoff_path.stat().st_size
+        print(f"HANDOFF: {handoff_bytes} B (warn > {HANDOFF_WARN_BYTES} B)")
+        if handoff_bytes > HANDOFF_WARN_BYTES:
+            print(
+                f"WARNING: docs/HANDOFF.md is {handoff_bytes} B (> {HANDOFF_WARN_BYTES} B) — "
+                "roll older entries into docs/archive/handoffs/ to save agent tokens."
+            )
         text = handoff_path.read_text(encoding="utf-8")
         sections = re.split(r"(?m)^##\s+", text)
         baton = next((s.strip() for s in sections[1:] if s.lstrip().lower().startswith("active baton")), None)
@@ -458,6 +466,12 @@ def main() -> None:
         f"({notes_info['patch_notes_bytes']} B) | docs/HANDOFF.md gate=OK | "
         f"_briefs/ numbering=OK (next={next_brief_num:03d})"
     )
+    handoff_bytes = handoff_path.stat().st_size
+    if handoff_bytes > HANDOFF_WARN_BYTES:
+        print(
+            f"WARNING: docs/HANDOFF.md is {handoff_bytes} B (> {HANDOFF_WARN_BYTES} B) — "
+            "roll older entries into docs/archive/handoffs/ to save agent tokens."
+        )
 
     receipt: dict | None = None
     if args.build:
