@@ -4,6 +4,12 @@
 
 local _,B=...
 local A=B.API
+-- Player-facing text is translated; diagnostics and reports keep English.
+local function say(self,localized,key,...)
+  if localized then return self:Text(key,...) end
+  if select("#",...)>0 then return string.format(key,...) end
+  return key
+end
 
 local HANDS={
   {slot=16,key="main",label="Main hand"},
@@ -218,10 +224,11 @@ local function selectManualReminder(self)
       if state.known and state.weapon and not state.hasEnchant then
         local poison=class=="ROGUE"
         local action={source="weapon-reminder",manual=true,valid=true,key="weapon-"..hand.key,
-          name=poison and "Poison missing" or "Weapon coating missing",
+          name=self:Text(poison and "Poison missing" or "Weapon coating missing"),
           icon=(A.Number(state.icon) or A.Text(state.icon)) and state.icon or (poison and "Interface\\Icons\\Ability_Poisons" or 136026),
-          target="manual",targetName=hand.label.." • manual",slot=hand.slot,needState="missing",
-          reason="Apply a "..(poison and "poison" or "weapon coating").." manually to your "..hand.label:lower().."."}
+          target="manual",targetName=self:Text("%s • manual",self:Text(hand.label)),slot=hand.slot,needState="missing",
+          -- A whole-sentence key: the tooltip translates it, diagnostics keep English.
+          reason=(poison and "Apply a poison manually to your " or "Apply a weapon coating manually to your ")..(hand.key=="main" and "main hand." or "off hand.")}
         if not (self.HelperSuppressed and self:HelperSuppressed(action)) then return action end
       elseif not state.known and state.weapon then
         -- One restricted hand must not hide a definite missing coating on the
@@ -243,21 +250,22 @@ local function validateManualReminder(self,action)
   return state.known and state.weapon and not state.hasEnchant
 end
 
-function B:ImbueReminderSummary()
-  if not self:WeaponReminderClass() then return "not applicable" end
-  if not (self.db and self:Preference("weaponReminder")) then return "disabled" end
-  if not self:Preference("weaponApply") and not self:WeaponReminderAvailable() then return "waiting for a learned poison or imbue" end
+function B:ImbueReminderSummary(localized)
+  if not self:WeaponReminderClass() then return say(self,localized,"not applicable") end
+  if not (self.db and self:Preference("weaponReminder")) then return say(self,localized,"disabled") end
+  if not self:Preference("weaponApply") and not self:WeaponReminderAvailable() then return say(self,localized,"waiting for a learned poison or imbue") end
   local parts={}
   for _,hand in ipairs(HANDS) do
     local enabled=hand.key=="main" and self:Preference("weaponMainHand")~=false or hand.key=="off" and self:WeaponReminderClass()=="ROGUE" and self:Preference("weaponOffHand")~=false
     if enabled then
       local state=self:WeaponCoatingState(hand.slot)
-      if state.known and not state.weapon then parts[#parts+1]=hand.label..": no weapon"
-      elseif state.known then parts[#parts+1]=hand.label..": "..(state.hasEnchant and "coated" or "missing")
-      else parts[#parts+1]=hand.label..": unavailable" end
+      local label=say(self,localized,hand.label)
+      if state.known and not state.weapon then parts[#parts+1]=say(self,localized,"%s: no weapon",label)
+      elseif state.known then parts[#parts+1]=say(self,localized,state.hasEnchant and "%s: coated" or "%s: missing",label)
+      else parts[#parts+1]=say(self,localized,"%s: unavailable",label) end
     end
   end
-  return #parts>0 and table.concat(parts," | ") or "no hands selected"
+  return #parts>0 and table.concat(parts," | ") or say(self,localized,"no hands selected")
 end
 
 function B:WeaponChoice(key)
@@ -394,7 +402,7 @@ function B:WeaponActionFor(hand)
   -- Oils, stones and Rogue poisons only; Mage scrolls and Warlock stones keep their out-of-stock reminder.
   if empty and self:Preference("weaponSkipEmpty") and (hand.coating or (choice and choice.class=="ROGUE")) then return nil,"out of stock; reminder skipped" end
   local action={source="weapon-reminder",valid=true,key=(hand.coating and "coating-" or "weapon-")..hand.key,slot=hand.slot,coating=hand.coating,
-    target="player",targetName=hand.label or (hand.slot==16 and "Main hand" or "Off hand"),name=choice and choice.name or "Weapon buff missing",
+    target="player",targetName=self:Text(hand.label or (hand.slot==16 and "Main hand" or "Off hand")),name=choice and choice.name or self:Text("Weapon buff missing"),
     icon=state.icon or 136026,needState=need,remaining=remaining,preference=choice and choice.key,
     weaponID=A.Call(GetInventoryItemID,"player",hand.slot),selectedAt=GetTime()}
   if source then for k,v in pairs(source) do action[k]=v end end
@@ -601,10 +609,11 @@ function B:SelectWeaponReminder()
   return action,reason
 end
 
-function B:WeaponReminderSummary()
+-- Returns the sentinel "disabled" untranslated so callers can test for it.
+function B:WeaponReminderSummary(localized)
   if not self:Preference("weaponReminder") then return "disabled" end
   local parts={}
-  if self:WeaponReminderClass() then parts[#parts+1]=self:ImbueReminderSummary() end
+  if self:WeaponReminderClass() then parts[#parts+1]=self:ImbueReminderSummary(localized) end
   for _,hand in ipairs(HANDS) do
     local choice=self:CoatingPreference(hand.key)
     if choice and self:Preference(hand.key=="main" and "weaponMainHand" or "weaponOffHand")~=false then
@@ -613,10 +622,10 @@ function B:WeaponReminderSummary()
       local need,reason
       if state then need,reason=self:WeaponNeed(state,choice) end
       local status=matched~=true and "incompatible weapon" or not state.known and "unavailable" or need and reason or state.hasEnchant and "coated" or "missing"
-      parts[#parts+1]=hand.label.." oil/stone: "..(choice.autoName and choice.autoName.." -> " or "")..choice.name.." ("..status..")"
+      parts[#parts+1]=say(self,localized,"%s oil/stone: %s (%s)",say(self,localized,hand.label),(choice.autoName and choice.autoName.." -> " or "")..choice.name,say(self,localized,status))
     end
   end
-  return #parts>0 and table.concat(parts," | ") or "No oil or stone selected."
+  return #parts>0 and table.concat(parts," | ") or say(self,localized,"No oil or stone selected.")
 end
 
 function B:WeaponInventoryRelevant()

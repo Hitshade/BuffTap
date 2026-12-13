@@ -57,6 +57,21 @@ function B:SpecEnabled()
 end
 
 function B:ActiveSpec() return self:SpecEnabled() and self:SpecGroup() or nil end
+-- Per-spec settings are on but the active spec cannot be read right now. The shared layer is
+-- not a safe stand-in: spec-routed actions wait until the spec is readable again.
+-- Recorded by SyncSituation on every refresh, so the hot path makes no extra spec API calls.
+function B:SpecUnresolved()
+  local root=self:SpecRoot()
+  if not (root and root.enabled==true) then return false end
+  if self.specUnresolvedState~=nil then return self.specUnresolvedState end
+  return self:SpecGroup()==nil
+end
+function B:SpecRoutedAction(action)
+  if not action then return false end
+  local source=action.source
+  return source==nil or source=="spell" or source=="consumable" or source=="weapon-reminder"
+    or (source=="readiness" and action.key=="weaponstone")
+end
 
 -- The spec being edited in Options: shared by every page, the active spec until the player picks the other.
 function B:EditSpec()
@@ -276,6 +291,8 @@ function B:SyncSituation()
   if not self.db then return false end
   local context=self:DetectSituation()
   local spec=self:ActiveSpec() or false
+  local root=self:SpecRoot()
+  self.specUnresolvedState=root~=nil and root.enabled==true and spec==false
   if A.Combat() then
     self.situationDeferred=context~=self.situationCurrent or self.situationDirty or spec~=self.specCurrent
     self:UpdateSituationStatus(); return false

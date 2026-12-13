@@ -3966,7 +3966,7 @@ function B:Options()
   f.weaponReplace:SetChecked(self:EditorSettings("weapons").weaponReplace==true); f.weaponRestPause:SetChecked(self:EditorSettings("weapons").weaponsPauseResting==true); f.weaponSkipEmpty:SetChecked(self:EditorSettings("weapons").weaponSkipEmpty==true)
   f.weaponOff:SetShown(offAllowed)
   f.weaponTiming.silent=true; f.weaponTiming:SetValue(self:EditorSettings("weapons").weaponSeconds); f.weaponTiming.valueText:SetText(formatSeconds(self:EditorSettings("weapons").weaponSeconds)); f.weaponTiming.silent=false
-  local status=self:WeaponReminderSummary()
+  local status=self:WeaponReminderSummary(true)
   f.weaponStatus:SetText(status=="disabled" and L("Weapon reminders are off") or status)
   for hand,pick in pairs(f.weaponPickers) do
     pick:SetShown(weaponClass~=nil and (hand=="main" or weaponClass=="ROGUE"))

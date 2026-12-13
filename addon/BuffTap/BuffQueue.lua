@@ -132,10 +132,17 @@ function B:CreateQueueButton(index)
   -- secure template act on key-down only and the release click casts nothing.
   b:RegisterForClicks("LeftButtonUp"); b:SetAttribute("useOnKeyDown",false)
   b:SetAttribute("checkselfcast",false); b:SetAttribute("checkfocuscast",false); b:SetAttribute("checkmouseovercast",false)
-  if not pcall(b.SetAttribute,b,"_onstate-safety",SAFETY) or not RegisterStateDriver
-    or not pcall(RegisterStateDriver,b,"safety","[combat][@player,dead][mounted][vehicleui][petbattle] blocked; ready") then
+  local driverOK,driverResult=false,nil
+  if pcall(b.SetAttribute,b,"_onstate-safety",SAFETY) and type(RegisterStateDriver)=="function" then
+    driverOK,driverResult=pcall(RegisterStateDriver,b,"safety","[combat][@player,dead][mounted][vehicleui][petbattle] blocked; ready")
+  end
+  if not driverOK or driverResult==false then
     pcall(b.Hide,b); self.buffQueueError="queue secure driver unavailable"; return nil
   end
+  -- Rearm as soon as the driver reports ready after combat, death or a dismount.
+  b:HookScript("OnAttributeChanged",function(_,key,value)
+    if key=="state-safety" and value=="ready" and B.db and not A.Combat() then B:RequestRefresh("queue safety ready",0) end
+  end)
   b.icon=b:CreateTexture(nil,"ARTWORK"); b.icon:SetAllPoints()
   b.count=b:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); b.count:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT",-2,2)
   b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
@@ -187,7 +194,7 @@ end
 function B:UpdateBuffQueue(main)
   if A.Combat() then return end
   local entries=self:CollectBuffQueue(main)
-  local hidden=self.db.showReminder==false or not (self.button and self.button:IsShown())
+  local hidden=self.db.showReminder==false or not (self.button and self.button:IsShown()) or (self.SpecUnresolved and self:SpecUnresolved())
   if hidden then entries={} end
   self.buffQueue=entries; self.buffQueueShown=0
   local size=self:BuffQueueIconSize()
@@ -199,7 +206,7 @@ function B:UpdateBuffQueue(main)
     local b=(entry and self:CreateQueueButton(i)) or (self.queueButtons and self.queueButtons[i])
     if b then
       clear(b)
-      if entry and b:GetAttribute("state-safety")~="blocked" then
+      if entry and b:GetAttribute("state-safety")=="ready" then
         local action=entry.action
         b:SetAttribute("spell",action.id); b:SetAttribute("unit",action.target); b:SetAttribute("type1","spell")
         if b:GetAttribute("spell")==action.id and b:GetAttribute("unit")==action.target and b:GetAttribute("type1")=="spell" then

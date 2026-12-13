@@ -282,7 +282,7 @@ function B:ShowNearbyRowResult(row,r)
     list=reason and {self:Text("Failed: %s",reason),reason} or {self:Text("Failed")}
   end
   local path,size,flags=row.name:GetFont()
-  if not path then path,size,flags=STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",11,"" end
+  if not path then path,size,flags=B:GameplayFontPath(),11,"" end
   local width=row:GetWidth(); if not A.Number(width) then width=WIDTH end
   local avail=math.max(40,width-6-14-5-6)
   o.text:SetWidth(avail); fitText(o.text,avail,list,path,size or 11,flags or "")
@@ -1095,7 +1095,7 @@ end
 
 local function label(parent,text,x,y,font)
   local f=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlightSmall")
-  f:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",11,"")
+  B:SetGameplayFont(f,11,"")
   f:SetShadowColor(0,0,0,.95); f:SetShadowOffset(1,-1)
   f:SetPoint("TOPLEFT",x,y); f:SetText(text); return f
 end
@@ -1693,7 +1693,7 @@ function B:UpdateNearbyWindow()
     -- The title and counter share the list's font and outline; their size stops at 13 px to fit the header.
     for _,text in ipairs({f.title,f.count}) do
       local size=math.min(fontSize,13)
-      if not text:SetFont(fontPath,size,fontFlags) then text:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",size,fontFlags) end
+      if not text:SetFont(fontPath,size,fontFlags) then text:SetFont(B:GameplayFontPath(),size,fontFlags) end
     end
     f.line:SetWidth(WIDTH); f.dragHandle:SetWidth(WIDTH-43)
     f.lock:ClearAllPoints(); f.lock:SetPoint("TOPLEFT",WIDTH-34,-3)
@@ -1706,7 +1706,7 @@ function B:UpdateNearbyWindow()
     for i,row in ipairs(f.rows) do
       row:SetSize(WIDTH,ROW_HEIGHT-1); row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-25-(i-1)*ROW_HEIGHT)
       row.wash:SetColorTexture(.055,.075,.095,self.db.nearbyOpacity*.68); row.idle:ClearAllPoints(); row.idle:SetPoint("CENTER",row,"RIGHT",-16,0); row.style=nil
-      if not row.name:SetFont(fontPath,fontSize,fontFlags) then row.name:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",fontSize,fontFlags) end
+      if not row.name:SetFont(fontPath,fontSize,fontFlags) then row.name:SetFont(B:GameplayFontPath(),fontSize,fontFlags) end
       row.name:ClearAllPoints(); row.name:SetPoint("LEFT",26,0)
     end
   end

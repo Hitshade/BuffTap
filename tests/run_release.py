@@ -191,6 +191,7 @@ import test_group_fallback_1302
 import test_group_threshold_1303
 import test_localization_1305
 import test_thorns_requests
+import test_review_fixes_13213
 
 _review=__import__("test_bufftap")
 print("RELEASE_FINAL",len(_review.tests),"PASS",len(_review.failures),"FAIL")

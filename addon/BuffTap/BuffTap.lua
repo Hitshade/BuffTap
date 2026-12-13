@@ -133,19 +133,36 @@ function B:UpdateOverlay()
   end
 end
 
+-- Setup is retried out of combat until complete: an existing frame never proves a working safety driver.
 function B:CreateButton()
-  if self.button or A.Combat() then return end
-  local okCreate,b=pcall(CreateFrame,"Button","BuffTapActionButton",UIParent,"SecureActionButtonTemplate,SecureHandlerStateTemplate")
-  if not okCreate or not b then self.setupError="secure action button creation failed"; return end
-  self.button=b
-  b:Hide()
-  self:SetGameplayLayer(b,"buff")
-  b:SetClampedToScreen(true)
-  b:RegisterForClicks("AnyDown","AnyUp")
-  b:SetAttribute("useOnKeyDown",true)
-  b:SetAttribute("checkselfcast",false)
-  b:SetAttribute("checkfocuscast",false)
-  b:SetAttribute("checkmouseovercast",false)
+  if A.Combat() or (self.button and self.buttonReady) then return end
+  local b=self.button
+  if not b then
+    local okCreate,created=pcall(CreateFrame,"Button","BuffTapActionButton",UIParent,"SecureActionButtonTemplate,SecureHandlerStateTemplate")
+    if not okCreate or not created then self.setupError="secure action button creation failed"; return end
+    b=created; self.button=b
+    b:Hide()
+    self:SetGameplayLayer(b,"buff")
+    b:SetClampedToScreen(true)
+    b:RegisterForClicks("AnyDown","AnyUp")
+    b:SetAttribute("useOnKeyDown",true)
+    b:SetAttribute("checkselfcast",false)
+    b:SetAttribute("checkfocuscast",false)
+    b:SetAttribute("checkmouseovercast",false)
+    -- The safety driver flips on the client's next driver update, after this frame's events.
+    -- Rearm as soon as it reports ready instead of waiting for an unrelated event.
+    b:HookScript("OnAttributeChanged",function(_,key,value)
+      if key=="state-safety" and value=="ready" and B.db and not A.Combat() then B:RequestRefresh("safety ready",0) end
+    end)
+  end
+  if not b.safetyInstalled then self:InstallButtonSafety(b) end
+  if not b.safetyInstalled then pcall(b.Hide,b); return end
+  self.setupError=nil
+  if not b.icon then self:BuildButtonVisuals(b) end
+  self.buttonReady=true
+end
+
+function B:InstallButtonSafety(b)
   local snippet=[[
     if newstate == "blocked" then
       self:SetAttribute("type1", nil)
@@ -160,11 +177,13 @@ function B:CreateButton()
     -- No stale action is restored when combat ends. Lua must revalidate it.
   ]]
   if not pcall(b.SetAttribute,b,"_onstate-safety",snippet) then self.setupError="secure safety snippet unavailable"; return end
-  if not RegisterStateDriver then self.setupError="secure state driver unavailable"; return end
-  local ok = pcall(RegisterStateDriver,b,"safety","[combat][@player,dead][mounted][vehicleui][petbattle] blocked; ready")
-  if not ok then self.setupError="secure state registration failed"; return end
-  self.setupError=nil
+  if type(RegisterStateDriver)~="function" then self.setupError="secure state driver unavailable"; return end
+  local ok,result=pcall(RegisterStateDriver,b,"safety","[combat][@player,dead][mounted][vehicleui][petbattle] blocked; ready")
+  if not ok or result==false then self.setupError="secure state registration failed"; return end
+  b.safetyInstalled=true
+end
 
+function B:BuildButtonVisuals(b)
   b:HookScript("OnHide",function(frame) if not A.Combat() and B.StopIconEffect then B:StopIconEffect(frame) end end)
   b.icon=b:CreateTexture(nil,"ARTWORK"); b.icon:SetAllPoints()
   -- Optional clock sweep across the rebuff window. Display only; it never affects the secure action.
@@ -380,7 +399,7 @@ function B:ShowManaWait()
   if A.Combat() or self.action or not self.db.enabled or self:ActionPauseReason(nil)
     or A.Call(UnitIsDeadOrGhost,'player')~=false or not self.mainManaBlocked then return end
   local b=self.button
-  if not b or b:GetAttribute('state-safety')=='blocked' or b:GetAttribute('type1')~=nil then return end
+  if not b or b:GetAttribute('state-safety')~='ready' or b:GetAttribute('type1')~=nil then return end
   local class=A.Class('player')
   -- Rage is earned by fighting, not passively replenished while travelling.
   if class=='WARRIOR' then return end
@@ -430,7 +449,7 @@ function B:Commit(action,reason)
     end
   end
   if action and action.source=="weapon-reminder" and not action.manual then secureMatches=secureMatches and b:GetAttribute("target-slot")==action.slot end
-  if secureMatches and self.appearance==appearance and b:GetAttribute("state-safety")~="blocked" then
+  if secureMatches and self.appearance==appearance and b:GetAttribute("state-safety")=="ready" then
     self.action=action; self.reason=reason
     self:UpdateOverlay(); self:UpdatePulse()
     return
@@ -446,14 +465,23 @@ function B:Commit(action,reason)
   self.action=nil; self.reason=reason
   if not action and b.swipe then b.swipe:Hide(); b.swipeKey=nil end
   if self.UpdateBroker then self:UpdateBroker() end
-  if type(ClearOverrideBindings)~="function" then self.setupError="override binding API unavailable"; return end
-  local cleared=pcall(ClearOverrideBindings,b)
-  if not cleared then self.setupError="could not clear override bindings"; return end
+  -- A binding cleanup failure keeps the payload cleared and is retried with backoff;
+  -- it never becomes a session-long setup error.
+  local cleared=type(ClearOverrideBindings)=="function" and pcall(ClearOverrideBindings,b)
+  if not cleared then
+    self.bindingError=type(ClearOverrideBindings)=="function" and "could not clear override bindings" or "override binding API unavailable"
+    self.reason=self.bindingError
+    self.bindingRetries=(self.bindingRetries or 0)+1
+    if self.bindingRetries<=5 then self:ScheduleRefresh(math.min(16,2^(self.bindingRetries-1)),"binding cleanup retry") end
+    return
+  end
+  self.bindingError=nil; self.bindingRetries=0
   if b.timerLabel then b.timerLabel:SetText("") end
   if b.groupLabel then b.groupLabel:SetText("") end
   self:UpdatePulse()
   if not action or not action.valid or self.setupError then return end
-  if b:GetAttribute("state-safety")=="blocked" then self.reason="secure safety state blocked"; return end
+  -- Only a confirmed ready driver state may arm a protected action. The state hook rearms on ready.
+  if b:GetAttribute("state-safety")~="ready" then self.reason="secure safety state not ready"; return end
 
   -- Manual alerts deliberately have no protected action and install no
   -- override bindings. Clicking the icon only revalidates the warning.
@@ -704,7 +732,14 @@ local function runCoreRefresh(self,captureDiagnostics)
 
   local createOK,createErr=pcall(self.CreateButton,self)
   if not createOK then self.setupError="button setup: "..publicError(createErr) end
-  if self.setupError then self.reason=self.setupError; self:ProfileRecord(profileStart); return end
+  if self.setupError then
+    self.reason=self.setupError; self.action=nil
+    -- Incomplete setup is retried out of combat with backoff instead of disabling the session.
+    self.setupRetries=(self.setupRetries or 0)+1
+    if self.setupRetries<=5 then self:ScheduleRefresh(math.min(16,2^(self.setupRetries-1)),"button setup retry") end
+    self:ProfileRecord(profileStart); return
+  end
+  self.setupRetries=0
   self:ApplyGameplayLayers()
   if self.bookDirty or not self.book then
     local bookOK,bookErr=pcall(self.ScanBook,self)
@@ -724,6 +759,9 @@ local function runCoreRefresh(self,captureDiagnostics)
     action=nil; reason="selection error (see debug)"
   else self.lastError=nil end
   if ok and not action and self.db.showOutOfRange and self.rangeBlocked then action=self:OutOfRangeDisplay() end
+  if ok and action and self.SpecUnresolved and self:SpecUnresolved() and self:SpecRoutedAction(action) then
+    action=nil; reason="waiting for active spec"; self.dataPending=true
+  end
   local commitOK,commitErr=pcall(self.Commit,self,action,reason)
   if ok and commitOK and not action then self:ShowManaWait() end
   if not commitOK then
@@ -874,6 +912,7 @@ function B:DiagnosticsLines()
   end
   if self.ReadinessSummary then out[#out+1]=self:ReadinessSummary() end
   if self.lastError then out[#out+1]="Last protected error: "..self.lastError end
+  for source,err in pairs(self.maintenanceErrors or {}) do out[#out+1]="Last "..source.." selection error: "..tostring(err) end
   if self.stats then
     local x=self.stats
     out[#out+1]=string.format("Work: refresh %d | select %d | aura API %d (cache %d) | roster %d (cache %d)",
@@ -986,6 +1025,43 @@ local bookEvents={SPELLS_CHANGED=true,PLAYER_LOGIN=true,PLAYER_ENTERING_WORLD=tr
   SPELL_DATA_LOAD_RESULT=true,SPELL_TEXT_UPDATE=true,PLAYER_SPECIALIZATION_CHANGED=true,ACTIVE_TALENT_GROUP_CHANGED=true,PLAYER_LEVEL_UP=true}
 local castEvents={UNIT_SPELLCAST_SUCCEEDED=true,UNIT_SPELLCAST_FAILED=true,UNIT_SPELLCAST_INTERRUPTED=true}
 
+-- UNIT_FLAGS covers many flags (combat, mounts, AFK). Only a PvP change can alter
+-- recipient safety, so storms of unrelated flag updates are dropped here.
+-- An unreadable state always counts as a change, keeping the protection fail-closed.
+function B:PvPStateChanged(event,unit)
+  if event~="UNIT_FLAGS" or not A.Text(unit) then return true end
+  local guid=A.Call(UnitGUID,unit)
+  local pvp,ffa=A.Call(UnitIsPVP,unit),A.Call(UnitIsPVPFreeForAll,unit)
+  if not A.Text(guid) or type(pvp)~="boolean" or type(ffa)~="boolean" then
+    if self.pvpStates then self.pvpStates[unit]=nil end
+    return true
+  end
+  self.pvpStates=self.pvpStates or {}
+  local old=self.pvpStates[unit]
+  if old and old.guid==guid and old.pvp==pvp and old.ffa==ffa then return false end
+  if old then old.guid=guid; old.pvp=pvp; old.ffa=ffa else self.pvpStates[unit]={guid=guid,pvp=pvp,ffa=ffa} end
+  return true
+end
+
+-- Cooldown pass kept outside the dispatcher so no closure is created per event.
+-- The client's isOnGCD classification is event-scoped, so observation always runs
+-- inside the event; a full refresh runs there only when GCD evidence matters.
+-- Conservative: anything but a displayed spell whose own cooldown reads idle refreshes now,
+-- so an action that just went on cooldown is disarmed within the event.
+local function shownActionCooldownIdle()
+  local a=B.action
+  if not a or a.manual or not A.Number(a.id) or (a.source~=nil and a.source~="spell") then return false end
+  local cd=A.Call(C_Spell and C_Spell.GetSpellCooldown,a.id)
+  if type(cd)~="table" or not A.Number(cd.duration) or not A.Number(cd.startTime) then return false end
+  return cd.duration==0 or cd.startTime+cd.duration<=GetTime()
+end
+local function cooldownPass(hadEvidence)
+  B:ObserveGlobalCooldown()
+  local hasEvidence=B.gcdEvidence and next(B.gcdEvidence)
+  if B.cooldownBlocked or hasEvidence or hadEvidence or not shownActionCooldownIdle() then B:Refresh(false)
+  else B:RequestRefresh("cooldown update",.1) end
+end
+
 local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   if event=="ADDON_LOADED" then if arg==ADDON then B:InitDB() end; if B.SyncEditMode then B:SyncEditMode() end; return end
   if not B.db then return end
@@ -1008,25 +1084,28 @@ local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   if event=="UNIT_AURA" and A.EmptyAuraUpdate(castGUID) then return end
   if event=="UNIT_HEALTH" then
     -- Standalone resurrection: only a change of dead/alive for a group member or the target wakes a refresh.
+    -- Resurrection is offered out of combat only and combat end rescans everyone, so
+    -- in-combat health storms do no work at all.
+    local d=B.db
+    if A.Combat() or not d.enabled or d.reviveEnabled==false then return end
     if type(arg)~="string" or not A.Public(arg) then return end
     local groupUnit=arg:match("^party[1-4]$") or arg:match("^raid%d+$")
     if not groupUnit and arg~="target" then return end
-    local d=B.db
-    if not d.enabled or d.reviveEnabled==false then return end
     if groupUnit and d.reviveGroup==false then return end
     if arg=="target" and d.reviveTarget==false then return end
-    if not (B.CanRevive and B:CanRevive()) then return end
     if A.Call(UnitExists,arg)~=true then return end
     local guid,dead=A.Call(UnitGUID,arg),A.Call(UnitIsDead,arg)
     if not A.Text(guid) or type(dead)~="boolean" then return end
     B.reviveDeathStates=B.reviveDeathStates or {}
     local old=B.reviveDeathStates[arg]
-    B.reviveDeathStates[arg]={guid=guid,dead=dead}
-    if not old or old.guid~=guid or old.dead~=dead then B:RequestRefresh("resurrection state changed",.05) end
+    if old and old.guid==guid and old.dead==dead then return end
+    if old then old.guid=guid; old.dead=dead else B.reviveDeathStates[arg]={guid=guid,dead=dead} end
+    -- The spellbook check runs only on an actual change.
+    if B.CanRevive and B:CanRevive() then B:RequestRefresh("resurrection state changed",.05) end
     return
   end
   if event=="UNIT_FLAGS" or event=="PVP_TIMER_UPDATE" then
-    if B.db.pvpProtection and (A.Text(arg) and (arg=="player" or arg:match("^party%d+$") or arg:match("^raid%d+$")) or B:IsWatchedUnit(arg)) then B:InvalidateRoster(); B:RequestRefresh("PvP flags changed",0) end
+    if B.db.pvpProtection and (A.Text(arg) and (arg=="player" or arg:match("^party%d+$") or arg:match("^raid%d+$")) or B:IsWatchedUnit(arg)) and B:PvPStateChanged(event,arg) then B:InvalidateRoster(); B:RequestRefresh("PvP flags changed",0) end
     if A.Text(arg) and arg=="pet" and B.ReadinessEnabled and B:ReadinessEnabled("pet") then B:RequestRefresh("pet flags changed",.05) end
     -- A nearby player flagging or unflagging changes their PvP marker in the Nearby window.
     if B.db.pvpProtection and A.Text(arg) and arg:match("^nameplate%d+$") and B.nearbyUnits and B.nearbyUnits[arg] then
@@ -1128,7 +1207,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     -- Run within the event: the client's isOnGCD classification is explicitly
     -- event-scoped. Always clear the scope, including when refresh fails.
     B.inCooldownEvent=true
-    local ok,err=pcall(function() B:ObserveGlobalCooldown(); B:Refresh(false) end)
+    local ok,err=pcall(cooldownPass,hadEvidence and true or false)
     B.inCooldownEvent=nil
     if not ok then B.gcdEvidence=nil; error(err) end
     return
@@ -1173,7 +1252,11 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     B:Refresh(false); if B.ScheduleWelcome then B:ScheduleWelcome() end; return
   end
   B.dirty=true
-  B:RequestRefresh(event,0.05)
+  -- Raid-wide aura changes coalesce into a few passes per second; your own and your
+  -- target's auras keep the short debounce for a responsive reminder.
+  local delay=0.05
+  if event=="UNIT_AURA" and arg~="player" and arg~="target" then delay=0.2 end
+  B:RequestRefresh(event,delay)
 end
 
 f:SetScript("OnEvent",function(...)
@@ -1183,6 +1266,22 @@ f:SetScript("OnEvent",function(...)
     B.dirty=true
     if B.db and not A.Combat() then pcall(B.ScheduleRefresh,B,0.25,"event error recovery") end
   end
+end)
+
+-- Buff pets watches pet summons and replacements on its own frame: the readiness helper
+-- registers UNIT_PET for your own pet only, and only when its pet reminder is on.
+local petRoster=CreateFrame("Frame")
+B.petRosterEvents=petRoster
+pcall(petRoster.RegisterEvent,petRoster,"UNIT_PET")
+petRoster:SetScript("OnEvent",function(_,_,owner)
+  local ok,err=pcall(function()
+    if not B.db or B.db.buffPets~=true or not A.Text(owner) then return end
+    if owner~="player" and not owner:match("^party[1-4]$") and not owner:match("^raid%d+$") then return end
+    local pet=owner=="player" and "pet" or owner:gsub("^party","partypet"):gsub("^raid","raidpet")
+    B:InvalidateRoster(); B:InvalidateAura(pet)
+    if A.Combat() then B.dirty=true else B:RequestRefresh("pet changed",.1) end
+  end)
+  if not ok then B.lastError="pet roster: "..publicError(err) end
 end)
 
 -- Only installed on builds missing C_Timer.After. Forever 1.60.1 does not use it.
@@ -1339,11 +1438,15 @@ SlashCmdList.BUFFTAP=function(text)
       local reqFont=T and T.requestedLocaleFont or "unknown"
       local loaded=T and T.localeFontLoaded==true and "yes" or "no"
       say("Language: pref="..tostring(B:LanguagePreference()).." active="..tostring(B.locale).." client="..tostring(B.clientLocale).." font="..tostring(reqFont).." loaded="..loaded)
+      if B.languageFontFallback then say("Saved language "..B.languageFontFallback.." needs a font this client cannot load; using the game language.") end
       say("Usage: /bt language <auto|enUS|deDE|esES|frFR|itIT|ptBR|ruRU|zhCN|zhTW|koKR>")
       return
     end
     local resolved=B.ResolveLanguageInput and B:ResolveLanguageInput(arg)
-    if not resolved or not B:SetLanguagePreference(resolved) then
+    local set,why
+    if resolved then set,why=B:SetLanguagePreference(resolved) end
+    if why=="font unavailable" then say("That language needs a font this game client cannot load. Language unchanged."); return end
+    if not resolved or not set then
       say("Unknown language. Use: auto, enUS, deDE, esES, frFR, itIT, ptBR, ruRU, zhCN, zhTW, koKR")
       return
     end

@@ -233,7 +233,15 @@ end
 -- Reset-all stays local: detach this character instead of resetting a shared profile.
 function B:ResetCharacterSettings()
   if A.Combat() then return false end
-  self:SaveClassSetup(); BuffTapDB={}; self.blessingPlayers=nil
+  self:SaveClassSetup()
+  -- A profile only this character uses is reset in place. Detaching it would leave the old
+  -- profile behind with no users and add another "Name (2)" entry on every reset.
+  local db=self.profileDB
+  local current=db and db:GetCurrentProfile()
+  local own=current~=nil and self:ProfileUsers(current)<=1
+  BuffTapDB=own and {profilesMigrated=1} or {}
+  self.blessingPlayers=nil
+  if own then db:ResetProfile() end
   self:InitDB(); self:FinishProfileChange(); return true
 end
 

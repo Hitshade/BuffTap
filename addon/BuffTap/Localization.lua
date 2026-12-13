@@ -42,9 +42,16 @@ function B:LanguagePreference()
   local pref=global and global.languageOverride
   return SUPPORTED_LANGUAGES[pref] and pref or "auto"
 end
+-- A CJK language whose font this client cannot load is refused: it would render as empty boxes.
+function B:LanguageFontAvailable(code)
+  local T=self.OptionsTheme
+  if not (T and T.LocaleFontAvailable) then return true end
+  return T.LocaleFontAvailable(code)~=false
+end
 function B:SetLanguagePreference(value)
   if value~="auto" and not SUPPORTED_LANGUAGES[value] then return false end
   if not self.profileDB then return false end
+  if value~="auto" and not self:LanguageFontAvailable(value) then return false,"font unavailable" end
   self.profileDB.global.languageOverride=value~="auto" and value or nil
   return true
 end
@@ -60,10 +67,15 @@ function B:LanguageLabel(code)
   if code=="koKR" then return (self.locale=="koKR" or self.clientLocale=="koKR") and "한국어 (Korean)" or "Korean" end
   return SUPPORTED_LANGUAGES[code]
 end
+local function choiceLabel(self,code)
+  local label=self:LanguageLabel(code)
+  if not self:LanguageFontAvailable(code) then label=label.." - "..self:Text("font unavailable on this client") end
+  return label
+end
 function B:LanguageChoices()
   local out={{key="auto",name=self:Text("Automatic (game language)")}}
   for _,code in ipairs(LANGUAGE_ORDER) do
-    out[#out+1]={key=code,name=self:LanguageLabel(code)}
+    out[#out+1]={key=code,name=choiceLabel(self,code)}
   end
   return out
 end
@@ -71,6 +83,10 @@ function B:SyncLanguagePreference()
   if self.languageSynced or not self.profileDB then return self.locale end
   self.languageSynced=true
   local pref=self:LanguagePreference()
+  -- A saved choice this client cannot draw (for example from 1.32.12) waits instead of
+  -- turning every label into empty boxes. The saved value is kept for another client.
+  self.languageFontFallback=nil
+  if pref~="auto" and not self:LanguageFontAvailable(pref) then self.languageFontFallback=pref; pref="auto" end
   self.languageOverride=pref
   self.locale=pref~="auto" and pref or self.clientLocale
   if self.locale~="enUS" and not self.Locales[self.locale] and self.LocaleLoaders and self.LocaleLoaders[self.locale] then

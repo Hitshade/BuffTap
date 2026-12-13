@@ -1,3 +1,40 @@
+# BuffTap 1.32.13
+
+Reliability, safety and translation fixes from the December 13 Claude and GPT code reviews of 1.32.12.
+
+### Fixed
+- **Follow-up review:** Out-of-combat cleanse selection and click validation treat restricted harmful aura types and spell IDs as incomplete scans. A readable aura name alone cannot rule out a protected debuff.
+- **Follow-up review:** Warlock weapon-stone creation now waits for the active spec, just like applying a stone. The creation reminder previously bypassed the guard because it was classified as class readiness.
+- **Reminder stayed hidden after combat, death or a dismount (`BuffTap.lua`, `BuffQueue.lua`):**
+  - **Root cause:** `Commit` refused to arm while `state-safety` was `"blocked"`, but the combat-end and mount handlers refreshed immediately. The client's state-driver manager only re-evaluates `[combat]` on its next update after the event (and `[mounted]` on its 0.2 s throttle), so the refresh saw `"blocked"`, cleared `dirty` and scheduled nothing. The mocked `RegisterStateDriver` flipped synchronously, which hid the race.
+  - **Fix:** The main and queue buttons hook `OnAttributeChanged` and request a refresh when `state-safety` becomes `"ready"`. Arming now requires a confirmed `"ready"` state (a missing state no longer counts as safe).
+- **One setup or binding error disabled the reminder until reload (`BuffTap.lua`):** `CreateButton` stored the frame before secure setup completed, so a failed `RegisterStateDriver` (including an explicit `false` return) was never retried, and a thrown `ClearOverrideBindings` became a permanent `setupError`. Setup is now split into creation, safety installation and visuals with a `buttonReady` flag, retried out of combat with backoff (1 to 16 s, five attempts). Binding cleanup failures set a separate `bindingError`, keep the payload cleared and retry the same way.
+- **Never cleanse could still remove the protected debuff (`Cleanse.lua`):** Selection skipped the protected aura but offered the same removal spell for another debuff of that type; the client chooses which effect a cast removes. `CleanseSpellFor` now vetoes any spell whose removal types (`CleanseRemovalTypes`, covering Paladin Cleanse and Purify) include a protected type on that unit, at selection and at `PreClick`. Out-of-combat only; the in-combat native grid keeps its documented limit.
+- **Restricted harmful aura record truncated the cleanse scan (`Cleanse.lua`):** The scan now separates the end of the list from an unreadable record, marks the list incomplete and offers nothing for that unit (`cleanseIncomplete`).
+- **Cleanse and resurrection selection errors were swallowed (`Cleanse.lua`, `BuffTap.lua`, `Extras.lua`):** `maintenancePick` records errors in `maintenanceErrors`, shown by `/bt debug` and Full check-up.
+- **Enemy corpses could occupy the resurrection reminder (`Cleanse.lua`):** Revive eligibility now requires a readable `UnitCanAssist("player", unit) == true`.
+- **Buff pets missed newly summoned or replaced party pets (`BuffTap.lua`):** `UNIT_PET` was registered only by the readiness helper, unit-filtered to the player. A separate frame now invalidates the roster and that pet's aura cache for player, party and raid owners while Buff pets is on.
+- **Unreadable active spec fell back to the shared setup (`Situations.lua`, `BuffTap.lua`, `BuffQueue.lua`, `ManualConsumables.lua`):** With per-spec settings on, `SpecUnresolved()` now defers spec-routed actions (buffs, consumables, weapon reminders, queue and manual consumable buttons) and retries through the existing data-pending backoff. `tests/test_dualspec.py` previously asserted the old fallback and was updated.
+- **Untranslated weapon reminders (`WeaponCoatings.lua`, `Options.lua`, `Locales/*.lua`):** The on-icon label (`"Main hand • manual"`), name, tooltip reason and Weapons page status were raw English. They now use translation keys; `WeaponReminderSummary(true)` is localized for the options page while diagnostics stay English. 23 keys added to all 9 locale files.
+- **Chinese and Korean on a client without those fonts (`OptionsStyle.lua`, `Localization.lua`, `BuffTap.lua`, `ManualThanks.lua`, `ManualConsumables.lua`, `Nearby.lua`):** `T.LocaleFontAvailable` probes the native CJK font once. The picker labels and `SetLanguagePreference` refuse an unloadable language, and a saved one falls back to the game language for the session (`languageFontFallback`, reported by `/bt language status`). Gameplay labels that forced `STANDARD_TEXT_FONT` now use `B:GameplayFontPath()`, which follows the addon language (native CJK font, or bundled Inter for Russian on a Latin client).
+- **Reset everything left orphaned profiles (`Profiles.lua`):** A profile used only by this character is reset in place instead of detaching into a new `Name (2)` profile each time. Shared profiles still detach.
+
+### Performance
+- **`UNIT_HEALTH`:** No resurrection work in combat; unchanged states return before the spellbook check and reuse the saved table.
+- **`UNIT_FLAGS`:** Roster invalidation only when a unit's PvP or free-for-all state actually changes (unreadable state always counts as a change).
+- **`SPELL_UPDATE_COOLDOWN`:** GCD observation stays inside the event, but the full refresh runs there only when GCD evidence exists, appeared or disappeared, a cooldown is blocking, or the displayed action is not a spell whose own cooldown reads idle (so a spell that just went on cooldown is still disarmed within the event); otherwise it is debounced. `SpecUnresolved()` reuses the state recorded by `SyncSituation`, adding no spec API calls to the refresh path. No per-event closure.
+- **`UNIT_AURA`:** Group, pet and nameplate units use a 0.2 s debounce; player and target keep 0.05 s.
+
+### Tests
+- New `tests/test_review_fixes_13213.py` (32 scenarios, including cold loads with failing CJK fonts) registered in `tests/run_release.py`.
+- Locale audit: 9 locale files (11 WoW client locales) x 1,830 keys, 0 errors.
+- All results are mocked Lua 5.1. Nothing here has been verified in the live Forever client yet.
+
+### Known limits
+- The state-driver timing fix follows Blizzard's standard secure-state behavior and needs live confirmation on Forever.
+- Never cleanse cannot be enforced for in-combat clicks on the native cleanse grid (unchanged and documented in its safety text).
+- Full mocked Lua 5.1 release suite: 4,796 passed, zero failed. The owner approved beta2 after checking it in game.
+
 # BuffTap 1.32.12
 
 - Improved label spacing and readability on the Italian, Portuguese, and Russian options pages.

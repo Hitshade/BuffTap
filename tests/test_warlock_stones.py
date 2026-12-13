@@ -87,6 +87,26 @@ C_Container={
 spell(6366,'Create Firestone'); spell(17951,'Create Firestone')
 """
 test('Missing Firestone is created first with a plain self cast',create+"refresh(); local a=BuffTap.action; assert(a.source=='readiness' and a.key=='weaponstone' and a.id==17951); assert(BuffTap.button.attrs.type1=='spell' and BuffTap.button.attrs.spell==17951 and BuffTap.button.attrs.unit=='player' and not BuffTap.button.attrs['target-slot'] and not BuffTap.button.attrs.item)")
+test('Weapon-stone creation waits for a readable active spec',create+"""
+local B=BuffTap
+local active=1
+GetNumSpecGroups=function() return 2 end
+C_SpecializationInfo={GetActiveSpecGroup=function() return active end}
+assert(B:SetSpecEnabled(true))
+assert(B:SetSpecValue(1,'weapons','weaponMainHand',false))
+assert(B:SetSpecValue(2,'weapons','weaponMainHand',true))
+active=2; refresh()
+assert(B.action and B.action.key=='weaponstone' and B.button.attrs.spell==17951)
+active=nil
+B.button.scripts.PreClick(nil,'LeftButton',true)
+assert(not B.action and not B.button.attrs.type1)
+refresh()
+assert(B:SpecUnresolved() and not B.action and not B.button.attrs.type1)
+active=1; refresh()
+assert(not B.action or B.action.key~='weaponstone')
+active=2; refresh()
+assert(B.action and B.action.key=='weaponstone' and B.button.attrs.spell==17951)
+""")
 test('Created Firestone is then applied to the main hand',create+"refresh(); BuffTap:AfterReadinessClick(BuffTap.action,true); event('UNIT_SPELLCAST_START','player','c',17951); event('UNIT_SPELLCAST_SUCCEEDED','player','c',17951); bags[13699]=1; event('BAG_UPDATE_DELAYED'); advance(3); local a=BuffTap.action; assert(a and a.source=='weapon-reminder' and a.itemID==13699 and not a.manual and BuffTap.button.attrs['target-slot']==16)")
 test('Highest learned Create Firestone rank is used',create+"spell(17953,'Create Firestone'); stock(13701,17949); bags[13701]=0; refresh(); assert(BuffTap.action.id==17953)")
 test('Missing Spellstone is created first',create+"BuffTap.db.weaponChoices.main='warlock-spellstone'; spell(2362,'Create Spellstone'); stock(5522,1237152); bags[5522]=0; refresh(); assert(BuffTap.action.key=='weaponstone' and BuffTap.action.id==2362)")

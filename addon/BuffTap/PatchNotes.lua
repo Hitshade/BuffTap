@@ -2,6 +2,13 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.13",title="Reliability and safety fixes",items={
+  "The reminder icon now returns right after combat, death or dismounting, and recovers by itself from a rare setup error instead of staying hidden until you reload.",
+  "Cleanse no longer offers a spell that could also remove a debuff on your Never cleanse list, such as Mutating Injection. BuffTap waits if it cannot safely read the debuffs.",
+  "Resurrection is never offered for an enemy player's corpse. Buff pets notices a group member's new or replaced pet straight away.",
+  "With per-spec settings on, BuffTap waits instead of using your shared setup while the game has not yet reported your active spec.",
+  "Weapon and poison reminders and the Weapons page status are now translated. Chinese and Korean are marked unavailable when this game client cannot load their font.",
+  "Less background work in busy raids. Reset everything now resets your own profile in place instead of leaving an unused copy behind."}},
  {version="1.32.12",title="Language override and all-language picker",items={
   "Fixed a load-order bug where BuffTap saved your language choice but reverted to the game client's language after reloading the UI. Thanks to GhostvOne for confirming the issue.",
   "You can now choose any of BuffTap's supported languages under Customization > Interface > Language, or use /bt language <code|auto> and reload to switch.",
@@ -51,15 +58,7 @@ B.PatchNotes={
   "BuffTap now supports all 11 World of Warcraft client languages. Added Russian, Simplified Chinese, Traditional Chinese, Korean and Italian alongside English, German, Spanish, French and Portuguese.",
   "Chinese and Korean clients automatically use native game fonts for the BuffTap settings window and reminders so menus, spell names and player names remain clear, including when you choose the English language override.",
   "Settings search now understands Russian, Chinese, Korean and Italian queries, including accent-free searches and common short words.",
-  "Improved wording and consistency across German, Spanish, French and Portuguese, and finished translating remaining tooltips, stock messages and the manual thank-you button. Patch notes remain in English."}},
- {version="1.32.3",title="More dependable reminders and clearer choices",items={
-  "Target choices work independently of My buffs. Nearby buff requests automatically include players who can help, without a second provider switch.",
-  "Consumables and Weapons follow their own resting switches. Pausing ordinary buffs in town no longer pauses those reminders too.",
-  "Paladin role priorities and skip choices survive reloading. Group queue icons honor group assignments even when that blessing is off for personal reminders.",
-  "Blessing requests avoid asking a known provider to replace their own blessing, while still allowing missing blessings from other Paladins. Each request asks for one blessing; the existing per-player cooldown remains.",
-  "Fixed reminders after using the last consumable and restocking, and separated Abolish Poison from Abolish Disease checks. Soulstone healer mode waits for an unavailable healer instead of switching to you.",
-  "More consistent settings search, class choices before learning spells, reset controls and button alignment. Older profile imports keep class tools safe and do not restore retired setup layers.",
-  "Improved combat binding cleanup, reminder effects, thank-you backup handling and diagnostic privacy."}}
+  "Improved wording and consistency across German, Spanish, French and Portuguese, and finished translating remaining tooltips, stock messages and the manual thank-you button. Patch notes remain in English."}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

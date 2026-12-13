@@ -1,9 +1,26 @@
 ## Active Baton
-- **Active owner:** None (idle) | **Next owner:** Any agent (ready for next task)
-- **Base / Target:** `main` (published `1.32.12` + multi-agent workflow/tooling upgrades committed) | **Working tree:** Clean
-- **Current goal:** Ready for next feature or patch cycle (start a fresh thread and run `python tools/build_and_install.py --status`)
-- **Do NOT touch:** `Options.lua` architectural split (backburnered per owner decision)
-- **Latest artifact:** `_releases/BuffTap-1.32.12.zip` (`b8ca37b43552...`) | Full suite: `4,759 PASS / 0 FAIL` (`docs/reviews/1.32.12-full-suite.txt`)
+- **Active owner:** Codex | **Target:** 1.32.13 stable release
+- **Current goal:** Run full suite, then package and publish after owner approved beta2 in game.
+
+## 1.32.13 stable release (2026-12-13)
+
+- Integrated the verified beta2 package and regression tests into the desktop checkout. GitHub issue review found no open issues or issues updated since December 12.
+
+- Full mocked Lua 5.1 suite: 4,796 PASS / 0 FAIL (docs/reviews/1.32.13-full-suite.txt). Packaged _releases/BuffTap-1.32.13.zip, 168 files, 8,264,070 bytes, SHA-256 f31d6896aed4e8a1563e913d1a2a29a86a75a303fda55af4e001db9f8341c0de. Receipt _releases/receipts/BuffTap-1.32.13-build.json. 163 files match the tested beta ZIP byte for byte. The other five carry the stable version and notes.
+
+## 1.32.13-beta2 installed for live testing (2026-12-13)
+
+- Installed the separate Code review findings chat build on owner request using its canonical installer. Verified all 168 installed files byte for byte. Package SHA-256 a216673faf4fcfa01ccdf5d6972ba4b3081a646d3795987cd1547744acc4c09a. Focused checks from build chat: 96 pass. Saved settings untouched. Unpublished. Desktop source remains beta1 pending integration.
+- Install receipt: C:/OneDrive/Documents/ChatGPT/BUFFTAP - WoW Forever/BuffTap-13213-beta2-nqo40dug/_releases/betas/BuffTap-1.32.13-beta2-installed.json. Backup: C:\OneDrive\Documents\ChatGPT\BUFFTAP - WoW Forever\BuffTap-13213-beta2-nqo40dug\_releases\betas\installed-before-1.32.13-beta2-20261213-090756.zip.
+
+## 1.32.13-beta1 review fixes (2026-12-13)
+
+- **Reviews recorded:** Independent read-only reviews of `main` @ `cfa8908` (1.32.12) by Claude and GPT, run in parallel. No P0 confirmed; GPT's two P0s were re-rated P1 (they need an unusual API failure). GitHub issues checked via the public API: none open, none updated since December 11. Owner asked to fix all findings and ship a beta for testing.
+- **Fixed (details in `CHANGELOG.md`):** main and queue buttons rearm on `state-safety` = `ready` (live state driver flips a frame after `PLAYER_REGEN_ENABLED`) and require a confirmed `ready` to arm; retryable button setup and binding cleanup; Never cleanse veto at spell level (Mutating Injection with Cure/Abolish Disease or Paladin Cleanse/Purify); fail-closed cleanse scan on unreadable records; maintenance selection errors surfaced; revive needs `UnitCanAssist`; dedicated `UNIT_PET` handling for Buff pets; unresolved active spec defers spec-routed actions; weapon reminder labels/status translated (23 new keys x 9 locales); CJK font probe in the language picker plus session fallback; gameplay fonts follow the addon language; `UNIT_HEALTH`/`UNIT_FLAGS`/`SPELL_UPDATE_COOLDOWN`/`UNIT_AURA` hot paths trimmed; Reset everything resets an own profile in place.
+- **Tests:** new `tests/test_review_fixes_13213.py` (32 scenarios) in `run_release.py`; `tests/test_dualspec.py` updated (it asserted the old shared-setup fallback). Locale audit 1,830 keys, 0 errors. First full run surfaced 5 failures (2 version artifacts from bumping mid-run, 2 GCD-queue disarm expectations, 1 spec API call budget); all fixed and re-run. Final full mocked Lua 5.1 suite on the packaged source: **4,792 PASS / 0 FAIL** (`docs/reviews/1.32.13-beta1-full-suite.txt`). Nothing verified in the live client.
+- **Package:** `_releases/betas/BuffTap-1.32.13-beta1.zip`: 168 files, 8,263,810 bytes, SHA-256 `0bdc781b2a4ecc7e11a8b2d677b4db6a2f8fbca69c445b786d99658f519ee4ab`. Receipt `_releases/betas/BuffTap-1.32.13-beta1-receipt.json`. Preflight compiled 65 Lua modules, locale audit passed, PatchNotes 10 entries (8,018 B).
+- **Installed** on owner request to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`: 168 byte-verified files. Backup `_releases/betas/installed-before-1.32.13-beta1-20261213-074342.zip`; install receipt `_releases/betas/BuffTap-1.32.13-beta1-installed.json`. `WTF`/SavedVariables untouched. Uncommitted and unpublished.
+- **Live checks for the owner:** reminder reappears immediately after combat and dismount; Never cleanse with two diseases; zhCN/koKR picker on an English client; weapon reminder text in a non-English language.
 
 ## Multi-agent workflow & test-runner improvements (2026-12-13; tooling only)
 

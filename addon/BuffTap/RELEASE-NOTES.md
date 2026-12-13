@@ -1,3 +1,18 @@
+# BuffTap 1.32.13
+
+Reliability, safety and translation fixes from the review of 1.32.12.
+
+- **Reminder returns right after combat:** The reminder icon now comes back as soon as combat ends, you are resurrected or you dismount, instead of sometimes waiting for something else to happen. A rare setup error no longer hides the reminder until you reload.
+- **Safer cleansing:** BuffTap no longer offers a cleanse spell that could also remove a debuff on your Never cleanse list, such as Mutating Injection in Naxxramas. Spells for other debuff types are still offered. Cleansing from the in-combat cleanse grid is unchanged: check the player and debuff before clicking.
+- **Resurrection and pets:** Resurrection is never offered for an enemy player's corpse. With Buff pets on, a group member's newly summoned or replaced pet is noticed straight away.
+- **Dual spec:** With per-spec settings on, BuffTap waits briefly instead of falling back to your shared setup when the game has not yet reported your active spec.
+- **Translations:** Weapon and poison reminders, their tooltips and the Weapons page status now appear in your language. If your game client cannot load the Chinese or Korean font, those languages are marked unavailable instead of showing empty boxes.
+- **Smoother raids and cleaner profiles:** Less background work during busy raid health, flag and aura updates. Reset everything now resets your own profile in place instead of leaving an unused copy in the profile list.
+
+**Unreadable debuffs and weapon stones:** BuffTap skips an out-of-combat cleanse if it cannot read the information needed to protect a Never cleanse entry. Warlocks also wait for their active spec before BuffTap offers to create a weapon stone.
+
+
+
 # BuffTap 1.32.12
 
 - Improved label spacing and readability on the Italian, Portuguese, and Russian options pages.

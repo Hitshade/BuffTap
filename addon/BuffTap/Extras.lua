@@ -401,6 +401,7 @@ function B:WhyNothingLines()
   row(not self.manaBlocked,"Mana is not blocking a buff.","A buff is due but mana is too low.")
   row(not self.cooldownBlocked,"No buff is waiting on a cooldown.","A buff is due but its spell is on cooldown.")
   row(not self.lastError,"No error recorded.","Last error: "..tostring(self.lastError))
+  for source,err in pairs(self.maintenanceErrors or {}) do row(false,"","Last "..source.." selection error: "..tostring(err)) end
   local okList,list=pcall(self.ClassList,self)
   local count=okList and type(list)=="table" and #list or 0
   row(count>0,count.." buffs exist for your class.","No class buffs are loaded for your class yet.")

@@ -71,6 +71,41 @@ local function applyFontFace(object,weight,size,cjkLocale)
   end
   return true,path,path
 end
+-- Whether this client can draw a language's script. A CJK font file can be missing on a
+-- Latin client: SetFont then returns false, and the Latin fallback would show empty boxes.
+local fontProbes={}
+function T.LocaleFontAvailable(loc)
+  if not CJK_LOCALES[loc] or loc==B.clientLocale then return true end
+  if fontProbes[loc]~=nil then return fontProbes[loc] end
+  local available=false
+  local pair=CJK_NATIVE_FONT[loc]
+  if pair and type(CreateFont)=="function" then
+    local okCreate,probe=pcall(CreateFont,"BuffTapFontProbe"..loc)
+    if okCreate and probe then
+      local ok,applied=pcall(probe.SetFont,probe,pair.regular,12,"")
+      available=ok and applied~=false and probe:GetFont()~=nil
+    end
+  end
+  fontProbes[loc]=available
+  return available
+end
+-- Gameplay frames that set an explicit font follow the addon language: the client's own
+-- font only covers the client's script.
+function B:GameplayFontPath()
+  local fallback=STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+  local loc=self.locale
+  if loc==self.clientLocale then return fallback end
+  if CJK_LOCALES[loc] and T.LocaleFontAvailable(loc) then return CJK_NATIVE_FONT[loc].regular end
+  -- Inter ships with BuffTap and covers Latin and Cyrillic.
+  if loc=="ruRU" or CJK_LOCALES[self.clientLocale] then return FONT_DIR.."Regular.ttf" end
+  return fallback
+end
+-- SetFont with a fallback when the requested face cannot load.
+function B:SetGameplayFont(fs,size,flags)
+  if not fs then return end
+  local ok,applied=pcall(fs.SetFont,fs,self:GameplayFontPath(),size,flags or "")
+  if not ok or applied==false then pcall(fs.SetFont,fs,STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",size,flags or "") end
+end
 local cjkLocale=effectiveCJKLocale()
 T.usingNativeCJKFont=cjkLocale~=nil
 T.cjkFontLocale=cjkLocale

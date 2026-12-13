@@ -44,6 +44,14 @@ function B:CleanseAbilities()
   end
   return out
 end
+-- Every dispel type a removal spell can take off the recipient (Cleanse and Purify cover several).
+function B:CleanseRemovalTypes(id)
+  local out={}
+  for kind,list in pairs(SPELLS[A.Class("player")] or {}) do
+    for _,spec in ipairs(list) do if spec[1]==id then out[kind]=true end end
+  end
+  return out
+end
 function B:CleanseClassSpells(type)
   return SPELLS[A.Class("player")] and SPELLS[A.Class("player")][type]
 end
@@ -91,6 +99,7 @@ local function neverOffer(self,debuff)
 end
 
 -- Debuffs on a unit, with dispel type, stacks and time left.
+-- An unreadable record marks the list incomplete: a hidden protected debuff could be behind it.
 local function debuffs(unit)
   if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return {} end
   local out={}
@@ -98,14 +107,19 @@ local function debuffs(unit)
     local name,icon,count,kind,duration,expires,spellId
     if C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function" then
       local ok,data=pcall(C_UnitAuras.GetAuraDataByIndex,unit,i,"HARMFUL")
-      if not ok or not A.Public(data) or type(data)~="table" then break end
+      if not ok or not A.Public(data) then out.incomplete=true; break end
+      if data==nil then break end
+      if type(data)~="table" then out.incomplete=true; break end
       name,icon,count,kind,duration,expires,spellId=data.name,data.icon,data.applications,data.dispelName,data.duration,data.expirationTime,data.spellId
     elseif type(UnitDebuff)=="function" then
       local ok,n,ic,c,k,d,e,_,_,_,id=pcall(UnitDebuff,unit,i)
-      if not ok or not A.Public(n) or not n then break end
+      if not ok or not A.Public(n) then out.incomplete=true; break end
+      if n==nil then break end
       name,icon,count,kind,duration,expires,spellId=n,ic,c,k,d,e,id
     else break end
-    if not A.Text(name) then break end
+    -- A restricted type or spell ID could conceal an aura protected by Never cleanse.
+    -- A public nil type is valid for an effect with no dispel category.
+    if not A.Text(name) or not A.Public(kind) or not A.Public(spellId) then out.incomplete=true; break end
     out[#out+1]={name=name,icon=(A.Number(icon) or A.Text(icon)) and icon or nil,stacks=A.Number(count) and count or 0,type=A.Text(kind) and kind or nil,
       duration=A.Number(duration) and duration or 0,expires=A.Number(expires) and expires or 0,spellId=A.Number(spellId) and spellId or nil}
   end
@@ -146,9 +160,18 @@ end
 -- includes an immediate removal. The abilities list contains learned spells;
 -- use Cure only when Abolish has not been learned. Keep the old argument for
 -- compatibility with callers; stacks/duration no longer affect this choice.
-function B:CleanseSpellFor(debuff,sameType,abilities)
+-- The best removal spell that cannot also take off a protected ("Never cleanse") debuff:
+-- the client chooses which effect a cast removes, so the spell, not the aura, is vetoed.
+function B:CleanseSpellFor(debuff,sameType,abilities,protected)
   local specs=abilities[debuff.type]; if not specs or not specs[1] then return nil end
-  return specs[1][1],specs[1].abolish==true
+  for _,spec in ipairs(specs) do
+    local safe=true
+    if protected and next(protected) then
+      for kind in pairs(self:CleanseRemovalTypes(spec[1])) do if protected[kind] then safe=false; break end end
+    end
+    if safe then return spec[1],spec.abolish==true end
+  end
+  return nil
 end
 
 local function usable(id)
@@ -209,14 +232,19 @@ function B:CleanseNeed(unit,abilities)
     if type(UnitIsVisible)=="function" and A.Call(UnitIsVisible,unit)~=true then return nil end
   end
   local list=debuffs(unit)
+  if list.incomplete then self.cleanseIncomplete=unit; return nil end
   if #list==0 then return nil end
-  local counts={}
-  for _,d in ipairs(list) do if d.type then counts[d.type]=(counts[d.type] or 0)+1 end end
+  local counts,protected={},{}
+  for _,d in ipairs(list) do
+    if d.type then counts[d.type]=(counts[d.type] or 0)+1 end
+    -- Removal spells only take off typed effects, so an untyped protected debuff is never at risk.
+    if d.type and neverOffer(self,d) then protected[d.type]=true end
+  end
   local abolishChecked,abolishRunning=false,nil
   for _,d in ipairs(list) do
     local left=d.expires>0 and d.expires-GetTime() or math.huge
     if d.type and abilities[d.type] and self.db.cleanseTypes[d.type]~=false and left>0 and not neverOffer(self,d) then
-      local id,abolish=self:CleanseSpellFor(d,counts[d.type],abilities)
+      local id,abolish=self:CleanseSpellFor(d,counts[d.type],abilities,protected)
       if id then
         local abolishType=d.type=="Poison" or d.type=="Disease"
         if abolishType and abilities[d.type][1].abolish then
@@ -385,7 +413,10 @@ local baseSelect=B.Select
 -- so status text doesn't show stale reasons.
 local function maintenancePick(self,selector,source)
   local ok,action=pcall(selector,self)
-  if not ok or not action then return nil end
+  -- Keep the feature fail-closed, but never silently: diagnostics show what broke.
+  if not ok then self.maintenanceErrors=self.maintenanceErrors or {}; self.maintenanceErrors[source]=(A.Public(action) and type(action)=="string" and action or "unreadable error"); return nil end
+  if self.maintenanceErrors then self.maintenanceErrors[source]=nil end
+  if not action then return nil end
   if source=="revive" then action.selectedAt=GetTime() end
   self.rangeBlocked=false; self.rangeBlockedActions={}; self.rangeBlockedKeys={}
   self.powerBlocked=false; self.manaFloorBlocked=nil; self.manaBlocked=false; self.cooldownBlocked=false
@@ -485,6 +516,8 @@ local function incomingResurrection(unit)
 end
 local function reviveTargetOk(self,unit)
   if A.Call(UnitExists,unit)~=true or A.Call(UnitIsPlayer,unit)~=true then return false end
+  -- An enemy or unreadable relationship never occupies the reminder, even when range is unknown.
+  if A.Call(UnitCanAssist,"player",unit)~=true then return false end
   if A.Call(UnitIsDead,unit)~=true or A.Call(UnitIsGhost,unit)~=false then return false end
   if A.Call(UnitIsConnected,unit)~=true then return false end
   if type(UnitIsVisible)=="function" and A.Call(UnitIsVisible,unit)~=true then return false end

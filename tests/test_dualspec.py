@@ -44,7 +44,8 @@ case('Spec edits refused for bad input',"assert(B:SetSpecEnabled(true)); assert(
 cased('Spec writes refused during combat',"combat=true; assert(not B:SetSpecValue(1,'buffs','seconds',60) and not B:SetSpecEnabled(false)); combat=false")
 cased('Spec flip in combat waits until combat ends',"B:SetSpecValue(1,'buffs','buffs',false,'motw'); refresh(); assert(B.action.id==467); combat=true; active=2; B:SyncSituation(); assert(B.situationDeferred and B.specCurrent==1); combat=false; refresh(); assert(B.specCurrent==2 and B.action.id==5232)")
 cased('Shared profile switch keeps spec choices',"B:SetSpecValue(1,'buffs','priorities',77,'motw'); B:CreateSettingsProfile('Other',false); assert(B:SpecValues(1,'buffs').priorities.motw==77)")
-cased('Unreadable group mid-switch drops the layer then recovers',"B:SetSpecValue(1,'buffs','buffs',false,'motw'); refresh(); assert(B.action.id==467); C_SpecializationInfo.GetActiveSpecGroup=function() error('busy') end; refresh(); assert(B.action.id==5232); C_SpecializationInfo.GetActiveSpecGroup=function() return 1 end; refresh(); assert(B.action.id==467)")
+cased('Unreadable active spec arms nothing from the shared setup, then recovers',"B:SetSpecValue(1,'buffs','buffs',false,'motw'); refresh(); assert(B.action.id==467); C_SpecializationInfo.GetActiveSpecGroup=function() error('busy') end; refresh(); assert(B.action==nil and B.reason=='waiting for active spec' and B.button.attrs.type1==nil and next(bindings)==nil); assert(B:SpecUnresolved() and B.dataPending); C_SpecializationInfo.GetActiveSpecGroup=function() return 1 end; refresh(); assert(B.action.id==467 and not B:SpecUnresolved())")
+cased('Spec off ignores an unreadable spec group',"assert(B:SetSpecEnabled(false)); C_SpecializationInfo.GetActiveSpecGroup=function() error('busy') end; refresh(); assert(not B:SpecUnresolved() and B.action.id==5232)")
 
 import test_bufftap
 from test_bufftap import ROOT
