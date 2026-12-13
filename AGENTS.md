@@ -55,6 +55,18 @@ Before publishing: read all three records and confirm their versions agree with 
 
 Show and allow configuration of class-applicable spells regardless of level or learned status. Label unavailable spells honestly. Keep learned, level, resource, identity and protected-action checks in runtime action eligibility. Hide only controls that do not apply to the character's class or racial abilities.
 
+## Multi-agent baton & role split (Claude, ChatGPT/Codex, Antigravity)
+
+- **Active Baton protocol:** Keep a concise `## Active Baton` block at line 1 of `docs/HANDOFF.md` listing `Active owner`, `Next owner`, `Base / Target`, `Current goal`, `Do NOT touch` (explicitly deferred scope), and `Latest artifact`. Read it first on every turn and update it last before finishing. Never edit code concurrently while `Active owner` names another agent in flight.
+- **One-call orientation:** Run `python tools/build_and_install.py --status` at session start instead of running multiple manual `git`/filesystem probes.
+- **Flexible roles & cross-checks:** Any agent (Claude, ChatGPT/Codex, or Antigravity) can take over any phase—implementation, review, or publication—whenever you switch tools or hit usage limits. Just update `## Active Baton` before switching, avoid concurrent edits, and when quota allows, have a different agent than the author sanity-check the diff before stable publication.
+- **Testing & quota discipline:** Run only focused test modules during development and local betas (10–60s). Use `BT_KEEP_GOING=1` when debugging multiple failures so one run surfaces every error before fixing. Reserve one clean, unbroken `tests/run_release.py` pass for the exact final source before public release. Start fresh chat threads per patch release once `## Active Baton` is updated.
+
+## Mock vs. live WoW Forever gotchas
+
+- **SavedVariables load timing:** In live WoW (including Forever 1.60.1), `BuffTapProfiles` and `BuffTapDB` are `nil` while `.toc` Lua files execute and are only restored right before `ADDON_LOADED("BuffTap")`. Cold-load tests must leave SavedVariables `nil` during `.toc` loading, then populate them and fire `ADDON_LOADED`.
+- **Regional font checks:** `Font:SetFont(...)` can return `false` for missing regional font files while `GetFont()` keeps a previously loaded face; always check `applied == false` and fall back to `STANDARD_TEXT_FONT`.
+
 ## BuffTap is Forever only
 
 Plan, code and test for WoW Forever. The second value of `UnitName` is a surname, not a realm. Buffs are hidden from addons in combat. Never touch WTF or SavedVariables.

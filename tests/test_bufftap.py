@@ -6,6 +6,8 @@ except ImportError as exc:
  raise SystemExit('Install the test dependency first: python -m pip install lupa==2.8') from exc
 ROOT=Path(__file__).resolve().parents[1]
 ADDON=ROOT/'addon/BuffTap'
+_MOCK_SRC=(ROOT/'tests/mock.lua').read_text(encoding='utf-8')
+_TOC_SOURCES=[(ADDON/line.strip()).read_text(encoding='utf-8-sig') for line in (ADDON/'BuffTap.toc').read_text(encoding='utf-8').splitlines() if line.strip().endswith('.lua')]
 tests=[]
 import os
 KEEP_GOING=os.environ.get('BT_KEEP_GOING')=='1'
@@ -14,11 +16,11 @@ full={}
 def test(name,code,locale=None):
  try:
   lua=LuaRuntime(unpack_returned_tuples=True)
-  lua.execute((ROOT/'tests/mock.lua').read_text())
+  lua.execute(_MOCK_SRC)
   if locale: lua.execute("GetLocale=function() return "+json.dumps(locale)+" end")
   ns=lua.table()
-  for f in [line.strip() for line in (ADDON/'BuffTap.toc').read_text().splitlines() if line.strip().endswith('.lua')]:
-   lua.execute((ADDON/f).read_text(encoding='utf-8-sig'),'BuffTap',ns)
+  for src in _TOC_SOURCES:
+   lua.execute(src,'BuffTap',ns)
   # Older scenarios were written for the pre-1.20.0 defaults (party buffing and dismiss off); test_release_1194 covers the new ones.
   lua.execute("if BuffTapDB==nil then BuffTapDB={group=false,groupDefaultVersion=1,helperDismiss=false,helperDismissMinutes=0,moreOptions={buffs=true,consumables=true,weapons=true}} end") # 1.32: older layout tests see every control; compact-layout tests clear moreOptions
   lua.execute('BuffTap:InitDB(); BuffTap:Refresh()')

@@ -18,6 +18,7 @@ Enforces:
    rotation of pre-install backups beyond the 5 newest into _archive/.
 
 Usage:
+  python tools/build_and_install.py --status
   python tools/build_and_install.py --check
   python tools/build_and_install.py --build [--overwrite]
   python tools/build_and_install.py --build --install [--overwrite]
@@ -77,8 +78,9 @@ def check_handoff_gate(handoff_path: Path, version: str) -> str:
         fail(f"Missing handoff log: {handoff_path}")
     text = handoff_path.read_text(encoding="utf-8")
     sections = re.split(r"(?m)^##\s+", text)
-    # sections[0] is any preamble before the first '## '; take top 2 headings.
-    top_two = "\n## ".join(sections[1:3])
+    # Ignore any preamble and the mutable '## Active Baton' header when checking the top 2 history entries.
+    entries = [s for s in sections[1:] if not s.lstrip().lower().startswith("active baton")]
+    top_two = "\n## ".join(entries[:2])
     if version not in top_two:
         fail(
             f"Mandatory docs/HANDOFF.md gate: version '{version}' is not documented "
@@ -86,6 +88,56 @@ def check_handoff_gate(handoff_path: Path, version: str) -> str:
             f"'## {version} ...' entry in docs/HANDOFF.md BEFORE building or installing."
         )
     return top_two
+
+
+def print_status_snapshot(root: Path, addon_dir: Path, handoff_path: Path) -> None:
+    def git_out(*git_args: str) -> str:
+        proc = subprocess.run(["git", *git_args], cwd=root, capture_output=True, text=True)
+        return proc.stdout.strip() if proc.returncode == 0 else "unavailable"
+
+    branch = git_out("rev-parse", "--abbrev-ref", "HEAD")
+    head = git_out("rev-parse", "--short", "HEAD")
+    dirty_lines = [ln for ln in git_out("status", "--short").splitlines() if ln.strip()]
+    version, _ = read_toc_version_and_files(addon_dir / "BuffTap.toc")
+
+    def latest_receipt(folder: Path, pattern: str) -> str:
+        if not folder.is_dir():
+            return "none"
+        matches = sorted(folder.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True)
+        if not matches:
+            return "none"
+        try:
+            data = json.loads(matches[0].read_text(encoding="utf-8"))
+            sha = str(data.get("sha256", ""))[:12]
+            return f"{data.get('version', matches[0].stem)} ({data.get('bytes', '?')} B, sha256:{sha}...)"
+        except Exception:
+            return matches[0].name
+
+    latest_stable = latest_receipt(root / "_releases" / "receipts", "BuffTap-*-build.json")
+    latest_beta = latest_receipt(root / "_releases" / "betas", "BuffTap-*-receipt.json")
+
+    suite_summary = "none"
+    reviews_dir = root / "docs" / "reviews"
+    if reviews_dir.is_dir():
+        logs = sorted(reviews_dir.glob("*-full-suite.txt"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if logs:
+            tail = logs[0].read_text(encoding="utf-8", errors="ignore").splitlines()[-10:]
+            final_line = next((ln.strip() for ln in reversed(tail) if "RELEASE_FINAL" in ln), "no RELEASE_FINAL")
+            suite_summary = f"{logs[0].name}: {final_line}"
+
+    next_brief = check_briefs_numbering_gate(root)
+    print(f"REPO:    branch={branch} | HEAD={head} | dirty={len(dirty_lines)} file(s)")
+    print(f"VERSION: {version} (BuffTap.toc) | next_brief={next_brief:03d}")
+    print(f"STABLE:  {latest_stable}")
+    print(f"BETA:    {latest_beta}")
+    print(f"SUITE:   {suite_summary}")
+
+    if handoff_path.is_file():
+        text = handoff_path.read_text(encoding="utf-8")
+        sections = re.split(r"(?m)^##\s+", text)
+        baton = next((s.strip() for s in sections[1:] if s.lstrip().lower().startswith("active baton")), None)
+        if baton:
+            print("\n## " + baton)
 
 
 def check_briefs_numbering_gate(root: Path) -> int:
@@ -371,6 +423,7 @@ def install_package(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Verify, package, and locally install BuffTap.")
+    parser.add_argument("--status", action="store_true", help="Print a compact single-call repo, version, artifact, suite, and Active Baton snapshot.")
     parser.add_argument("--check", action="store_true", help="Run all preflight & HANDOFF.md gates without writing a package.")
     parser.add_argument("--build", action="store_true", help="Package BuffTap-<version>.zip and write build receipt.")
     parser.add_argument("--install", action="store_true", help="Install the newly built package into WoW Forever with backup.")
@@ -380,12 +433,16 @@ def main() -> None:
     parser.add_argument("--keep-backups", type=int, default=5, help="Number of newest pre-install backups to retain in _releases/betas/ (older move to _archive/).")
     args = parser.parse_args()
 
-    if not (args.check or args.build or args.install or args.install_existing):
+    if not (args.status or args.check or args.build or args.install or args.install_existing):
         args.check = True
 
     root = Path(__file__).resolve().parents[1]
     addon_dir = root / "addon" / "BuffTap"
     handoff_path = root / "docs" / "HANDOFF.md"
+
+    if args.status and not (args.check or args.build or args.install or args.install_existing):
+        print_status_snapshot(root, addon_dir, handoff_path)
+        return
 
     version, toc_entries = read_toc_version_and_files(addon_dir / "BuffTap.toc")
     top_handoff = check_handoff_gate(handoff_path, version)

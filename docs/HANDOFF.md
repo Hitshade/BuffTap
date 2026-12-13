@@ -1,3 +1,19 @@
+## Active Baton
+- **Active owner:** None (idle) | **Next owner:** Any agent (ready for next task)
+- **Base / Target:** `main` (published `1.32.12` + multi-agent workflow/tooling upgrades committed) | **Working tree:** Clean
+- **Current goal:** Ready for next feature or patch cycle (start a fresh thread and run `python tools/build_and_install.py --status`)
+- **Do NOT touch:** `Options.lua` architectural split (backburnered per owner decision)
+- **Latest artifact:** `_releases/BuffTap-1.32.12.zip` (`b8ca37b43552...`) | Full suite: `4,759 PASS / 0 FAIL` (`docs/reviews/1.32.12-full-suite.txt`)
+
+## Multi-agent workflow & test-runner improvements (2026-12-13; tooling only)
+
+- Implemented cross-agent workflow upgrades for Claude, ChatGPT/Codex, and Antigravity with **zero addon code, version, package, install, or `WTF`/`SavedVariables` changes**:
+  - Added `CLAUDE.md` (allowlisted in `.gitignore`) pointing Claude Code to `AGENTS.md`, `## Active Baton`, and `python tools/build_and_install.py --status`.
+  - Added `## Active Baton` header at the top of `docs/HANDOFF.md` and updated `tools/build_and_install.py` (`check_handoff_gate` skips `## Active Baton` when checking top 2 version entries; new read-only `--status` flag prints a single-call repo/version/artifact/suite/baton snapshot).
+  - Updated `AGENTS.md` with the Active Baton protocol, flexible role handoffs across all three agents, focused-vs-full testing discipline (`BT_KEEP_GOING=1`), and permanent Mock-vs-Live WoW Forever gotchas (`SavedVariables` `nil` at `.toc` load; `SetFont` `applied == false` fallback).
+  - Cached `tests/mock.lua` and `.toc` Lua file contents in memory in `tests/test_bufftap.py` (`_MOCK_SRC`, `_TOC_SOURCES`) while keeping a fresh isolated `LuaRuntime()` per test.
+- Committed to `main` (tooling/docs/tests only); verified with `tools/build_and_install.py --status`, `tools/build_and_install.py --check`, and focused Lua 5.1 tests (`146 PASS / 0 FAIL` in 12s).
+
 ## 1.32.12 stable release (2026-12-13)
 
 - Owner approved stable publication after checking beta2 in game. Full mocked Lua 5.1 suite: 4,759 PASS / 0 FAIL (docs/reviews/1.32.12-full-suite.txt). GitHub issue search found no open issues or issues updated since December 12.
