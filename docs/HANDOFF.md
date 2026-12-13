@@ -4,6 +4,10 @@
 
 - Stable package _releases/BuffTap-1.32.12.zip: 168 files, 8,256,274 bytes, SHA-256 b8ca37b4355222c6c243386ec8884cc84f1eb16b8e1458bd38007199aad4d863. Receipt _releases/receipts/BuffTap-1.32.12-build.json. Preflight passed.
 
+- GitHub release v1.32.12 published as Latest. Commit 15c828cb78f0589597d639dfed45e9b0d74139a0, release 480320977, asset 874230695. Asset size and SHA-256 match the canonical package. Receipt _releases/receipts/BuffTap-1.32.12-github.json.
+- CurseForge file 10271880 submitted as Release for 1.60.1 with automatic publication and Embedded LibDBIcon. Last observed Under Review. CDN byte verification: True. Receipt _releases/receipts/BuffTap-1.32.12-curseforge.json.
+- Posted and verified an English/French reply as Hitshade on GhostvOne's original CurseForge language-switch thread. The reply thanks them for confirming the bug and gives update and reload steps.
+
 ## 1.32.12-beta2 localized options layout (2026-12-13)
 
 - Owner confirmed the beta1 language selection works in game and provided Italian, Brazilian Portuguese, and Russian screenshots. Corrected shared request-label bounds, group settings link and weapon timing spacing, combat reminder switch gap, Supplies column spacing and category captions, and Customization tab sizing. Shortened constrained labels in the three reported dictionaries and kept the Camping tile title clear of its description. Locale startup and gameplay logic are unchanged.
