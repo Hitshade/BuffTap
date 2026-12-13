@@ -2,6 +2,11 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.12",title="Language override and all-language picker",items={
+  "Fixed a load-order bug where BuffTap saved your language choice but reverted to the game client's language after reloading the UI. Thanks to GhostvOne for confirming the issue.",
+  "You can now choose any of BuffTap's supported languages under Customization > Interface > Language, or use /bt language <code|auto> and reload to switch.",
+  "Chinese and Korean choices show readable English names before switching, and /bt language enUS provides a quick ASCII way back if a client font fails to load.",
+  "Improved spacing for longer labels on several settings pages."}},
  {version="1.32.11",title="Performance, polish and reliability",items={
   "Reduced redundant inventory, talent, and aura work during normal refreshes, group checks, and raids.",
   "Filtered unrelated world unit updates out of combat cleanse and thank-you listeners so BuffTap stays quieter in busy areas.",
@@ -54,11 +59,7 @@ B.PatchNotes={
   "Blessing requests avoid asking a known provider to replace their own blessing, while still allowing missing blessings from other Paladins. Each request asks for one blessing; the existing per-player cooldown remains.",
   "Fixed reminders after using the last consumable and restocking, and separated Abolish Poison from Abolish Disease checks. Soulstone healer mode waits for an unavailable healer instead of switching to you.",
   "More consistent settings search, class choices before learning spells, reset controls and button alignment. Older profile imports keep class tools safe and do not restore retired setup layers.",
-  "Improved combat binding cleanup, reminder effects, thank-you backup handling and diagnostic privacy."}},
- {version="1.32.2",title="Your blessing, your spec",items={
-  "Personal blessing reminders keep an enabled blessing you applied yourself, such as Wisdom, instead of replacing it with a higher-priority Kings. It still refreshes when due. Group buffing keeps its existing assignments.",
-  "My buffs priorities now save separately when Different settings per spec is enabled. Every buff row shows the spec you are editing; buff refresh timers remain shared.",
-  "Thank you, antarek and Skjoldur, for reporting the blessing and spec behavior!"}}
+  "Improved combat binding cleanup, reminder effects, thank-you backup handling and diagnostic privacy."}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

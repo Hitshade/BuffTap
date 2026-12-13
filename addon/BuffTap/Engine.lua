@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.11"
+B.version = "1.32.12"
 B.API = {}
 local A = B.API
 
@@ -149,6 +149,7 @@ end
 function B:InitDB()
   if type(BuffTapDB) ~= "table" then BuffTapDB = {} end
   self.db = self:ProfileSettings(BuffTapDB)
+  if self.SyncLanguagePreference then self:SyncLanguagePreference() end
   -- Only genuinely unpositioned new characters get the starter layout. Saved
   -- coordinates, copied profiles and completed onboarding are never migrated.
   local unpositioned=self.db.welcomeSeen~=true and self.db.onboardingVersion==nil

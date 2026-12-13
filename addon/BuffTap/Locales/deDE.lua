@@ -2,7 +2,7 @@
 -- See LICENSE-MPL-2.0.txt.
 -- Initial translation; native-speaker review welcome. Missing text uses English.
 local _,B=...
-if B.locale~="deDE" then return end
+local function load()
 B.Locales["deDE"]={
   ["\nClick to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="\nKlicken, um Segen einzuschließen und umzusortieren. Nicht erlernte Einträge werden übersprungen. Aktivierte Segen sind für diese Liste unabhängig von persönlichen Stärkungen eingeschaltet; dein eigener Segen wird aufrechterhalten. Unbekannte Herkunft stoppt das Ausweichen.",
   ["\nOne blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="\nEin Segen von dir pro Spieler. Dein eigener Segen wird aufrechterhalten. Unbekannte Herkunft stoppt das Ausweichen. Spielerausnahmen gelten im Modus Nach Klasse.",
@@ -1812,3 +1812,10 @@ B.Locales["deDE"]={
   ["the buff"]="die Stärkung",
   ["other buffs"]="weitere Stärkungen",
 }
+end
+if B.LocaleLoaders then
+  B.LocaleLoaders["deDE"]=load
+else
+  if B.locale~="deDE" then return end
+  load()
+end

@@ -2,7 +2,7 @@
 -- See LICENSE-MPL-2.0.txt.
 -- Initial translation; native-speaker review welcome. Missing text uses English.
 local _,B=...
-if B.locale~="frFR" then return end
+local function load()
 B.Locales["frFR"]={
   ["\nClick to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="\nCliquez pour inclure et réordonner les bénédictions. Les entrées non apprises sont ignorées. Les bénédictions cochées sont activées pour cette liste indépendamment des améliorations personnelles ; votre propre bénédiction est maintenue. Une origine inconnue arrête le repli.",
   ["\nOne blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="\nUne bénédiction de votre part par joueur. Votre propre bénédiction est maintenue. Une origine inconnue arrête le repli. Les exceptions de joueur s'appliquent en mode Par classe.",
@@ -1812,3 +1812,10 @@ B.Locales["frFR"]={
   ["the buff"]="le buff",
   ["other buffs"]="les autres buffs",
 }
+end
+if B.LocaleLoaders then
+  B.LocaleLoaders["frFR"]=load
+else
+  if B.locale~="frFR" then return end
+  load()
+end

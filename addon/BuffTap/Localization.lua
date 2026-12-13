@@ -2,6 +2,25 @@
 -- See LICENSE-MPL-2.0.txt.
 local _,B=...
 B.Locales={}
+B.LocaleLoaders={}
+local SUPPORTED_LANGUAGES={
+  enUS="English",deDE="Deutsch",esES="Español",frFR="Français",itIT="Italiano",
+  ptBR="Português",ruRU="Русский",zhCN="zhCN",zhTW="zhTW",koKR="koKR",
+}
+local LANGUAGE_ORDER={"enUS","deDE","esES","frFR","itIT","ptBR","ruRU","zhCN","zhTW","koKR"}
+local LANGUAGE_ALIASES={
+  auto="auto",automatic="auto",default="auto",
+  enus="enUS",engb="enUS",en="enUS",english="enUS",
+  dede="deDE",de="deDE",german="deDE",deutsch="deDE",
+  eses="esES",esmx="esES",es="esES",spanish="esES",espanol="esES",
+  frfr="frFR",fr="frFR",french="frFR",francais="frFR",
+  itit="itIT",it="itIT",italian="itIT",italiano="itIT",
+  ptbr="ptBR",ptpt="ptBR",pt="ptBR",portuguese="ptBR",portugues="ptBR",
+  ruru="ruRU",ru="ruRU",russian="ruRU",
+  zhcn="zhCN",zh="zhCN",sc="zhCN",simplified="zhCN",chinese="zhCN",
+  zhtw="zhTW",tc="zhTW",traditional="zhTW",
+  kokr="koKR",ko="koKR",kr="koKR",korean="koKR",
+}
 local locale="enUS"
 if type(GetLocale)=="function" then
   local ok,value=pcall(GetLocale)
@@ -15,21 +34,63 @@ B.rawClientLocale=rawLocale
 B.clientLocale=locale
 -- Resolve before locale-file guards and file-load labels. Switching requires reload.
 local saved=type(BuffTapProfiles)=="table" and BuffTapProfiles.global
-B.languageOverride=type(saved)=="table" and saved.languageOverride=="enUS" and "enUS" or "auto"
-B.locale=B.languageOverride=="enUS" and "enUS" or locale
+local savedPref=type(saved)=="table" and saved.languageOverride
+B.languageOverride=SUPPORTED_LANGUAGES[savedPref] and savedPref or "auto"
+B.locale=B.languageOverride~="auto" and B.languageOverride or locale
 function B:LanguagePreference()
   local global=self.profileDB and self.profileDB.global
-  return global and global.languageOverride=="enUS" and "enUS" or "auto"
+  local pref=global and global.languageOverride
+  return SUPPORTED_LANGUAGES[pref] and pref or "auto"
 end
 function B:SetLanguagePreference(value)
-  if value~="auto" and value~="enUS" then return false end
+  if value~="auto" and not SUPPORTED_LANGUAGES[value] then return false end
   if not self.profileDB then return false end
-  self.profileDB.global.languageOverride=value=="enUS" and "enUS" or nil
+  self.profileDB.global.languageOverride=value~="auto" and value or nil
   return true
+end
+function B:ResolveLanguageInput(input)
+  if type(input)~="string" then return nil end
+  local normalized=input:lower():gsub("[%s%-%_]+","")
+  return LANGUAGE_ALIASES[normalized]
+end
+function B:LanguageLabel(code)
+  if code=="auto" or not SUPPORTED_LANGUAGES[code] then return self:Text("Automatic (game language)") end
+  if code=="zhCN" then return (self.locale=="zhCN" or self.clientLocale=="zhCN") and "简体中文 (Chinese)" or "Chinese (Simplified)" end
+  if code=="zhTW" then return (self.locale=="zhTW" or self.clientLocale=="zhTW") and "繁體中文 (Chinese)" or "Chinese (Traditional)" end
+  if code=="koKR" then return (self.locale=="koKR" or self.clientLocale=="koKR") and "한국어 (Korean)" or "Korean" end
+  return SUPPORTED_LANGUAGES[code]
+end
+function B:LanguageChoices()
+  local out={{key="auto",name=self:Text("Automatic (game language)")}}
+  for _,code in ipairs(LANGUAGE_ORDER) do
+    out[#out+1]={key=code,name=self:LanguageLabel(code)}
+  end
+  return out
+end
+function B:SyncLanguagePreference()
+  if self.languageSynced or not self.profileDB then return self.locale end
+  self.languageSynced=true
+  local pref=self:LanguagePreference()
+  self.languageOverride=pref
+  self.locale=pref~="auto" and pref or self.clientLocale
+  if self.locale~="enUS" and not self.Locales[self.locale] and self.LocaleLoaders and self.LocaleLoaders[self.locale] then
+    self.LocaleLoaders[self.locale]()
+  end
+  for loc in pairs(self.Locales) do
+    if loc~=self.locale then self.Locales[loc]=nil end
+  end
+  self.LocaleLoaders=nil
+  if self.OptionsTheme and self.OptionsTheme.ApplyLocaleFonts then
+    self.OptionsTheme.ApplyLocaleFonts()
+  end
+  return self.locale
 end
 -- Lookup occurs only when displaying text; IDs, settings and engine states stay unchanged.
 function B:Text(key,...)
   if type(key)~="string" then return key end
+  if self.locale~="enUS" and not self.Locales[self.locale] and self.LocaleLoaders and self.LocaleLoaders[self.locale] then
+    self.LocaleLoaders[self.locale]()
+  end
   local messages=self.Locales[self.locale]
   local text=messages and messages[key] or key
   if select("#",...)==0 then return text end

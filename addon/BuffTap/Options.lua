@@ -7,7 +7,7 @@ local A=B.API
 local T=B.OptionsTheme
 local function L(key,...) return B:Text(key,...) end
 local TAB={Buffs=1,Groups=2,Target=3,Nearby=4,Consumables=5,Camping=6,Weapons=7,Appearance=8,Helpers=9,Profiles=10,Diagnostics=11,PatchNotes=12,Blacklist=13,Cleanse=14,Supplies=15}
-local TAB_NAMES={L("My buffs"),L("Groups"),L("Target"),L("Nearby"),L("Consumables"),L("Camping"),L("Weapons"),L("Customization"),L("Conveniences"),L("Profiles"),L("Diagnostics"),L("Patch notes"),L("Blacklist"),L("Cleanse"),L("Supplies")}
+local TAB_NAMES={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies"}
 local OPTIONS_WIDTH,OPTIONS_HEIGHT=932,936
 -- Page area inside the window: right of the 196 px sidebar, below the 120 px header, above the footer.
 -- 1.32: the banner is kept but slimmer (86 px instead of 120), so every page starts 34 px higher.
@@ -1201,7 +1201,7 @@ function B:BuildSupplyOptions(parent)
   local list=CreateFrame("Frame",nil,p,"BackdropTemplate"); f.supplyList=list
   list:SetPoint("TOPLEFT",12,-154); list:SetSize(692,276)
   -- Column headers live inside the card, aligned to the row fields.
-  for _,h in ipairs({{L("Track / supply"),20,230,"LEFT"},{L("Usable"),289,70},{"Warn below",348,100},{"Want",444,80},{"Missing",543,80}}) do
+  for _,h in ipairs({{L("Track / supply"),20,230,"LEFT"},{L("Usable"),280,64},{"Warn below",349,78},{"Want",444,80},{"Missing",543,80}}) do
     local plain=h[4]~="LEFT"
     local fs=label(list,h[1],h[2],-12,plain and T.fonts.Small or T.fonts.Section,h[3]); fs:SetJustifyH(h[4] or "CENTER"); fs:SetWordWrap(false)
     if plain then fs:SetTextColor(unpack(T.muted)) else fs.sectionRight=270; T.SectionTitle(fs) end
@@ -1355,7 +1355,7 @@ function B:UpdateSupplyOptions()
     if row.entry and (not entry or row.entry.key~=entry.key) then row.minimum:ClearFocus(); row.target:ClearFocus() end
     row.entry=entry; row:SetShown(entry~=nil)
     if entry then
-      row.enable:SetChecked(entry.settings.enabled); row.icon:SetTexture(entry.icon or B.QuestionIcon); row.name:SetText(entry.name)
+      row.enable:SetChecked(entry.settings.enabled); row.icon:SetTexture(entry.icon or B.QuestionIcon); row.name:SetText(entry.kind=="consumable" and entry.family and entry.name==entry.family.name and L(entry.name) or entry.name)
       row.remove:SetShown(entry.kind=="custom")
       local states={loading="Inventory settling",unknown="Stock or item data unavailable",empty=L("Out of stock"),unusable="Carried, none usable",low="Low stock",ok="Stock ready"}
       row.state:SetText(L(states[entry.state] or "Unknown"))
@@ -1650,6 +1650,8 @@ function B:BuildHelperPage(parent)
       local icon=c:CreateTexture(nil,"ARTWORK"); icon:SetSize(18,18); icon:SetTexCoord(.08,.92,.08,.92); icon:SetTexture(def.icon)
       icon:SetPoint("LEFT",c,"LEFT",toggle and 42 or 26,0); c.buffIcon=icon
       text:ClearAllPoints(); text:SetPoint("LEFT",icon,"RIGHT",7,0)
+      local width=toggle and 152 or 168
+      text:SetWidth(width); text:SetWordWrap(true); c:SetHitRectInsets(0,-196,0,0)
     end
     f.requestChecks[key]=c
   end
@@ -2473,7 +2475,7 @@ end
 
 function B:Options()
   if self.options and self.options.chatLanguageChoice then self.options.chatLanguageChoice:SetText(self:ChatLanguagePreference()=="enUS" and "English" or L("Follow addon language")) end
-  if self.options and self.options.languageChoice then self.options.languageChoice:SetText(self:LanguagePreference()=="enUS" and "English" or L("Automatic (game language)")) end
+  if self.options and self.options.languageChoice then self.options.languageChoice:SetText(self:LanguageLabel(self:LanguagePreference())) end
   if A.Combat() then return end
   local f=self.options
   if not f then
@@ -3941,7 +3943,7 @@ function B:Options()
   -- The timing card has two rows now (Refresh slider + Replace / Skip switches); situation tabs live in the top bar.
   place(f.weaponTimingCard,12,timingY); f.weaponTimingCard:SetHeight(110); place(f.weaponTimingLabel,34,timingY-48)
   place(f.weaponTimingTitle,48,timingY-16); f.weaponTimingTitle:SetWidth(640); T.SectionTitle(f.weaponTimingTitle); f.weaponTimingTitle:Show()
-  place(f.weaponTiming,228,timingY-44); place(f.weaponReplace,34,timingY-80); place(f.weaponSkipEmpty,408,timingY-80)
+  place(f.weaponTiming,250,timingY-44); place(f.weaponReplace,34,timingY-80); place(f.weaponSkipEmpty,408,timingY-80)
   local function tile(t,x,y) t:ClearAllPoints(); t:SetPoint("TOPLEFT",x,y) end
   local W=f.weaponTiles
   tile(W.timing,22,timingY-36); tile(W.replace,22,timingY-74); tile(W.rest,400,timingY-74); if W.skip then T.CardShown(W.skip,false) end
@@ -4356,7 +4358,7 @@ function B:UpdateGroupCapabilityOptions()
   y=y-30
   if c.pairs then
     put(f.smartGroup,28,y)
-    f.groupCasting:SetText(L("%d+ players",self:GroupEditorSettings().groupNeed or 2).." · "..L("Group spell settings")); f.groupCasting:SetSize(250,24); put(f.groupCasting,432,y-3)
+    f.groupCasting:SetText(L("%d+ players",self:GroupEditorSettings().groupNeed or 2).." · "..L("Group spell settings")); f.groupCasting:SetSize(276,24); put(f.groupCasting,406,y-3); fitButtonText(f.groupCasting,276)
     y=y-30
   end
   if c.pets then put(f.buffPets,28,y); y=y-30 end

@@ -35,23 +35,91 @@ assert(B.options.languageChoice:GetText()==B:Text('Automatic (game language)'))
 
 test('Language reload requires an explicit click',"local B=BuffTap; local reloads=0; ReloadUI=function() reloads=reloads+1 end; B:Options(); B:SetLanguagePreference('enUS'); B:Options(); assert(reloads==0); B.options.languageReload.scripts.OnClick(); assert(reloads==1); combat=true; B.options.languageReload.scripts.OnClick(); assert(reloads==1)")
 
-# Cold load must resolve the preference before dictionaries and cached navigation labels.
-for client,choice,expected in [
-    ('frFR','enUS','enUS'),('frFR','auto','frFR'),('enGB','auto','enUS'),
-    ('esMX','auto','esES'),('ptPT','auto','ptBR'),('deDE','invalid','deDE'),
-    ('ruRU','auto','ruRU'),('zhCN','auto','zhCN'),('zhTW','auto','zhTW'),
-    ('koKR','auto','koKR'),('itIT','auto','itIT'),('zhCN','enUS','enUS'),
+# Simulate real WoW client load: SavedVariables (BuffTapProfiles / BuffTapDB) are nil while .toc files load,
+# then restored before ADDON_LOADED fires (regression for GhostvOne English UI staying French after reload).
+for client,choice,expected,expected_font in [
+    ('frFR','enUS','enUS',None),
+    ('frFR','auto','frFR',None),
+    ('enUS','frFR','frFR',None),
+    ('enUS','deDE','deDE',None),
+    ('enUS','esES','esES',None),
+    ('enUS','itIT','itIT',None),
+    ('enUS','ptBR','ptBR',None),
+    ('enUS','ruRU','ruRU',None),
+    ('enUS','zhCN','zhCN','Fonts\\\\ARKai_C.ttf'),
+    ('enUS','zhTW','zhTW','Fonts\\\\bHEI01B.ttf'),
+    ('enUS','koKR','koKR','Fonts\\\\2002B.ttf'),
+    ('zhCN','enUS','enUS',None),
+    ('enGB','auto','enUS',None),
+    ('esMX','auto','esES',None),
+    ('ptPT','auto','ptBR',None),
+    ('enUS','invalid','enUS',None),
+    ('ruRU','auto','ruRU',None),
+    ('zhCN','auto','zhCN','Fonts\\\\ARKai_C.ttf'),
+    ('zhTW','auto','zhTW','Fonts\\\\bHEI01B.ttf'),
+    ('koKR','auto','koKR','Fonts\\\\2002B.ttf'),
 ]:
     lua=LuaRuntime(unpack_returned_tuples=True);lua.execute((ROOT/'tests/mock.lua').read_text(encoding='utf-8'))
-    lua.execute("GetLocale=function() return '"+client+"' end; BuffTapProfiles={global={languageOverride='"+choice+"'}}")
+    lua.execute("GetLocale=function() return '"+client+"' end; BuffTapProfiles=nil; BuffTapDB=nil")
     ns=lua.table()
     for name in (ADDON/'BuffTap.toc').read_text(encoding='utf-8').splitlines():
         if name.strip().endswith('.lua'):lua.execute((ADDON/name.strip()).read_text(encoding='utf-8-sig'),'BuffTap',ns)
-    lua.execute("BuffTap:InitDB(); BuffTap:Options(); assert(BuffTap.locale=='"+expected+"')")
+    lua.execute("BuffTapProfiles={global={languageOverride='"+choice+"'}}")
+    lua.execute("BuffTap.events.scripts.OnEvent(nil,'ADDON_LOADED','BuffTap'); BuffTap:Options()")
+    lua.execute("assert(BuffTap.locale=='"+expected+"', 'expected locale "+expected+", got '..tostring(BuffTap.locale))")
+    lua.execute("assert(BuffTap.LocaleLoaders==nil, 'unused locale loaders were not cleared')")
+    lua.execute("for loc in pairs(BuffTap.Locales) do assert(loc==BuffTap.locale and loc~='enUS', 'unexpected locale table retained: '..loc) end")
     want_cjk='true' if (client in ('zhCN','zhTW','koKR') or expected in ('zhCN','zhTW','koKR')) else 'false'
     lua.execute("assert(BuffTap.OptionsTheme.usingNativeCJKFont=="+want_cjk+",'Expected usingNativeCJKFont=="+want_cjk+" for "+client+"/"+choice+"')")
-    if choice=='enUS':lua.execute("assert(BuffTap.options.tabs[15].text=='Supplies'); assert(BuffTap:Text('Supplies')=='Supplies')")
-    print('PASS Cold-load language',client,choice,expected);tests.append('Cold-load language '+client+choice)
+    if expected_font:
+        lua.execute("assert(BuffTap.OptionsTheme.requestedLocaleFont=='"+expected_font+"', tostring(BuffTap.OptionsTheme.requestedLocaleFont))")
+    if expected=='enUS':
+        lua.execute("assert(BuffTap.options.tabs[15].text=='Supplies'); assert(BuffTap:Text('Supplies')=='Supplies')")
+    else:
+        lua.execute("local want=BuffTap:Text('Supplies'); assert(BuffTap.Locales['"+expected+"'] and BuffTap.options.tabs[15].text==want and want~='Supplies')")
+    print('PASS Cold-load ADDON_LOADED language',client,choice,expected);tests.append('Cold-load ADDON_LOADED '+client+choice)
+
+test('All-language picker labels, dropdown selection, CJK font fallback, and /bt language escape hatch', '''
+local B=BuffTap
+B:Options()
+local choices=B:LanguageChoices()
+assert(#choices==11, 'expected auto + 10 languages, got '..#choices)
+local byKey={}
+for _,entry in ipairs(choices) do byKey[entry.key]=entry.name end
+assert(byKey.auto and byKey.enUS=='English' and byKey.frFR=='Français' and byKey.ruRU=='Русский')
+assert(byKey.zhCN=='Chinese (Simplified)' and byKey.zhTW=='Chinese (Traditional)' and byKey.koKR=='Korean')
+
+-- Select via actual dropdown menu click and verify pending behavior + /bt language override.
+B.options.languageChoice.scripts.OnClick()
+assert(B.options.languageChoice.menu.shown)
+B:SetLanguagePreference('zhCN')
+assert(B:LanguagePreference()=='zhCN' and B.locale=='enUS')
+
+local captured={}
+B.outputCapture=captured
+SlashCmdList.BUFFTAP('language status')
+assert(#captured>=1 and captured[1]:find('pref=zhCN',1,true) and captured[1]:find('active=enUS',1,true))
+SlashCmdList.BUFFTAP('language enus')
+assert(B:LanguagePreference()=='enUS' and B.options.languageChoice:GetText()=='English')
+SlashCmdList.BUFFTAP('language invalid_code')
+assert(B:LanguagePreference()=='enUS')
+SlashCmdList.BUFFTAP('language auto')
+assert(B:LanguagePreference()=='auto')
+B.outputCapture=nil
+
+-- Verify missing CJK font fails gracefully back to STANDARD_TEXT_FONT without crashing.
+local obj=BuffTapOptionsFontTitle
+local origSetFont=obj.SetFont
+obj.SetFont=function(self,p,sz,fl)
+  if type(p)=='string' and p:find('ARKai',1,true) then return false end
+  return origSetFont(self,p,sz,fl)
+end
+B.locale='zhCN'
+assert(B:LanguageLabel('zhCN')=='简体中文 (Chinese)')
+local ok,req,eff=B.OptionsTheme.ApplyLocaleFonts()
+obj.SetFont=origSetFont
+assert(not ok and req=='Fonts\\\\ARKai_C.ttf' and eff==STANDARD_TEXT_FONT and B.OptionsTheme.localeFontLoaded==false)
+''')
 
 # Multilingual SettingsFinder normalization (Cyrillic case folding, CJK/Hangul 1-char search, Italian accents).
 for loc,queries in [

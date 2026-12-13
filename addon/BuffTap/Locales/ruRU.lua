@@ -2,7 +2,7 @@
 -- See LICENSE-MPL-2.0.txt.
 -- Initial translation; native-speaker review welcome. Missing text uses English.
 local _,B=...
-if B.locale~="ruRU" then return end
+local function load()
 B.Locales["ruRU"]={
   ["\nClick to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="\nНажмите, чтобы включить и изменить порядок благословений. Неизученные пропускаются. Отмеченные благословения включены для этого списка независимо от личных бафов; ваше собственное благословение поддерживается. Если владелец неизвестен, запасной вариант не используется.",
   ["\nOne blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="\nПо одному вашему благословению на игрока. Ваше собственное благословение поддерживается. Если владелец неизвестен, запасной вариант не используется. Исключения для игроков действуют в режиме «По классам».",
@@ -1647,9 +1647,9 @@ B.Locales["ruRU"]={
   ["Want"]="Нужно",
   ["Warm bell"]="Теплый колокольчик",
   ["Warm welcome"]="Теплое приветствие",
-  ["Warn away from camp"]="Предупреждать вдали от лагеря",
+  ["Warn away from camp"]="Оповещать вне лагеря",
   ["Warn before expiry"]="Предупреждать до истечения",
-  ["Warn below"]="Предупреждать ниже",
+  ["Warn below"]="Порог",
   ["Warn outdoors about missing or incomplete benefits even with no camp nearby. An active sleeping bag XP buff nearing expiry warns regardless of camp proximity."]="Предупреждать в открытом мире об отсутствующих или неполных бонусах, даже если рядом нет лагеря. Активный баф опыта от спального мешка перед истечением предупреждает независимо от близости лагеря.",
   ["Warn: 1 minute"]="Предупреждать: за 1 минуту",
   ["Warn: 10 minutes"]="Предупреждать: за 10 минут",
@@ -1803,7 +1803,7 @@ B.Locales["ruRU"]={
   ["Follow addon language"]="Использовать язык аддона",
   ["Applies immediately to buff requests and thank-you whispers. Custom text is kept."]="Сразу применяется к просьбам о бафах и личным сообщениям с благодарностью. Пользовательский текст сохраняется.",
   ["Thank you for %s!"]="Спасибо за %s!",
-  ["%d uses"]="Применений: %d",
+  ["%d uses"]="%d примен.",
   ["%s uses"]="Применений: %s",
   ["Alert when usable stock falls below this number. Zero stock always warns."]="Предупреждает, если доступный запас ниже этого числа. При нулевом запасе предупреждает всегда.",
   ["Changes save when you leave the field. Press Escape to cancel."]="Изменения сохраняются при выходе из поля. Нажмите Esc для отмены.",
@@ -1812,3 +1812,10 @@ B.Locales["ruRU"]={
   ["the buff"]="эффект",
   ["other buffs"]="другие эффекты",
 }
+end
+if B.LocaleLoaders then
+  B.LocaleLoaders["ruRU"]=load
+else
+  if B.locale~="ruRU" then return end
+  load()
+end

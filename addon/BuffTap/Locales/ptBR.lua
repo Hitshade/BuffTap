@@ -2,7 +2,7 @@
 -- See LICENSE-MPL-2.0.txt.
 -- Initial translation; native-speaker review welcome. Missing text uses English.
 local _,B=...
-if B.locale~="ptBR" then return end
+local function load()
 B.Locales["ptBR"]={
   ["\nClick to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="\nClique para incluir e reordenar bênçãos. Entradas não aprendidas são ignoradas. Bênçãos marcadas são ativadas para esta lista independentemente dos benefícios pessoais; sua própria bênção é mantida. Origem desconhecida interrompe a alternativa.",
   ["\nOne blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="\nUma bênção sua por jogador. Sua própria bênção é mantida. Origem desconhecida interrompe a alternativa. Exceções de jogador valem no modo Por classe.",
@@ -174,7 +174,7 @@ B.Locales["ptBR"]={
   ["Best available (none in bags)"]="Melhor disponível (nada nas bolsas)",
   ["Best available: %s"]="Melhor disponível: %s",
   ["Binding"]="Tecla atribuída",
-  ["Binding & sound"]="Tecla atribuída e som",
+  ["Binding & sound"]="Tecla e som",
   ["Binding failed: "]="Falha ao atribuir tecla: ",
   ["Binding failed: %s"]="Falha ao definir atalho: %s",
   ["Blacklist"]="Lista de bloqueio",
@@ -217,7 +217,7 @@ B.Locales["ptBR"]={
   ["Buff players around you, invite someone new, or browse the list."]="Fortaleça os jogadores ao seu redor, convide alguém novo ou veja a lista.",
   ["Buff priority"]="Prioridade de benefícios",
   ["Buff recipient"]="Receptor do benefício",
-  ["Buff reminder"]="Lembrete de benefício",
+  ["Buff reminder"]="Lembrete de bônus",
   ["Buff reminder position"]="Posição do lembrete de benefício",
   ["Buff request buttons"]="Botões de pedir bônus",
   ["Buff requests"]="Pedidos de benefícios",
@@ -633,7 +633,7 @@ B.Locales["ptBR"]={
   ["Greater Blessings"]="Bênçãos maiores",
   ["Green"]="Verde",
   ["Greet"]="Cumprimentar",
-  ["Grey out-of-range buffs"]="Mostrar em cinza benefícios fora de alcance",
+  ["Grey out-of-range buffs"]="Cinza fora de alcance",
   ["Grin"]="Sorriso largo",
   ["Group"]="Grupo",
   ["Group "]="Grupo ",
@@ -649,7 +649,7 @@ B.Locales["ptBR"]={
   ["Group reminder sound"]="Som de lembrete de grupo",
   ["Group spell"]="Magia de grupo",
   ["Group spell at"]="Feitiço de grupo a partir de",
-  ["Group spell settings"]="Configurações de magia de grupo",
+  ["Group spell settings"]="Feitiços de grupo",
   ["Group spell settings..."]="Configurar feitiços de grupo...",
   ["Group spells"]="Feitiços de grupo",
   ["Group spells..."]="Feitiços de grupo...",
@@ -758,7 +758,7 @@ B.Locales["ptBR"]={
   ["Items"]="Itens",
   ["Keep Find Treasure active"]="Manter Localizar Tesouros ativo",
   ["Keep a Soulstone up"]="Manter uma Pedra da Alma",
-  ["Keep above other windows"]="Manter acima de outras janelas",
+  ["Keep above other windows"]="Acima de outras janelas",
   ["Keep adventuring: BuffTap prepares your next action."]="Continue a aventura: BuffTap prepara sua próxima ação.",
   ["Keep current settings"]="Manter as configurações atuais",
   ["Keep my pet ready"]="Manter meu ajudante pronto",
@@ -1115,7 +1115,7 @@ B.Locales["ptBR"]={
   ["Priority"]="Prioridade",
   ["Priority list"]="Lista de prioridade",
   ["Private chat alerts"]="Avisos privados no chat",
-  ["Private ready-check summary"]="Resumo privado na checagem de prontidão",
+  ["Private ready-check summary"]="Resumo privado de prontidão",
   ["Private stock alerts"]="Avisos privados de estoque",
   ["Profession opened. Click the recipe again to craft one item."]="Profissão aberta. Clique novamente na receita para criar um item.",
   ["Profile updated."]="Perfil atualizado.",
@@ -1158,7 +1158,7 @@ B.Locales["ptBR"]={
   ["Rebirth has a long cooldown, so it is off unless you turn it on. When on, it is offered out of combat like any resurrection."]="Renascimento tem uma recarga longa, então fica desligado até você ligar. Ligado, é oferecido fora de combate como qualquer ressurreição.",
   ["Rebuff"]="Renovar",
   ["Rebuff after BG deaths"]="Reaplicar após morrer no CB",
-  ["Rebuff countdown sweep"]="Varredura da contagem de renovação",
+  ["Rebuff countdown sweep"]="Animação de renovação",
   ["Recent updates only. The complete history is available on GitHub."]="Apenas atualizações recentes. O histórico completo está disponível no GitHub.",
   ["Recipient"]="Destinatário",
   ["Recipient PvP flagged or flag state unavailable"]="Destinatário marcado para JxJ ou estado indisponível",
@@ -1353,7 +1353,7 @@ B.Locales["ptBR"]={
   ["Show"]="Mostrar",
   ["Show all nearby players"]="Mostrar todos os jogadores próximos",
   ["Show all nearby players (invites and requests need this)"]="Mostrar todos os jogadores próximos (necessário para convites e pedidos)",
-  ["Show buff name"]="Mostrar nome do benefício",
+  ["Show buff name"]="Mostrar nome do bônus",
   ["Show buff recipient"]="Mostrar destinatário",
   ["Show countdown"]="Mostrar contagem regressiva",
   ["Show each player's first name and surname."]="Mostra o nome e o sobrenome de cada jogador.",
@@ -1649,7 +1649,7 @@ B.Locales["ptBR"]={
   ["Warm welcome"]="Boas-vindas calorosas",
   ["Warn away from camp"]="Avisar longe do acampamento",
   ["Warn before expiry"]="Avisar antes de expirar",
-  ["Warn below"]="Avisar abaixo de",
+  ["Warn below"]="Avisar abaixo",
   ["Warn outdoors about missing or incomplete benefits even with no camp nearby. An active sleeping bag XP buff nearing expiry warns regardless of camp proximity."]="Avisa ao ar livre sobre benefícios ausentes ou incompletos, mesmo sem acampamento por perto. Um bônus ativo de EXP do saco de dormir prestes a expirar avisa independentemente da proximidade do acampamento.",
   ["Warn: 1 minute"]="Avisar: 1 minuto",
   ["Warn: 10 minutes"]="Avisar: 10 minutos",
@@ -1812,3 +1812,10 @@ B.Locales["ptBR"]={
   ["the buff"]="o bônus",
   ["other buffs"]="outros bônus",
 }
+end
+if B.LocaleLoaders then
+  B.LocaleLoaders["ptBR"]=load
+else
+  if B.locale~="ptBR" then return end
+  load()
+end

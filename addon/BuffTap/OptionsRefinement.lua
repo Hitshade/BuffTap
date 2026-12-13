@@ -289,11 +289,13 @@ function B:BuildRefinedOptions(ui,tabs)
     probe:SetText(self:Text(entry[2])); local w=probe:GetStringWidth(); textWidths[i]=type(w)=="number" and w or 80; textTotal=textTotal+textWidths[i]
   end
   probe:Hide()
-  local pad=math.max(8,math.min(36,(692-textTotal)/#tabList))
-  local tabX=12+math.floor((692-textTotal-pad*#tabList)/2)
+  local available=692
+  local pad=math.max(16,math.min(36,(available-textTotal)/#tabList))
+  local fit=math.min(1,(available-pad*#tabList)/math.max(1,textTotal))
+  local tabX=12+math.floor((available-textTotal*fit-pad*#tabList)/2)
   for i,entry in ipairs(tabList) do
     local key=entry[1]; local pane=CreateFrame("Frame",nil,app); pane:SetPoint("TOPLEFT",0,-104); pane:SetPoint("BOTTOMRIGHT",0,0); pane:Hide(); f.appearancePanes[key]=pane
-    local tabWidth=math.floor(textWidths[i]+pad)
+    local tabWidth=math.floor(textWidths[i]*fit+pad)
     f.appearanceTabs[key]=ui.flatButton(app,entry[2],tabX,-68,tabWidth,function() B:SetAppearanceView(key) end)
     tabX=tabX+tabWidth
     f.appearanceTabs[key].navStyle="underline"
@@ -358,8 +360,8 @@ function B:BuildRefinedOptions(ui,tabs)
   f.reduceMotion=ui.check(interface,"Reduce animation",26,-198,function(c) B:VisualSetting("optionsReduceMotion",c:GetChecked()==true) end)
   ui.label(interface,"Accent colours are adjusted when necessary to stay readable. Warning and player-class colours stay distinct.",26,-242,"GameFontDisableSmall",650)
   ui.label(interface,"Language",26,-292,"GameFontHighlightSmall",180)
-  f.languageChoice=ui.selector(interface,"",226,-286,462,function() return {{key="auto",name=B:Text("Automatic (game language)")},{key="enUS",name="English"}} end,function(v) if B:SetLanguagePreference(v) then B:Options() end end)
-  f.languageChoice:SetText(B:LanguagePreference()=="enUS" and "English" or B:Text("Automatic (game language)"))
+  f.languageChoice=ui.selector(interface,"",226,-286,462,function() return B:LanguageChoices() end,function(v) if B:SetLanguagePreference(v) then B:Options() end end,"scroll")
+  f.languageChoice:SetText(B:LanguageLabel(B:LanguagePreference()))
   ui.label(interface,"All characters. Reload to apply. Spell and item names keep the game's language.",26,-330,"GameFontDisableSmall",458)
   f.languageReload=ui.button(interface,"Reload UI",510,-328,178,function() if not B.API.Combat() and ReloadUI then ReloadUI() end end)
   ui.label(interface,"Outgoing message language",26,-390,"GameFontHighlightSmall",186)
@@ -414,7 +416,8 @@ end
 local function campTile(ui,page,control,x,y,file,title,note)
   T.Tile(page,x,y,326,56)
   campGlyph(page,file,x+12,y-12,20)
-  ui.label(page,title,x+44,y-9,"GameFontHighlight",210)
+  local heading=ui.label(page,title,x+44,y-9,"GameFontHighlight",218)
+  heading:SetWordWrap(false)
   ui.label(page,note,x+44,y-27,"GameFontDisableSmall",216)
   place(control,page,x+326-12-34,y-18)
   if control.Text then control.Text:Hide() end
@@ -846,7 +849,7 @@ function B:StandardizeOptionsPages(ui,tabs)
   f.buffSwitchCard=ui.card(switches,0,0,692,44)
   switches:SetPoint("BOTTOMLEFT",f.buffContent,"BOTTOMLEFT",12,12)
   place(f.combatExpiry,switches,16,-10,220,24)
-  place(f.bgRecovery,switches,244,-10,220,24)
+  place(f.bgRecovery,switches,276,-10,220,24)
   place(f.smartShift,switches,16,-44,400,24) -- Druids and Shamans get a second row, so no label runs off the card
   f.buffScroll:SetPoint("BOTTOMLEFT",12,64)
   for _,old in ipairs({f.timingLabel,f.timingHint,f.resetBuffsButton}) do old:Hide(); old.retired=true end

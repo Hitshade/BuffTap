@@ -1332,8 +1332,26 @@ SlashCmdList.BUFFTAP=function(text)
     if cmd=="glow" or cmd=="pulse" then B.db.effectStyle=nil end
     if cmd=="consumables" and B.InvalidateConsumables then B:InvalidateConsumables() end
     B.situationDirty=true
+  elseif cmd=="language" or cmd=="lang" then
+    local lower=arg:lower()
+    if arg=="" or lower=="status" then
+      local T=B.OptionsTheme
+      local reqFont=T and T.requestedLocaleFont or "unknown"
+      local loaded=T and T.localeFontLoaded==true and "yes" or "no"
+      say("Language: pref="..tostring(B:LanguagePreference()).." active="..tostring(B.locale).." client="..tostring(B.clientLocale).." font="..tostring(reqFont).." loaded="..loaded)
+      say("Usage: /bt language <auto|enUS|deDE|esES|frFR|itIT|ptBR|ruRU|zhCN|zhTW|koKR>")
+      return
+    end
+    local resolved=B.ResolveLanguageInput and B:ResolveLanguageInput(arg)
+    if not resolved or not B:SetLanguagePreference(resolved) then
+      say("Unknown language. Use: auto, enUS, deDE, esES, frFR, itIT, ptBR, ruRU, zhCN, zhTW, koKR")
+      return
+    end
+    if B.options and B.options.languageChoice then B.options.languageChoice:SetText(B:LanguageLabel(resolved)) end
+    say("Language preference set to "..resolved..". Type /reload to apply.")
+    return
   else
-    say("/bt config | bind | rebuff | target | targetrebuff | group | groups | groupneed | consumables | status | debug | checkup | profile | refresh | reset")
+    say("/bt config | bind | rebuff | target | targetrebuff | group | groups | groupneed | consumables | language | status | debug | checkup | profile | refresh | reset")
     return
   end
   B.appearance=nil

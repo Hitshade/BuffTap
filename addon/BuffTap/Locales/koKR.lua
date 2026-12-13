@@ -2,7 +2,7 @@
 -- See LICENSE-MPL-2.0.txt.
 -- Initial translation; native-speaker review welcome. Missing text uses English.
 local _,B=...
-if B.locale~="koKR" then return end
+local function load()
 B.Locales["koKR"]={
   ["\nClick to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="\n클릭하여 축복을 포함하거나 순서를 변경합니다. 배우지 않은 항목은 건너뜁니다. 체크된 축복은 개인 강화 효과와 별도로 이 목록에서 활성화되며, 자신의 축복은 유지됩니다. 시전자를 알 수 없으면 대체 축복을 사용하지 않습니다.",
   ["\nOne blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="\n플레이어당 시전할 수 있는 축복은 하나입니다. 자신의 축복은 유지됩니다. 시전자를 알 수 없으면 대체 축복을 사용하지 않습니다. 플레이어 예외는 직업별 모드에서 적용됩니다.",
@@ -1812,3 +1812,10 @@ B.Locales["koKR"]={
   ["the buff"]="강화 효과",
   ["other buffs"]="다른 강화 효과",
 }
+end
+if B.LocaleLoaders then
+  B.LocaleLoaders["koKR"]=load
+else
+  if B.locale~="koKR" then return end
+  load()
+end

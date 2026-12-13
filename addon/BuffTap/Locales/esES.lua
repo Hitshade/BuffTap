@@ -2,7 +2,7 @@
 -- See LICENSE-MPL-2.0.txt.
 -- Initial translation; native-speaker review welcome. Missing text uses English.
 local _,B=...
-if B.locale~="esES" then return end
+local function load()
 B.Locales["esES"]={
   ["\nClick to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="\nHaz clic para incluir y reordenar bendiciones. Las entradas no aprendidas se omiten. Las bendiciones marcadas se activan para esta lista independientemente de los beneficios personales; tu propia bendición se mantiene. Un origen desconocido detiene la alternativa.",
   ["\nOne blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="\nUna bendición tuya por jugador. Tu propia bendición se mantiene. Un origen desconocido detiene la alternativa. Las excepciones de jugador se aplican en el modo Por clase.",
@@ -1812,3 +1812,10 @@ B.Locales["esES"]={
   ["the buff"]="el beneficio",
   ["other buffs"]="otros beneficios",
 }
+end
+if B.LocaleLoaders then
+  B.LocaleLoaders["esES"]=load
+else
+  if B.locale~="esES" then return end
+  load()
+end

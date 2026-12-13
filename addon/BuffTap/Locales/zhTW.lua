@@ -2,7 +2,7 @@
 -- See LICENSE-MPL-2.0.txt.
 -- Initial translation; native-speaker review welcome. Missing text uses English.
 local _,B=...
-if B.locale~="zhTW" then return end
+local function load()
 B.Locales["zhTW"]={
   ["\nClick to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="\n點擊以包含祝福並調整順序。未學會的項目會被跳過。勾選的祝福會獨立於個人增益在此清單中啟用；你自身的祝福仍會維持。歸屬未知時會停止遞補。",
   ["\nOne blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="\n每位玩家最多獲得一個你施放的祝福。你自身的祝福仍會維持。歸屬未知時會停止遞補。玩家例外在「依職業」模式下生效。",
@@ -1812,3 +1812,10 @@ B.Locales["zhTW"]={
   ["the buff"]="增益",
   ["other buffs"]="其他增益",
 }
+end
+if B.LocaleLoaders then
+  B.LocaleLoaders["zhTW"]=load
+else
+  if B.locale~="zhTW" then return end
+  load()
+end

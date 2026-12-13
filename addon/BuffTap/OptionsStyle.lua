@@ -48,22 +48,58 @@ local CJK_NATIVE_FONT={
   zhTW={regular="Fonts\\blei00d.ttf",bold="Fonts\\bHEI01B.ttf"},
   koKR={regular="Fonts\\2002.ttf",bold="Fonts\\2002B.ttf"},
 }
-local cjkLocale=CJK_LOCALES[B.locale] and B.locale or (CJK_LOCALES[B.clientLocale] and B.clientLocale or nil)
-T.usingNativeCJKFont=cjkLocale~=nil
-T.fonts={}
-local function font(key,weight,size,color,justify,flat)
-  local name="BuffTapOptionsFont"..key
-  local object=CreateFont(name)
+local fontSpecs={}
+local function effectiveCJKLocale()
+  return (CJK_LOCALES[B.locale] and B.locale) or (CJK_LOCALES[B.clientLocale] and B.clientLocale) or nil
+end
+local function applyFontFace(object,weight,size,cjkLocale)
   local fallback=STANDARD_TEXT_FONT or "Fonts\\ARIALN.TTF"
+  local path,fontSize
   if cjkLocale then
     local pair=CJK_NATIVE_FONT[cjkLocale]
     local isBold=weight=="Bold" or weight=="SemiBold"
-    local path=(pair and (isBold and pair.bold or pair.regular)) or fallback
-    object:SetFont(path,size+1,"")
-    if not object:GetFont() then object:SetFont(fallback,size+1,"") end
+    path=(pair and (isBold and pair.bold or pair.regular)) or fallback
+    fontSize=size+1
   else
-    object:SetFont(FONT_DIR..weight..".ttf",size,"")
-    if not object:GetFont() then object:SetFont(fallback,size+1,"") end
+    path=FONT_DIR..weight..".ttf"
+    fontSize=size
+  end
+  local ok,applied=pcall(object.SetFont,object,path,fontSize,"")
+  if not ok or applied==false or not object:GetFont() then
+    pcall(object.SetFont,object,fallback,size+1,"")
+    return false,path,fallback
+  end
+  return true,path,path
+end
+local cjkLocale=effectiveCJKLocale()
+T.usingNativeCJKFont=cjkLocale~=nil
+T.cjkFontLocale=cjkLocale
+T.fonts={}
+function T.ApplyLocaleFonts()
+  cjkLocale=effectiveCJKLocale()
+  T.usingNativeCJKFont=cjkLocale~=nil
+  T.cjkFontLocale=cjkLocale
+  local allLoaded,requested,effective=true,nil,nil
+  for _,spec in ipairs(fontSpecs) do
+    local loaded,req,eff=applyFontFace(spec.object,spec.weight,spec.size,cjkLocale)
+    requested=requested or req
+    effective=effective or eff
+    if not loaded then allLoaded=false end
+  end
+  T.requestedLocaleFont=requested
+  T.localeFontPath=effective
+  T.localeFontLoaded=allLoaded
+  return allLoaded,requested,effective
+end
+local function font(key,weight,size,color,justify,flat)
+  local name="BuffTapOptionsFont"..key
+  local object=CreateFont(name)
+  fontSpecs[#fontSpecs+1]={object=object,weight=weight,size=size}
+  local loaded,req,eff=applyFontFace(object,weight,size,cjkLocale)
+  if not T.requestedLocaleFont then
+    T.requestedLocaleFont=req; T.localeFontPath=eff; T.localeFontLoaded=loaded
+  elseif not loaded then
+    T.localeFontLoaded=false
   end
   object:SetTextColor(color[1],color[2],color[3],color[4] or 1)
   -- Dark text on gold reads as blurred with a drop shadow, so "flat" fonts have none.

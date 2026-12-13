@@ -1,3 +1,25 @@
+# BuffTap 1.32.12
+
+- Improved label spacing and readability on the Italian, Portuguese, and Russian options pages.
+
+Fixes GhostvOne's `ADDON_LOADED` SavedVariables language-override bug and expands the Language picker to all 10 supported languages on top of 1.32.11.
+
+### Fixed
+- **Saved language override ignored on live reload (`Localization.lua`, `Engine.lua`, `Options.lua`, `Locales/*.lua`):**
+  - **Root cause:** `Localization.lua` previously read `BuffTapProfiles.global.languageOverride` only at `.toc` file-load time, when live WoW SavedVariables (`BuffTapProfiles`) are still `nil` (they are restored by the client just before `ADDON_LOADED("BuffTap")`). Meanwhile, `Options.lua` pre-translated `TAB_NAMES` at file-load time and `OptionsStyle.lua` resolved CJK fonts at file-load time. As a result, `B.locale` remained locked to `GetLocale()` after `/reload` even though `languageOverride = "enUS"` saved cleanly to disk.
+  - **Fix:** Converted all 9 locale files in `addon/BuffTap/Locales/*.lua` to register backwards-compatible `B.LocaleLoaders[<loc>]` callbacks; added one-shot `B:SyncLanguagePreference()` called from `B:InitDB()` right after `ProfileSettings()` resolves `BuffTapProfiles` (running the chosen loader, pruning all unused locale tables and `B.LocaleLoaders`, and calling `T.ApplyLocaleFonts()`); deferred sidebar `TAB_NAMES` translation in `Options.lua` to raw English keys translated when `B:Options()` builds buttons.
+  - Thanks to **GhostvOne** for confirming the French client persistence failure after `1.32.11`.
+
+### Added
+- **All-language selector (`Localization.lua`, `Options.lua`, `OptionsRefinement.lua`):** Expanded `B:LanguageChoices()` and the Customization > Interface scrollable `languageChoice` dropdown to offer `auto` plus all 10 supported languages (`enUS`, `deDE`, `esES`, `frFR`, `itIT`, `ptBR`, `ruRU`, `zhCN`, `zhTW`, `koKR`), labeling CJK/Korean options in ASCII (`"Chinese (Simplified)"`, `"Chinese (Traditional)"`, `"Korean"`) unless that CJK locale is active so non-CJK fonts never render tofu boxes in the menu.
+- **`OptionsStyle.ApplyLocaleFonts()` (`OptionsStyle.lua`):** Re-evaluates CJK vs. Inter font faces after `ADDON_LOADED` and tracks `T.requestedLocaleFont`, `T.localeFontPath`, and `T.localeFontLoaded`, falling back to `STANDARD_TEXT_FONT` if `SetFont` fails or returns `false`.
+- **`/bt language` ASCII escape hatch (`BuffTap.lua`, `Localization.lua`):** Added `/bt language [status|<code|auto|alias>]` (`/bt lang ...`) printing pure-ASCII status (`pref`, `active`, `client`, `font`, `loaded`) and setting `languageOverride` safely so users/testers can always recover via `/bt language enUS` + `/reload`.
+
+### Validation & Known Limits
+- Locale audit (`tools/audit_locales.py`): **9 locale files (11 WoW client locales) x 1,807 keys, 0 errors**.
+- Focused mocked Lua 5.1 localization, translation-gap, search-language, and layout suite (`tests/test_localization_1305.py`, `tests/test_translation_gaps.py`, `tests/test_search_languages_1325.py`, `tests/test_layout_audit.py`): **418 PASS / 0 FAIL**, including realistic `BuffTapProfiles = nil` during `.toc` load followed by `ADDON_LOADED` cold-load assertions across `frFR -> enUS` and `enUS -> frFR/deDE/esES/itIT/ptBR/ruRU/zhCN/zhTW/koKR`, CJK `SetFont` failure fallback, and `/bt language` checks.
+- Full mocked Lua 5.1 release suite: 4,759 passed, zero failed. Native layout coverage is partial.
+
 # BuffTap 1.32.11
 
 Performance improvements, defensive hardening, and targeted fixes since 1.32.10.
