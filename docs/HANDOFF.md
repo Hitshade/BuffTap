@@ -1,12 +1,15 @@
 ## Active Baton
-- **Active owner:** Codex | **Target:** 1.32.13 stable release
-- **Current goal:** Run full suite, then package and publish after owner approved beta2 in game.
+- **Active owner:** None | **Target:** 1.32.13 stable release
+- **Current goal:** Release submitted to CurseForge with automatic publication after approval. GitHub release is live.
 
 ## 1.32.13 stable release (2026-12-13)
 
 - Integrated the verified beta2 package and regression tests into the desktop checkout. GitHub issue review found no open issues or issues updated since December 12.
 
 - Full mocked Lua 5.1 suite: 4,796 PASS / 0 FAIL (docs/reviews/1.32.13-full-suite.txt). Packaged _releases/BuffTap-1.32.13.zip, 168 files, 8,264,070 bytes, SHA-256 f31d6896aed4e8a1563e913d1a2a29a86a75a303fda55af4e001db9f8341c0de. Receipt _releases/receipts/BuffTap-1.32.13-build.json. 163 files match the tested beta ZIP byte for byte. The other five carry the stable version and notes.
+
+- GitHub v1.32.13 published as Latest from ba156dceb2d630ad00e42676b8c1c28aa6dc0b25. Release 480487154, asset 874907791, verified matching SHA-256 and size. Receipt _releases/receipts/BuffTap-1.32.13-github.json.
+- CurseForge file 10278931 submitted as Release for 1.60.1 with automatic publication and Embedded LibDBIcon. Last observed Processing. CDN verified: True. Receipt _releases/receipts/BuffTap-1.32.13-curseforge.json.
 
 ## 1.32.13-beta2 installed for live testing (2026-12-13)
 
