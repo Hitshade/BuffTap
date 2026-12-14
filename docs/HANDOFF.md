@@ -1,12 +1,14 @@
 ## Active Baton
-- **Active owner:** Claude (publishing) | **Target:** 1.32.15 stable
-- **Current goal:** Publish 1.32.15 to GitHub and CurseForge (owner approved). Also re-check CurseForge 1.32.14 file 10291939 later (do not re-upload).
+- **Active owner:** None (idle) | **Target:** 1.32.15 stable (published)
+- **Current goal:** Re-check CurseForge file 10293648 status later (do not re-upload). GitHub #16 still open with no reply.
 
 ## 1.32.15 stable release (2026-12-14)
 
 - Owner approved publishing after the beta and asked to reword the mexyn credit: he requested visibility, and that request led to the stealth application check. Thanks text updated in all three release records. Only version lines and release notes differ from the installed beta1 source.
 - Full mocked Lua 5.1 release suite on the stable source: **4,815 PASS / 0 FAIL** (`docs/reviews/1.32.15-full-suite.txt`). GitHub issue check: #16 open (in scope), no other open issues.
 - Stable ZIP `_releases/BuffTap-1.32.15.zip`: 168 files, 8,265,556 bytes, SHA-256 `b03c4bcf3aa0847f72551ea494f4bdefb08abe3c9cf57255c15b3cd339b6550b`. Receipt `_releases/receipts/BuffTap-1.32.15-build.json`. Preflight passed. 163 files match the installed beta1 ZIP byte for byte; the other five carry the version and notes.
+- Publication: commit `5a6b8f845699dca4eb367fe045cc0f6ebcbcd26b`, tag `v1.32.15`, both pushed. GitHub v1.32.15 published as Latest: release 480999810, asset 877315642, SHA-256 and size verified. Receipt `_releases/receipts/BuffTap-1.32.15-github.json`.
+- CurseForge file 10293648 submitted as Release for 1.60.1, automatic publication, Embedded LibDBIcon-1.0, RELEASE-NOTES.md text. Last observed Uploading, single entry. CDN download matches SHA-256 and size. Receipt `_releases/receipts/BuffTap-1.32.15-curseforge.json`. CurseForge 1.32.14 (10291939) observed Approved.
 
 ## 1.32.15-beta1 poisons while stealthed (2026-12-14)
 
