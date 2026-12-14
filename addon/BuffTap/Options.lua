@@ -1518,7 +1518,7 @@ function B:BuildHelperPage(parent)
     {"helperDismiss",L("Right-click to dismiss a reminder"),L("Right-click a buff or item reminder to skip it for the chosen duration, or until a zone change. Restore reminders brings it back sooner.")},
     {"helperBounce",L("Stop repeated stronger-buff errors"),L("If your BuffTap click fails because a stronger buff is active, hide that reminder until a zone change or manual restore.")},
     {"helperQuick",L("Choose consumables from the icon"),L("Hover the main consumable reminder or a separate Click food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice.")},
-    {"helperCoverage",L("Show missing party buffs"),L("Shows buffs your five-player party may be missing and who might provide them. Information only: no casting or chat messages.")},
+    {"helperCoverage",L("Open automatically in"),L("Open Group check by itself when you join the chosen kind of group. It closes in combat. You can always open it from this card.")},
     {"helperDiscovery",L("Find unrecognized consumables"),L("Lists bag consumables missing from BuffTap's supported list for review. It does not add or use them. View the report in Diagnostics.")},
   }
   f.conveniencesCard=card(gr,12,-464,692,132)
@@ -1528,6 +1528,7 @@ function B:BuildHelperPage(parent)
     f.checks[key]=check(gr,spec[2],i<=4 and 28 or 370,-498-((i<=4 and i-1 or 0)*24),function(c)
       if A.Combat() then return end
       B.db[key]=c:GetChecked()==true
+      if key=="helperCoverage" then B.groupCheckDismissed=nil end
       if key=="helperDiscovery" then B.helperDiscoverDirty=true end
       if key=="helperDismiss" or key=="helperBounce" then B:RestoreHelpers() end
       B:RequestRefresh("helper setting",0); B:Options()
@@ -1825,8 +1826,27 @@ function B:BuildHelperPage(parent)
   f.classHelpersTitle=label(f,"",28,-462,T.fonts.Section); T.SectionTitle(f.classHelpersTitle)
   f.classHelpersNote=label(f,"",28,-488,"GameFontDisableSmall",470)
   f.classHelpersOpen=button(f,L("Open in My buffs"),506,-474,184,function() B:OpenClassHelpers() end)
-  -- Restore reminders undoes a dismiss, so it sits on the dismiss row. The discovery report lives on Diagnostics (Unknown items).
-  f.restoreButton=button(f,L("Restore reminders"),348,-38,178,function() B:RestoreHelpers(); B:Options() end)
+  -- Keep Restore on the same section frame as the duration selector so the card cannot paint over its surface.
+  f.restoreButton=button(gr,L("Restore reminders"),348,-38,178,function() B:RestoreHelpers(); B:Options() end)
+  -- Group check has its own compact card: three rows fit the space left under Everyday helpers.
+  f.groupCheckCard=card(gr,12,-690,692,70)
+  f.groupCheckTitle=label(gr,L("Group check"),28,-704,T.fonts.Section); T.SectionTitle(f.groupCheckTitle)
+  f.groupCheckOpen=button(gr,L("Open Group check"),540,0,150,function() B:OpenGroupCheck() end)
+  addHelp(f.groupCheckOpen,L("Open Group check"),L("Shows missing buffs and consumables before a fight in a party or raid. Only buffs someone in the group can cast are checked. Also /bt check or Ctrl-click the minimap button."))
+  f.groupCheckReset=button(gr,L("Reset position"),406,0,126,function() B:ResetGroupCheckPosition() end)
+  addHelp(f.groupCheckReset,L("Reset position"),L("Moves the Group check window back to its default place. Drag its title bar to move it."))
+  f.groupCheckAuto=selector(gr,"",236,0,180,function() return B:GroupCheckAutoChoices() end,function(v)
+    if A.Combat() then return end
+    B.db.groupCheckAuto=v; B.groupCheckDismissed=nil; B:RequestRefresh("group check",0); B:Options()
+  end)
+  f.groupCheckAuto.searchCoverageId="helpers.coverage"
+  addHelp(f.groupCheckAuto,L("Open automatically in"),L("Raids only, or parties and raids."))
+  f.groupCheckReady=check(gr,L("Open on ready check"),440,0,function(c)
+    if A.Combat() then return end
+    B.db.groupCheckReadyCheck=c:GetChecked()==true; B:Options()
+  end)
+  addHelp(f.groupCheckReady,L("Open on ready check"),L("When you start a ready check as raid leader or assist, or as party leader, Group check opens. It still closes in combat."))
+  -- 1.33: which checks run is chosen in the Group check window itself.
   -- 1.32: the class-helper pointer card is retired (search finds those settings). The main switches stay in view;
   -- message, emote, delay, outside-group, while-resting and dismiss length are all on the page.
   for _,old in ipairs({f.classHelpersCard,f.classHelpersTitle,f.classHelpersNote,f.classHelpersOpen}) do if old then if old.Hide then old:Hide() end; old.retired=true end end
@@ -1887,9 +1907,21 @@ function B:BuildHelperPage(parent)
       T.PlaceCentered(f.dismissMinutes,540,ry-16)
       if f.checks.helperDismiss.Text then f.checks.helperDismiss.Text:SetWidth(270) end
     end or nil,32)
-    row(f.checks.helperBounce); row(f.checks.helperQuick); row(f.checks.helperCoverage)
+    row(f.checks.helperBounce); row(f.checks.helperQuick)
     if open then row(f.checks.helperDiscovery) end
     endCard(f.conveniencesCard,top)
+    -- Group check: Open on the title line, then automatic opening. Checks are toggled in the window.
+    top=startCard(f.groupCheckCard,f.groupCheckTitle)
+    T.PlaceCentered(f.groupCheckReset,406,top-17,22); f.groupCheckReset:SetWidth(126)
+    T.PlaceCentered(f.groupCheckOpen,540,top-17,22); f.groupCheckOpen:SetWidth(150)
+    row(f.checks.helperCoverage,nil,function(ry)
+      T.PlaceCentered(f.checks.helperCoverage,28,ry-16)
+      T.PlaceCentered(f.groupCheckAuto,236,ry-16); f.groupCheckAuto:SetWidth(180)
+      T.PlaceCentered(f.groupCheckReady,440,ry-16)
+      if f.checks.helperCoverage.Text then f.checks.helperCoverage.Text:SetWidth(160) end
+      if f.groupCheckReady.Text then f.groupCheckReady.Text:SetWidth(210) end
+    end)
+    endCard(f.groupCheckCard,top)
     for i=ruleIndex+1,#f.listRules do f.listRules[i]:Hide() end
     for _,control in ipairs({f.thanksOutsiders,f.thanksResting,f.thankEmoteLabel,f.thankEmote,f.thankDelayLabel,f.thankDelay,f.thankMessageLabel,f.thankMessage,f.thankMessageReset,f.dismissMinutes,f.checks.helperDiscovery}) do
       if control then control:SetShown(open) end
@@ -1946,6 +1978,10 @@ function B:UpdateHelperOptions()
   if f.dismissValue then f.dismissValue:SetText(self.db.helperDismiss==true and (self:ChoiceName(self:DismissChoices(),self.db.helperDismissMinutes or 0) or "") or "") end
   if f.convenienceMore then f.convenienceMore.Refresh() end
   f.dismissMinutes:SetText(self:ChoiceName(self:DismissChoices(),self.db.helperDismissMinutes or 0)); f.dismissMinutes:SetEnabled(self.db.helperDismiss==true)
+  f.groupCheckOpen:SetText(L("Open Group check")); f.groupCheckReset:SetText(L("Reset position"))
+  f.checks.helperCoverage:SetChecked(self.db.helperCoverage==true)
+  f.groupCheckAuto:SetText(self:ChoiceName(self:GroupCheckAutoChoices(),self:GroupCheckAuto())); f.groupCheckAuto:SetEnabled(self.db.helperCoverage==true)
+  f.groupCheckReady:SetChecked(self.db.groupCheckReadyCheck==true)
   local classCoords=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
     or (warlock and {.75,1,.25,.5} or paladin and {0,.25,.5,.75} or class=="HUNTER" and {0,.25,.25,.5})
   if classCoords then f.readinessIcon:SetTexCoord(unpack(classCoords)) end
@@ -2107,19 +2143,6 @@ function B:ShowQuickChoices(action,page,anchor)
     else row.itemID=nil; row:Hide() end
   end
   f:Show()
-end
-
-function B:UpdateCoverageDisplay()
-  local lines=self:CoverageLines()
-  if #lines==0 or not self.db.enabled then if self.coverageFrame then self.coverageFrame:Hide() end; return end
-  local f=self.coverageFrame
-  if not f then
-    f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate"); self.coverageFrame=f
-    f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"}); f:SetBackdropColor(.04,.04,.04,.85); f:SetClampedToScreen(true)
-    f.text=label(f,"",8,-8,"GameFontHighlightSmall",350)
-  end
-  f:SetSize(366,42+#lines*28); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",self.db.x,self.db.y-100-#lines*14)
-  f.text:SetText("|cffffcc66Party coverage - informational|r\n"..table.concat(lines,"\n")); f:Show()
 end
 
 -- Fixed visible row pool: catalog scrolling never creates hundreds of widgets.
@@ -2930,13 +2953,17 @@ function B:Options()
       if not A.Combat() then B:EditorSettings("consumables").consumablesEnabled=c:GetChecked()==true; if B.InvalidateConsumables then B:InvalidateConsumables() end; B:RequestRefresh("consumables master",0); B:Options() end
     end)
     f.consumeBuild=label(consume,"Data: -",410,-77,"GameFontDisableSmall",260)
-    f.consumableHideEmpty=check(consume,L("Hide when out of stock"),232,-58,function(c) if not A.Combat() then B:SetEditorPreference("consumableHideEmpty",c:GetChecked()==true); B:RequestRefresh("consumable hide empty",0) end end)
+    f.consumableHideEmpty=check(consume,L("Hide when out of stock"),196,-58,function(c) if not A.Combat() then B:SetEditorPreference("consumableHideEmpty",c:GetChecked()==true); B:RequestRefresh("consumable hide empty",0) end end)
     addHelp(f.consumableHideEmpty,"Hide when out of stock","Click reminders: hide an icon while you carry none of its item. Off (default): the icon stays, greyed with a 0, so you remember to restock.")
     f.consumableRestPause=check(consume,L("Pause while resting"),18,-58,function(c) if not A.Combat() then B:SetEditorPreference("consumablesPauseResting",c:GetChecked()==true); B:RequestRefresh("consumable resting pause",0) end end)
     -- Tiles sit behind the two rules and the footer, anchored to the controls so page shifts keep them aligned.
     local function tileBehind(control,dx,dy,w,h) local t=T.Card(consume,0,0,w,h); t:ClearAllPoints(); t:SetPoint("TOPLEFT",control,"TOPLEFT",dx,dy); return t end
     f.consumeTiles={rules=tileBehind(f.consumableRestPause,-6,6,692,36)}
-    f.hoverChoiceLink=button(consume,L("Hover choices"),524,-58,158,function() if B.OpenSettingsDestination then B:OpenSettingsDestination("helpers.quick") end end); f.hoverChoiceLink:SetHeight(22)
+    -- Group check reads consumables only inside dungeons and raids unless this is on.
+    f.groupCheckEverywhere=check(consume,L("Group check everywhere"),374,-58,function(c) if not A.Combat() then B.db.groupCheckConsumablesEverywhere=c:GetChecked()==true; if B.RefreshGroupCheck then B:RefreshGroupCheck() end end end)
+    if f.groupCheckEverywhere.Text then f.groupCheckEverywhere.Text:SetWidth(150) end
+    addHelp(f.groupCheckEverywhere,"Group check everywhere","Group check: also check food, flasks and elixirs outside dungeons and raids. Off (default): consumables are only checked inside instances.")
+    f.hoverChoiceLink=button(consume,L("Hover choices"),566,-58,116,function() if B.OpenSettingsDestination then B:OpenSettingsDestination("helpers.quick") end end); f.hoverChoiceLink:SetHeight(22)
     addHelp(f.hoverChoiceLink,"Hover choices","Open Conveniences to enable choosing consumables from their reminder icons.")
     addRestingHelp(f.consumableRestPause,"Pause while resting","Pauses all consumable categories in cities and inns for this character, across all setups. Ordinary buffs and weapons have separate resting choices.")
     f.consumeRule=line(consume,-108)
@@ -2993,7 +3020,7 @@ function B:Options()
     -- 1.32: every row always shows what matters (on/off, the item, Keybind or Click, stock, Choose).
     -- Where, refresh timing, auto order, the resting pause and hover choices all show on each row.
     f.layoutConsumables=function()
-      for _,control in ipairs({f.consumableRestPause,f.consumableHideEmpty,f.hoverChoiceLink,f.consumeTiles and f.consumeTiles.rules}) do if control then control:Show() end end
+      for _,control in ipairs({f.consumableRestPause,f.consumableHideEmpty,f.groupCheckEverywhere,f.hoverChoiceLink,f.consumeTiles and f.consumeTiles.rules}) do if control then control:Show() end end
       if f.consumeRule then f.consumeRule:Hide() end
       local legacy=self.SituationLegacy and self:SituationLegacy("consumables")
       local y=legacy and -88 or -98
@@ -3762,6 +3789,7 @@ function B:Options()
   if f.consumablesEnable then
     f.consumablesEnable:SetChecked(self:EditorSettings("consumables").consumablesEnabled==true); f.consumableRestPause:SetChecked(self:EditorSettings("consumables").consumablesPauseResting==true)
     if f.consumableHideEmpty then f.consumableHideEmpty:SetChecked(self:EditorSettings("consumables").consumableHideEmpty==true) end
+    if f.groupCheckEverywhere then f.groupCheckEverywhere:SetChecked(self.db.groupCheckConsumablesEverywhere==true) end
     f.consumeBuild:Hide()
     if self.RebuildConsumableCache then self:RebuildConsumableCache(false) end
     for index,family in ipairs(self.ConsumableVisibleFamilies or {}) do

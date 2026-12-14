@@ -1,4 +1,23 @@
-# BuffTap 1.32.15
+# BuffTap 1.33.0
+
+## Group check before the pull
+
+**Who still needs Fortitude? Did Group 3 flask? Which buffs does your dungeon party already have?** Group check gives raid and party leaders a place to answer those questions between pulls. It replaces the old party coverage popup with a movable window that works for both parties and raids.
+
+- **Raid leaders and assists:** See how many players are missing each checked buff or consumable, their names and their raid groups. Click a group to narrow the view, and use the raid-wide and subgroup effect strips when reviewing your setup.
+- **Party leaders:** See one row per player, with gaps alongside icons for active effects. Buff checks account for the classes available in your group. If there's no druid to provide Mark of the Wild, the group won't be flagged for it.
+- **Set the checks for this run:** Choose class buffs, auras, food, flasks and elixirs in the window. Turn on Flask for progression or leave Elixirs off during a practice pull. Consumable checks run in dungeons and raids by default. **Consumables > Group check everywhere** also enables them outside instances.
+- **Tell the group what it needs:** Click **Report to raid** or **Report to party** to send a short list of confirmed buff and consumable gaps to the whole group. The window checks the roster again when you send.
+
+**Open it with `/bt check` or Ctrl-left-click on the minimap button.** Drag the title bar to move it. **Conveniences > Group check** has **Reset position**, optional automatic opening for raids or parties and raids, and **Open on ready check** for leaders and raid assists.
+
+Group check works out of combat in a party or raid and closes on the pull. Chat reports skip players whose buffs can't be checked, including distant or offline members. Some of the aura icons indicate which classes can provide an effect. Weapon coatings are outside Group check's coverage.
+
+The Restore reminders button now draws above its section in Conveniences.
+
+Thanks to **Ollv3** and **Fastpoke** for the feedback on the old window and what would make it more useful.
+
+## 1.32.15
 
 Applying a poison does not break Rogue Stealth, so BuffTap now offers your selected poisons while you are stealthed when one is missing or about to expire. You no longer need to leave Stealth to see that a poison has worn off. This is automatic; there is nothing to turn on.
 

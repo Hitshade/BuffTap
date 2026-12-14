@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.15"
+B.version = "1.33.0"
 B.API = {}
 local A = B.API
 
@@ -1144,6 +1144,7 @@ local function compactAura(data)
   return {sourceUnit=A.Text(data.sourceUnit) and data.sourceUnit or nil, name=publicName,spellId=publicID,
     applications=A.Number(data.applications) and data.applications>=0 and data.applications==math.floor(data.applications) and data.applications or nil,
     auraInstanceID=A.Number(data.auraInstanceID) and data.auraInstanceID or nil,
+    icon=(A.Number(data.icon) or A.Text(data.icon)) and data.icon or nil,
     timingRestricted=not A.Public(duration) or not A.Public(expirationTime),
     duration=A.Number(duration) and duration or nil,expirationTime=A.Number(expirationTime) and expirationTime or nil}
 end

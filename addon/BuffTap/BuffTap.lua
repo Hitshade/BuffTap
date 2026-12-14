@@ -1173,7 +1173,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     if B.RefreshInventoryWindows then B:RefreshInventoryWindows() end
   elseif event=="UNIT_AURA" then
     if A.Text(arg) and arg=="player" and B.ScanFavors then B:ScanFavors() end
-    if not B:IsWatchedUnit(arg) and not (B:HelperEnabled("helperCoverage") and A.Text(arg) and arg:match("^party[1-4]$")) then return end
+    if not B:IsWatchedUnit(arg) then return end
     B:InvalidateAura(arg)
   elseif event=="UNIT_CONNECTION" then
     if A.Text(arg) then B:InvalidateAura(arg) end
@@ -1325,6 +1325,7 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="supplycheck" then B:ReportSupplies(); return
   elseif cmd=="restore" then B:RestoreHelpers(); return
   elseif cmd=="checkup" then B:ShowReport("checkup"); return
+  elseif cmd=="check" or cmd=="groupcheck" then B:ToggleGroupCheck(); return
   elseif cmd=="combatprobe" then B:ArmCombatProbe(); return
   elseif cmd=="settings" and B.OpenOptionsCategory then B:OpenOptionsCategory(); return
   elseif cmd=="bind" then
@@ -1456,7 +1457,7 @@ SlashCmdList.BUFFTAP=function(text)
     say("Language preference set to "..resolved..". Type /reload to apply.")
     return
   else
-    say("/bt config | bind | rebuff | target | targetrebuff | group | groups | groupneed | consumables | language | status | debug | checkup | profile | refresh | reset")
+    say("/bt config | check | bind | rebuff | target | targetrebuff | group | groups | groupneed | consumables | language | status | debug | checkup | profile | refresh | reset")
     return
   end
   B.appearance=nil

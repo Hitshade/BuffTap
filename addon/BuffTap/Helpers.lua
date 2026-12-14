@@ -343,51 +343,6 @@ function B:CoverageDefinitions()
   for _,def in ipairs(self.Buffs) do if coverageKeys[def.key] then result[#result+1]=def end end
   return result
 end
-function B:CoverageLines()
-  local lines={}
-  if not self:HelperEnabled("helperCoverage") or A.Combat() then return lines end
-  local raid=A.Call(IsInRaid)
-  if raid~=false then return lines end -- initial scope is five-player parties
-  local count=A.Call(GetNumSubgroupMembers)
-  if not A.Number(count) or count<1 then return lines end
-  local units={"player"}; local providers={}; local scans={}
-  for i=1,math.min(count,4) do units[#units+1]="party"..i end
-  for _,unit in ipairs(units) do
-    if A.Call(UnitIsConnected,unit)==true and A.Call(UnitIsDeadOrGhost,unit)==false then
-      scans[unit]=self:GetAuras(unit,false)
-      if unit~="player" and type(UnitClass)=="function" then
-        local ok,_,class=pcall(UnitClass,unit)
-        if ok and A.Text(class) then providers[class]=A.Call(UnitName,unit) end
-      end
-    end
-  end
-  for _,def in ipairs(self:CoverageDefinitions()) do
-    local provider=providers[def.class]
-    if A.Text(provider) then
-      local missing=0
-      local probe={id=def.ranks[#def.ranks],name=A.Call(C_Spell and C_Spell.GetSpellName,def.ranks[#def.ranks]) or def.name}
-      for _,unit in ipairs(units) do
-        local eligible=true
-        if def.target and type(UnitClass)=="function" then
-          local ok,_,class=pcall(UnitClass,unit); eligible=false
-          if ok and A.Text(class) then for _,allowed in ipairs(def.target) do if allowed==class then eligible=true end end end
-        end
-        local hasBlessing=false
-        if def.kind=="blessing" and scans[unit] then
-          for _,other in ipairs(self.Buffs) do
-            if other.kind=="blessing" and not other.singleKey then
-              if not self:Missing(other,{id=other.ranks[#other.ranks],name=other.name},scans[unit],0) then hasBlessing=true; break end
-            end
-          end
-        end
-        if eligible and not hasBlessing and scans[unit] and self:Missing(def,probe,scans[unit],0) then missing=missing+1 end
-      end
-      if missing>0 then lines[#lines+1]=def.name..": "..missing.." missing; possible provider: "..provider end
-    end
-  end
-  return lines
-end
-
 -- Inventory discovery only reports unknown consumables. It never adds actions,
 -- infers effect strength, or changes the verified item catalog.
 function B:DiscoverConsumables()
@@ -827,6 +782,9 @@ function B:ObserveSoloThanks(baseline,update)
 end
 
 function B:HelperEvent(event,arg,arg2,spellID)
+  if (event=="GROUP_ROSTER_UPDATE" or event=="ZONE_CHANGED_NEW_AREA") and self.GroupCheckRosterChanged then
+    self:GroupCheckRosterChanged()
+  end
   if event=="UNIT_AURA" and A.Text(arg) and arg=="player" and self:HelperEnabled("helperThanks") then
     self:ObserveSoloThanks(nil,arg2)
   elseif event=="PLAYER_REGEN_DISABLED" then

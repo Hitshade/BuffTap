@@ -1,0 +1,472 @@
+from test_bufftap import test,ROOT
+RECORD=(ROOT/'tests/nearby_preview_record.lua').read_text(encoding='utf-8-sig')
+
+PARTY = """
+local B=BuffTap
+B.db.helperCoverage=true
+IsInGroup=function() return true end
+IsInInstance=function() return true,'party' end
+UnitName=function(u) return u=='player' and 'Tester' or u=='party1' and 'Mira' or 'Lyra','Vale' end
+UnitClass=function(u)
+  local class=u=='party1' and 'MAGE' or u=='party2' and 'PRIEST' or 'DRUID'
+  return class,class
+end
+local function noConsumables() B.db.groupCheckChecks={food=false,flask=false,elixirs=false} end
+local function gapKeys(p) local t={} for _,g in ipairs(p.missing) do t[g.key]=true end return t end
+"""
+
+RAID = PARTY + """
+IsInRaid=function() return true end
+GetNumGroupMembers=function() return 3 end
+GetRaidRosterInfo=function(i) return 'Name',0,i==3 and 2 or 1 end
+UnitExists=function() return true end
+"""
+
+test('Open Group check refreshes range and life status without aura or roster events', PARTY + """
+noConsumables()
+local visible,dead=false,false
+UnitIsVisible=function(unit) return unit~='party1' or visible end
+UnitIsDeadOrGhost=function(unit) return unit=='party1' and dead end
+B:OpenGroupCheck()
+local f=B.coverageFrame
+assert(f.players[2].state=='Out of range' and not gapKeys(f.players[1]).ai)
+visible=true; advance(1.1)
+assert(f.players[2].state==nil and gapKeys(f.players[1]).ai)
+dead=true; advance(1.1)
+assert(f.players[2].state=='Dead' and not gapKeys(f.players[1]).ai)
+dead=false; advance(1.1)
+assert(f.players[2].state==nil and gapKeys(f.players[1]).ai)
+visible=false
+f.scripts.OnEvent(f,'UNIT_AURA','party1')
+advance(.6)
+assert(f.players[2].state=='Out of range' and #f.players[2].missing==0)
+f:Hide()
+assert(not B.timers['group-check-availability'])
+""")
+
+test('Raid coverage distinguishes unavailable subgroups and checks that do not apply', RAID + """
+noConsumables()
+UnitClass=function(unit)
+  local class=unit=='raid1' and 'MAGE' or unit=='raid2' and 'MAGE' or 'WARRIOR'
+  return class,class
+end
+aura('raid1',1459,'Arcane Intellect')
+local hidden={raid2=true,raid3=true}
+UnitIsVisible=function(unit) return not hidden[unit] end
+B:OpenGroupCheck()
+local f=B.coverageFrame
+assert(f.cells[1].count:GetText()==B:Text('Unavailable'))
+assert(f.cells[2].count:GetText()==B:Text('Unavailable'))
+f.cells[2].scripts.OnClick(f.cells[2])
+assert(f.everyone:GetText()==B:Text('%d unavailable'):format(1))
+f.cells[1].scripts.OnClick(f.cells[1])
+assert(f.everyone:GetText()==B:Text('%d unavailable'):format(1))
+hidden.raid2=false; hidden.raid3=false
+aura('raid2',1459,'Arcane Intellect')
+B:RefreshGroupCheck()
+assert(f.cells[1].count:GetText()==B:Text('OK'))
+f.cells[2].scripts.OnClick(f.cells[2])
+assert(f.everyone:GetText()==B:Text('No applicable checks'))
+assert(f.cells[2].count:GetText()~=B:Text('OK'))
+""")
+
+test('Group check works independently of group casting and recognizes group-rank effects', PARTY + """
+B.db.group=false; noConsumables(); B.db.groupCheckAuto='all'
+aura('player',23028,'Arcane Brilliance'); aura('player',21562,'Prayer of Fortitude')
+aura('player',21850,'Gift of the Wild'); aura('player',976,'Shadow Protection')
+local mode,players=B:ReadGroupCheck()
+assert(mode=='party' and #players==3)
+assert(#players[1].missing==0 and #players[1].active==4)
+assert(#players[2].missing==3 and players[2].name=='Mira Vale')
+refresh(); assert(B.coverageFrame and B.coverageFrame:IsShown())
+B.coverageFrame.scripts.OnEvent(nil,'UNIT_AURA','party2')
+advance(.6); assert(#B.coverageFrame.players==3)
+""")
+
+test('Parties do not open automatically unless parties are chosen', PARTY + """
+B.db.groupCheckAuto='raid'
+refresh(); assert(not (B.coverageFrame and B.coverageFrame:IsShown()))
+B.db.groupCheckAuto='all'; B:UpdateCoverageDisplay(); assert(B.coverageFrame:IsShown())
+""")
+
+test('Out of range, offline, dead and unreadable members produce no missing claims', PARTY + """
+UnitIsVisible=function(u) return u~='party1' end
+UnitIsDeadOrGhost=function(u) return u=='party2' end
+local _,players=B:ReadGroupCheck()
+assert(players[2].state=='Out of range' and #players[2].missing==0)
+assert(players[3].state=='Dead' and #players[3].missing==0)
+UnitIsConnected=function(u) return u~='party1' end
+C_UnitAuras.GetAuraDataByIndex=function() error('restricted') end
+_,players=B:ReadGroupCheck()
+assert(players[2].state=='Offline' and players[1].state=='Unreadable' and #players[1].missing==0)
+""")
+
+test('Visible effects survive a partial scan but missing checks remain unreadable', PARTY + """
+C_UnitAuras.GetUnitAuras=function()
+  return {{spellId=976,name='Shadow Protection',icon=136121},{secret=true}}
+end
+local _,players=B:ReadGroupCheck()
+assert(players[1].state=='Unreadable' and #players[1].missing==0)
+assert(players[1].active[1].icon==136121)
+""")
+
+test('A greater blessing satisfies coverage without requiring Kings', PARTY + """
+noConsumables()
+UnitLevel=function() return 60 end
+UnitClass=function(u) local c=u=='player' and 'PALADIN' or 'WARRIOR'; return c,c end
+for _,u in ipairs({'player','party1','party2'}) do aura(u,25782,'Greater Blessing of Might') end
+local _,players=B:ReadGroupCheck()
+for _,p in ipairs(players) do assert(#p.missing==0 and #p.active==1 and p.blessings.have==1 and p.blessings.need==1) end
+""")
+
+test('Blessings: Light counts, Salvation does not, and each paladin present is one more blessing', PARTY + """
+noConsumables()
+UnitLevel=function() return 60 end
+UnitClass=function(u) local c=u=='party2' and 'WARRIOR' or 'PALADIN'; return c,c end
+-- Two paladins, no Kings seen: a paladin can use Might, Wisdom and Light, a warrior Might and Light, so both need 2.
+aura('player',19979,'Blessing of Light'); aura('player',25782,'Greater Blessing of Might')
+aura('party1',1038,'Salvation'); aura('party1',25782,'Greater Blessing of Might')
+aura('party2',25890,'Greater Blessing of Light')
+local _,players,ctx=B:ReadGroupCheck()
+assert(ctx.providers.paladins==2 and not ctx.providers.kingsSeen)
+-- Class buffs off also turns off Blessings.
+B.db.groupCheckChecks.buffs=false; local _,off=B:ReadGroupCheck(); assert(not gapKeys(off[2]).blessing); B.db.groupCheckChecks.buffs=true
+_,players,ctx=B:ReadGroupCheck()
+assert(#players[1].missing==0 and players[1].blessings.have==2 and players[1].blessings.need==2)
+assert(gapKeys(players[2]).blessing and players[2].blessings.have==1,'Salvation is not a blessing')
+assert(gapKeys(players[3]).blessing and players[3].blessings.need==2 and players[3].blessings.have==1)
+local lines=B:GroupCheckReportLines(players,ctx)
+assert(lines[1]:find('Mira (1/2)',1,true) and lines[1]:find('Lyra (1/2)',1,true), lines[1])
+-- Kings seen on anyone raises what everyone should carry, after one re-read.
+aura('party2',20217,'Blessing of Kings')
+_,players,ctx=B:ReadGroupCheck()
+assert(ctx.providers.kingsSeen and players[3].blessings.have==2 and players[3].blessings.need==2 and not gapKeys(players[3]).blessing)
+""")
+
+test('Check pills choose which gaps are reported', PARTY + """
+local _,players=B:ReadGroupCheck()
+local k=gapKeys(players[2]); assert(k.food and k.elixir and not k.flask and k.fort)
+B:SetGroupCheckCheck('buffs',false); B:SetGroupCheckCheck('flask',true); B:SetGroupCheckCheck('food',false)
+_,players=B:ReadGroupCheck()
+k=gapKeys(players[2]); assert(k.flask and k.elixir and not k.food and not k.fort and not k.motw)
+assert(B.db.groupCheckChecks.flask==true and B:GroupCheckChecks().buffs==false)
+""")
+
+test('Any supported elixir counts, not only Elixir of Ferocity', PARTY + """
+local family=B.ElixirFamilies[1]; assert(family and family.auraSpellIDs and family.auraSpellIDs[1])
+aura('player',family.auraSpellIDs[1],'Localized elixir')
+local _,players=B:ReadGroupCheck()
+assert(not gapKeys(players[1]).elixir and gapKeys(players[2]).elixir)
+""")
+
+test('Readable food and flask use the effect catalog', PARTY + """
+B:SetGroupCheckCheck('flask',true)
+aura('player',1249520,'Localized food'); aura('player',17628,'Localized flask')
+local _,players=B:ReadGroupCheck()
+local k=gapKeys(players[1]); assert(not k.food and not k.flask and k.elixir)
+""")
+
+test('Solo Conveniences command refuses to open Group check', """
+local B=BuffTap
+GetNumSubgroupMembers=function() return 0 end
+prints={}
+B:Options()
+B.helperWindow.groupCheckOpen.scripts.OnClick()
+assert(not B.coverageFrame)
+assert(prints[#prints]:find(B:Text('Group check needs a party or raid.'),1,true))
+""")
+
+test('Party view shows one row per member with observed aura icons', PARTY + """
+aura('player',1126,'Mark of the Wild')
+B:OpenGroupCheck()
+local f=B.coverageFrame
+assert(f.rows[3].shown and not f.rows[4].shown and f.headActive.shown and not f.buffRows[1].shown)
+assert(f.rows[1].name:GetText()==f.players[1].name and f.rows[1].activeIcons[1].shown)
+assert(not f.cells[1].shown and not f.raidLabel.shown)
+""")
+
+test('No provider, no check: buffs nobody present can cast are never missing', PARTY + """
+noConsumables()
+UnitClass=function(u) local class=u=='player' and 'WARRIOR' or 'ROGUE'; return class,class end
+local _,players,ctx=B:ReadGroupCheck()
+for _,p in ipairs(players) do assert(#p.missing==0) end
+assert(#B:GroupCheckVisibleColumns(players,ctx)==0)
+-- An out-of-range mage provides nothing either.
+UnitClass=function(u) local class=u=='party1' and 'MAGE' or 'WARRIOR'; return class,class end
+UnitLevel=function() return 60 end
+UnitIsVisible=function(u) return u~='party1' end
+_,players,ctx=B:ReadGroupCheck()
+for _,p in ipairs(players) do assert(#p.missing==0) end
+UnitIsVisible=function() return true end
+_,players,ctx=B:ReadGroupCheck()
+local visible=B:GroupCheckVisibleColumns(players,ctx)
+assert(#visible==1 and visible[1].column.key=='ai' and visible[1].total==1)
+""")
+
+test('Consumables are only checked inside dungeons and raids unless set to everywhere', PARTY + """
+IsInInstance=function() return false,'none' end
+local _,players=B:ReadGroupCheck()
+for _,p in ipairs(players) do local k=gapKeys(p); assert(not k.food and not k.elixir) end
+B.db.groupCheckConsumablesEverywhere=true
+_,players=B:ReadGroupCheck()
+assert(gapKeys(players[2]).food and gapKeys(players[2]).elixir)
+""")
+
+test('Report names use first names unless two players share one', PARTY + """
+noConsumables()
+UnitName=function(u) if u=='player' then return 'Tester','Oak' end return u=='party1' and 'Mira' or 'Mira',u=='party1' and 'Vale' or 'Stone' end
+local _,players,ctx=B:ReadGroupCheck()
+local lines=B:GroupCheckReportLines(players,ctx)
+local all=table.concat(lines,' | ')
+assert(all:find('Mira Vale',1,true) and all:find('Mira Stone',1,true))
+assert(lines[1]:find(B:ChatText('[BuffTap] Missing %s: %s'):sub(1,10),1,true)==1)
+UnitName=function(u) if u=='player' then return 'Tester','Oak' end return u=='party1' and 'Mira' or 'Lyra','Vale' end
+_,players,ctx=B:ReadGroupCheck()
+all=table.concat(B:GroupCheckReportLines(players,ctx),' | ')
+assert(all:find('Mira',1,true) and not all:find('Vale',1,true))
+""")
+
+LAYOUT_RAID = RAID + """
+GetNumGroupMembers=function() return 40 end
+GetRaidRosterInfo=function(i) return 'Name',0,math.ceil(i/5) end
+local names={[7]='Lyra Ember',[18]='Reed Hollow',[21]='Hale Briar',[39]='Delia Ford'}
+UnitName=function(unit)
+  local i=tonumber(unit:match('raid(%d+)'))
+  return names[i] or ('Member'..(i or 0))
+end
+local classes={'WARRIOR','ROGUE','PALADIN','PRIEST','DRUID','WARRIOR','ROGUE','ROGUE','WARRIOR','PALADIN',
+  'ROGUE','ROGUE','HUNTER','HUNTER','DRUID','HUNTER','HUNTER','HUNTER','PALADIN','WARRIOR',
+  'MAGE','MAGE','MAGE','MAGE','PALADIN','WARLOCK','WARLOCK','PRIEST','MAGE','WARLOCK',
+  'PRIEST','PRIEST','DRUID','PALADIN','PRIEST','PRIEST','DRUID','PALADIN','MAGE','WARLOCK'}
+UnitClass=function(unit)
+  local c=classes[tonumber(unit:match('raid(%d+)')) or 1]
+  return c,c
+end
+UnitLevel=function() return 60 end
+UnitIsVisible=function(unit) return unit~='raid21' and unit~='raid39' end
+B.db.groupCheckChecks={flask=true}
+for i=1,40 do
+  local unit='raid'..i
+  if i~=7 and i~=18 and i~=34 then aura(unit,21562,'Prayer of Fortitude') end
+  if i%2==0 then aura(unit,17628,'Flask of Supreme Power') end
+end
+aura('raid13',19506,'Trueshot Aura')
+aura('raid22',27681,'Prayer of Spirit')
+aura('raid37',24907,'Moonkin Aura')
+"""
+
+test('Raid view lists who is missing each check, alphabetical with icons', RECORD+LAYOUT_RAID+"""
+B:OpenGroupCheck(); local f=B.coverageFrame
+assert(f.mode=='raid' and not f.coverage)
+assert(f.headCount.shown and f.headCount:GetText()==B:Text('Missing') and f.headWho.shown)
+local rows={}
+for _,row in ipairs(f.buffRows) do if row.shown then rows[#rows+1]=row end end
+assert(#rows>=6)
+-- Class buffs first, then consumables, each alphabetical; every row has an icon and a count.
+local seenConsumable=false
+for i,row in ipairs(rows) do
+  assert(row.icon.texture~=nil and tonumber(row.count:GetText())>0)
+  if row.column.consumable then seenConsumable=true else assert(not seenConsumable,'buffs before consumables') end
+  if i>1 and (rows[i-1].column.consumable==true)==(row.column.consumable==true) then assert(rows[i-1].column.name<row.column.name,'alphabetical') end
+end
+assert(f.sectionBuffs.shown and f.sectionConsumables.shown)
+local fort,spirit,flask
+for _,row in ipairs(rows) do
+  if row.column.key=='fort' then fort=row elseif row.column.key=='spirit' then spirit=row elseif row.column.key=='flask' then flask=row end
+end
+assert(fort and fort.listText:find('Lyra',1,true) and fort.listText:find('G2',1,true) and not fort.listText:find('Ember',1,true))
+assert(spirit,'Divine Spirit row in the mocked raid')
+-- Long lists collapse until clicked, and collapse again on a second click.
+assert(flask and flask.collapsed)
+flask.scripts.OnClick(flask); assert(not flask.collapsed and flask.listText:find('G1',1,true))
+-- Expanded names sit in fixed columns: every line starts at the same x and columns repeat.
+local xs={}
+for i,piece in ipairs(flask.pieces) do if piece.shown then local p=piece.__draw.points[#piece.__draw.points]; xs[i]=p[4] end end
+local cols=0; for i=2,#xs do if xs[i]==xs[1] then cols=i-1; break end end
+assert(cols>=2,'names wrap onto aligned columns')
+for i=1,#xs do assert(xs[i]==xs[((i-1)%cols)+1],'column '..i..' aligned') end
+-- The same columns in every row: Fortitude's names sit exactly over the Flask columns.
+for i,piece in ipairs(fort.pieces) do if piece.shown then local p=piece.__draw.points[#piece.__draw.points]; assert(p[4]==xs[i],'row columns shared') end end
+-- Group tags have their own sub-column: every tag in a column shares one x, across rows too.
+local tagX={}
+for _,row in ipairs({flask,fort}) do for i,piece in ipairs(row.pieces) do if piece.shown then
+  local p=piece.tag.__draw.points[#piece.tag.__draw.points]; local c=((i-1)%cols)+1
+  assert(piece.tag:GetText():match('^G%d$'))
+  if tagX[c] then assert(tagX[c]==p[4],'tag column '..c..' aligned') else tagX[c]=p[4] end
+end end end
+flask.scripts.OnClick(flask); assert(flask.collapsed)
+-- Group cells narrow the rows to that group; the tooltip lists its members.
+local cell=f.cells[2]; cell.scripts.OnClick(cell); assert(f.groupFilter==2)
+assert(cell.count:GetText():find(B:Text('%d missing'):gsub('%%d',''),1,true))
+fort=nil; for _,row in ipairs(f.buffRows) do if row.shown and row.column.key=='fort' then fort=row end end
+assert(fort and not fort.listText:find('Reed',1,true) and fort.listText:find('Lyra',1,true))
+B:GroupCheckCellTooltip(cell)
+cell.scripts.OnClick(cell); assert(f.groupFilter==nil)
+-- Group boxes: the count fits, and the aura warning shortens only when it cannot fit beside the icons.
+for _,c in ipairs(f.cells) do if c.shown and c.count:GetText()~='' then assert(c.count:GetStringWidth()<=72) end end
+local g3,g6=f.cells[3].strip.warning:GetText(),f.cells[6].strip.warning:GetText()
+assert((g3==B:Text('No aura') or g3==B:Text('No paladin aura')) and f.cells[3].warnings[1]==B:Text('No paladin aura'))
+assert(g6==B:Text('No paladin aura'))
+-- Unavailable players are named once in the footer.
+assert(f.footer:GetText():find('Hale',1,true) and f.footer:GetText():find('Delia',1,true))
+-- Raid-wide effects (Battle Shout, Trueshot, Moonkin) sit on one line; group boxes keep group-only effects.
+local keys={}
+for _,icon in ipairs(f.raidStrip.icons) do if icon.shown and icon.effect then keys[icon.effect.name]=true end end
+assert(f.raidLabel.shown and keys['Battle Shout'] and keys['Trueshot Aura'] and keys['Moonkin Aura'] and not keys['Paladin aura'])
+for _,c in ipairs(f.cells) do for _,icon in ipairs(c.strip.icons) do
+  assert(not (icon.shown and icon.effect and (icon.effect.name=='Trueshot Aura' or icon.effect.name=='Battle Shout')),'raid-wide effect in a group box')
+end end
+-- Blessing gaps show how many each player has of how many they should.
+local bless; for _,row in ipairs(f.buffRows) do if row.shown and row.column.key=='blessing' then bless=row end end
+assert(bless and bless.pieces[1]:GetText():find('%d/%d'))
+assert(f:GetHeight()<=480)
+""")
+
+test('Complete checks collapse into one Everyone has line', RECORD+LAYOUT_RAID+"""
+UnitIsVisible=function() return true end
+B:OpenGroupCheck(); local f=B.coverageFrame
+for _,entry in ipairs(f.players) do if entry.state==nil then
+  local keep={}; for _,gap in ipairs(entry.missing) do if gap.key~='motw' then keep[#keep+1]=gap end end; entry.missing=keep
+end end
+B:DrawGroupCheck()
+for _,row in ipairs(f.buffRows) do assert(not (row.shown and row.column.key=='motw')) end
+-- Real icon textures beside each name, never inline icon markup.
+assert(f.everyone.shown and not f.everyone:GetText():find('|T',1,true))
+local found=false
+for _,item in ipairs(f.everyoneItems or {}) do if item.name.shown then assert(item.icon.shown and item.icon.texture); if item.name:GetText()=='Mark of the Wild' then found=true end end end
+assert(found)
+""")
+
+test('Divine Spirit is only checked once a priest is known to have it, and only on mana users', PARTY + """
+noConsumables()
+UnitLevel=function() return 60 end
+UnitClass=function(u) local class=u=='player' and 'WARRIOR' or u=='party1' and 'PRIEST' or 'MAGE'; return class,class end
+local _,players,ctx=B:ReadGroupCheck()
+for _,p in ipairs(players) do assert(not p.eligible.spirit) end
+aura('party1',27681,'Prayer of Spirit')
+_,players,ctx=B:ReadGroupCheck()
+assert(ctx.providers.spiritSeen)
+assert(not players[1].eligible.spirit,'warriors do not need Spirit')
+local k={}; for _,g in ipairs(players[3].missing) do k[g.key]=true end
+assert(players[3].eligible.spirit and k.spirit,'the mage is missing Divine Spirit')
+assert(not players[2].missing[1] or players[2].missing[1].key~='spirit')
+""")
+
+test('Party effects come from makeup, talent effects only when seen', RAID + """
+GetNumGroupMembers=function() return 4 end
+GetRaidRosterInfo=function(i) return 'Name',0,i<=2 and 1 or 2 end
+UnitClass=function(u)
+  local class=({raid1='WARRIOR',raid2='HUNTER',raid3='PALADIN',raid4='PRIEST'})[u] or 'MAGE'
+  return class,class
+end
+aura('raid2',19506,'Trueshot Aura')
+local _,players,ctx=B:ReadGroupCheck()
+local g1={players[1],players[2]}; local g2={players[3],players[4]}
+local e1,w1=B:GroupCheckPartyStrip(g1,ctx)
+local keys={}; for _,e in ipairs(e1) do keys[e.effect.key]=e.confirmed end
+assert(keys.shout==false and keys.trueshot==true and w1[1]==B:Text('No paladin aura'))
+local e2=B:GroupCheckPartyStrip(g2,ctx)
+keys={}; for _,e in ipairs(e2) do keys[e.effect.key]=true end
+assert(keys.paladin and not keys.embrace and not keys.shout)
+""")
+
+test('Explicit party report rechecks the group and excludes unreadable members', PARTY + """
+noConsumables()
+local sent={}
+SendChatMessage=function(message,channel) sent[#sent+1]={message,channel} end
+local original=C_UnitAuras.GetAuraDataByIndex
+C_UnitAuras.GetAuraDataByIndex=function(unit,...)
+  if unit=='party2' then error('restricted') end
+  return original(unit,...)
+end
+B:OpenGroupCheck(); assert(#sent==0)
+aura('party1',1459,'Arcane Intellect')
+assert(B:ReportGroupCheck() and #sent==3 and sent[1][2]=='PARTY')
+local all=''; for _,e in ipairs(sent) do all=all..e[1]..' | ' end
+assert(all:find('Mira',1,true) and not all:find('Vale',1,true) and not all:find('Lyra',1,true))
+assert(sent[1][1]:find('[BuffTap] Missing',1,true)==1)
+assert(not B:ReportGroupCheck() and #sent==3)
+combat=true; advance(11); assert(not B:ReportGroupCheck() and #sent==3)
+""")
+
+test('Reports group players by missing effect and stay within chat limits', RAID + """
+GetNumGroupMembers=function() return 40 end
+GetRaidRosterInfo=function(i) return 'Name',0,math.ceil(i/5) end
+UnitName=function(u) return 'Player'..(u:match('%d+') or '0'),'Longsurname' end
+local sent={}
+SendChatMessage=function(message,channel) sent[#sent+1]={message,channel} end
+B:OpenGroupCheck()
+local f=B.coverageFrame
+assert(f.mode=='raid' and f.players[40].group==8)
+assert(B:ReportGroupCheck() and #sent>0 and #sent<=9 and sent[1][2]=='RAID')
+assert(sent[1][1]:find('[BuffTap]',1,true)==1 and not sent[1][1]:find('Longsurname',1,true))
+for _,entry in ipairs(sent) do assert(#entry[1]<=245) end
+""")
+
+test('Aura changes re-read only the changed player', RAID + """
+B:OpenGroupCheck(); local f=B.coverageFrame
+local reads=0; local original=B.ReadGroupCheckPlayer
+B.ReadGroupCheckPlayer=function(self,player,...) reads=reads+1; return original(self,player,...) end
+f.scripts.OnEvent(nil,'UNIT_AURA','raid2'); f.scripts.OnEvent(nil,'UNIT_AURA','raid2')
+advance(.6); assert(reads==1)
+""")
+
+test('Group check closes when combat starts and stays closed', RAID + """
+B:OpenGroupCheck(); local f=B.coverageFrame; assert(f:IsShown())
+combat=true; B:RefreshGroupCheck(); assert(not f:IsShown())
+assert(not B:OpenGroupCheck() and not f:IsShown())
+""")
+
+test('Ready check opens only for leaders and assists when opted in', RAID + """
+B.db.helperCoverage=false
+local events=B.groupCheckEvents
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(not (B.coverageFrame and B.coverageFrame:IsShown()))
+B.db.groupCheckReadyCheck=true
+UnitIsGroupLeader=function() return false end; UnitIsGroupAssistant=function() return false end
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(not (B.coverageFrame and B.coverageFrame:IsShown()))
+UnitIsGroupAssistant=function() return true end
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(B.coverageFrame:IsShown())
+B.coverageFrame:Hide()
+IsInRaid=function() return false end; GetNumSubgroupMembers=function() return 2 end
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(not B.coverageFrame:IsShown())
+UnitIsGroupLeader=function() return true end
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(B.coverageFrame:IsShown())
+""")
+
+test('Slash command and Ctrl-click toggle Group check', PARTY + """
+SlashCmdList.BUFFTAP('check'); assert(B.coverageFrame:IsShown())
+SlashCmdList.BUFFTAP('check'); assert(not B.coverageFrame:IsShown())
+IsControlKeyDown=function() return true end
+B:SyncBroker(); B.minimapObject.OnClick(nil,'LeftButton')
+assert(B.coverageFrame:IsShown() and not (B.options and B.options.shown))
+B.minimapObject.OnClick(nil,'LeftButton'); assert(not B.coverageFrame:IsShown())
+combat=true; prints={}; assert(not B:ToggleGroupCheck() and not B.coverageFrame:IsShown())
+""")
+
+test('Group check card fits below Everyday helpers and drives the settings', RECORD+"""
+local B=BuffTap
+B:Options(); local f=B.helperWindow
+local function y(o) local p=o.__draw.points[#o.__draw.points]; return p[3] end
+local function bottom(c) return y(c)-c.__draw.h end
+assert(y(f.groupCheckCard)==bottom(f.conveniencesCard)-10)
+-- The page area is 798 units tall (936 window, 98 header offset, 40 footer offset); keep at least eight clear.
+assert(bottom(f.groupCheckCard)>=-790)
+assert(f.groupCheckCard.__draw.w==692 and f.groupCheckPills==nil)
+for _,c in ipairs({f.groupCheckOpen,f.groupCheckReset,f.checks.helperCoverage,f.groupCheckAuto,f.groupCheckReady}) do
+  assert(y(c)<=y(f.groupCheckCard) and y(c)-24>=bottom(f.groupCheckCard),'control inside card')
+end
+assert(not f.groupCheckAuto:IsEnabled())
+f.checks.helperCoverage:SetChecked(true); f.checks.helperCoverage.scripts.OnClick(f.checks.helperCoverage)
+assert(B.db.helperCoverage and f.groupCheckAuto:IsEnabled())
+f.groupCheckReady:SetChecked(true); f.groupCheckReady.scripts.OnClick(f.groupCheckReady); assert(B.db.groupCheckReadyCheck==true)
+-- Checks are toggled in the window; the rows and report follow at once.
+B:OpenGroupCheck(); local w=B.coverageFrame
+-- Five labelled checkboxes; Blessings are part of Class buffs.
+assert(#w.toggles==5 and w.toggles[1].groupCheckKey=='buffs' and w.toggles[1]:GetChecked())
+local flask=w.toggles[4]; assert(flask.groupCheckKey=='flask' and not flask:GetChecked())
+flask:SetChecked(true); flask.scripts.OnClick(flask); assert(B:GroupCheckChecks().flask==true and w.toggles[4]:GetChecked())
+local elixirs=w.toggles[5]; elixirs:SetChecked(false); elixirs.scripts.OnClick(elixirs); assert(B:GroupCheckChecks().elixirs==false and not w.toggles[5]:GetChecked())
+for _,item in ipairs(w.visible or {}) do assert(item.column.key~='elixir') end
+local last=w.toggles[5].__draw.points[#w.toggles[5].__draw.points]; assert(last[2]+20+60<=592-12)
+B.db.groupCheckX,B.db.groupCheckY=100,50; f.groupCheckReset.scripts.OnClick(); assert(B.db.groupCheckX==nil and B.db.groupCheckY==nil)
+""")

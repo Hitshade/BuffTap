@@ -59,25 +59,6 @@ test('Unknown or restricted tracking never queues an action',tracking+'''
 C_Minimap.GetTrackingInfo=function() return {secret=true} end; refresh(); assert(not BuffTap.action)
 C_Minimap=nil; refresh(); assert(not BuffTap.action)
 ''')
-test('Party coverage works without enabling party casting', '''
-BuffTap.db.helperCoverage=true
-UnitClass=function(u) return 'Mage',u=='party1' and 'MAGE' or 'DRUID' end
-refresh(); local lines=BuffTap:CoverageLines(); assert(table.concat(lines,';'):find('Arcane Intellect'))
-assert(BuffTap.coverageFrame:IsShown() and BuffTap.action.target=='player')
-aura('player',1459,'Arcane Intellect'); aura('party1',1459,'Arcane Intellect'); aura('party2',1459,'Arcane Intellect')
-for _,u in ipairs({'player','party1','party2'}) do BuffTap.events.scripts.OnEvent(nil,'UNIT_AURA',u) end
-advance(.1); assert(not table.concat(BuffTap:CoverageLines(),';'):find('Arcane Intellect'))
-''')
-test('Party coverage never calls unknown data missing or claims raid support', '''
-BuffTap.db.helperCoverage=true; UnitClass=function() return 'Mage','MAGE' end
-C_UnitAuras.GetAuraDataByIndex=function() error('unreadable') end; refresh(); assert(#BuffTap:CoverageLines()==0)
-IsInRaid=function() return true end; assert(#BuffTap:CoverageLines()==0)
-''')
-test('Coverage treats another blessing as occupied', '''
-BuffTap.db.helperCoverage=true; UnitClass=function() return 'Paladin','PALADIN' end
-for _,u in ipairs({'player','party1','party2'}) do aura(u,19740,'Blessing of Might') end
-refresh(); assert(#BuffTap:CoverageLines()==0)
-''')
 test('Discovery is informational and cached across aura events', '''
 local scans=0; BuffTap.db.helperDiscovery=true; BuffTap.helperDiscoverDirty=true
 C_Container={GetContainerNumSlots=function(b) scans=scans+1; return b==0 and 1 or 0 end,GetContainerItemID=function() return 999001 end}
@@ -248,13 +229,6 @@ for _,value in ipairs({-1,2000001,1.5,'2580',0/0,{}}) do BuffTap.db.helperTracke
 for _,id in ipairs({1494,19883,5502,5225,2383,43308}) do BuffTap.db.helperTracker=id; BuffTap:InitDB(); assert(BuffTap.db.helperTracker==id,'reset '..id) end
 BuffTap.db.helperTracker=2580; BuffTap:InitDB(); assert(BuffTap.db.helperTracker==2580)
 """)
-test('Party coverage includes Shadow Protection', """
-BuffTap.db.helperCoverage=true; UnitClass=function() return 'Priest','PRIEST' end
-refresh(); assert(table.concat(BuffTap:CoverageLines(),';'):find('Shadow Protection'))
-for _,u in ipairs({'player','party1','party2'}) do aura(u,976,'Shadow Protection') end
-refresh(); assert(not table.concat(BuffTap:CoverageLines(),';'):find('Shadow Protection'))
-""")
-
 # Curated emotes reuse the existing recipient identity and cooldown safeguards.
 test('Selected solo emote is directed at the verified provider',solo+"BuffTap.db.helperThankEmote='BOW'; received(1459,'target'); assert(#emotes==1 and emotes[1][1]=='BOW' and emotes[1][2]=='target')")
 test('Unsafe and malformed stored emotes fall back to thank',solo+"for _,v in ipairs({'SIT','SLEEP','DANCE','KNEEL','/say hi',123}) do BuffTap.db.helperThankEmote=v; assert(BuffTap:SoloThankEmote()=='THANK') end; received(1459,'target'); assert(emotes[1][1]=='THANK')")

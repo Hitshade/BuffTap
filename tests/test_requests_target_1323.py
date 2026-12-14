@@ -25,6 +25,7 @@ local B=BuffTap; B:Options(); local f=B.helperWindow
 local function xy(c) local p=c.__draw.points[#c.__draw.points]; if #p==3 then return p[2],p[3] end; return p[4],p[5] end
 local function centre(c) local _,y=xy(c); return y-c:GetHeight()/2 end
 assert(f.restoreButton:GetWidth()==178 and f.restoreButton:GetHeight()==26)
+assert(f.restoreButton:GetParent()==f.dismissMinutes:GetParent(), 'both dismiss controls must draw above the section card')
 assert(centre(f.restoreButton)==centre(f.dismissMinutes) and centre(f.restoreButton)==centre(f.checks.helperDismiss))
 local x=xy(f.restoreButton); local dx=xy(f.dismissMinutes)
 assert(dx-(x+f.restoreButton:GetWidth())>=12)

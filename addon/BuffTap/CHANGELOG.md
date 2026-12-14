@@ -1,4 +1,33 @@
-# BuffTap 1.32.15
+# BuffTap 1.33.0
+
+### Added
+
+- Replaced the party coverage overlay with `GroupCheck.lua`. Raid view groups missing effects by spell or consumable and adds subgroup tags, per-group filtering and group effect summaries. Party view presents per-player gaps and observed active effects. Registered `/bt check` and `/bt groupcheck`, minimap and broker Ctrl-left-click, title-bar position persistence, and separate automatic and role-gated ready-check options.
+- Class-buff evaluation uses roster class and level, supported buff-family coverage and positive evidence for talent buffs. The blessing estimate compares distinct Might, Wisdom, Kings and Light against the number of qualifying paladins and class-appropriate kinds. The existing `helperCoverage` profile flag controls automatic opening. Added profile fields for group type, ready checks, selected checks and open-world consumable checks.
+
+### Changed
+
+- Added a bounded, explicit group-chat report. It takes a fresh roster and aura snapshot, groups names by missing effect, splits long lines, caps output and throttles repeated sends. The subgroup display filter applies to the window. Reports go to the applicable party, raid or instance channel.
+- Group check reads supported food, flask and elixir auras, including all catalogued elixir families. Consumables default to instance-only coverage. The visible window coalesces aura events for watched units. Roster and connection changes cause a full scan. A once-per-second availability check runs only while the window is open. Range or life-state changes rescan the roster and recalculate provider eligibility.
+
+### Fixed
+
+- Raid summaries use the selected subgroup's eligible checks. Unavailable coverage is shown in a neutral state, and a subgroup with no applicable checks receives no green readiness mark.
+- Restore reminders uses the same section frame as the dismiss duration selector, keeping the button above the section background.
+- Removed the beta-only party and raid previews, sample reports and localizations. Group check now requires a live party or raid.
+
+### Known limits
+
+- Group check requires a PvE party or raid and closes on combat entry. Missing claims exclude offline, dead, out-of-range or unreadable recipients at the time of the scan. Class-based aura hints indicate roster capability. Temporary weapon enchants on other players are outside the scope.
+- Talent detection and blessing counts use observed auras or known local spells where applicable. The count does not identify which paladin supplied each blessing.
+
+### Tests and release evidence
+
+See `docs/reviews/1.33.0-full-suite.txt` for the stable suite results. Live range transitions, font spacing, and chat delivery still need in-game verification.
+
+Thanks to Ollv3 and Fastpoke for the feedback that prompted the overhaul.
+
+## 1.32.15
 
 - **Rogue poisons while stealthed (GitHub #16):** `BasePauseReason()` paused every action in Stealth because most casts and item uses break it. Applying a Rogue poison does not (Patch 1.10.0; confirmed on Forever by the owner). New `B:StealthSafeAction(action)` recognizes weapon reminders flagged `poison` (set in `WeaponCoatings.lua` for Rogue catalog choices and the manual Rogue reminder, never for oils or stones). `Select` offers only that reminder while stealthed, `ActionPauseReason` lets it through at click time, and the reminder tooltip stays available. It is on by default with no new setting.
 - **Unchanged:** Oils, stones, buffs, consumables, Nearby and every other action keep the stealth pause; combat, the secure safety driver and the Weapons resting pause still apply; an armed non-poison action is still cleared at the click when Stealth starts. Prowl and Shadowmeld are unaffected because only Rogues have poison choices.

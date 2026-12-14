@@ -2,6 +2,12 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.33.0",title="Group check",items={
+  "Check your party or raid before the pull. In a party, each player gets a row showing what they’re missing and icons for their active effects. In a raid, buffs and consumables are listed by what’s missing, with player names and subgroup numbers. Click a subgroup to focus on it.",
+  "Choose what matters for this run. Check class buffs, auras, food, flasks, or elixirs. Class buff checks account for who’s available to cast them. Consumables are checked in dungeons and raids by default. Turn on Group check everywhere under Consumables to check them in outdoor groups too.",
+  "Share confirmed gaps. Click Report to party or Report to raid to send a fresh check to group chat. Players whose buffs can’t be read are shown as unavailable and left out of the report.",
+  "Open it when you need it. Type /bt check or Ctrl-click the minimap button. Drag the title bar to move the window. Under Conveniences > Group check, you can choose when it opens automatically or enable Open on ready check for party leaders, raid leaders, and raid assists. The window is available while grouped and closes when combat starts.",
+  "Thanks to Ollv3 and Fastpoke for helping shape the replacement for the old party coverage window."}},
  {version="1.32.15",title="Poisons while stealthed",items={
   "Applying a poison does not break Rogue Stealth, so BuffTap now offers missing or expiring poisons while you are stealthed. Other protections still apply: oils, stones, buffs and consumables stay paused in Stealth, and nothing is offered in combat.",
   "Thanks to mexyn, whose request to see poison reminders in Stealth led us to check whether poisons could be applied there."}},
@@ -48,13 +54,7 @@ B.PatchNotes={
   "Lowest stock first and Lowest level first work within your chosen type. If you carry no matching item, Auto does not substitute another benefit. Scenario and spec setups keep their own choices.",
   "A specific chosen item still takes priority. Existing food and flask buffs are preserved, and ordinary use restrictions remain.",
   "Reviewed the consumable mappings and clarified Flask benefits, including the zone-limited extra bonuses on Natural flasks.",
-  "Thanks to tinect for the weapon Auto selection idea that inspired these filters!"}},
- {version="1.32.6",title="Item choices for each situation",items={
-  "Weapons and Consumables now have Solo, Group, Dungeons and raids, and Raids only buttons below the spec controls, replacing the old Where dropdowns. Existing location choices move into their matching tab automatically.",
-  "Changing a choice gives that tab its own settings. Unchanged tabs follow broader choices: Raids only takes priority over Dungeons and raids, then Group, then Solo. Use Follow broader setups to undo a tab's changes.",
-  "Different settings per spec still works: choose the spec first, then its situation button. Simply viewing another button does not change which setup is active.",
-  "Fixed the off-hand weapon switch overlapping the Oils and stones heading on some classes, and clarified the footer message in town when weapon or consumable reminders stay active while resting.",
-  "Thank you, noci__, for highlighting the need for different weapon imbues while solo and grouped!"}}
+  "Thanks to tinect for the weapon Auto selection idea that inspired these filters!"}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

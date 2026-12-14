@@ -5,6 +5,7 @@ local A=B.API
 local function lib(name) return LibStub and LibStub:GetLibrary(name,true) end
 local function click(_,mouseButton)
   if mouseButton=="LeftButton" and A.Call(IsShiftKeyDown)==true and B.ToggleNearby then B:ToggleNearby(); return end
+  if mouseButton=="LeftButton" and A.Call(IsControlKeyDown)==true and B.ToggleGroupCheck then B:ToggleGroupCheck(); return end
   if mouseButton=="RightButton" and B.ShowQuickMenu then B:ShowQuickMenu(); return end
   if A.Combat() then B.Print(B:Text("Settings are available after combat.")); return end
   if B.options and B.options:IsShown() then B.options:Hide() else B:Options() end
@@ -14,6 +15,7 @@ local function tooltip(t)
   t:AddLine(B:FriendlyStatus(),1,1,1,true)
   if B.AddGroupProviderLines then B:AddGroupProviderLines(t) end
   if B.ToggleNearby then t:AddLine(B:Text("Shift-left-click: nearby buffing."),.8,.8,.8,true) end
+  if B.ToggleGroupCheck then t:AddLine(B:Text("Ctrl-left-click: Group check."),.8,.8,.8,true) end
   t:AddLine(B:Text("Left-click: settings. Right-click: quick controls. Drag to move."),.8,.8,.8,true)
 end
 function B:UpdateBroker()

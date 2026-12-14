@@ -2,7 +2,7 @@
 ## Title: BuffTap
 ## Notes: One-tap buff maintenance for WoW Forever.
 ## Author: BuffTap contributors
-## Version: 1.32.15
+## Version: 1.33.0
 ## SavedVariables: BuffTapProfiles
 ## SavedVariablesPerCharacter: BuffTapDB
 ## OptionalDeps: LibSharedMedia-3.0, SharedMedia
@@ -47,6 +47,7 @@ ItemSetups.lua
 GroupContexts.lua
 VisualOptions.lua
 OptionsStyle.lua
+GroupCheck.lua
 Options.lua
 ProfileOptions.lua
 SituationOptions.lua
