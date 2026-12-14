@@ -585,6 +585,8 @@ end
 function B:ValidateConsumable(action,forceAura,forceInventory)
   if not self:SituationActionCurrent(action) then return false,"setup changed before item validation" end
   if not action or action.source~="consumable" then return false,"not a consumable action" end
+  -- A cached scan predating battleground restrictions cannot prove a buff is missing.
+  if self:BGSelfMode() then return false,"player aura data restricted in battleground" end
   local family=self:ConsumableFamily(action.familyKey)
   local resting=self:CategoryRestingPause("consumables",family); if resting then return false,"consumables "..resting end
   if not family or not self:ConsumableFamilyEnabled(family) then return false,"consumable family disabled" end

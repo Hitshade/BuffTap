@@ -1,6 +1,37 @@
 ## Active Baton
-- **Active owner:** None | **Target:** 1.32.13 stable release
-- **Current goal:** Release submitted to CurseForge with automatic publication after approval. GitHub release is live.
+- **Target:** 1.32.14 stable
+- **Current goal:** Full suite and publication after owner approval of beta2.
+
+## 1.32.14 stable release (2026-12-13)
+
+- Owner approved beta2 in game. Compared every source package file to the installed beta ZIP before promoting the version. GitHub issue review found #15 only.
+
+- Full mocked Lua 5.1 release suite: 4,805 passed, zero failed (docs/reviews/1.32.14-full-suite.txt). Stable ZIP _releases/BuffTap-1.32.14.zip: 168 files, 8,264,877 bytes, SHA-256 a7dd28bfd5e7c5aa4f081480d8771637f7f55f83d8977f0ded00e8e75290f25d. Receipt _releases/receipts/BuffTap-1.32.14-build.json. Preflight passed. 163 files match approved beta2 byte for byte; five files carry version and notes.
+
+## 1.32.14-beta2 battleground follow-up (2026-12-13)
+
+- Restricted battlegrounds now check Warlock weapon-stone creation through the normal readiness and click revalidation path. Other readiness helpers remain outside the restricted path. Consumables still require readable aura data and reject stale cached data when restrictions turn on. Live testing pending.
+
+- Focused mocked Lua 5.1 suite: 967 passed and zero failed (docs/reviews/1.32.14-beta2-focused.txt). Two preliminary test-fixture defects were corrected and the suite rerun. Package: _releases/betas/BuffTap-1.32.14-beta2.zip (168 files, 8,264,659 bytes, SHA-256 1914948987c5116794a39cdf5aa768c297b7c1d7210a86377d0791315e834fe5). Receipt: _releases/betas/BuffTap-1.32.14-beta2-receipt.json. Preflight passed.
+- Installed to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Verified 168 files byte for byte. Backup _releases/betas/installed-before-1.32.14-beta2-20261213-185112.zip. Install receipt _releases/betas/BuffTap-1.32.14-beta2-installed.json. WTF and SavedVariables untouched. Unpublished and uncommitted.
+
+## 1.32.14-beta1 battleground weapon reminders (2026-12-13)
+
+- Based on main f3748d0. Added the existing weapon selector to the battleground path after personal buffs and tracking for mexyn's issue #15. Ordinary aura checks, weapon safety checks and manual application remain in place. Added four focused regression scenarios. Live Alterac Valley testing pending.
+
+- Focused mocked Lua 5.1 verification: 341 passed, zero failed (docs/reviews/1.32.14-beta1-focused.txt). All four new cases passed. Build preflight passed. ZIP: _releases/betas/BuffTap-1.32.14-beta1.zip, 168 files, 8264279 bytes, SHA-256 8e96f9ae582d144453faca6ec18c9388c7f4b56a647a31ddbc743326d43586d3. Receipt: _releases/betas/BuffTap-1.32.14-beta1-receipt.json. Local package only. Source and regression tests uncommitted.
+
+- Follow-up code trace on beta1: shared weapon selector also covers Shaman imbues, supported Mage scrolls, carried Warlock weapon stones, oils and sharpening/weightstones. The restricted BG branch still skips class readiness and main-binding consumables. Warlock weapon-stone creation is a concrete follow-up candidate because its existing check uses weapon state, inventory, and spell readiness. Cleanse and revive wrap core selection separately. Read-only review of addon code, with no additional live or automated cases run.
+
+## GitHub issue 15 battleground poison triage (2026-12-13)
+
+- mexyn reported Rogue poison reminders missing out of combat and stealth in Alterac Valley on 1.32.13. Reviewed main f3748d0 and confirmed Engine.lua's battleground branch exits after self spells and tracking, before normal weapon reminder selection. Live report not independently reproduced. Proposed scope: reuse the existing weapon selector in the battleground branch while preserving unreadable-data, combat, and manual application guards. Issue remains open. No addon code changes or public reply.
+
+## GhostvOne outgoing message follow-up (2026-12-13)
+
+- Reviewed stable 1.32.13 (main f3748d0). French client mock confirmed French menus with English default requests and manual thank-you whispers, including known buff names. tests/test_localization_1305.py localization aggregate: 145 pass, zero fail, plus named outgoing-message scenario passed. Saved custom templates are kept literally and automatic thanks uses a WoW emote. GhostvOne asked for independent language controls but supplied no failing message. No addon changes or public reply.
+
+- Posted and verified an English/French reply as Hitshade under GhostvOne's latest CurseForge comment asking for independent outgoing language. Gave the exact setting path and asked for the exact message and its trigger if it still appears in French.
 
 ## 1.32.13 stable release (2026-12-13)
 
@@ -10,6 +41,8 @@
 
 - GitHub v1.32.13 published as Latest from ba156dceb2d630ad00e42676b8c1c28aa6dc0b25. Release 480487154, asset 874907791, verified matching SHA-256 and size. Receipt _releases/receipts/BuffTap-1.32.13-github.json.
 - CurseForge file 10278931 submitted as Release for 1.60.1 with automatic publication and Embedded LibDBIcon. Last observed Processing. CDN verified: True. Receipt _releases/receipts/BuffTap-1.32.13-curseforge.json.
+
+- Installed stable 1.32.13 over beta2 on owner request. Verified 168 files byte for byte. Backup: C:\Users\hitsh\Desktop\AI Projects\BuffTap\_releases\betas\installed-before-1.32.13-20261213-092023.zip. Install receipt: _releases\receipts\BuffTap-1.32.13-installed.json. WTF/SavedVariables untouched.
 
 ## 1.32.13-beta2 installed for live testing (2026-12-13)
 
@@ -34,54 +67,6 @@
   - Updated `AGENTS.md` with the Active Baton protocol, flexible role handoffs across all three agents, focused-vs-full testing discipline (`BT_KEEP_GOING=1`), and permanent Mock-vs-Live WoW Forever gotchas (`SavedVariables` `nil` at `.toc` load; `SetFont` `applied == false` fallback).
   - Cached `tests/mock.lua` and `.toc` Lua file contents in memory in `tests/test_bufftap.py` (`_MOCK_SRC`, `_TOC_SOURCES`) while keeping a fresh isolated `LuaRuntime()` per test.
 - Committed to `main` (tooling/docs/tests only); verified with `tools/build_and_install.py --status`, `tools/build_and_install.py --check`, and focused Lua 5.1 tests (`146 PASS / 0 FAIL` in 12s).
-
-## 1.32.12 stable release (2026-12-13)
-
-- Owner approved stable publication after checking beta2 in game. Full mocked Lua 5.1 suite: 4,759 PASS / 0 FAIL (docs/reviews/1.32.12-full-suite.txt). GitHub issue search found no open issues or issues updated since December 12.
-
-- Stable package _releases/BuffTap-1.32.12.zip: 168 files, 8,256,274 bytes, SHA-256 b8ca37b4355222c6c243386ec8884cc84f1eb16b8e1458bd38007199aad4d863. Receipt _releases/receipts/BuffTap-1.32.12-build.json. Preflight passed.
-
-- GitHub release v1.32.12 published as Latest. Commit 15c828cb78f0589597d639dfed45e9b0d74139a0, release 480320977, asset 874230695. Asset size and SHA-256 match the canonical package. Receipt _releases/receipts/BuffTap-1.32.12-github.json.
-- CurseForge file 10271880 submitted as Release for 1.60.1 with automatic publication and Embedded LibDBIcon. Last observed Under Review. CDN byte verification: True. Receipt _releases/receipts/BuffTap-1.32.12-curseforge.json.
-- Posted and verified an English/French reply as Hitshade on GhostvOne's original CurseForge language-switch thread. The reply thanks them for confirming the bug and gives update and reload steps.
-
-## 1.32.12-beta2 localized options layout (2026-12-13)
-
-- Owner confirmed the beta1 language selection works in game and provided Italian, Brazilian Portuguese, and Russian screenshots. Corrected shared request-label bounds, group settings link and weapon timing spacing, combat reminder switch gap, Supplies column spacing and category captions, and Customization tab sizing. Shortened constrained labels in the three reported dictionaries and kept the Camping tile title clear of its description. Locale startup and gameplay logic are unchanged.
-- Mocked Priest geometry audit passed in all ten supported addon languages. Native font widths still need an in-game check. Existing English text in several dynamic status and help areas is a separate localization coverage issue. No publication.
-
-- Packaged at _releases/betas/BuffTap-1.32.12-beta2.zip (8,256,520 bytes). SHA-256 cfdd76761424b89cd12743ae18882090a56d5de389d11474abd34a5c482f4a20. Package preflight compiled 65 Lua modules.
-
-- Installed on owner request to C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap. Verified all 168 files against the package. Backup: _releases/betas/installed-before-1.32.12-beta2-20261213-054916.zip. Saved settings were untouched.
-
-## 1.32.12-beta1 language override fix and all-language selector (2026-12-13)
-
-- Implemented the `ADDON_LOADED` SavedVariables language-override fix for GhostvOne's report and expanded Customization > Interface > Language to pick any of the 10 supported languages (`auto` + `enUS`/`deDE`/`esES`/`frFR`/`itIT`/`ptBR`/`ruRU`/`zhCN`/`zhTW`/`koKR`) for live testing.
-- **Root cause fixed:** `Localization.lua` previously read `BuffTapProfiles.global.languageOverride` only at `.toc` file-load time (when live WoW `SavedVariables` are `nil`), and `Options.lua:10` pre-translated `TAB_NAMES` at file-load time while `OptionsStyle.lua` picked CJK vs. Inter fonts at file-load time.
-- **Changes made:**
-  - `addon/BuffTap/Locales/*.lua` (all 9 files): Wrapped translations in `local function load()` registered on `B.LocaleLoaders[<loc>]` (retaining direct fallback when `B.LocaleLoaders` is absent for standalone audits).
-  - `addon/BuffTap/Localization.lua` & `Engine.lua:152`: Expanded `SUPPORTED_LANGUAGES`, added `LANGUAGE_ALIASES`, `B:ResolveLanguageInput()`, `B:LanguageLabel()` (showing `"Chinese (Simplified)"`, `"Chinese (Traditional)"`, `"Korean"` in readable English when not already in that CJK locale), `B:LanguageChoices()`, and one-shot `B:SyncLanguagePreference()` invoked from `B:InitDB()` right after `ProfileSettings()` (loads only the effective non-English locale, clears unused locale tables and `B.LocaleLoaders`, and triggers `T.ApplyLocaleFonts()`).
-  - `addon/BuffTap/OptionsStyle.lua`: Added `T.ApplyLocaleFonts()` tracking `fontSpecs`, reapplying CJK (`Fonts\ARKai_T/C.ttf`, `Fonts\blei00d/bHEI01B.ttf`, `Fonts\2002/2002B.ttf`) or Inter faces after `ADDON_LOADED`, recording `T.requestedLocaleFont` / `T.localeFontLoaded`, and falling back to `STANDARD_TEXT_FONT` if `SetFont` returns `false`.
-  - `addon/BuffTap/Options.lua` & `OptionsRefinement.lua`: Stored raw English keys in `TAB_NAMES` so sidebar tabs translate inside `B:Options()`, and wired `f.languageChoice` as a `"scroll"` dropdown of `B:LanguageChoices()`.
-  - `addon/BuffTap/BuffTap.lua`: Added pure-ASCII `/bt language [status|<code|auto|alias>]` (`/bt lang`) escape hatch so testers can switch back via `/bt language enUS` + `/reload` even if client fonts fail.
-  - `tests/test_localization_1305.py`: Upgraded cold-load assertions to simulate real WoW `BuffTapProfiles = nil` during `.toc` load -> SavedVariables restore -> `ADDON_LOADED("BuffTap")`, verifying `frFR -> enUS`, all 10 languages from `enUS`, `B.LocaleLoaders` cleanup, CJK `SetFont` failure fallback, picker labels, and `/bt language`.
-- **Checks:**
-  - `tools/audit_locales.py`: `9 locale files (11 WoW client locales) x 1,807 keys, 0 errors`.
-  - Focused mocked Lua 5.1 run (`test_localization_1305`, `test_translation_gaps`, `test_search_languages_1325`, `test_layout_audit`): **418 PASS / 0 FAIL**. Full `tests/run_release.py` pending before stable `1.32.12` promotion.
-- **Canonical build & local install:** Package `_releases/betas/BuffTap-1.32.12-beta1.zip`: 168 files, 8,256,366 bytes, SHA256 `2ad617dbb12d8499e5e711f6caae76452f7c574225c73cdd02d8fc7bab64ecdb`. Build receipt `_releases/betas/BuffTap-1.32.12-beta1-receipt.json`. Preflight compiled 65 Lua files, passed locale audit (1,807 keys across 9 dictionaries / 11 client locales), and verified `PatchNotes.lua` (10 entries, 8,298 B). Installed 168 byte-verified files to `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`; pre-install backup `_releases/betas/installed-before-1.32.12-beta1-20261213-053211.zip`; install receipt `_releases/betas/BuffTap-1.32.12-beta1-installed.json`. `WTF` / `SavedVariables` untouched (`WTF touched: False`). Uncommitted and unpublished; awaiting owner `/reload` and live WoW Forever CJK font & language-switch check.
-
-## GhostvOne English UI follow-up (2026-12-13)
-
-- GhostvOne reports the UI stays French after the previous reload guidance. Reviewed 1.32.11 on main (234affc). A focused mocked French-client probe selected English through the actual options dropdown, verified the account-wide override, and cold-loaded English navigation with that setting. Live failure remains unconfirmed. Ask for the installed version and a screenshot of the Language selection after reload to distinguish an override that reverts from translated UI that persists despite English being selected. Outgoing message language remains independent. Draft only, no addon changes or reply posted.
-- **Root cause confirmed by Antigravity (live WoW SavedVariables lifecycle mismatch missed by mocks):**
-  1. `addon/BuffTap/Localization.lua:17-19` reads `BuffTapProfiles.global.languageOverride` only at `.toc` file-load time. In live WoW (including Forever 1.60.1), `SavedVariables` (`BuffTapProfiles`) are `nil` while `.toc` Lua files execute and are only loaded right before `ADDON_LOADED("BuffTap")`. As a result, `B.languageOverride` always initializes to `"auto"` and `B.locale` locks to `GetLocale()` (`"frFR"`), even though `BuffTapProfiles.global.languageOverride = "enUS"` **is** persisted on disk (and `f.languageChoice` even shows `"English"` via `B:LanguagePreference()`). Nothing in `InitDB()` / `ProfileSettings()` re-syncs `B.locale` after `ADDON_LOADED`.
-  2. `addon/BuffTap/Options.lua:10` pre-translates `local TAB_NAMES = {L("My buffs"), ...}` at `.toc` file-load time — confirmed via dynamic Lua 5.1 tracing as the **only** file-load `B:Text()` call site across all 65 `.lua` files (`15` calls, all in `Options.lua:10`). Without deferring `TAB_NAMES` translation until `B:Options()`, sidebar tabs would stay French even after syncing `B.locale` at `ADDON_LOADED`.
-  3. `tests/test_localization_1305.py:46` (and the earlier probe) masked the bug by populating `BuffTapProfiles` *before* executing `.toc` Lua files instead of after (`BuffTapProfiles = nil` during `.toc` load -> populate `BuffTapProfiles` -> fire `ADDON_LOADED("BuffTap")`).
-- **Exact minimal `1.32.12` fix (review only; no code/test/package/install/reply changes made):**
-  1. `addon/BuffTap/Localization.lua`: Add `B:SyncLanguagePreference()` (one-shot guarded by `self.languageSynced` so mid-session preference edits still wait for Reload UI), setting `self.languageOverride = pref`, `self.locale = pref == "enUS" and "enUS" or self.clientLocale`, and clearing `self.Locales[self.clientLocale] = nil` when `pref == "enUS" and self.clientLocale ~= "enUS"`.
-  2. `addon/BuffTap/Engine.lua:151` (`B:InitDB()`): Call `if self.SyncLanguagePreference then self:SyncLanguagePreference() end` immediately after `self.db = self:ProfileSettings(BuffTapDB)`.
-  3. `addon/BuffTap/Options.lua:10`: Store untranslated English keys in `TAB_NAMES` (`flatButton` at `Options.lua:55` already calls `L(text)` when building the window).
-  4. `tests/test_localization_1305.py`: Test realistic cold load with `BuffTapProfiles = nil` during `.toc` execution followed by SavedVariables load and `ADDON_LOADED("BuffTap")`, verifying `B.locale == "enUS"`, English tabs (`"Supplies"`), English `B:Text(...)`, preserved CJK native font on `zhCN`/`zhTW`/`koKR`, and pending-reload stability on mid-session profile switches.
 
 ## Standing reference: release & installation workflow
 

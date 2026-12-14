@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.13"
+B.version = "1.32.14"
 B.API = {}
 local A = B.API
 
@@ -2514,6 +2514,24 @@ function B:Select()
     if self.TrackingAction and not A.Combat() then
       local tracking=self:TrackingAction()
       if tracking then tracking.selectedAt=GetTime(); return tracking,"tracking reminder" end
+    end
+    -- Keep aura-dependent readiness helpers out of the restricted path.
+    if self.SelectReadiness then
+      local stone=self:SelectReadiness("weaponstone")
+      if stone then return stone,"class readiness" end
+    end
+    -- Weapon maintenance reads equipped weapons and their enchant data, not the aura list.
+    if self:Preference("weaponReminder") and type(self.SelectWeaponReminder)=="function" then
+      local ok,action,why=pcall(self.SelectWeaponReminder,self)
+      if not ok then
+        self.lastError="weapon reminder provider failed"
+        return nil,"weapon reminder unavailable"
+      end
+      if action and not (self.HelperSuppressed and self:HelperSuppressed(action)) then
+        action.selectedAt=GetTime()
+        return action,action.manual and "manual application required" or "weapon application ready"
+      end
+      if why then self:AddDiag("weapon reminder: "..tostring(why)) end
     end
     return nil,bgReason
   end

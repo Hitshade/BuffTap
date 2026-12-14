@@ -64,3 +64,41 @@ test('Other classes expose temporary coatings without poison controls',"BuffTap:
 print(f'ALL {len(tests)} SCENARIOS PASSED')
 test('Skip when I have none hides the empty reminder (noci__)',modern+"BuffTap.db.weaponSkipEmpty=true; bags[6947]=0; bags[2892]=0; refresh(); assert(not BuffTap.action or BuffTap.action.source~='weapon-reminder','skipped'); BuffTap.db.weaponSkipEmpty=false; refresh(); assert(BuffTap.action and BuffTap.action.manual,'default still reminds')")
 test('Skip when I have none leaves Mage and Warlock item imbues alone (audit 1.24.4)',"local src=io.open('"+ROOT.as_posix()+"/addon/BuffTap/WeaponCoatings.lua'):read('*a'); assert(src:find('hand.coating or (choice and choice.class==\"ROGUE\")',1,true))")
+
+
+bg_poison = modern + """
+IsInInstance=function() return true,'pvp' end
+C_Secrets={ShouldAurasBeSecret=function() return true end,ShouldSpellAuraBeSecret=function() return true end}
+C_UnitAuras.GetAuraDataByIndex=function() error('BG restricted') end
+BuffTap.db.weaponOffHand=false
+"""
+test('BG offers selected missing poison and rechecks the weapon before click', bg_poison + """
+refresh()
+assert(BuffTap.action and BuffTap.action.itemID==6947 and bindings.MOUSEWHEELDOWN)
+assert(BuffTap.button.attrs['target-slot']==16)
+enchantLists[0]={{secret=true}}
+BuffTap.button.scripts.PreClick(nil,'LeftButton',true)
+assert(not BuffTap.action and not next(bindings))
+""")
+test('BG unreadable enchant data never arms poison', bg_poison + """
+enchantLists[0]={{secret=true}}
+refresh()
+assert(not BuffTap.action and not next(bindings))
+""")
+test('BG combat disarms poison and resumes outside combat', bg_poison + """
+refresh()
+assert(BuffTap.action and bindings.MOUSEWHEELDOWN)
+combat=true
+safety('blocked')
+BuffTap.events.scripts.OnEvent(nil,'PLAYER_REGEN_DISABLED')
+assert(not BuffTap.action and not next(bindings))
+combat=false
+safety('ready')
+BuffTap.events.scripts.OnEvent(nil,'PLAYER_REGEN_ENABLED')
+assert(BuffTap.action and BuffTap.action.itemID==6947 and bindings.MOUSEWHEELDOWN)
+""")
+test('BG remind-only poison has no application binding', bg_poison + """
+BuffTap.db.weaponApply=false
+refresh()
+assert(BuffTap.action and BuffTap.action.manual and not next(bindings))
+""")

@@ -174,7 +174,7 @@ function B:ReadinessContext()
   if err or cerr or cast~=nil or channel~=nil then return false,"casting / channeling or state unreadable" end
   if self:Preference("consumablesEnabled") and self:Preference("consumableFamilies").food and self:ConsumableMode(self:ConsumableFamily("food"))=="auto" then
     local auras=self:GetAuras("player",false)
-    if not auras then return false,"eating state unreadable" end
+    if not auras or self:BGSelfMode() then return false,"eating state unreadable" end
     for _,aura in ipairs(auras) do if self.EatingSpellIDs[aura.spellId] then return false,"eating" end end
   end
   return true
@@ -630,7 +630,13 @@ function B:ReadinessCandidate(key)
   if key=="pet" then return self:PetReadinessCandidate() end
   if key=="healthstone" then return self:HealthstoneCandidate() end
   if key=="soulstone" then return self:SoulstoneCandidate() end
-  if key=="weaponstone" then return self:WeaponStoneCandidate() end
+  if key=="weaponstone" then
+    if self:BGSelfMode() then
+      local pause=self:CategoryRestingPause("weapons")
+      if pause then return nil,pause end
+    end
+    return self:WeaponStoneCandidate()
+  end
   return nil,"unknown readiness family"
 end
 function B:ReadinessStillNeeded(previous)
@@ -651,9 +657,10 @@ function B:ReadinessStillNeeded(previous)
   end
   return true
 end
-function B:SelectReadiness()
+local readinessOrder={"pet","healthstone","soulstone","weaponstone","oath"}
+function B:SelectReadiness(onlyKey)
   local manual
-  for _,key in ipairs({"pet","healthstone","soulstone","weaponstone","oath"}) do
+  for _,key in ipairs(onlyKey and {onlyKey} or readinessOrder) do
     if self:ReadinessEnabled(key) then
       local ok,result,why=pcall(function()
         local candidate,reason=self:ReadinessCandidate(key)

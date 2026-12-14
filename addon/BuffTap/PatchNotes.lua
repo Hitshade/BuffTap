@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.14",title="Weapon reminders in battlegrounds",items={
+  "Selected poisons and other weapon buffs can now be offered out of combat in battlegrounds when weapon enchant information is readable.",
+  "Warlocks can also get a reminder to create a missing weapon stone when the required weapon and inventory checks succeed.",
+  "Thanks, mexyn, for reporting the missing Rogue poison reminders in Alterac Valley."}},
  {version="1.32.13",title="Reliability and safety fixes",items={
   "The reminder icon now returns right after combat, death or dismounting, and recovers by itself from a rare setup error instead of staying hidden until you reload.",
   "Cleanse no longer offers a spell that could also remove a debuff on your Never cleanse list, such as Mutating Injection. BuffTap waits if it cannot safely read the debuffs.",
@@ -53,12 +57,7 @@ B.PatchNotes={
   "Find the English language option using its local name. Search handles more Chinese phrases without spaces, common word endings and compounds, and keeps exact setting names easy to find.",
   "Weapons > Oils and stones has optional Auto choices for spell damage, healing and mana, or melee. Each hand selects a suitable usable item from your bags. An active coating in the chosen group is kept until refresh time; other coatings are left alone.",
   "The None choice now explains that it stops oil and stone reminders for that hand without changing your class weapon buffs.",
-  "Thank you, tinect, for the automatic coating choices, clearer tooltips and tests!"}},
- {version="1.32.4",title="Full language support across WoW",items={
-  "BuffTap now supports all 11 World of Warcraft client languages. Added Russian, Simplified Chinese, Traditional Chinese, Korean and Italian alongside English, German, Spanish, French and Portuguese.",
-  "Chinese and Korean clients automatically use native game fonts for the BuffTap settings window and reminders so menus, spell names and player names remain clear, including when you choose the English language override.",
-  "Settings search now understands Russian, Chinese, Korean and Italian queries, including accent-free searches and common short words.",
-  "Improved wording and consistency across German, Spanish, French and Portuguese, and finished translating remaining tooltips, stock messages and the manual thank-you button. Patch notes remain in English."}}
+  "Thank you, tinect, for the automatic coating choices, clearer tooltips and tests!"}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

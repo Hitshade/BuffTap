@@ -271,3 +271,25 @@ for _,b in ipairs(B.manualConsumableButtons) do if b.attrs.type1 then clickable=
 assert(clickable<=8 and #B.manualConsumableButtons==9)
 local extra=B.manualConsumableButtons[9]; assert(extra.overflow and not extra.attrs.type1 and extra.count.text:sub(1,1)=='+')
 """)
+
+test('Battleground consumables arm on readable auras and disarm when they become restricted', BASE + """
+IsInInstance=function() return true,'pvp' end
+local restricted=false
+C_Secrets={ShouldAurasBeSecret=function() return restricted end}
+put(manual('flask'))
+stock(6888,1248377)
+consumables('food')
+refresh()
+assert(B.action and B.action.familyKey=='food')
+assert(icon('flask') and icon('flask').action)
+local food=B.action
+restricted=true
+assert(not B:ValidateConsumable(food,false,true))
+refresh()
+assert(not B.action)
+assert(not icon('flask') or not icon('flask').action)
+restricted=false
+refresh()
+assert(B.action and B.action.familyKey=='food')
+assert(icon('flask') and icon('flask').action)
+""")

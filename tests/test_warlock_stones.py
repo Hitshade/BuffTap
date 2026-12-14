@@ -163,3 +163,34 @@ test('1.24.7 assigned GUID at a different unit token still gets the stone',guid+
 test('F08 player ID still resolves after a roster token change',guid+"guids.party2=nil; guids.party3='Player-1-BBB'; BuffTap.db.soulstoneAssigned='Carol'; BuffTap.db.soulstoneAssignedGUID='Player-1-BBB'; local oldExists=UnitExists; UnitExists=function(u) return u=='party3' or oldExists(u) end; GetNumSubgroupMembers=function() return 3 end; inRange.party3=true; classes.party3='MAGE'; refresh(); assert(BuffTap.action.target=='party3')")
 test('F08 invalid saved player IDs are cleared',"BuffTapDB.soulstoneAssigned='Carol'; BuffTapDB.soulstoneAssignedGUID='Creature-1'; BuffTap:InitDB(); assert(BuffTap.db.soulstoneAssignedGUID=='')")
 test('F08 a player ID without a name is cleared',"BuffTapDB.soulstoneAssigned=''; BuffTapDB.soulstoneAssignedGUID='Player-1-AAA'; BuffTap:InitDB(); assert(BuffTap.db.soulstoneAssignedGUID=='')")
+
+bg_create = create + """
+IsInInstance=function() return true,'pvp' end
+C_Secrets={ShouldAurasBeSecret=function() return true end,ShouldSpellAuraBeSecret=function() return true end}
+"""
+test('BG creates missing Warlock weapon stone and hands off to application', bg_create + """
+refresh()
+assert(BuffTap.action and BuffTap.action.key=='weaponstone' and BuffTap.button.attrs.spell==17951)
+stock(13699,17945)
+event('BAG_UPDATE_DELAYED'); advance(.3)
+refresh()
+assert(BuffTap.action and BuffTap.action.source=='weapon-reminder' and BuffTap.action.itemID==13699)
+""")
+test('BG stone creation disarms at click when shards disappear', bg_create + """
+refresh()
+assert(BuffTap.action and BuffTap.action.key=='weaponstone')
+bags[6265]=0
+BuffTap.button.scripts.PreClick(nil,'LeftButton',true)
+assert(not BuffTap.action and not next(bindings))
+""")
+test('BG stone creation waits when enchant data is unreadable', bg_create + """
+C_Item.GetWeaponEnchantInfo=function() return {secret=true} end
+refresh()
+assert(not BuffTap.action and not next(bindings))
+""")
+test('BG stone creation keeps the eating-state safety gate', bg_create + """
+BuffTap.db.consumablesEnabled=true
+BuffTap.db.consumableFamilies.food=true
+refresh()
+assert(not BuffTap.action or BuffTap.action.key~='weaponstone')
+""")

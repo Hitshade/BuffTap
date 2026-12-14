@@ -1,3 +1,12 @@
+# BuffTap 1.32.14
+
+- Fixed battleground selection exiting before weapon maintenance. The battleground branch now uses the standard weapon selector after self spells and tracking, with the existing click-time validation.
+- Added battleground regressions for readable missing poisons, restricted enchant data, combat, and remind-only mode.
+- Restricted battlegrounds now check Warlock weapon-stone creation through readiness and revalidate stock and weapon conditions before casting. Consumable validation rejects restricted battleground aura data even if an earlier scan was cached.
+- Thanks to **mexyn** for reporting and tracing the Alterac Valley failure in issue #15.
+
+- Full mocked Lua 5.1 release suite: **4,805 passed, zero failed**.
+
 # BuffTap 1.32.13
 
 Reliability, safety and translation fixes from the December 13 Claude and GPT code reviews of 1.32.12.

@@ -1,3 +1,11 @@
+# BuffTap 1.32.14
+
+Selected Rogue poisons and other weapon buffs can now appear out of combat in battlegrounds when BuffTap can read the weapon information. Your weapon preferences still apply, and application requires your click or keypress.
+
+Warlocks can also get a reminder to create a missing weapon stone when the weapon and inventory checks succeed. Food, flask, elixir and utility reminders still require readable buff data.
+
+Thanks to **mexyn** for reporting the missing poison reminders in Alterac Valley.
+
 # BuffTap 1.32.13
 
 Reliability, safety and translation fixes from the review of 1.32.12.
