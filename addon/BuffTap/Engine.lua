@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.32.14"
+B.version = "1.32.15"
 B.API = {}
 local A = B.API
 
@@ -504,15 +504,21 @@ function B:ActionPauseReason(action)
     return nil
   end
   if action and action.source=="weapon-reminder" then
-    local base=self:BasePauseReason(); if base then return base end
+    local base=self:BasePauseReason()
+    if base and not (base=="stealthed" and self:StealthSafeAction(action)) then return base end
     if self:Preference("weaponsPauseResting") and A.Call(IsResting)==true then return "resting" end
     return nil
   end
   return self:ReminderPauseReason()
 end
--- Stealth, Prowl, Shadowmeld and similar: any cast or item use would break it.
+-- Stealth, Prowl, Shadowmeld and similar: most casts and item uses would break it.
 function B:Stealthed()
   return type(IsStealthed)=="function" and A.Call(IsStealthed)==true
+end
+-- The one exception: applying a Rogue poison keeps Stealth (Patch 1.10.0; confirmed
+-- on Forever by the owner, 2026-12-14). Oils, stones and every other action stay paused.
+function B:StealthSafeAction(action)
+  return type(action)=="table" and action.source=="weapon-reminder" and action.poison==true and action.coating~=true
 end
 
 function B:TargetBlessingChoice(entry)
@@ -2479,11 +2485,23 @@ function B:Select()
     or (self:Preference("consumablesEnabled") and not self:Preference("consumablesPauseResting"))
     or (self:Preference("weaponReminder") and not self:Preference("weaponsPauseResting"))
   )
-  if paused and not allowRestingExtras then return nil,paused end
+  local stealthPoison=paused=="stealthed" and self:Preference("weaponReminder") and self:WeaponReminderClass()=="ROGUE"
+    and type(self.SelectWeaponReminder)=="function"
+  if paused and not allowRestingExtras and not stealthPoison then return nil,paused end
   local casting,castError=A.Call(UnitCastingInfo,"player")
   local channeling,channelError=A.Call(UnitChannelInfo,"player")
   if castError or channelError then return nil,"cast/channel state unreadable" end
   if casting ~= nil or channeling ~= nil then return nil,"casting / channeling" end
+  if stealthPoison then
+    -- Stealthed: only a missing Rogue poison is offered; everything else keeps the pause.
+    if self:Preference("weaponsPauseResting") and A.Call(IsResting)==true then return nil,"resting" end
+    local ok,action=pcall(self.SelectWeaponReminder,self)
+    if ok and self:StealthSafeAction(action) and not (self.HelperSuppressed and self:HelperSuppressed(action)) then
+      action.selectedAt=GetTime()
+      return action,action.manual and "manual application required" or "weapon application ready"
+    end
+    return nil,paused
+  end
   if paused=="resting" then
     -- Ordinary class buffs pause while resting; Consumables, Weapons and Nearby honor their own resting switches.
     if self:Preference("consumablesEnabled") and not self:Preference("consumablesPauseResting") and type(self.SelectConsumable)=="function" then

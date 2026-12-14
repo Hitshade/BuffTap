@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.32.15",title="Poisons while stealthed",items={
+  "Applying a poison does not break Rogue Stealth, so BuffTap now offers missing or expiring poisons while you are stealthed. Other protections still apply: oils, stones, buffs and consumables stay paused in Stealth, and nothing is offered in combat.",
+  "Thanks to mexyn, whose request to see poison reminders in Stealth led us to check whether poisons could be applied there."}},
  {version="1.32.14",title="Weapon reminders in battlegrounds",items={
   "Selected poisons and other weapon buffs can now be offered out of combat in battlegrounds when weapon enchant information is readable.",
   "Warlocks can also get a reminder to create a missing weapon stone when the required weapon and inventory checks succeed.",
@@ -51,13 +54,7 @@ B.PatchNotes={
   "Changing a choice gives that tab its own settings. Unchanged tabs follow broader choices: Raids only takes priority over Dungeons and raids, then Group, then Solo. Use Follow broader setups to undo a tab's changes.",
   "Different settings per spec still works: choose the spec first, then its situation button. Simply viewing another button does not change which setup is active.",
   "Fixed the off-hand weapon switch overlapping the Oils and stones heading on some classes, and clarified the footer message in town when weapon or consumable reminders stay active while resting.",
-  "Thank you, noci__, for highlighting the need for different weapon imbues while solo and grouped!"}},
- {version="1.32.5",title="Easier searches and automatic weapon coatings",items={
-  "Settings search recognizes more everyday words and phrases in every supported language, including whispers, food choices, low-stock alerts and dungeon-only weapon reminders. English searches still work.",
-  "Find the English language option using its local name. Search handles more Chinese phrases without spaces, common word endings and compounds, and keeps exact setting names easy to find.",
-  "Weapons > Oils and stones has optional Auto choices for spell damage, healing and mana, or melee. Each hand selects a suitable usable item from your bags. An active coating in the chosen group is kept until refresh time; other coatings are left alone.",
-  "The None choice now explains that it stops oil and stone reminders for that hand without changing your class weapon buffs.",
-  "Thank you, tinect, for the automatic coating choices, clearer tooltips and tests!"}}
+  "Thank you, noci__, for highlighting the need for different weapon imbues while solo and grouped!"}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

@@ -1,6 +1,25 @@
 ## Active Baton
-- **Active owner:** None (idle) | **Target:** 1.32.14 stable (published)
-- **Current goal:** Re-check CurseForge file 10291939 status later (do not re-upload).
+- **Active owner:** Claude (publishing) | **Target:** 1.32.15 stable
+- **Current goal:** Publish 1.32.15 to GitHub and CurseForge (owner approved). Also re-check CurseForge 1.32.14 file 10291939 later (do not re-upload).
+
+## 1.32.15 stable release (2026-12-14)
+
+- Owner approved publishing after the beta and asked to reword the mexyn credit: he requested visibility, and that request led to the stealth application check. Thanks text updated in all three release records. Only version lines and release notes differ from the installed beta1 source.
+- Full mocked Lua 5.1 release suite on the stable source: **4,815 PASS / 0 FAIL** (`docs/reviews/1.32.15-full-suite.txt`). GitHub issue check: #16 open (in scope), no other open issues.
+- Stable ZIP `_releases/BuffTap-1.32.15.zip`: 168 files, 8,265,556 bytes, SHA-256 `b03c4bcf3aa0847f72551ea494f4bdefb08abe3c9cf57255c15b3cd339b6550b`. Receipt `_releases/receipts/BuffTap-1.32.15-build.json`. Preflight passed. 163 files match the installed beta1 ZIP byte for byte; the other five carry the version and notes.
+
+## 1.32.15-beta1 poisons while stealthed (2026-12-14)
+
+- Owner confirmed in game with a Rogue that applying poisons does not break Stealth on Forever, matching Patch 1.10.0. Owner chose default-on behavior (no new setting). GitHub #16 (mexyn) in scope; issue still open, no public reply.
+- `Engine.lua`: new `B:StealthSafeAction(action)` (weapon reminder with `poison==true` and not `coating`); `ActionPauseReason` lets it through the stealth pause; `Select` offers only that reminder while stealthed (casting/channel checks and the Weapons resting pause kept). `WeaponCoatings.lua` sets `poison` for Rogue catalog choices and the manual Rogue reminder, never for oils/stones. `BuffTap.lua` keeps the tooltip for it. Everything else keeps the stealth pause; combat and the secure safety driver are unchanged.
+- Tests: new `tests/test_stealth_poisons_13215.py` (10 scenarios) in `run_release.py`. Full mocked Lua 5.1 suite on the final source before the version bump: **4,815 PASS / 0 FAIL** (`docs/reviews/1.32.15-beta1-full-suite.txt`). Live check pending: BuffTap's click applying Instant/Deadly and a newer item-use poison while stealthed.
+- Package `_releases/betas/BuffTap-1.32.15-beta1.zip`: 168 files, 8,265,478 bytes, SHA-256 `1582c814b74fde77295d8adccf057556bb621a048c50c95d2f641324879a0bda`; receipt `_releases/betas/BuffTap-1.32.15-beta1-receipt.json`. Preflight passed (65 Lua modules, locale audit, PatchNotes 10 entries, 7,005 B).
+- Installed on owner request to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`: 168 byte-verified files. Backup `_releases/betas/installed-before-1.32.15-beta1-20261213-203638.zip`. WTF/SavedVariables untouched. Source, tests and notes uncommitted.
+
+## GitHub issue 16 stealth poison reminder triage (2026-12-14)
+
+- mexyn (follow-up to #15) asks for missing-poison reminders to stay visible while stealthed, as information only, without arming an application. Confirmed against main: `BasePauseReason()` (Engine.lua) returns `stealthed` for every action, including manual weapon reminders; the stealth pause dates from 1.22.2-beta1 (`ad79b6a`). Recommended scope: an opt-in Weapons setting that, while stealthed and out of combat, selects only the weapon reminder and forces it manual (no secure payload, no binding), with the reason "Applying now would break stealth". Everything else stays paused. Whether poison application breaks stealth on Forever is unverified and does not matter for this design. No code changes, no public reply, issue left open.
+- Follow-up research (owner asked): warcraft.wiki.gg Poisons patch history, Patch 1.10.0 (2006-03-28): "Applying Rogue poisons will no longer break Stealth." No source found on whether potions, elixirs, flasks, oils, sharpening/weightstones, Mage scrolls or Warlock stones break Stealth; eating while stealthed is described as breaking it (general wiki, not vanilla-specific). Revised recommendation: lift the stealth pause only for Rogue poison weapon reminders (clickable, same click-time checks and combat rules), keep every other action stealth-paused, and verify live on Forever (including the newer item-use poisons such as Atrophic/Numbing/Occult) before stable. Other items stay paused until the owner tests them in game.
 
 ## 1.32.14 stable release (2026-12-13)
 

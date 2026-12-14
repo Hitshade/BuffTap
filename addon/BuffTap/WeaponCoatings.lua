@@ -228,7 +228,8 @@ local function selectManualReminder(self)
           icon=(A.Number(state.icon) or A.Text(state.icon)) and state.icon or (poison and "Interface\\Icons\\Ability_Poisons" or 136026),
           target="manual",targetName=self:Text("%s • manual",self:Text(hand.label)),slot=hand.slot,needState="missing",
           -- A whole-sentence key: the tooltip translates it, diagnostics keep English.
-          reason=(poison and "Apply a poison manually to your " or "Apply a weapon coating manually to your ")..(hand.key=="main" and "main hand." or "off hand.")}
+          reason=(poison and "Apply a poison manually to your " or "Apply a weapon coating manually to your ")..(hand.key=="main" and "main hand." or "off hand."),
+          poison=poison or nil}
         if not (self.HelperSuppressed and self:HelperSuppressed(action)) then return action end
       elseif not state.known and state.weapon then
         -- One restricted hand must not hide a definite missing coating on the
@@ -406,6 +407,8 @@ function B:WeaponActionFor(hand)
     icon=state.icon or 136026,needState=need,remaining=remaining,preference=choice and choice.key,
     weaponID=A.Call(GetInventoryItemID,"player",hand.slot),selectedAt=GetTime()}
   if source then for k,v in pairs(source) do action[k]=v end end
+  -- Rogue poisons (not oils or stones) may be applied in Stealth; see B:StealthSafeAction.
+  if not hand.coating and choice and choice.class=="ROGUE" then action.poison=true end
   -- Effect 360 imbues are assigned by the client. Do not pretend target-slot
   -- can force a dual-wield Shaman hand or silently swap the player's weapons.
   if hand.coating and state.unknownTemporary then

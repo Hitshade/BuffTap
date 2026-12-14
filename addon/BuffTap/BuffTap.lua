@@ -229,7 +229,9 @@ function B:BuildButtonVisuals(b)
       GameTooltip:AddLine(L("BuffTap will check again as your power recovers. No spell or item is armed while waiting."),.85,.85,.85,true)
       GameTooltip:Show(); return
     end
-    if B.db.showReminder==false or A.Combat() or B:ReminderPauseReason() or not action or not action.valid or not GameTooltip then return end
+    local paused=B:ReminderPauseReason()
+    if paused=="stealthed" and B:StealthSafeAction(action) then paused=nil end
+    if B.db.showReminder==false or A.Combat() or paused or not action or not action.valid or not GameTooltip then return end
     GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
     if action.source=="smartshift" then
       if GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(action.id) else GameTooltip:SetText(action.name) end

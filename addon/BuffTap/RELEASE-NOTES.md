@@ -1,3 +1,11 @@
+# BuffTap 1.32.15
+
+Applying a poison does not break Rogue Stealth, so BuffTap now offers your selected poisons while you are stealthed when one is missing or about to expire. You no longer need to leave Stealth to see that a poison has worn off. This is automatic; there is nothing to turn on.
+
+Other protections still apply. Oils, sharpening stones, buffs, food and other consumables stay paused while stealthed, nothing is offered in combat, and every application still needs your click or keypress.
+
+Thanks to **mexyn**, whose request to see poison reminders in Stealth led us to check whether poisons could be applied there.
+
 # BuffTap 1.32.14
 
 Selected Rogue poisons and other weapon buffs can now appear out of combat in battlegrounds when BuffTap can read the weapon information. Your weapon preferences still apply, and application requires your click or keypress.

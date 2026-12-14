@@ -1,3 +1,15 @@
+# BuffTap 1.32.15
+
+- **Rogue poisons while stealthed (GitHub #16):** `BasePauseReason()` paused every action in Stealth because most casts and item uses break it. Applying a Rogue poison does not (Patch 1.10.0; confirmed on Forever by the owner). New `B:StealthSafeAction(action)` recognizes weapon reminders flagged `poison` (set in `WeaponCoatings.lua` for Rogue catalog choices and the manual Rogue reminder, never for oils or stones). `Select` offers only that reminder while stealthed, `ActionPauseReason` lets it through at click time, and the reminder tooltip stays available. It is on by default with no new setting.
+- **Unchanged:** Oils, stones, buffs, consumables, Nearby and every other action keep the stealth pause; combat, the secure safety driver and the Weapons resting pause still apply; an armed non-poison action is still cleared at the click when Stealth starts. Prowl and Shadowmeld are unaffected because only Rogues have poison choices.
+
+### Tests
+- New `tests/test_stealth_poisons_13215.py` (10 scenarios) registered in `tests/run_release.py`.
+- Full mocked Lua 5.1 release suite: 4,815 passed, zero failed. The owner confirmed in game that applying a poison keeps Stealth; the stealthed reminder itself is covered by the mocked suite.
+
+### Thanks
+- **mexyn** (#16) asked to see poison reminders while stealthed; that request led to checking whether poison application breaks Stealth.
+
 # BuffTap 1.32.14
 
 - Fixed battleground selection exiting before weapon maintenance. The battleground branch now uses the standard weapon selector after self spells and tracking, with the existing click-time validation.
