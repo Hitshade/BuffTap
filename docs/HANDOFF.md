@@ -1,12 +1,14 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** Tested 1.33.0 stable working tree on `9fbc3d7` | **Target:** 1.33.0 notes revision built and installed
-- **Current goal:** Owner approved publication and replies. Owner waived the full-suite rerun for a notes-only change.
+- **Active owner:** None | **Base:** 1.33.0 release commit `9b439a3` | **Target:** 1.33.0 installed and released on GitHub
+- **Current goal:** CurseForge file 10314568 is under review with automatic publication enabled. Both replies posted.
 - **Latest artifact:** `_releases/BuffTap-1.33.0.zip`
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
 
 ## 1.33.0 stable preparation (2026-12-14)
 
 - Owner approved expanded in-game notes and confirmed Group check stays limited to parties and raids. Compared against the ZIP covered by the 4,838-pass full suite. Only `BuffTap/PatchNotes.lua` changed. Canonical preflight passed. The revised ZIP has 169 files, 8,293,219 bytes, SHA-256 `577625c2d3979d7dbadd396079caf4bfe27d28cc5c877735819e35707eef660f`; build receipt `_releases/receipts/BuffTap-1.33.0-build.json`. Installed locally and byte-verified all 169 files. Backup `_releases/betas/installed-before-1.33.0-20261214-174207.zip`; install receipt `_releases/receipts/BuffTap-1.33.0-installed.json`. WTF/SavedVariables untouched. GitHub reported no open issues before publication.
+- Pushed release commit `9b439a35de52f3837ad97c547a70ed02012ab00d` and tag `v1.33.0`. GitHub release 482402398, asset 882124338. Verified the downloadable ZIP against the installed release. Receipt `_releases/receipts/BuffTap-1.33.0-github.json`.
+- Submitted CurseForge file 10314568 as Release for 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Dashboard showed Under Review. CDN download matched the verified package. Receipt `_releases/receipts/BuffTap-1.33.0-curseforge.json`. Read Fastpoke’s full comment and verified both Hitshade replies on the BuffTap comments page, one to Fastpoke and one to Ollv3’s follow-up about moving the window.
 
 - Applied the saved **Review and Patch Notes** review from ChatGPT Library. Group check polls visibility and life status once per second only while open. A change refreshes the roster and provider eligibility, and the dirty aura path checks availability before using the cached roster. The raid table scopes applicability to the selected subgroup and uses neutral coverage when players are unavailable or no checks apply.
 - Removed the beta-only buttons, sample generation, preview reporting and their locale keys. Live party/raid and solo refusal are covered by updated mocked tests. Applied the rewritten in-game, CurseForge and GitHub notes with credits to Ollv3 and Fastpoke.
