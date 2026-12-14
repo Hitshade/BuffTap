@@ -6,7 +6,7 @@
 
 - Publication: GitHub v1.32.14 published as Latest from 04f9b6293520ac57523802f86ef119f29ebc8188. Release 480930645, asset 876987042. Receipt _releases/receipts/BuffTap-1.32.14-github.json.
 - CurseForge file 10291939 submitted by Claude (resuming the interrupted publish) as Release for 1.60.1 with automatic publication, Embedded LibDBIcon-1.0 and the RELEASE-NOTES.md text. Last observed Processing, single entry. CDN download matches the release ZIP SHA-256 and size. Receipt _releases/receipts/BuffTap-1.32.14-curseforge.json.
-- GitHub issue #15 (mexyn, battleground poison reminders) closed as completed on 2026-12-14 00:06 UTC, without a comment.
+- GitHub issue #15 (mexyn, battleground poison reminders) closed as completed on 2026-12-14 00:06 UTC. Thank-you reply posted as Hitshade at 00:09 UTC: https://github.com/Hitshade/BuffTap/issues/15#issuecomment-7683239038 (fix in 1.32.14, CurseForge pending processing, asked mexyn to report back if poisons still go missing in Alterac Valley).
 
 - Owner approved beta2 in game. Compared every source package file to the installed beta ZIP before promoting the version. GitHub issue review found #15 only.
 
