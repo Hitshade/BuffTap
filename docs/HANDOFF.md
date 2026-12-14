@@ -1,6 +1,6 @@
 ## Active Baton
 - **Active owner:** None (idle) | **Target:** 1.32.15 stable (published)
-- **Current goal:** Re-check CurseForge file 10293648 status later (do not re-upload). GitHub #16 still open with no reply.
+- **Current goal:** Re-check CurseForge file 10293648 status later (do not re-upload).
 
 ## 1.32.15 stable release (2026-12-14)
 
@@ -9,6 +9,7 @@
 - Stable ZIP `_releases/BuffTap-1.32.15.zip`: 168 files, 8,265,556 bytes, SHA-256 `b03c4bcf3aa0847f72551ea494f4bdefb08abe3c9cf57255c15b3cd339b6550b`. Receipt `_releases/receipts/BuffTap-1.32.15-build.json`. Preflight passed. 163 files match the installed beta1 ZIP byte for byte; the other five carry the version and notes.
 - Publication: commit `5a6b8f845699dca4eb367fe045cc0f6ebcbcd26b`, tag `v1.32.15`, both pushed. GitHub v1.32.15 published as Latest: release 480999810, asset 877315642, SHA-256 and size verified. Receipt `_releases/receipts/BuffTap-1.32.15-github.json`.
 - CurseForge file 10293648 submitted as Release for 1.60.1, automatic publication, Embedded LibDBIcon-1.0, RELEASE-NOTES.md text. Last observed Uploading, single entry. CDN download matches SHA-256 and size. Receipt `_releases/receipts/BuffTap-1.32.15-curseforge.json`. CurseForge 1.32.14 (10291939) observed Approved.
+- GitHub #16 (mexyn): reply posted as Hitshade and issue closed as completed, 2026-12-14 01:55 UTC: https://github.com/Hitshade/BuffTap/issues/16#issuecomment-7685022027 (thanked mexyn for the suggestion that led to the stealth check; explained 1.32.15 offers poisons in Stealth, other protections unchanged; asked for reports).
 
 ## 1.32.15-beta1 poisons while stealthed (2026-12-14)
 
