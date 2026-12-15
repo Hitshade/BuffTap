@@ -1,8 +1,29 @@
 ## Active Baton
-- **Active owner:** None | **Base:** 1.33.0 release commit `9b439a3` | **Target:** 1.33.0 installed and released on GitHub
-- **Current goal:** CurseForge file 10314568 is under review with automatic publication enabled. Both replies posted.
-- **Latest artifact:** `_releases/BuffTap-1.33.0.zip`
+- **Active owner:** Claude (publishing) | **Base:** 1.33.0 (`93738fc`) | **Target:** 1.33.1 on GitHub and CurseForge
+- **Current goal:** Owner confirmed the beta1 fix in game and approved publishing 1.33.1.
+- **Latest artifact:** `_releases/BuffTap-1.33.1.zip`
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
+
+## 1.33.1 stable (2026-12-14, Claude)
+- Owner confirmed the blank Conveniences fix in game with 1.33.1-beta1 and approved packaging and publishing 1.33.1. Source is beta1 with the version set to 1.33.1 in all five files, beta wording removed from RELEASE-NOTES and the full-suite result added to CHANGELOG.
+- GitHub issues checked through the public API: no open issues (latest updated, #16, is closed). `gh` CLI is not installed on this machine.
+- Full mocked Lua 5.1 release suite on final source: 4,839 PASS / 0 FAIL, `docs/reviews/1.33.1-full-suite.txt`.
+- Stable package `_releases/BuffTap-1.33.1.zip`: 169 files, 8,298,730 bytes, SHA-256 `9627bce7797f00cc9d58616f1bd53e579448ecda43d9279b81db5a835481f5ff` (preflight: 66 Lua compiled, 1,899 locale keys 0 errors, 10 patch notes). Installed locally, 169 byte-verified files, backup `_releases/betas/installed-before-1.33.1-20261214-234637.zip`, WTF/SavedVariables not touched.
+- Publication: in progress.
+
+## 1.33.1-beta1 blank Conveniences page fix (2026-12-14, Claude)
+- Owner approved the fix from the triage below. Uncommitted working-tree changes: `Helpers.lua` (combat no longer hides `helperWindow`, which is the Conveniences page), `Options.lua` (`B:Options()` re-shows the active page if it was hidden while closed), `tests/test_helpers.py` (combat test updated, new reopen test), version 1.33.1-beta1 in toc/Engine/PatchNotes (1.32.7 dropped to keep 10)/CHANGELOG/RELEASE-NOTES.
+- Tests: focused mocked Lua 5.1 only, no full suite, not live. `test_helpers` 144 PASS / 0 FAIL; `test_convenience`, `test_class_helpers_tab`, `test_helpers_spacing_1268`, `test_corrections11611`, `test_group_check_13216`, `test_consumables_1293` 1,435 PASS / 0 FAIL. Both new checks fail against 1.33.0 code (verified by swapping in HEAD files, then restored). Logs in session scratchpad (`b1331-helpers.txt`, `b1331-focused.txt`, `b1331-old.txt`).
+- Package: `_releases/betas/BuffTap-1.33.1-beta1.zip`, 169 files, 8,298,807 bytes, SHA-256 `bcfdaf856dcbd3c0ef1cb3114ca953afb9f62a44a9a5fd8133289360832c50a4` (preflight: locale audit 1,899 keys 0 errors, 66 Lua files compiled, 10 patch notes).
+- Installed into `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`: 169 byte-verified files; backup `_releases/betas/installed-before-1.33.1-beta1-20261214-232959.zip`; WTF/SavedVariables not touched.
+- Before stable: owner live check, full release suite, commit `tests/test_helpers.py` with the fix.
+
+## Bug triage: blank options page after combat (2026-12-14, Claude)
+- Base: `93738fc` (1.33.0 published), read-only; no code changed, no tests run.
+- Owner report: reopening options sometimes shows the nav on Conveniences (or possibly Consumables) with an empty page area.
+- Root cause (Conveniences, confirmed in source): `Helpers.lua:796` hides `self.helperWindow` on `PLAYER_REGEN_DISABLED`. Since helpers became an options page, `helperWindow` IS the Conveniences page (`Options.lua:1507`). The main event path reaches `HelperEvent` on every combat start (`BuffTap.lua:1138`), even with options closed. Reopening calls `B:Options()` -> `f:Show()` without re-running `selectTab`, so `activeTab` stays Conveniences while its page is hidden. Present since 1.0.0 (`e623889`).
+- Consumables: no combat or close path found that hides that page; unconfirmed, may be the same Conveniences case.
+- Proposed fix (awaiting owner go-ahead): drop the page hide in `Helpers.lua:796` (the options window already closes in combat) and re-show the active page when `B:Options()` reopens the window, plus a regression test that fires combat start while Conveniences is active, then reopens.
 
 ## 1.33.0 stable preparation (2026-12-14)
 
@@ -15,6 +36,18 @@
 - The first full suite stopped on an extra idle group query inherited from beta12. Added a short circuit when auto-open is off and the window is closed. Full mocked Lua 5.1 rerun on final stable source: **4,838 PASS / 0 FAIL**, `docs/reviews/1.33.0-full-suite.txt`. Preflight passed (66 Lua modules, 1,899 locale keys, ten patch notes). GitHub issue search found no open issues. The source comparison against the beta12 package found 154 of 169 package files unchanged.
 - Stable package `_releases/BuffTap-1.33.0.zip`: 169 files, 8,292,999 bytes, SHA-256 `0bf2cecec0aec0652eb342e67450d3c8cbf67a7c87e23466b570ddc907511fc3`. Build receipt `_releases/receipts/BuffTap-1.33.0-build.json`. Verified ZIP integrity, hash, and identical bytes for all entries against the final checkout. Live range transitions, fonts, and chat delivery remain unverified. Replies to Ollv3 and Fastpoke remain on hold with publication.
 - Owner requested local installation. Installed the existing stable ZIP to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, byte-verified all 169 installed files, and checked the installed TOC for version 1.33.0. Backup `_releases/betas/installed-before-1.33.0-20261214-173045.zip`. Install receipt `_releases/receipts/BuffTap-1.33.0-installed.json`; corrected its published flag because the installer derives that flag from the version suffix and no publication occurred. WTF/SavedVariables untouched.
+
+## CurseForge reply: Subfocu5 (2026-12-14, Claude)
+
+- Replied as Hitshade on the BuffTap CurseForge comments page, under Subfocu5's question about buffing by mouseover without breaking target. Owner approved posting. Text: `_curseforge/archive-replies/reply-subfocu5-mouseover-1.33.0.txt`. Says: group members are buffed directly (target untouched); everyone else via Nearby (targets only for the cast, then `/targetlasttarget`); no mouseover mode because of repeated buff checks and performance; for a quieter Nearby turn off "Show all nearby players" and tick "Hide the title bar until the mouse is over the window". Reply visible on the page after posting.
+
+## CurseForge description review (2026-12-14, Claude)
+
+- Read-only review of the live description and summary: `_briefs/013-1.33.0-curseforge-description-review.md`. Findings: shipped but unsold features (Group check section, per-spec settings, shared settings across characters, SmartShift, combat expiry warning), outdated summary text, caveats interrupting the cleanse pitch. Includes a proposed opener, "Made for" block, Group check section and summary. Owner approved all four (new opener and "Made for" block, Group check section, combat-cleanse caveats moved to Good to know, new summary). Published 2026-12-14 to CurseForge project 1710644: Description replaced with `_curseforge/CURSEFORGE-DESCRIPTION.md` (111 lines, editor content verified line by line, "Changes saved successfully"); General > Summary replaced (text in `_curseforge/CURSEFORGE-SUMMARY.txt`; based on the newer live summary, adding raid readiness). Kept the live footer's Ko-fi sentence. Backups: `_curseforge/*-before-rewrite-2026-12-14.*` (the local summary backup was older than the live one). Still to do: Group check raid-view screenshot for its section, optional combat-cleanse grid screenshot.
+
+## CurseForge description: Group check line (2026-12-14, Claude)
+
+- Owner published 1.33.0 with Codex. Added one bullet, "Group and raid readiness check", to `_curseforge/CURSEFORGE-DESCRIPTION.md` under "Your buffs, your priorities" (missing class buffs, food, flasks, elixirs; only buffs someone present can cast; leaders can open on ready check and post to party/raid chat; `/bt check` or Ctrl-click the minimap button). Owner asked to publish it: added to the live CurseForge project description (project 1710644, authors.curseforge.com > Description, Markdown) on 2026-12-14; CurseForge showed "Changes saved successfully". Rest of the description unchanged.
 
 ## CurseForge feedback for 1.33.0 and remaining release steps (2026-12-14)
 
@@ -33,58 +66,6 @@
 - Package: `_releases/betas/BuffTap-1.33.0-beta12.zip`, 169 files, 8,304,216 bytes, SHA-256 `f7014392da84b8bc0429ba8d97f15154d774cde42d1a1a1630266d98b3d08fab`. Preflight PASS (66 Lua modules, 10 patch notes, 1,904 locale keys).
 - Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 169 byte-verified files. Backup `_releases/betas/installed-before-1.33.0-beta12-20261214-164940.zip`; receipts `_releases/betas/BuffTap-1.33.0-beta12-receipt.json` and `-installed.json`. WTF/SavedVariables not touched.
 - Owner decision: keep the "Everyone has" line in the raid view (parties stay without it).
-
-## 1.33.0-beta11 checkboxes, Blessings under Class buffs (2026-12-14)
-
-- Owner: no separate Blessings switch; the highlighted toggle buttons felt out of place, use labels and checkboxes. `GroupCheck.lua`: `CHECKS`/`CHECK_DEFAULTS` drop `blessings`, the Blessings column follows `checks.buffs`; `f.toggles` are five `UICheckButtonTemplate` checkboxes (`visualCompact`, `T.Check`) at y -41 laid out by label width; content starts at y -66.
-- Tests: card/window test drives the checkboxes (5 toggles, Flask on, Elixirs off); `blessings=false` lines dropped. Focused checks only: Group check, translation gaps, settings finder **584 PASS / 0 FAIL** (after fixing one test that turned Class buffs off) (`docs/reviews/1.33.0-beta11-focused.txt`). No locale changes. Not verified in the live client.
-- Version 1.33.0-beta11; PatchNotes item 5, CHANGELOG and RELEASE-NOTES updated.
-- Package: `_releases/betas/BuffTap-1.33.0-beta11.zip`, 169 files, 8,302,979 bytes, SHA-256 `b6d5979254c8e9ffbcfa449788c88d8f1f3f564d727981296f6fe9a549cef0a7`. Preflight PASS (66 Lua modules, 10 patch notes, 1,903 locale keys).
-- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 169 byte-verified files. Backup `_releases/betas/installed-before-1.33.0-beta11-20261214-164237.zip`; receipts `_releases/betas/BuffTap-1.33.0-beta11-receipt.json` and `-installed.json`. WTF/SavedVariables not touched.
-
-## 1.33.0-beta10 checks in the window, table party view (2026-12-14)
-
-- Owner: move the check toggles into the window (dry runs without elixirs), make the party view like the raid view, expand the report; no mock-up this time.
-- `GroupCheck.lua`: `f.toggles` (6 segment buttons at y -42, `CHECKS` order, "Auras" label for the party toggle) drive `SetGroupCheckCheck`; content starts at y -70. All modes use the 592 px table (`DrawGroupCheckBuffRows`); group tags only in raids; parties get a "Party effects" strip with warnings; empty state reused. Removed the 444 px list rows/headers and `playerTooltip`, and the unused `f.filter`. Footer names unavailable players in parties too. `REPORT_LINES` 6 to 8.
-- `Options.lua`: Group check card pills removed (card 70 units); `SettingsFinder.lua` drops `helpers.coverageChecks`. Locales: "Auras" added; the six pill help strings and "Party auras" removed (1,903 keys).
-- Tests: solo/sample test uses the table (no tags in party), raid height bound 470, report bounds 9 lines; card test now drives the window toggles (Flask on, Elixirs off removes the elixir row). Focused checks only: Group check, translation gaps, settings finder **584 PASS / 0 FAIL** (`docs/reviews/1.33.0-beta10-focused.txt`). Not verified in the live client.
-- Version 1.33.0-beta10; PatchNotes items 1 and 5, CHANGELOG and RELEASE-NOTES updated.
-- Package: `_releases/betas/BuffTap-1.33.0-beta10.zip`, 169 files, 8,302,801 bytes, SHA-256 `c515baf80de993f1284792608f41d91ebff714734ff1a41108ac094487ba1a1e`. Preflight PASS (66 Lua modules, 10 patch notes, 1,903 locale keys).
-- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 169 byte-verified files. Backup `_releases/betas/installed-before-1.33.0-beta10-20261214-163636.zip`; receipts `_releases/betas/BuffTap-1.33.0-beta10-receipt.json` and `-installed.json`. WTF/SavedVariables not touched.
-
-## 1.33.0-beta9 Forever effect scope and blessing counts (2026-12-14)
-
-- Owner: "this is a FOREVER client"; verify, then fix both blessing issues. Evidence from Forever DB2 build 1.60.1.70425 via wago.tools, saved in `research/forever-aura-scope-1.33.0.md` (root allowlist ignores it; `git add -f` when committing): Trueshot, Moonkin, Leader of the Pack (Effect 65) and Battle Shout (target 56) are raid-wide; paladin auras, Blood Pact (Effect 35) are party; totems mixed. Blessing of Light learnable (19977-19979, Greater 25890); Salvation/Mass Salvation are not blessings; Sanctuary has no name row (removed). This corrects the earlier vanilla-based review entry below.
-- `GroupCheck.lua`: `scope="raid"` on shout/trueshot/moonkin/pack; `GroupCheckPartyStrip(members,ctx,scope)`; raid view draws `f.raidLabel`/`f.raidStrip` above the cells; cells use "party". Blessing column "Blessings": kinds counted per player (Might/Wisdom/Kings via catalog coverage, Light via `LIGHT_IDS`+names), `blessingNeed(class,providers)` = min(paladins, suitable kinds), `providers.paladins`/`kingsSeen` (two-pass), have/need in rows, list gap text and report "(1/3)". Samples carry have/need. Locales: "Raid-wide effects" added, unused "Blessing" removed (1,909 keys).
-- Tests: blessing test now one paladin; new test for Light/Salvation/paladin count/Kings re-read/report; raid test checks the raid-wide line, no raid effects in cells, and blessing fractions. Focused checks only: Group check, translation gaps, settings finder **584 PASS / 0 FAIL** (`docs/reviews/1.33.0-beta9-focused.txt`). Not verified in the live client; one-blessing-per-paladin stacking not verified live.
-- Version 1.33.0-beta9; PatchNotes item 3 replaced (the stale "click a count" text), CHANGELOG and RELEASE-NOTES updated.
-- Package: `_releases/betas/BuffTap-1.33.0-beta9.zip`, 169 files, 8,306,054 bytes, SHA-256 `c456f71d0e28b6f96df9447b0508c01d01762ed14ef8f6579fe6674ff2331e38`. Preflight PASS (66 Lua modules, 10 patch notes, 1,909 locale keys).
-- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 169 byte-verified files. Backup `_releases/betas/installed-before-1.33.0-beta9-20261214-162656.zip`; receipts `_releases/betas/BuffTap-1.33.0-beta9-receipt.json` and `-installed.json`. WTF/SavedVariables not touched. Older beta1-beta6 entries rolled to `docs/archive/handoffs/HANDOFF-1.32.14-to-1.33.0-beta1-2026-12-14.md`.
-
-## Group check party-effect and blessing review (2026-12-14, read-only)
-
-- Owner accepted the beta8 raid layout and asked for a review of raid-wide vs party auras and the Blessing check. No code changed.
-- Party effects (`PARTY_EFFECTS`): Battle Shout, paladin auras, totems, Trueshot, Moonkin, Leader of the Pack, Blood Pact and Vampiric Embrace are all party (raid subgroup) scoped in vanilla rules, so showing them per group is correct. No raid-wide aura is missing from the list.
-- Blessing finding 1 (false gap): the Blessing column only counts Kings, Might and Wisdom (`coverageKeys` bom/bow/bok + greater). A player whose only blessing is Salvation, Light or Sanctuary is reported missing a Blessing.
-- Blessing finding 2 (weak check): "has at least one blessing" cannot see a player with 1 blessing when 3 paladins are present. Proposed: expected count = min(readable paladins, 4) per player, shown as "Missing blessings" with "1/3"; owner decision pending.
-- Report shows at most 6 lines plus "+n more"; consumable lines can be cut in raids (owner not yet asked).
-
-## 1.33.0-beta8 aligned group tags (2026-12-14)
-
-- Owner tested beta7: names lined up, asked for the group numbers to line up too. `GroupCheck.lua`: each name cell is now a name fontstring (width from the widest missing player's name) plus a separate `G<n>` tag fontstring at a fixed offset (`piece.tag`), shared by every row.
-- Tests: raid test asserts every tag in a column shares one x across the Flask and Fortitude rows. Focused checks only, per owner: Group check module **114 PASS / 0 FAIL** (`docs/reviews/1.33.0-beta8-focused.txt`). No new strings. Not verified in the live client.
-- Version 1.33.0-beta8; CHANGELOG raid bullet updated; RELEASE-NOTES heading.
-- Package: `_releases/betas/BuffTap-1.33.0-beta8.zip`, 169 files, 8,303,865 bytes, SHA-256 `2416809654fb3fb6b406dedd9e11ceb7a645e4b7793b023517f0e4ab576c20d8`. Preflight PASS (66 Lua modules, 10 patch notes, 1,909 locale keys).
-- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 169 byte-verified files. Backup `_releases/betas/installed-before-1.33.0-beta8-20261214-161406.zip`; receipts `_releases/betas/BuffTap-1.33.0-beta8-receipt.json` and `-installed.json`. WTF/SavedVariables not touched.
-
-## 1.33.0-beta7 raid view polish (2026-12-14)
-
-- Owner tested beta6: "so close"; group boxes clipped their text ("4 missi…", "No paladin a…") and expanded name lists did not line up. (Rings over the header were from the owner's mouse addon, not BuffTap.)
-- `GroupCheck.lua`: cell count fontstring 72 px; cell height 44; warning measured against the room beside the effect icons and shortened to "No aura" only when needed, full warnings in the cell tooltip (`cell.warnings`). Buff rows place each missing player in fixed columns shared by all rows (`row.pieces`, width from the widest "Name G8"); `row.listText` keeps the plain list. Locale: "No aura" (1,909 keys).
-- Tests: raid test checks count width, warning fallback (group 3 short, group 6 full) and column alignment within the expanded Flask list and across rows (Fortitude over Flask). Focused checks only, per owner: Group check, translation gaps, settings finder **583 PASS / 0 FAIL**, then Group check module rerun with a cross-row column check **114 PASS / 0 FAIL** (`docs/reviews/1.33.0-beta7-focused.txt`). Not verified in the live client.
-- Version 1.33.0-beta7; CHANGELOG raid bullet updated; RELEASE-NOTES heading.
-- Package: `_releases/betas/BuffTap-1.33.0-beta7.zip`, 169 files, 8,303,713 bytes, SHA-256 `d3ebe5044ddae5eee853aaf38b603f0f4f320841d8f8708b91f472598fee65c8`. Preflight PASS (66 Lua modules, 10 patch notes, 1,909 locale keys).
-- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 169 byte-verified files. Backup `_releases/betas/installed-before-1.33.0-beta7-20261214-161053.zip`; receipts `_releases/betas/BuffTap-1.33.0-beta7-receipt.json` and `-installed.json`. WTF/SavedVariables not touched.
 
 ## Standing reference: release & installation workflow
 
@@ -107,6 +88,7 @@
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3–5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.33.0-beta7-to-beta11-2026-12-14.md`
 - `docs/archive/handoffs/HANDOFF-1.32.0-to-1.32.11.md`
 - `docs/archive/handoffs/HANDOFF-1.32.0-to-1.32.4-details-2026-12-11.md`
 - `docs/archive/handoffs/HANDOFF-1.30.1-to-1.31.1.md`

@@ -1,3 +1,17 @@
+# BuffTap 1.33.1
+
+### Fixed
+
+- The options window could reopen with its sidebar on Conveniences and an empty page area. Root cause: the helper combat handler in `Helpers.lua` still hid `B.helperWindow` on `PLAYER_REGEN_DISABLED`, a leftover from when the helpers were a separate window (present since 1.0.0). `helperWindow` has long been the Conveniences page inside the options window (`Options.lua`), so every combat start hid that page, even with options closed. Reopening calls `B:Options()`, which showed the window without re-selecting the active tab, so the stored `activeTab` pointed at a hidden page.
+- Removed the stale page hide; the options window already closes itself at combat start. `B:Options()` now re-shows the active page whenever it was hidden while the window was closed, so no other path can produce a blank page the same way.
+- An owner report also mentioned Consumables; no path hiding that page was found, so that report is not confirmed separately.
+
+### Tests
+
+- `tests/test_helpers.py`: the combat test now checks that combat closes the options window, leaves the Conveniences page selected and reopens with content. A new test hides the active page while the window is closed and checks that reopening shows it again and only it. Both fail against 1.33.0 and pass with the fix.
+- Full mocked Lua 5.1 release suite on the final 1.33.1 source: 4,839 PASS / 0 FAIL (`docs/reviews/1.33.1-full-suite.txt`).
+- The owner confirmed the fix in the WoW Forever client with the 1.33.1-beta1 build, whose code is identical to 1.33.1 apart from the version text and notes.
+
 # BuffTap 1.33.0
 
 ### Added

@@ -109,7 +109,11 @@ BuffTap:HelperOptions(); assert(BuffTap.helperWindow:IsShown())
 BuffTap.helperWindow.checks.helperThanks:SetChecked(true)
 BuffTap.helperWindow.checks.helperThanks.scripts.OnClick(BuffTap.helperWindow.checks.helperThanks)
 assert(BuffTap.db.helperThanks)
-combat=true; safety('blocked'); BuffTap.events.scripts.OnEvent(nil,'PLAYER_REGEN_DISABLED'); assert(not BuffTap.helperWindow:IsShown())
+combat=true; safety('blocked'); BuffTap.events.scripts.OnEvent(nil,'PLAYER_REGEN_DISABLED')
+local o=BuffTap.options; o.scripts.OnEvent(o,'PLAYER_REGEN_DISABLED'); assert(not o:IsShown(),'options window closes in combat')
+-- 1.33.1: the Conveniences page itself stays selected, so reopening never shows a blank page.
+assert(BuffTap.helperWindow:IsShown(),'Conveniences page not hidden by combat')
+combat=false; BuffTap:Options(); assert(o:IsShown() and BuffTap.helperWindow:IsShown(),'reopens on Conveniences with content')
 ''')
 test('Quick choices change preference only and preserve secure validation', '''
 stock(13510,17626); consumables('flask'); BuffTap.db.helperQuick=true; refresh()
@@ -135,7 +139,7 @@ for _,key in ipairs({'helperDismiss','helperBounce','helperQuick','helperCoverag
 refresh(); BuffTap:HelperOptions()
 combat=true; safety('blocked'); BuffTap.events.scripts.OnEvent(nil,'PLAYER_REGEN_DISABLED')
 assert(not BuffTap.action and not next(bindings) and liveTimers()==0)
-assert(not BuffTap.helperWindow:IsShown() and (not BuffTap.coverageFrame or not BuffTap.coverageFrame:IsShown()))
+local o=BuffTap.options; o.scripts.OnEvent(o,'PLAYER_REGEN_DISABLED'); assert(not o:IsShown() and (not BuffTap.coverageFrame or not BuffTap.coverageFrame:IsShown()))
 ''')
 test('Tracking events are idle when the feature is disabled', '''
 BuffTap:ResetStats(); BuffTap.events.scripts.OnEvent(nil,'MINIMAP_UPDATE_TRACKING'); advance(.1)
@@ -290,3 +294,10 @@ B:NormalizeBlessingAssignments(); local s=B.db.blessingSaved
 assert(s['Player-1-A'].name=='Good' and s['Player-1-B'].name=='?' and s['Player-1-C'].name=='?','names')
 assert(not s.bad and not s['Player-1-D'] and not s['Player-1-E'],'invalid dropped')
 B.db.blessingSaved='junk'; B:NormalizeBlessingAssignments(); assert(B.db.blessingSaved==nil)""")
+
+test('Options reopen re-shows the active page if it was hidden while closed',tracking+'''
+BuffTap:HelperOptions(); local o=BuffTap.options; o:Hide()
+BuffTap.helperWindow:Hide() -- anything hiding the page while the window is closed
+BuffTap:Options(); assert(o:IsShown() and BuffTap.helperWindow:IsShown(),'active page shown again')
+for i,p in ipairs(o.pages) do if p~=BuffTap.helperWindow then assert(not p:IsShown(),'only the active page shows: '..i) end end
+''')

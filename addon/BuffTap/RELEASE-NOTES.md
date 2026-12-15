@@ -1,3 +1,10 @@
+# BuffTap 1.33.1
+
+## Fix: settings sometimes opened to a blank page
+
+If the last settings page you viewed was **Conveniences**, entering combat could make that page disappear. The next time you opened BuffTap's settings, the sidebar still showed Conveniences but the page itself was empty until you clicked a different page and came back. This bug has been around for a long time and is now fixed: combat no longer touches the page, and the settings window always shows the page you were on when it reopens.
+
+
 # BuffTap 1.33.0
 
 ## Group check before the pull

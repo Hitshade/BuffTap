@@ -4190,7 +4190,12 @@ function B:Options()
     f.diagText.snapshotText=text; f.diagText:SetText(text)
     f.resizeDiagnostics()
   end
-  self:UpdateRefinedOptions(); self:UpdateGroupCapabilityOptions(); self:UpdateClassAwarePages(); self:RefreshGroupSpellPopup(); self:RefreshSoloVersionPopup(); f:Show(); f:Raise(); self:UpdateOptionsPreviews()
+  self:UpdateRefinedOptions(); self:UpdateGroupCapabilityOptions(); self:UpdateClassAwarePages(); self:RefreshGroupSpellPopup(); self:RefreshSoloVersionPopup()
+  -- Reopening must show the active page again even if something hid it while the window was closed.
+  if f.activeTab and f.pages[f.activeTab] and not f.pages[f.activeTab]:IsShown() then
+    for i,p in ipairs(f.pages) do p:SetShown(i==f.activeTab) end
+  end
+  f:Show(); f:Raise(); self:UpdateOptionsPreviews()
 end
 
 

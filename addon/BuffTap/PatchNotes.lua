@@ -2,6 +2,8 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.33.1",title="Blank settings page fix",items={
+  "Fixed the settings window sometimes opening to an empty page. If you last viewed Conveniences, entering combat could leave that page blank the next time you opened BuffTap, until you clicked another page."}},
  {version="1.33.0",title="Group check",items={
   "Check your party or raid before the pull. In a party, each player gets a row showing what they’re missing and icons for their active effects. In a raid, buffs and consumables are listed by what’s missing, with player names and subgroup numbers. Click a subgroup to focus on it.",
   "Choose what matters for this run. Check class buffs, auras, food, flasks, or elixirs. Class buff checks account for who’s available to cast them. Consumables are checked in dungeons and raids by default. Turn on Group check everywhere under Consumables to check them in outdoor groups too.",
@@ -47,14 +49,7 @@ B.PatchNotes={
   "Utility rows show what each item does. Natural Flasks show where their extra bonuses apply.",
   "Elixir and Firewater descriptions reflect the December 11 hotfix.",
   "Run Full check-up in Diagnostics for more detail on skipped group members and why BuffTap offered a single cast.",
-  "Fixed the chooser scrollbar on first open and the overlapping reset confirmation."}},
- {version="1.32.7",title="Auto food and flasks by benefit",items={
-  "Browse Food and Flask by benefit. Click a category to collapse it, or search directly for an item.",
-  "Food and Flask item choosers now offer an optional Auto type, such as Strength food or a Mana flask. Any type keeps the previous behavior. Select Auto first if you have a specific item chosen.",
-  "Lowest stock first and Lowest level first work within your chosen type. If you carry no matching item, Auto does not substitute another benefit. Scenario and spec setups keep their own choices.",
-  "A specific chosen item still takes priority. Existing food and flask buffs are preserved, and ordinary use restrictions remain.",
-  "Reviewed the consumable mappings and clarified Flask benefits, including the zone-limited extra bonuses on Natural flasks.",
-  "Thanks to tinect for the weapon Auto selection idea that inspired these filters!"}}
+  "Fixed the chooser scrollbar on first open and the overlapping reset confirmation."}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

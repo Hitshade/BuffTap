@@ -793,7 +793,7 @@ function B:HelperEvent(event,arg,arg2,spellID)
     self.helperThankQueue={}; self:CancelTimer("thanks-send")
     self.helperAttempt=nil; self.castRetryAttempt=nil; self.helperThankSeen=nil; self.helperThankPending=nil
     self.helperThankBaseline=nil; self.helperThankRetries=0; self.helperThankRetryPending=nil; self:CancelTimer("thanks-settle")
-    if self.helperWindow then self.helperWindow:Hide() end
+    -- helperWindow is the Conveniences options page; the options window closes itself in combat.
     if self.quickChoices then self.quickChoices:Hide() end
     if self.coverageFrame then self.coverageFrame:Hide() end
   elseif event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
