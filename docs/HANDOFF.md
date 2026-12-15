@@ -1,6 +1,6 @@
 ## Active Baton
-- **Active owner:** Claude (publishing) | **Base:** 1.33.0 (`93738fc`) | **Target:** 1.33.1 on GitHub and CurseForge
-- **Current goal:** Owner confirmed the beta1 fix in game and approved publishing 1.33.1.
+- **Active owner:** None | **Base:** 1.33.1 release commit `a482dc2` | **Target:** 1.33.1 released on GitHub, CurseForge file 10319612 processing
+- **Current goal:** Confirm CurseForge file 10319612 reaches Approved (automatic publication on).
 - **Latest artifact:** `_releases/BuffTap-1.33.1.zip`
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
 
@@ -9,7 +9,9 @@
 - GitHub issues checked through the public API: no open issues (latest updated, #16, is closed). `gh` CLI is not installed on this machine.
 - Full mocked Lua 5.1 release suite on final source: 4,839 PASS / 0 FAIL, `docs/reviews/1.33.1-full-suite.txt`.
 - Stable package `_releases/BuffTap-1.33.1.zip`: 169 files, 8,298,730 bytes, SHA-256 `9627bce7797f00cc9d58616f1bd53e579448ecda43d9279b81db5a835481f5ff` (preflight: 66 Lua compiled, 1,899 locale keys 0 errors, 10 patch notes). Installed locally, 169 byte-verified files, backup `_releases/betas/installed-before-1.33.1-20261214-234637.zip`, WTF/SavedVariables not touched.
-- Publication: in progress.
+- Release commit `a482dc2f915407ea5fa029c386586a9ca7a520df` (author Hitshade noreply) and tag `v1.33.1` pushed to `main`. Owner's local `CLAUDE.md` edit left uncommitted.
+- GitHub release 482692025 (Latest), asset 883330665; downloaded asset SHA-256 matches. Receipt `_releases/receipts/BuffTap-1.33.1-github.json`.
+- CurseForge file 10319612 submitted as Release for 1.60.1, automatic publication, Embedded LibDBIcon-1.0, Markdown changelog from RELEASE-NOTES.md. Dashboard status: Processing File. CDN download matches the package SHA-256. Receipt `_releases/receipts/BuffTap-1.33.1-curseforge.json`.
 
 ## 1.33.1-beta1 blank Conveniences page fix (2026-12-14, Claude)
 - Owner approved the fix from the triage below. Uncommitted working-tree changes: `Helpers.lua` (combat no longer hides `helperWindow`, which is the Conveniences page), `Options.lua` (`B:Options()` re-shows the active page if it was hidden while closed), `tests/test_helpers.py` (combat test updated, new reopen test), version 1.33.1-beta1 in toc/Engine/PatchNotes (1.32.7 dropped to keep 10)/CHANGELOG/RELEASE-NOTES.
