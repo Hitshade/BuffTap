@@ -1,8 +1,8 @@
 ## Active Baton
 - **Active owner:** none (1.34.0 published) | **Base:** `27f3ac1` | **Target:** next patch
-- **Current goal:** idle. 1.34.0 is on GitHub (Latest) and on CurseForge (file 10350273, auto-publishes once approved; "Under Review" when last checked). Ollv3 reply posted.
+- **Current goal:** idle. 1.34.0 is on GitHub (Latest) and on CurseForge (file 10350273, Approved). Ollv3 reply posted.
 - **Latest artifact:** `_releases/BuffTap-1.34.0.zip`, SHA-256 `95b8ac0cec71a0f04be628190cd7fdeedcdd75593ab2ec09fad3f5381273fca5`.
-- **Follow-ups:** confirm CurseForge approval; future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
+- **Follow-ups:** update the stale Group check bullets in the CurseForge description for 1.34.0 (still says you can tick class buffs and auras; no mention of the missing-buffs bar) when the owner approves; future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
 
 ## 1.34.0 stable (2026-12-16, Claude)
@@ -13,6 +13,7 @@
 - Final full release suite (mocked Lua 5.1): 4,868 PASS / 0 FAIL, `docs/reviews/1.34.0-full-suite.txt`. Not tested in the live client.
 - Package `_releases/BuffTap-1.34.0.zip`: 169 files, 8,315,672 bytes, SHA-256 `95b8ac0cec71a0f04be628190cd7fdeedcdd75593ab2ec09fad3f5381273fca5`. Installed, 169 byte-verified files, backup `_releases/betas/installed-before-1.34.0-20261216-013850.zip`, WTF/SavedVariables not touched.
 - Published: commit `27f3ac171b03d0f53524a7bff4645bd53819edc7`, tag `v1.34.0`, pushed to `main`. GitHub release 484367339 (Latest), asset 889075644, downloaded asset SHA-256 matches. CurseForge file 10350273 (Release, 1.60.1, auto-publish, embedded LibDBIcon-1.0, Markdown changelog from RELEASE-NOTES), CDN copy SHA-256 matches; status "Under Review" when last checked. Receipts `_releases/receipts/BuffTap-1.34.0-github.json` and `-curseforge.json`.
+- CurseForge shows 1.34.0 **Approved** (seen 2026-12-16). Group check image `_curseforge/assets/curseforge-images/bufftap-group-check-raid.png` (charcoal background, numbered callouts, Details link; beta-only labels removed and buttons relabelled "Report to raid"; sources and `compose-group-check-raid.py` alongside) uploaded to the project Media gallery as "Group check" (featured), `https://media.forgecdn.net/attachments/2414/33/bufftap-group-check-raid-png.png`, and placed under the description's Group check intro ("Changes saved successfully"). Local `_curseforge/CURSEFORGE-DESCRIPTION.md` matches.
 - Ollv3 reply posted as Hitshade under Ollv3's "can you have the group check close itself automatically or not show up if everyone is covered" comment (CurseForge confirmed "Your reply was posted"). Wording updated before posting to name 1.34.0 and say the bar comes back on its own. Archived to `_curseforge/archive-replies/reply-ollv3-group-check-strip-1.34.0.txt`.
 - Beta-only samples are kept in source but unreachable in stable (`GroupCheckSamplesAllowed()` requires "beta" in the version); not removed, so future betas can reuse them.
 
