@@ -1,8 +1,8 @@
 ## Active Baton
-- **Active owner:** Claude (1.34.0 release in progress) | **Base:** `7d24394` | **Target:** 1.34.0 stable
-- **Current goal:** Owner approved packaging and publishing 1.34.0 with polished notes. Full suite, build, commit/tag, GitHub release, CurseForge upload, then post the Ollv3 reply.
-- **Latest artifact:** `_releases/BuffTap-1.34.0.zip` (pending)
-- **After 1.34.0 stable release:** post the owner-approved Ollv3 reply `_curseforge/reply-ollv3-group-check-strip-1.34.0.txt` (owner chose to wait for release; re-check wording against the released build first).
+- **Active owner:** none (1.34.0 published) | **Base:** `27f3ac1` | **Target:** next patch
+- **Current goal:** idle. 1.34.0 is on GitHub (Latest) and on CurseForge (file 10350273, auto-publishes once approved; "Under Review" when last checked). Ollv3 reply posted.
+- **Latest artifact:** `_releases/BuffTap-1.34.0.zip`, SHA-256 `95b8ac0cec71a0f04be628190cd7fdeedcdd75593ab2ec09fad3f5381273fca5`.
+- **Follow-ups:** confirm CurseForge approval; future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
 
 ## 1.34.0 stable (2026-12-16, Claude)
@@ -12,6 +12,8 @@
 - Second full-suite run caught a real conflict: `test_group_providers_1311` (dungeon chat requests list group buffers in Nearby inside dungeons). Fix: Nearby keeps running in instances while `groupRequests` is on; help text retranslated (audit 1,922 keys, 0 errors), notes updated, fifth Nearby test added.
 - Final full release suite (mocked Lua 5.1): 4,868 PASS / 0 FAIL, `docs/reviews/1.34.0-full-suite.txt`. Not tested in the live client.
 - Package `_releases/BuffTap-1.34.0.zip`: 169 files, 8,315,672 bytes, SHA-256 `95b8ac0cec71a0f04be628190cd7fdeedcdd75593ab2ec09fad3f5381273fca5`. Installed, 169 byte-verified files, backup `_releases/betas/installed-before-1.34.0-20261216-013850.zip`, WTF/SavedVariables not touched.
+- Published: commit `27f3ac171b03d0f53524a7bff4645bd53819edc7`, tag `v1.34.0`, pushed to `main`. GitHub release 484367339 (Latest), asset 889075644, downloaded asset SHA-256 matches. CurseForge file 10350273 (Release, 1.60.1, auto-publish, embedded LibDBIcon-1.0, Markdown changelog from RELEASE-NOTES), CDN copy SHA-256 matches; status "Under Review" when last checked. Receipts `_releases/receipts/BuffTap-1.34.0-github.json` and `-curseforge.json`.
+- Ollv3 reply posted as Hitshade under Ollv3's "can you have the group check close itself automatically or not show up if everyone is covered" comment (CurseForge confirmed "Your reply was posted"). Wording updated before posting to name 1.34.0 and say the bar comes back on its own. Archived to `_curseforge/archive-replies/reply-ollv3-group-check-strip-1.34.0.txt`.
 - Beta-only samples are kept in source but unreachable in stable (`GroupCheckSamplesAllowed()` requires "beta" in the version); not removed, so future betas can reuse them.
 
 ## 1.34.0-beta5 strip position reset (2026-12-16, Claude)
