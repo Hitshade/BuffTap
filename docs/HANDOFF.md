@@ -2,7 +2,8 @@
 - **Active owner:** none (1.34.0 published) | **Base:** `27f3ac1` | **Target:** next patch
 - **Current goal:** idle. 1.34.0 is on GitHub (Latest) and on CurseForge (file 10350273, Approved). Ollv3 reply posted.
 - **Latest artifact:** `_releases/BuffTap-1.34.0.zip`, SHA-256 `95b8ac0cec71a0f04be628190cd7fdeedcdd75593ab2ec09fad3f5381273fca5`.
-- **Follow-ups:** update the stale Group check bullets in the CurseForge description for 1.34.0 (still says you can tick class buffs and auras; no mention of the missing-buffs bar) when the owner approves; future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
+- CurseForge description revised for 1.34.0 with owner approval (2026-12-16, "Changes saved successfully", public page checked): Group check section rewritten around the missing-buffs bar and moved after "Your buffs, your priorities"; opener and Raid leaders lines updated; Nearby dungeon/raid pause sentence; captions under the Group check and Nearby images; combat-cleanse caveat shortened to one plain line in Good to know; settings-search tip moved to Good to know; straight apostrophes. Local `_curseforge/CURSEFORGE-DESCRIPTION.md` matches; previous copy kept as `CURSEFORGE-DESCRIPTION-before-1.34.0-review-2026-12-16.md`.
+- **Follow-ups:** future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
 
 ## 1.34.0 stable (2026-12-16, Claude)
