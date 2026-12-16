@@ -2,6 +2,17 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.0",title="Group check, quieter and smarter",items={
+  "Group check now stays out of the way until it has something to tell you. Instead of opening the full window by itself, a small bar appears only when someone in your group is missing a buff or consumable, such as Fortitude 3 or Food 5. Hover an entry to see who needs it, listed by raid group in raids.",
+  "When the last buff is handed out, the bar says Everyone covered and fades away. If nothing is missing, you never see it. If a buff wears off later, it comes back by itself. Drag it anywhere you like and it stays there.",
+  "Use Report on the bar to post the list to party or raid chat, or Details to open the full Group check window. Right-click Food, Flask or Elixir to stop checking it for the night, handy for practice pulls.",
+  "Group check never claims everyone is ready when it could not see someone. Players who are out of range, offline, dead or unreadable are named as Not checked, both on the bar and in the window, which shows a clear green Everyone is covered only when everyone was actually checked.",
+  "Blessings are checked properly for each class. Only blessings that suit a class count, so Might on a mage does not, and you see exactly which ones are missing, for example Wisdom and Kings.",
+  "Class buffs, blessings and party auras are always checked now. Only Food, Flask and Elixirs can be switched off. Groups no longer show a No paladin aura warning, just the auras they have.",
+  "Leaders who turn on Open on ready check get the bar when something is missing, or one line in chat when the whole group is covered.",
+  "Reset position on the Group check card now moves both the bar and the window back to their default places.",
+  "Nearby now takes a break in dungeons and raids, where the players around you are your own group anyway, and comes back when you leave. It stays if you ask your group for buffs through Nearby. Want it there anyway? Turn on Show in dungeons and raids on the Nearby page, or open the window yourself.",
+  "Thanks to Ollv3 for asking for Group check to stay out of the way when nothing is missing."}},
  {version="1.33.1",title="Blank settings page fix",items={
   "Fixed the settings window sometimes opening to an empty page. If you last viewed Conveniences, entering combat could leave that page blank the next time you opened BuffTap, until you clicked another page."}},
  {version="1.33.0",title="Group check",items={
@@ -43,13 +54,7 @@ B.PatchNotes={
  {version="1.32.9",title="Patch notes layout fix",items={
   "Choose the language for buff requests and thank-you whispers under Customization > Interface. English includes known buff names, even on a translated game client.",
   "Thanks to GhostvOne for reporting the outgoing message language issue.",
-  "The recent-updates notice and release link now stay clear of the scrolling patch notes."}},
- {version="1.32.8",title="Easier consumable browsing",items={
-  "Browse collapsible Elixir groups by benefit. Comparable Food, Flask and Elixir effects run from weakest to strongest.",
-  "Utility rows show what each item does. Natural Flasks show where their extra bonuses apply.",
-  "Elixir and Firewater descriptions reflect the December 11 hotfix.",
-  "Run Full check-up in Diagnostics for more detail on skipped group members and why BuffTap offered a single cast.",
-  "Fixed the chooser scrollbar on first open and the overlapping reset confirmation."}}
+  "The recent-updates notice and release link now stay clear of the scrolling patch notes."}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

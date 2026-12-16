@@ -1518,7 +1518,7 @@ function B:BuildHelperPage(parent)
     {"helperDismiss",L("Right-click to dismiss a reminder"),L("Right-click a buff or item reminder to skip it for the chosen duration, or until a zone change. Restore reminders brings it back sooner.")},
     {"helperBounce",L("Stop repeated stronger-buff errors"),L("If your BuffTap click fails because a stronger buff is active, hide that reminder until a zone change or manual restore.")},
     {"helperQuick",L("Choose consumables from the icon"),L("Hover the main consumable reminder or a separate Click food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice.")},
-    {"helperCoverage",L("Open automatically in"),L("Open Group check by itself when you join the chosen kind of group. It closes in combat. You can always open it from this card.")},
+    {"helperCoverage",L("Show missing buffs in"),L("A small bar lists missing buffs and consumables when someone in the chosen kind of group is missing something, and hides once everyone is covered. It closes in combat. Open the full Group check from this card.")},
     {"helperDiscovery",L("Find unrecognized consumables"),L("Lists bag consumables missing from BuffTap's supported list for review. It does not add or use them. View the report in Diagnostics.")},
   }
   f.conveniencesCard=card(gr,12,-464,692,132)
@@ -1528,7 +1528,7 @@ function B:BuildHelperPage(parent)
     f.checks[key]=check(gr,spec[2],i<=4 and 28 or 370,-498-((i<=4 and i-1 or 0)*24),function(c)
       if A.Combat() then return end
       B.db[key]=c:GetChecked()==true
-      if key=="helperCoverage" then B.groupCheckDismissed=nil end
+      if key=="helperCoverage" then B.groupCheckDismissed=nil; if B.db.helperCoverage then B:ScheduleGroupCheckStrip(.5) elseif B.groupCheckStrip then B.groupCheckStrip:Hide() end end
       if key=="helperDiscovery" then B.helperDiscoverDirty=true end
       if key=="helperDismiss" or key=="helperBounce" then B:RestoreHelpers() end
       B:RequestRefresh("helper setting",0); B:Options()
@@ -1834,13 +1834,13 @@ function B:BuildHelperPage(parent)
   f.groupCheckOpen=button(gr,L("Open Group check"),540,0,150,function() B:OpenGroupCheck() end)
   addHelp(f.groupCheckOpen,L("Open Group check"),L("Shows missing buffs and consumables before a fight in a party or raid. Only buffs someone in the group can cast are checked. Also /bt check or Ctrl-click the minimap button."))
   f.groupCheckReset=button(gr,L("Reset position"),406,0,126,function() B:ResetGroupCheckPosition() end)
-  addHelp(f.groupCheckReset,L("Reset position"),L("Moves the Group check window back to its default place. Drag its title bar to move it."))
+  addHelp(f.groupCheckReset,L("Reset position"),L("Moves the Group check window and the missing-buffs bar back to their default places. Drag them to move them."))
   f.groupCheckAuto=selector(gr,"",236,0,180,function() return B:GroupCheckAutoChoices() end,function(v)
     if A.Combat() then return end
-    B.db.groupCheckAuto=v; B.groupCheckDismissed=nil; B:RequestRefresh("group check",0); B:Options()
+    B.db.groupCheckAuto=v; B.groupCheckDismissed=nil; B:RequestRefresh("group check",0); B:Options(); B:ScheduleGroupCheckStrip(.5)
   end)
   f.groupCheckAuto.searchCoverageId="helpers.coverage"
-  addHelp(f.groupCheckAuto,L("Open automatically in"),L("Raids only, or parties and raids."))
+  addHelp(f.groupCheckAuto,L("Show missing buffs in"),L("Raids only, or parties and raids."))
   f.groupCheckReady=check(gr,L("Open on ready check"),440,0,function(c)
     if A.Combat() then return end
     B.db.groupCheckReadyCheck=c:GetChecked()==true; B:Options()
@@ -4480,7 +4480,7 @@ function B:UpdateClassAwarePages()
       at(f.nearbyGuideToggle,588,y-10); f.nearbyGuideToggle:SetText(self:Text(open and "Hide" or "Show"))
     end
   end
-  for _,o in ipairs({f.nearbyAll,f.nearbyInvites,f.nearbyFullNames,f.nearbyShowLevel,f.nearbyMarkSocial}) do o:Show() end
+  for _,o in ipairs({f.nearbyAll,f.nearbyInvites,f.nearbyFullNames,f.nearbyShowLevel,f.nearbyMarkSocial,f.nearbyInInstances}) do if o then o:Show() end end
   if f.nearbyBuffCard then
     -- 1.32: Buffing on the left, the list on the right, one switch per row; Buff requests below; the guide last.
     f.nearbyBuffing:SetShown(c.buffs); f.nearbyWhileResting:SetShown(c.actions)
@@ -4496,7 +4496,7 @@ function B:UpdateClassAwarePages()
     end
     showCard(f.nearbyBuffCard,not reading); showCard(f.nearbyListCard,not reading)
     if reading then
-      for _,o in ipairs({f.nearbyBuffing,f.nearbyRankUpgrades,f.nearbyFavor,f.nearbyWhileResting,f.nearbyHoldShort,f.nearbyPvp,f.nearbyManaLabel,f.nearbyManaFloor,f.nearbyManaFloor.valueText,f.nearbyClassHint,f.nearbyAll,f.nearbyMarkSocial,f.nearbyInvites,f.nearbyFullNames,f.nearbyShowLevel}) do o:Hide() end
+      for _,o in ipairs({f.nearbyBuffing,f.nearbyRankUpgrades,f.nearbyFavor,f.nearbyWhileResting,f.nearbyHoldShort,f.nearbyPvp,f.nearbyManaLabel,f.nearbyManaFloor,f.nearbyManaFloor.valueText,f.nearbyClassHint,f.nearbyAll,f.nearbyMarkSocial,f.nearbyInvites,f.nearbyFullNames,f.nearbyShowLevel,f.nearbyInInstances}) do if o then o:Hide() end end
     end
     f.nearbyLookLink:SetShown(not reading); f.nearbyFriendSound:SetShown(not reading)
     local ruleIndex=0
@@ -4526,6 +4526,7 @@ function B:UpdateClassAwarePages()
       {f.nearbyInvites,true,function(y) at(f.nearbyInvites,400,y-4) end},
       {f.nearbyFullNames,true,function(y) at(f.nearbyFullNames,400,y-4) end},
       {f.nearbyShowLevel,true,function(y) at(f.nearbyShowLevel,400,y-4) end},
+      {f.nearbyInInstances,f.nearbyInInstances~=nil,function(y) at(f.nearbyInInstances,400,y-4) end},
     },400,288)
     for i=1,#f.nearbyRules do f.nearbyRules[i]:Hide() end
     -- Card titles sit clear of their icons; the window-appearance link closes the list card.
@@ -4547,11 +4548,13 @@ function B:UpdateClassAwarePages()
   f.nearbyClassHint:SetShown(not c.actions)
     at(f.nearbyAll,26,-112); at(f.nearbyFullNames,26,-140); at(f.nearbyShowLevel,26,-168)
     at(f.nearbyMarkSocial,374,-140); at(f.nearbyInvites,374,-112); at(f.nearbyClassHint,28,-224); f.nearbyClassHint:SetWidth(656)
+    if f.nearbyInInstances then at(f.nearbyInInstances,374,-168) end
     movedCard(f.nearbySettingsCard,12,-72,138)
     guideCard(-252)
     f.pageHeaders[4].description:SetText(L("Browse nearby players, invite someone or ask for a buff."))
   else
     at(f.nearbyAll,374,-112); at(f.nearbyFullNames,374,-140); at(f.nearbyShowLevel,540,-140); at(f.nearbyMarkSocial,374,-168)
+    if f.nearbyInInstances then at(f.nearbyInInstances,540,-168) end
     movedCard(f.nearbySettingsCard,12,-72,216); guideCard(-296)
     local y=-112
     for _,spec in ipairs({{f.nearbyBuffing,c.buffs,26},{f.nearbyRankUpgrades,c.upgrades,26},

@@ -1325,7 +1325,11 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="supplycheck" then B:ReportSupplies(); return
   elseif cmd=="restore" then B:RestoreHelpers(); return
   elseif cmd=="checkup" then B:ShowReport("checkup"); return
-  elseif cmd=="check" or cmd=="groupcheck" then B:ToggleGroupCheck(); return
+  elseif cmd=="check" or cmd=="groupcheck" then
+    -- Beta only: /bt check sample party|raid previews the quick strip without a group.
+    local kind=arg:lower():match("^sample%s*(%a*)")
+    if kind then B:PreviewGroupCheckStrip(kind) else B:ToggleGroupCheck() end
+    return
   elseif cmd=="combatprobe" then B:ArmCombatProbe(); return
   elseif cmd=="settings" and B.OpenOptionsCategory then B:OpenOptionsCategory(); return
   elseif cmd=="bind" then

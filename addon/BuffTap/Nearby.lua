@@ -404,7 +404,7 @@ function B:NearbyRecipientSafe(unit)
   return true
 end
 function B:NearbyEntry(unit,checkOnly)
-  if not self.db.nearbyEnabled or self.db.nearbyBuffing==false or not platesOn() or A.Combat() then return nil end
+  if not self:NearbyRunning() or self.db.nearbyBuffing==false or not platesOn() or A.Combat() then return nil end
   if not A.Text(unit) or not unit:match("^nameplate%d+$") then return nil end
   if self:Stealthed() then return nil end
   local guid=A.Call(UnitGUID,unit)
@@ -1037,8 +1037,21 @@ function B:TrackNearby(unit)
     self.nearbySerial=(self.nearbySerial or 0)+1; self.nearbyOrder[guid]=self.nearbySerial
   end
 end
+-- Dungeons and raids (1.34): the players around you are almost always your own group, which group
+-- buffing already covers, so Nearby pauses there unless "Show in dungeons and raids" is on. Opening the
+-- window yourself inside one still works until the next loading screen. Battlegrounds are unaffected.
+-- Party and raid buff requests list your own group's buffers there, so they keep Nearby running.
+function B:NearbyPausedHere()
+  if not self.db or self.db.nearbyInInstances==true or self.db.groupRequests==true or self.nearbyInstanceOverride then return false end
+  local inside,kind=false,nil
+  pcall(function() inside,kind=IsInInstance() end)
+  return inside==true and (kind=="party" or kind=="raid")
+end
+function B:NearbyRunning()
+  return self.db and self.db.nearbyEnabled==true and not self:NearbyPausedHere() or false
+end
 function B:SyncNearby()
-  local enabled=self.db and self.db.nearbyEnabled==true
+  local enabled=self:NearbyRunning()
   if enabled==self.nearbyRegistered then return end
   self.nearbyRegistered=enabled
   self.nearbyDisplay=nil; self.nearbyHovered=nil; self:CancelTimer("nearby-display")
@@ -1054,7 +1067,7 @@ function B:SyncNearby()
   if enabled and not A.Combat() then self:SeedNearby(); self:ScheduleNearbySettle() end
 end
 function B:ScheduleNearbySettle()
-  if A.Combat() or not self.db.nearbyEnabled then return end
+  if A.Combat() or not self:NearbyRunning() then return end
   for _,value in ipairs({{"nearby-settle",.25},{"nearby-late",.9}}) do
     self:StartTimer(value[1],value[2],function()
       if not B.db.nearbyEnabled or A.Combat() then return end
@@ -1669,6 +1682,9 @@ function B:UpdateNearbyWindow()
   if not self.db.nearbyEnabled and not self.nearbyUserOpened then
     if self.nearbyFrame then self.nearbyFrame:Hide() end; return
   end
+  if self.db.nearbyEnabled and self:NearbyPausedHere() then
+    if self.nearbyFrame then self.nearbyFrame:Hide() end; return
+  end
   ROW_HEIGHT=self:NearbyRowHeight()
   local width,rows,scale=self:NearbyLayout(); WIDTH,ROWS,HEIGHT=width,rows,29+rows*ROW_HEIGHT
   self:CreateNearbyWindow()
@@ -1874,11 +1890,13 @@ function B:ToggleNearby()
   if not self.db.nearbyEnabled and not self.db.nearbyIntroSeen and self.ShowNearbyIntro then self:ShowNearbyIntro(true); return end
   self.db.nearbyEnabled=not self.db.nearbyEnabled
   self.nearbyUserOpened=self.db.nearbyEnabled
+  if self.db.nearbyEnabled and self:NearbyPausedHere() then self.nearbyInstanceOverride=true end
   self:SyncNearby(); self.nearbySnapshot=nil; self:RequestRefresh("nearby shortcut",0)
   self:UpdateNearbyWindow()
 end
 function B:ShowNearbySetup()
   if A.Combat() then return end
+  if self:NearbyPausedHere() then self.nearbyInstanceOverride=true end
   self.nearbyUserOpened=true; self:SyncNearby(); self.nearbySnapshot=nil; self:UpdateNearbyWindow()
 end
 
@@ -1898,8 +1916,12 @@ frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
     end
     return
   end
+  if event=="PLAYER_ENTERING_WORLD" then B.nearbyInstanceOverride=nil end
   B:SyncNearby()
-  if not B.db.nearbyEnabled then return end
+  if not B:NearbyRunning() then
+    if B.db.nearbyEnabled and B.nearbyFrame and not A.Combat() then B.nearbyFrame:Hide() end
+    return
+  end
   if event=="UNIT_SPELLCAST_SUCCEEDED" then
     if A.Text(unit) and unit=="player" and B:NearbyResultSpell(spellID,true) then B:CancelTimer('nearby-result-fail'); B:SetNearbyResult("ok") end
     B:NearbyCastSucceeded(unit,spellID,message); return

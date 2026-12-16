@@ -1,3 +1,44 @@
+# BuffTap 1.34.0
+
+## Group check: quieter, smarter, and honest about who it could see
+
+Group check grew up in this release. It now stays out of your way until there is actually something to fix, and tells you exactly what that is.
+
+### A compact bar that only shows up when it matters
+
+If you turned on automatic display under **Conveniences > Group check**, you no longer get the full window popping up whenever you join a group. Instead, a small bar appears **only when someone is missing a buff or consumable**:
+
+- It lists each gap with a count, like **Fortitude 3 · Food 5**. Hover an entry to see who needs it; in raids the names are grouped by raid group, one line per group.
+- When the last buff goes out, it says **Everyone covered** and fades away. If nothing is missing, you never see it at all. If a buff wears off later, the bar comes back by itself.
+- **Report** posts the same short list to party or raid chat, **Details** opens the full Group check window, and the close button hides the bar until someone joins or leaves.
+- **Right-click** Food, Flask or Elixir on the bar to stop checking it, perfect for practice pulls. Tick it again in the full window.
+- Drag the bar wherever you like and it stays there. **Reset position** on the Group check card puts both the bar and the window back.
+- It waits a few seconds after you join a group or zone in, so it does not flash up while buffs are still loading, and it closes on the pull.
+
+### Never "ready" when someone wasn't checked
+
+Players who are out of range, offline, dead or whose buffs can't be read are shown as **Not checked**, by name, on the bar and in the window. The full window only shows the green **Everyone is covered** line when every player was actually checked, so you never pull thinking everyone is ready when somebody simply wasn't seen.
+
+### Blessings that make sense
+
+Blessings are now judged per class. Only blessings that suit a class count, so **Might on a mage, warlock or priest** and **Wisdom on a warrior or rogue** don't count toward their blessings. Group check names exactly what's missing, for example **Cora (Wisdom, Kings)**, in the bar, the window and the chat report.
+
+### Simpler choices
+
+Class buffs, blessings and party auras are always checked. The only checks you can switch off are **Food**, **Flask** and **Elixirs**. Group boxes now just show the auras a group has, without "No paladin aura" warnings.
+
+### Ready checks
+
+With **Open on ready check** turned on, party leaders, raid leaders and assists get the bar when something is missing, or a single line in their own chat when the whole group is covered.
+
+Opening Group check yourself with `/bt check` or Ctrl-click on the minimap button still gives you the full window.
+
+## Nearby takes a break in dungeons and raids
+
+Inside a dungeon or raid, the players around you are your own group, and group buffing already looks after them. Nearby now pauses there, hiding its window and stopping its scanning, and comes back as soon as you leave. Battlegrounds are unchanged, and if you've turned on **Party and raid** buff requests, Nearby keeps running so you can still ask your group. If you'd rather keep it anyway, turn on **Show in dungeons and raids** on the Nearby page, or simply open the window yourself while you're inside.
+
+Thanks to **Ollv3** for asking for Group check to stay out of the way when nothing is missing.
+
 # BuffTap 1.33.1
 
 ## Fix: settings sometimes opened to a blank page

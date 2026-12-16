@@ -78,15 +78,19 @@ local mode,players=B:ReadGroupCheck()
 assert(mode=='party' and #players==3)
 assert(#players[1].missing==0 and #players[1].active==4)
 assert(#players[2].missing==3 and players[2].name=='Mira Vale')
-refresh(); assert(B.coverageFrame and B.coverageFrame:IsShown())
-B.coverageFrame.scripts.OnEvent(nil,'UNIT_AURA','party2')
-advance(.6); assert(#B.coverageFrame.players==3)
+-- 1.34: automatic opening is the quick strip, after a settle delay, and never the full window.
+B:GroupCheckRosterChanged(); assert(not (B.groupCheckStrip and B.groupCheckStrip:IsShown()))
+advance(4.1); local s=B.groupCheckStrip
+assert(s and s:IsShown() and not (B.coverageFrame and B.coverageFrame:IsShown()))
+s.scripts.OnEvent(nil,'UNIT_AURA','party2')
+advance(.6); assert(#s.players==3)
 """)
 
 test('Parties do not open automatically unless parties are chosen', PARTY + """
 B.db.groupCheckAuto='raid'
-refresh(); assert(not (B.coverageFrame and B.coverageFrame:IsShown()))
-B.db.groupCheckAuto='all'; B:UpdateCoverageDisplay(); assert(B.coverageFrame:IsShown())
+B:GroupCheckRosterChanged(); advance(4.1); assert(not (B.groupCheckStrip and B.groupCheckStrip:IsShown()))
+B.db.groupCheckAuto='all'; B:GroupCheckRosterChanged(); advance(4.1)
+assert(B.groupCheckStrip:IsShown() and not (B.coverageFrame and B.coverageFrame:IsShown()))
 """)
 
 test('Out of range, offline, dead and unreadable members produce no missing claims', PARTY + """
@@ -119,28 +123,43 @@ local _,players=B:ReadGroupCheck()
 for _,p in ipairs(players) do assert(#p.missing==0 and #p.active==1 and p.blessings.have==1 and p.blessings.need==1) end
 """)
 
-test('Blessings: Light counts, Salvation does not, and each paladin present is one more blessing', PARTY + """
+test('Blessings: only Might, Wisdom and Kings count, one per paladin, named when missing', PARTY + """
 noConsumables()
 UnitLevel=function() return 60 end
 UnitClass=function(u) local c=u=='party2' and 'WARRIOR' or 'PALADIN'; return c,c end
--- Two paladins, no Kings seen: a paladin can use Might, Wisdom and Light, a warrior Might and Light, so both need 2.
+-- Two paladins, no Kings seen: a paladin can use Might and Wisdom (need 2), a warrior only Might (need 1).
+-- Light and Salvation are not blessings in Forever and never count.
 aura('player',19979,'Blessing of Light'); aura('player',25782,'Greater Blessing of Might')
 aura('party1',1038,'Salvation'); aura('party1',25782,'Greater Blessing of Might')
 aura('party2',25890,'Greater Blessing of Light')
 local _,players,ctx=B:ReadGroupCheck()
 assert(ctx.providers.paladins==2 and not ctx.providers.kingsSeen)
--- Class buffs off also turns off Blessings.
-B.db.groupCheckChecks.buffs=false; local _,off=B:ReadGroupCheck(); assert(not gapKeys(off[2]).blessing); B.db.groupCheckChecks.buffs=true
-_,players,ctx=B:ReadGroupCheck()
-assert(#players[1].missing==0 and players[1].blessings.have==2 and players[1].blessings.need==2)
+-- Class buffs (with Blessings) are always checked; an old saved "off" is ignored.
+B.db.groupCheckChecks.buffs=false; local _,on=B:ReadGroupCheck(); assert(gapKeys(on[2]).blessing); B.db.groupCheckChecks.buffs=nil
+assert(gapKeys(players[1]).blessing and players[1].blessings.have==1 and players[1].blessings.need==2,'Light is not a blessing')
 assert(gapKeys(players[2]).blessing and players[2].blessings.have==1,'Salvation is not a blessing')
-assert(gapKeys(players[3]).blessing and players[3].blessings.need==2 and players[3].blessings.have==1)
+assert(gapKeys(players[3]).blessing and players[3].blessings.need==1 and players[3].blessings.have==0)
 local lines=B:GroupCheckReportLines(players,ctx)
-assert(lines[1]:find('Mira (1/2)',1,true) and lines[1]:find('Lyra (1/2)',1,true), lines[1])
+assert(lines[1]:find('Mira (Wisdom)',1,true) and lines[1]:find('Lyra (Might)',1,true), lines[1])
 -- Kings seen on anyone raises what everyone should carry, after one re-read.
 aura('party2',20217,'Blessing of Kings')
 _,players,ctx=B:ReadGroupCheck()
-assert(ctx.providers.kingsSeen and players[3].blessings.have==2 and players[3].blessings.need==2 and not gapKeys(players[3]).blessing)
+assert(ctx.providers.kingsSeen and players[3].blessings.have==1 and players[3].blessings.need==2)
+assert(B.GroupCheckBlessingMissingText(players[3].blessings)=='Might')
+assert(B.GroupCheckBlessingMissingText(players[1].blessings)==B:Text('%d of %s'):format(1,'Wisdom/Kings'))
+""")
+
+test('Blessings that do not suit the class do not count', PARTY + """
+noConsumables()
+UnitLevel=function() return 60 end
+UnitClass=function(u) local c=u=='party2' and 'MAGE' or 'PALADIN'; return c,c end
+aura('player',20217,'Blessing of Kings')
+-- Might is wasted on a mage: Might plus Wisdom is still one of the two blessings a mage should carry.
+aura('party2',25782,'Greater Blessing of Might'); aura('party2',25894,'Greater Blessing of Wisdom')
+local _,players=B:ReadGroupCheck()
+local b=players[3].blessings
+assert(b.need==2 and b.have==1 and gapKeys(players[3]).blessing)
+assert(B.GroupCheckBlessingMissingText(b)=='Kings')
 """)
 
 test('Check pills choose which gaps are reported', PARTY + """
@@ -148,8 +167,9 @@ local _,players=B:ReadGroupCheck()
 local k=gapKeys(players[2]); assert(k.food and k.elixir and not k.flask and k.fort)
 B:SetGroupCheckCheck('buffs',false); B:SetGroupCheckCheck('flask',true); B:SetGroupCheckCheck('food',false)
 _,players=B:ReadGroupCheck()
-k=gapKeys(players[2]); assert(k.flask and k.elixir and not k.food and not k.fort and not k.motw)
-assert(B.db.groupCheckChecks.flask==true and B:GroupCheckChecks().buffs==false)
+-- 1.34: only consumables are optional; class buffs stay checked.
+k=gapKeys(players[2]); assert(k.flask and k.elixir and not k.food and k.fort)
+assert(B.db.groupCheckChecks.flask==true and B:GroupCheckChecks().buffs==true and B.db.groupCheckChecks.buffs==nil)
 """)
 
 test('Any supported elixir counts, not only Elixir of Ferocity', PARTY + """
@@ -168,6 +188,7 @@ local k=gapKeys(players[1]); assert(not k.food and not k.flask and k.elixir)
 
 test('Solo Conveniences command refuses to open Group check', """
 local B=BuffTap
+B.version='1.34.0' -- stable builds; betas open the sample party instead
 GetNumSubgroupMembers=function() return 0 end
 prints={}
 B:Options()
@@ -304,9 +325,8 @@ B:GroupCheckCellTooltip(cell)
 cell.scripts.OnClick(cell); assert(f.groupFilter==nil)
 -- Group boxes: the count fits, and the aura warning shortens only when it cannot fit beside the icons.
 for _,c in ipairs(f.cells) do if c.shown and c.count:GetText()~='' then assert(c.count:GetStringWidth()<=72) end end
-local g3,g6=f.cells[3].strip.warning:GetText(),f.cells[6].strip.warning:GetText()
-assert((g3==B:Text('No aura') or g3==B:Text('No paladin aura')) and f.cells[3].warnings[1]==B:Text('No paladin aura'))
-assert(g6==B:Text('No paladin aura'))
+-- 1.34: group boxes show only the auras a group has; missing auras are not flagged.
+for _,c in ipairs(f.cells) do if c.shown then assert((c.strip.warning:GetText() or '')=='' and #(c.warnings or {})==0) end end
 -- Unavailable players are named once in the footer.
 assert(f.footer:GetText():find('Hale',1,true) and f.footer:GetText():find('Delia',1,true))
 -- Raid-wide effects (Battle Shout, Trueshot, Moonkin) sit on one line; group boxes keep group-only effects.
@@ -364,7 +384,7 @@ local _,players,ctx=B:ReadGroupCheck()
 local g1={players[1],players[2]}; local g2={players[3],players[4]}
 local e1,w1=B:GroupCheckPartyStrip(g1,ctx)
 local keys={}; for _,e in ipairs(e1) do keys[e.effect.key]=e.confirmed end
-assert(keys.shout==false and keys.trueshot==true and w1[1]==B:Text('No paladin aura'))
+assert(keys.shout==false and keys.trueshot==true and #w1==0)
 local e2=B:GroupCheckPartyStrip(g2,ctx)
 keys={}; for _,e in ipairs(e2) do keys[e.effect.key]=true end
 assert(keys.paladin and not keys.embrace and not keys.shout)
@@ -420,17 +440,19 @@ assert(not B:OpenGroupCheck() and not f:IsShown())
 test('Ready check opens only for leaders and assists when opted in', RAID + """
 B.db.helperCoverage=false
 local events=B.groupCheckEvents
-events.scripts.OnEvent(nil,'READY_CHECK'); assert(not (B.coverageFrame and B.coverageFrame:IsShown()))
+local function strip() return B.groupCheckStrip and B.groupCheckStrip:IsShown() end
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(not strip())
 B.db.groupCheckReadyCheck=true
 UnitIsGroupLeader=function() return false end; UnitIsGroupAssistant=function() return false end
-events.scripts.OnEvent(nil,'READY_CHECK'); assert(not (B.coverageFrame and B.coverageFrame:IsShown()))
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(not strip())
 UnitIsGroupAssistant=function() return true end
-events.scripts.OnEvent(nil,'READY_CHECK'); assert(B.coverageFrame:IsShown())
-B.coverageFrame:Hide()
+-- 1.34: a ready check shows the quick strip (even with automatic display off), never the full window.
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(strip() and not (B.coverageFrame and B.coverageFrame:IsShown()))
+B.groupCheckStrip:Hide()
 IsInRaid=function() return false end; GetNumSubgroupMembers=function() return 2 end
-events.scripts.OnEvent(nil,'READY_CHECK'); assert(not B.coverageFrame:IsShown())
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(not strip())
 UnitIsGroupLeader=function() return true end
-events.scripts.OnEvent(nil,'READY_CHECK'); assert(B.coverageFrame:IsShown())
+events.scripts.OnEvent(nil,'READY_CHECK'); assert(strip())
 """)
 
 test('Slash command and Ctrl-click toggle Group check', PARTY + """
@@ -461,12 +483,12 @@ assert(B.db.helperCoverage and f.groupCheckAuto:IsEnabled())
 f.groupCheckReady:SetChecked(true); f.groupCheckReady.scripts.OnClick(f.groupCheckReady); assert(B.db.groupCheckReadyCheck==true)
 -- Checks are toggled in the window; the rows and report follow at once.
 B:OpenGroupCheck(); local w=B.coverageFrame
--- Five labelled checkboxes; Blessings are part of Class buffs.
-assert(#w.toggles==5 and w.toggles[1].groupCheckKey=='buffs' and w.toggles[1]:GetChecked())
-local flask=w.toggles[4]; assert(flask.groupCheckKey=='flask' and not flask:GetChecked())
-flask:SetChecked(true); flask.scripts.OnClick(flask); assert(B:GroupCheckChecks().flask==true and w.toggles[4]:GetChecked())
-local elixirs=w.toggles[5]; elixirs:SetChecked(false); elixirs.scripts.OnClick(elixirs); assert(B:GroupCheckChecks().elixirs==false and not w.toggles[5]:GetChecked())
+-- 1.34: three labelled checkboxes, consumables only; class buffs and auras are always checked.
+assert(#w.toggles==3 and w.toggles[1].groupCheckKey=='food' and w.toggles[1]:GetChecked())
+local flask=w.toggles[2]; assert(flask.groupCheckKey=='flask' and not flask:GetChecked())
+flask:SetChecked(true); flask.scripts.OnClick(flask); assert(B:GroupCheckChecks().flask==true and w.toggles[2]:GetChecked())
+local elixirs=w.toggles[3]; elixirs:SetChecked(false); elixirs.scripts.OnClick(elixirs); assert(B:GroupCheckChecks().elixirs==false and not w.toggles[3]:GetChecked())
 for _,item in ipairs(w.visible or {}) do assert(item.column.key~='elixir') end
-local last=w.toggles[5].__draw.points[#w.toggles[5].__draw.points]; assert(last[2]+20+60<=592-12)
+local last=w.toggles[3].__draw.points[#w.toggles[3].__draw.points]; assert(last[2]+20+60<=592-12)
 B.db.groupCheckX,B.db.groupCheckY=100,50; f.groupCheckReset.scripts.OnClick(); assert(B.db.groupCheckX==nil and B.db.groupCheckY==nil)
 """)
