@@ -1,3 +1,20 @@
+# BuffTap 1.34.1
+
+### Fixed
+
+- **Tanks/Healers role mode never applied to you.** `RecipientAllowed` (`Engine.lua`) routes the `player` roster entry through `SelfRecipientAllowed` only, while every other member goes through `GroupRecipientAllowed`, which applies `BuffRoleMode`. So with a single-target buff such as Thorns set to Tanks, the "Also on me" switch (`buffSelf`) alone decided: on, you got it even when you were not a tank; off, you never got it even when you were. This affected parties and raids alike, since the raid roster also represents you as the `player` entry. Reported on CurseForge by Nangz.
+- `SelfRecipientAllowed` now checks the buff's role mode first: in a party or raid with Tanks or Healers chosen, you qualify only while `UnitRole("player")` matches (role mark, assigned group role, raid main tank assignment, or the tank-aura guess when enabled), and `buffSelf` is not consulted. By class mode still honours `buffSelf`. Solo is unchanged: you always qualify. The same function feeds the combat expiry plan (`CombatExpiry.lua`) and broadcast recipient safety, so both follow the fix.
+- The click-time role recheck (`BuffTap.lua` PreClick) now covers an action aimed at you, not only other members, so a cast is cancelled if your role changes between selection and click.
+
+### Changed
+
+- Groups page (`Options.lua`): "Also on me" is hidden while Tanks or Healers is chosen for a buff, and the rows below close the gap in both layout passes. Its help text now says your own role decides in that mode (all nine locales updated).
+
+### Tests
+
+- New `tests/test_self_role_1341.py` (11 tests: party and raid, tank and not tank, Also on me on and off, raid main tank assignment, Healers mode with Dampen Magic, By class mode, solo, role lost before the click, and the hidden switch), registered in `tests/run_release.py`. Seven of them fail against 1.34.0 and all pass with the fix.
+- Full release suite on the final 1.34.1 source (mocked Lua 5.1): 4,879 PASS / 0 FAIL (`docs/reviews/1.34.1-full-suite.txt`). Not tested in the live WoW Forever client.
+
 # BuffTap 1.34.0
 
 ### Added

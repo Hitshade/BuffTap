@@ -3632,7 +3632,7 @@ function B:Options()
         row.selfCheck:SetSize(20,20)
         -- The switch track is wider than this small control: keep the label clear of it.
         if row.selfCheck.Text then row.selfCheck.Text:ClearAllPoints(); row.selfCheck.Text:SetPoint("LEFT",row.selfCheck,"LEFT",42,0) end
-        addHelp(row.selfCheck,"Also on me","Cast this buff on yourself too while you are in a group. Turn it off for buffs meant for others, such as Thorns for your tank. When you are solo you always get it.")
+        addHelp(row.selfCheck,"Also on me","Cast this buff on yourself too while you are in a party or raid. Turn it off for buffs meant for others. When you are solo you always get it. With Tanks or Healers chosen, your own role decides instead.")
         row.filterHint=label(row,"",8,-243,"GameFontDisableSmall",450)
         row.classes={}
         for i,class in ipairs(B.RecipientClasses) do
@@ -3704,6 +3704,8 @@ function B:Options()
       for _,c in pairs(row.classes) do c:SetEnabled(true); c:SetAlpha(1); c:SetShown(byClass) end
       row.allClasses:SetShown(byClass); row.resetClasses:SetShown(byClass)
       local lift=byClass and 0 or 66
+      -- In Tanks/Healers mode your own role decides, so "Also on me" has nothing to do.
+      if not byClass then row.selfCheck:Hide(); lift=lift+27 end
       row.selfCheck:ClearAllPoints(); row.selfCheck:SetPoint("TOPLEFT",8,-216+lift)
       row.filterHint:ClearAllPoints(); row.filterHint:SetPoint("TOPLEFT",8,-243+lift)
       row.needLabel:ClearAllPoints(); row.needLabel:SetPoint("TOPLEFT",8,-263+lift)
@@ -4425,7 +4427,8 @@ function B:UpdateGroupCapabilityOptions()
     row.filterHint:Hide()
     put(row.selfCheck,8,rowsY)
     put(row.allClasses,262,rowsY-1); put(row.resetClasses,354,rowsY-1)
-    local next=rowsY-32
+    -- Tanks/Healers mode hides "Also on me", so nothing sits in its slot.
+    local next=(byClass or row.selfCheck:IsShown()) and rowsY-32 or rowsY
     if row.needLabel:IsShown() then put(row.needLabel,8,next); put(row.need,104,next); next=next-32
     elseif row.needLink:IsShown() then put(row.needLink,8,next); next=next-32 end
     if row.showOwn then

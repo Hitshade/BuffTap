@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.34.0"
+B.version = "1.34.1"
 B.API = {}
 local A = B.API
 
@@ -2364,9 +2364,19 @@ function B:RecipientAllowed(b,entry)
 end
 -- "Also on me" (Groups page, per party/raid setup): off means a buff you cast on others, such as
 -- Thorns for the tank, is not cast on you while you are in a group. Solo, you always get it.
+-- Tanks/Healers mode treats you like every other member in parties and raids: you get the buff
+-- only while your own role matches, and "Also on me" does not apply (1.34.1, Nangz report).
 function B:SelfRecipientAllowed(b,context)
   if self:IsBroadcastBuff(b) then return true end
   if not context and A.Call(IsInGroup)~=true then return true end
+  local mode=self:BuffRoleMode(b,context)
+  if mode~="class" then
+    if not context or A.Call(IsInGroup)==true then
+      local role=self:UnitRole("player")
+      return (mode=="tank" and role=="TANK") or (mode=="healer" and role=="HEALER")
+    end
+    return true
+  end
   local map=self:GroupPreference("buffSelf",context)
   return not (type(map)=="table" and map[self:RootKey(b)]==false)
 end

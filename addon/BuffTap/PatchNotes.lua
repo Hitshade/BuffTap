@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.1",title="Tank-only buffs and you",items={
+  "Buffs set to go to Tanks or Healers on the Groups page, such as Thorns for your tank, now treat you like everyone else in your party or raid. You get the buff only while you are marked as a tank or healer yourself, and it skips you when you are not.",
+  "Also on me now only matters when a buff goes out by class, so it is hidden while Tanks or Healers is chosen. When you are solo you still always get the buff.",
+  "Thanks to Nangz for reporting that Thorns kept landing on them, or never did, no matter how Also on me was set."}},
  {version="1.34.0",title="Group check, quieter and smarter",items={
   "Group check now stays out of the way until it has something to tell you. Instead of opening the full window by itself, a small bar appears only when someone in your group is missing a buff or consumable, such as Fortitude 3 or Food 5. Hover an entry to see who needs it, listed by raid group in raids.",
   "When the last buff is handed out, the bar says Everyone covered and fades away. If nothing is missing, you never see it. If a buff wears off later, it comes back by itself. Drag it anywhere you like and it stays there.",
@@ -51,10 +55,6 @@ B.PatchNotes={
   "Corrected weakest-first ordering for consumables with shared stat bonuses and cleaned up the picker fallback label.",
   "Consumable choices follow the selected scenario and spec. Buff requests keep accented characters intact.",
   "Thanks to user_8o4xyajxbiv95cu3 for the feedback on Supplies."}},
- {version="1.32.9",title="Patch notes layout fix",items={
-  "Choose the language for buff requests and thank-you whispers under Customization > Interface. English includes known buff names, even on a translated game client.",
-  "Thanks to GhostvOne for reporting the outgoing message language issue.",
-  "The recent-updates notice and release link now stay clear of the scrolling patch notes."}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

@@ -1,3 +1,18 @@
+# BuffTap 1.34.1
+
+## Tank-only buffs now respect your own role
+
+If you set a buff to go to **Tanks** (or **Healers**) on the Groups page, such as a druid's Thorns for the tank, BuffTap used to ignore your own role. Depending on how **Also on me** was set, you either always got the buff or never did, even when you were the tank yourself.
+
+Now you're treated like everyone else in your party or raid:
+
+- You get the buff only while you're marked as a tank (or healer). If someone else is tanking, it goes to them and skips you.
+- Your role comes from the same places as everyone else's: the role you mark, your group role, or the raid's main tank assignment.
+- **Also on me** only matters when a buff goes out by class, so it's hidden while Tanks or Healers is chosen.
+- Solo, you still always get the buff.
+
+Thanks to **Nangz** for reporting it.
+
 # BuffTap 1.34.0
 
 ## Group check: quieter, smarter, and honest about who it could see

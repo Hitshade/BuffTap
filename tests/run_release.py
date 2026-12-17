@@ -128,6 +128,7 @@ import test_food_status
 import test_maintenance_1248
 import test_release_1222
 import test_release_1223
+import test_self_role_1341
 import test_release_1224
 import test_combat_probe
 import test_nearby_motion
