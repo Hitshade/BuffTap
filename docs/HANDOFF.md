@@ -1,6 +1,6 @@
 ## Active Baton
 - **Active owner:** Claude (1.34.1 in progress) | **Base:** `efb65e6` | **Target:** 1.34.1
-- **Current goal:** ship 1.34.1 (owner approved: fix in parties and raids, build, publish, reply to Nangz). 1.34.0 is on GitHub (Latest) and on CurseForge (file 10350273, Approved). Ollv3 reply posted.
+- **Current goal:** finish 1.34.1: CurseForge upload and Nangz reply (owner approved). GitHub release done. 1.34.0 is on GitHub (Latest) and on CurseForge (file 10350273, Approved). Ollv3 reply posted.
 - **Latest artifact:** `_releases/BuffTap-1.34.1.zip`, SHA-256 `104ff938e9e81ce3994e4712666a650b0053e5ca20f415a3f39658ffdaf44df3`.
 - CurseForge description revised for 1.34.0 with owner approval (2026-12-16, "Changes saved successfully", public page checked): Group check section rewritten around the missing-buffs bar and moved after "Your buffs, your priorities"; opener and Raid leaders lines updated; Nearby dungeon/raid pause sentence; captions under the Group check and Nearby images; combat-cleanse caveat shortened to one plain line in Good to know; settings-search tip moved to Good to know; straight apostrophes. Local `_curseforge/CURSEFORGE-DESCRIPTION.md` matches; previous copy kept as `CURSEFORGE-DESCRIPTION-before-1.34.0-review-2026-12-16.md`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
@@ -14,7 +14,8 @@
 - Full release suite (mocked Lua 5.1, final 1.34.1 source): 4,879 PASS / 0 FAIL, `docs/reviews/1.34.1-full-suite.txt`. Not tested in the live client.
 - Package: `_releases/BuffTap-1.34.1.zip`, 169 files, 8,317,783 bytes, SHA-256 `104ff938e9e81ce3994e4712666a650b0053e5ca20f415a3f39658ffdaf44df3`.
 - Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`: 169 byte-verified files; backup `_releases/betas/installed-before-1.34.1-20261216-225138.zip`; WTF/SavedVariables not touched.
-- Remaining: commit/tag/push, GitHub release, CurseForge upload, Nangz reply (draft `_curseforge/reply-nangz-thorns-1.34.1.txt`).
+- Published: commit `82024a7302f5d94f0cb98d0490e65159d98db025`, tag `v1.34.1`, pushed to `main`. GitHub release 485809420 (Latest), asset 893862972, downloaded asset SHA-256 matches. Receipt `_releases/receipts/BuffTap-1.34.1-github.json`.
+- Remaining: CurseForge upload (blocked: Claude in Chrome not connected, built-in browser not signed in to CurseForge), then Nangz reply (draft `_curseforge/reply-nangz-thorns-1.34.1.txt`, post only after the file is live).
 
 ## CurseForge comment triage: Nangz, Thorns "you" checkbox (2026-12-16, Claude)
 - Comment (1 hour old at check): for Thorns the "you" checkbox has faulty logic; wants Thorns on tanks in a group, not on self unless self is the tank.
