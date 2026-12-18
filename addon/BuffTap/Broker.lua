@@ -4,7 +4,11 @@ local _,B=...
 local A=B.API
 local function lib(name) return LibStub and LibStub:GetLibrary(name,true) end
 local function click(_,mouseButton)
-  if mouseButton=="LeftButton" and A.Call(IsShiftKeyDown)==true and B.ToggleNearby then B:ToggleNearby(); return end
+  if mouseButton=="LeftButton" and A.Call(IsShiftKeyDown)==true and B.ToggleNearby then
+    if not A.Combat() and B.db.nearbyEnabled and B:NearbyPausedHere() then B:ShowNearbySetup()
+    else B:ToggleNearby() end
+    return
+  end
   if mouseButton=="LeftButton" and A.Call(IsControlKeyDown)==true and B.ToggleGroupCheck then B:ToggleGroupCheck(); return end
   if mouseButton=="RightButton" and B.ShowQuickMenu then B:ShowQuickMenu(); return end
   if A.Combat() then B.Print(B:Text("Settings are available after combat.")); return end

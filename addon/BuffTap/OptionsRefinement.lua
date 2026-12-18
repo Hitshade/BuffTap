@@ -506,6 +506,11 @@ function B:RefineNearbyPage(ui,tabs)
   local f=self.options; local p=f.pages[tabs.Nearby]; clearPage(p)
   headerSwitch(f.nearbyEnable,p)
   f.nearbySettingsCard=section(ui,p,"Player list",12,-72,692,216)
+  f.nearbyTargetLink=ui.button(p,"Target buff settings",28,-424,176,function()
+    if not A.Combat() then B:LinkNavigate(function() f.selectTab(tabs.Target) end) end
+  end); f.nearbyTargetLink:SetHeight(26)
+  ui.help(f.nearbyTargetLink,B:Text("Target buff settings"),B:Text("Buff offers use your Target preferences for strangers and Groups settings for party or raid members. Outdoor PvP protection still applies."))
+  f.nearbyTargetLink.searchCoverageExclusion="Shortcut to existing buff preferences on the Target page."
   f.nearbyLookLink=ui.button(p,"Window appearance",520,-80,168,function() if A.Combat() then return end; B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView("nearby") end) end); f.nearbyLookLink:SetHeight(20)
   -- Friend alerts and their sound live under Customization > Default sounds; this is the way there from the list.
   f.nearbyFriendSound=ui.button(p,"Friend sound",520,-110,120,function() if A.Combat() then return end; B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end) end); f.nearbyFriendSound:SetHeight(24)

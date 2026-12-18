@@ -1932,6 +1932,10 @@ B.Locales["itIT"]={
   ["different"]="diverso",
   ["No oil or stone selected."]="Nessun olio o pietra selezionato.",
   ["font unavailable on this client"]="carattere non disponibile su questo client",
+  ["Assign to myself"]="Assegna a me",
+  ["Could not assign Oath to yourself."]="Impossibile assegnarti il giuramento.",
+  ["Target buff settings"]="Potenziamenti bersaglio",
+  ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Scegli se il potenziamento segue il tuo ruolo, ti include sempre o ti esclude. Gruppo e incursione salvano scelte separate.",
 }
 end
 if B.LocaleLoaders then

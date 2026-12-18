@@ -52,6 +52,7 @@ add("groups.buff",2,nil,"Per-buff customization","groupEachCard","class tank hea
 add("groups.pets",2,nil,"Buff pets","buffPets","pet group",nil,nil)
 add("groups.ready",2,nil,"Top up at ready checks","readyTopUp","ready check group",nil,nil)
 add("groups.role",2,nil,"Guess tanks from stance","roleGuess","tank healer role stance",nil,nil)
+add("groups.self",2,nil,"On me","groupRoleSelf","tank healer role cast on myself self include exclude","Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices.",nil)
 add("groups.paladin",2,nil,"Party blessings","blessingCardB","paladin class blessing kings wisdom might same everyone by class follow raid defaults group tank healer role order priority",nil,"PALADIN")
 add("groups.exceptions",2,nil,"Player exceptions","blessingCardB","paladin wisdom blessing exception remember player","Expand a class row to choose a player's blessing and Remember it.","PALADIN")
 add("groups.greater",2,nil,"Use Greater Blessings","blessingSmart","paladin greater reagent blessing kings wisdom might sanctuary group version",nil,"PALADIN")
@@ -371,7 +372,7 @@ local function hit(text,token)
  end
 end
 local nearbyRequirements={["nearby.buff"]="buffs",["nearby.rest"]="actions",["nearby.short"]="short",["nearby.rank"]="upgrades",["nearby.favor"]="buffs",["nearby.mana"]="actions",["nearby.pvp"]="actions"}
-local groupCapRequirements={["groups.smart"]="pairs",["groups.threshold"]="pairs",["groups.pets"]="pets",["groups.ready"]="maintenance",["groups.role"]="roles"}
+local groupCapRequirements={["groups.smart"]="pairs",["groups.threshold"]="pairs",["groups.pets"]="pets",["groups.ready"]="maintenance",["groups.role"]="roles",["groups.self"]="roles"}
 local legacyContextCategory={["buffs.context"]="buffs",["buffs.solo"]="buffs",["consumables.context"]="consumables",["consumables.solo"]="consumables",["weapons.context"]="weapons",["weapons.solo"]="weapons",["buffs.reset"]="buffs",["consumables.reset"]="consumables",["weapons.reset"]="weapons"}
 local function applicable(e)
  local class=A.Class("player")
@@ -379,7 +380,7 @@ local function applicable(e)
  if (e.id=="cleanse.revive" or e.id=="cleanse.order") and not B:CanConfigureRevive() then return false end
  if e.id=="cleanse.order" and not B:CanCleanseAnything() then return false end
  if (e.tab==2 or e.tab==3) and not e.id:match("^page%.") and not B:HasTargetedGroupBuffs() then return false end
- if (e.id=="groups.pets" or e.id=="groups.ready") and class=="PALADIN" then return false end
+ if (e.id=="groups.pets" or e.id=="groups.ready" or e.id=="groups.self") and class=="PALADIN" then return false end
  local groupCap=groupCapRequirements[e.id]
  if groupCap and class~="PALADIN" and B.ClassGroupCapabilities then
   if not B:ClassGroupCapabilities()[groupCap] then return false end
@@ -398,6 +399,12 @@ end
 local function resolve(path)
  if not path then return nil end
  local f=B.options
+ if path=="groupRoleSelf" then
+  for _,row in ipairs(f.assignRows or {}) do
+   if row.def and row.def.key==f.selectedAssignment and row.roleSelf:IsShown() then return row.roleSelf end
+  end
+  return f.groupEachCard
+ end
  local alternatives={groupEachCard=f.groupEachCard or f.blessingCardB,groupEnable=f.groupEnable or f.blessingGroupEnable,smartGroup=f.smartGroup or f.blessingSmart,groupNeedSlider=f.groupNeedSlider or f.blessingThreshold,groupCasting=f.groupCasting or f.blessingCasting,assignmentListTitle=f.assignmentListTitle or f.blessingIntro,groupSharedTitle=f.groupSharedTitle or f.blessingIntro,roleGuess=f.roleGuess or f.blessingRoleGuess}
  if alternatives[path] then return alternatives[path] end
  local node=f
@@ -587,7 +594,7 @@ function B:LinkNavigate(go)
  if not ok then error(err,0) end
  if f.activeTab==state.tab and f.appearanceView==state.appearance and self.cleanseView==state.cleanse and self.buffsHelpersView==state.helpers then return end
  state.fromLink=true
- f.settingsBack=state; f.settingsNotice:SetText(""); f.settingsBackButton:Show()
+ f.settingsBack=state; f.settingsNotice:SetText(""); if f.settingsNoticePanel then f.settingsNoticePanel:Hide() end; f.settingsBackButton:Show()
 end
 function B:ClearSettingsHighlight() hideHighlight() end
 -- Called when building search fails: hide whatever was built and keep every page working.
@@ -777,6 +784,7 @@ helpGroups={
  ["Add player"]={"black.add"},
  ["Allow on friendly targets"]={"target.spells"},
  ["Also on me"]={"groups.buff"},
+ ["Always include me"]={"groups.self"},
  ["Buff recipient"]={"look.buff.text"},
  ["Buff requests"]={"requests.enable"},
  ["By class"]={"groups.buff"},
@@ -789,6 +797,7 @@ helpGroups={
  ["Elixirs"]={"cons.elixir"},
  ["Flash once, then settle"]={"look.buff.effect"},
  ["Follow my minimap choice"]={"helpers.tracking"},
+ ["Follow my role"]={"groups.self"},
  ["Group count"]={"look.buff.text"},
  ["Healers"]={"groups.buff"},
  ["Healers in this class"]={"groups.exceptions"},
@@ -804,6 +813,7 @@ helpGroups={
  ["Remind me to enable tracking"]={"helpers.tracking"},
  ["Reset thank-you message"]={"thanks.message"},
  ["Show reminder button"]={"look.buff.layout"},
+ ["Skip me"]={"groups.self"},
  ["Soulstone target"]={"helpers.soulstone"},
  ["Stop tracking"]={"sup.stock"},
  ["Tanks"]={"groups.buff"},

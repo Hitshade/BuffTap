@@ -58,3 +58,44 @@ assert(B:GroupRoleSelfChoice(row.def,'Party')=='include')
 B:GroupSettings('Party',true).group=false; B:Options()
 assert(row.selfCheck:IsShown() and not row.roleSelf:IsShown())
 """)
+
+test('Secondary Thorns click clears its payload if the selected tank loses the role', P+"""
+B.db.buffs.motw=true; B.db.buffQueue=true; refresh()
+local q
+for _,button in pairs(B.queueButtons) do if button.action and button.action.key=='thorns' then q=button; break end end
+assert(q and q.action.target=='party2' and q:GetAttribute('spell')==467)
+assert(B:UnitRole('party2')=='TANK'); B.db.roleMarks['Player-party2']=nil
+q.scripts.PreClick(q,'LeftButton',false)
+assert(q:GetAttribute('type1')==nil and not q:IsShown())
+""")
+
+test('Secondary Thorns click respects a newly set Skip me choice', P+"""
+B.db.buffs.motw=true; B.db.buffQueue=true
+B:GroupSettings('Party',true).buffRoleSelf={thorns='include'}; refresh()
+local q
+for _,button in pairs(B.queueButtons) do if button.action and button.action.key=='thorns' then q=button; break end end
+assert(q and q.action.target=='player')
+B:GroupSettings('Party',true).buffRoleSelf.thorns='skip'
+q.scripts.PreClick(q,'LeftButton',false)
+assert(q:GetAttribute('type1')==nil)
+""")
+
+test('Legacy group imports do not borrow a local On me choice', P+"""
+B.db.buffRoleSelf={thorns='skip'}
+assert(B:ImportSettings('BuffTap1:DRUID:{"class"={"groupContextSettings"={"Party"={"group"=T;};"Raid"={"group"=T;};};};"shared"={};}'))
+local thorns=B:FindBuff('thorns')
+assert(B:GroupRoleSelfChoice(thorns,'Party')=='role' and B:GroupRoleSelfChoice(thorns,'Raid')=='role')
+""")
+
+test('On me search finds the recipient setting and changing group view closes the dropdown', P+"""
+B:GroupSettings('Raid',true).group=true; B:GroupSettings('Raid',true).buffRoles={thorns='tank'}
+B:Options(); local f=B.options; f.selectTab(2); f.selectedAssignment='thorns'; B:Options()
+local row
+for _,candidate in ipairs(f.assignRows) do if candidate.def.key=='thorns' then row=candidate end end
+assert(row and row.roleSelf:IsShown()); row.roleSelf.scripts.OnClick(row.roleSelf); assert(row.roleSelf.menu:IsShown())
+f.groupRaid.scripts.OnClick(f.groupRaid); assert(row.roleSelf:IsShown() and not row.roleSelf.menu:IsShown())
+for _,term in ipairs({'On me','Follow my role','Always include me','Skip me'}) do
+  local found=false; for _,result in ipairs(B:FindSettings(term)) do if result.entry.id=='groups.self' then found=true end end
+  assert(found,term)
+end
+""")

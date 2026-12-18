@@ -31,3 +31,22 @@ test('Party and raid buff requests keep Nearby running in dungeons', base+"""
 B.db.groupRequests=true
 enter('party'); assert(f:IsShown() and B:NearbyRunning())
 """)
+
+test('Party and raid requests immediately start and stop Nearby while inside a dungeon', base+"""
+enter('party'); assert(not B.nearbyRegistered)
+B:Options(); local c=B.helperWindow.groupRequestEnable
+c:SetChecked(true); c.scripts.OnClick(c)
+assert(B.db.groupRequests and B.nearbyRegistered and f:IsShown())
+c:SetChecked(false); c.scripts.OnClick(c)
+assert(not B.db.groupRequests and not B.nearbyRegistered and not f:IsShown())
+combat=true; c:SetChecked(true); c.scripts.OnClick(c)
+assert(not c:GetChecked() and not B.db.groupRequests)
+""")
+
+test('Shift-left-click on the minimap opens paused Nearby on the first click', base+"""
+enter('party'); assert(B.db.nearbyEnabled and not f:IsShown())
+IsShiftKeyDown=function() return true end
+local b=LibStub('LibDBIcon-1.0'):GetMinimapButton('BuffTap')
+b.dataObject.OnClick(b,'LeftButton'); assert(B.db.nearbyEnabled and B.nearbyInstanceOverride and f:IsShown())
+enter('party'); assert(B.db.nearbyEnabled and not f:IsShown())
+""")

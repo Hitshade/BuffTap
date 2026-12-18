@@ -816,7 +816,16 @@ B:RegisterRefreshHook("pass",function(self)
   if A.Combat() or not self.db or not self.db.enabled then
     self.helperThankSeen=nil
     if self.coverageFrame then self.coverageFrame:Hide() end
+    if not self.db or not self.db.enabled then
+      self.groupCheckWasDisabled=true
+      if self.groupCheckStrip and self.groupCheckStrip:IsShown() then self.groupCheckStrip:Hide() end
+      self:CancelTimer("group-check-strip"); self:CancelTimer("group-check-idle")
+    end
     return
+  end
+  if self.groupCheckWasDisabled then
+    self.groupCheckWasDisabled=nil
+    if self:GroupCheckIdleWanted() then self:ScheduleGroupCheckStrip() end
   end
   if self:HelperEnabled("helperDiscovery") and self.helperDiscoverDirty then self:DiscoverConsumables() end
   if self:HelperEnabled("helperThanks") and not self.helperThankSeen then self:ObserveSoloThanks() end

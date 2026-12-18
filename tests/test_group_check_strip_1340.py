@@ -253,3 +253,23 @@ local old=IsInRaid; IsInRaid=function() calls=calls+1; return old() end
 B:UpdateCoverageDisplay(); assert(calls==0)
 IsInRaid=old
 """)
+
+test('Closing live Group check dismisses the strip, and closing a preview does not', PARTY+"""
+assert(B:OpenGroupCheck()); local f=B.coverageFrame
+f.close.scripts.OnClick(f.close); B:GroupCheckRosterChanged(); advance(4.2)
+assert(B.groupCheckDismissed and B.groupCheckDismissedRoster==B:GroupCheckRosterSignature() and not strip())
+B.groupCheckDismissed=nil; B.groupCheckDismissedRoster=nil; B.version='1.34.3-beta2'
+assert(B:OpenGroupCheck('party')); f.close.scripts.OnClick(f.close)
+assert(not B.groupCheckDismissed)
+""")
+
+test('Group check everywhere updates outdoors immediately and disabling hides the strip', PARTY+"""
+IsInInstance=function() return false,'none' end
+B:Options(); local c=B.options.groupCheckEverywhere
+B:UpdateGroupCheckStrip(); assert(strip() and not chipKeys().food)
+c:SetChecked(true); c.scripts.OnClick(c); assert(strip() and chipKeys().food)
+c:SetChecked(false); c.scripts.OnClick(c); assert(not chipKeys().food)
+B:ScheduleGroupCheckStrip(); B.db.enabled=false; refresh()
+assert(not strip() and not B.timers['group-check-strip'] and not B.timers['group-check-idle'])
+B.db.enabled=true; refresh(); advance(4.2); assert(strip())
+""")

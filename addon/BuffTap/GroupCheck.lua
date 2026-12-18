@@ -118,14 +118,15 @@ local function blessingState(class,providers,present)
 end
 
 -- "Light, Kings" when all of them are needed, otherwise "1 of Light/Kings".
-local function blessingMissingText(b)
+local function blessingMissingText(b,text)
   if not b or b.need<=0 or b.have>=b.need then return nil end
+  text=text or L
   local names={}
-  for _,kind in ipairs(b.missing or {}) do names[#names+1]=L(BLESSING_NAMES[kind] or kind) end
+  for _,kind in ipairs(b.missing or {}) do names[#names+1]=text(BLESSING_NAMES[kind] or kind) end
   if #names==0 then return b.have.."/"..b.need end
   local short=b.need-b.have
   if short>=#names then return table.concat(names,", ") end
-  return L("%d of %s"):format(short,table.concat(names,"/"))
+  return text("%d of %s"):format(short,table.concat(names,"/"))
 end
 B.GroupCheckBlessingMissingText=blessingMissingText
 
@@ -145,21 +146,15 @@ function B:GroupCheckContext(forceInstance)
     local ids,names=self:BuffCoverage(def,{id=spellID,name=name})
     local check={ids=ids,names=names,def=def,minLevel=required[def.key],spellID=spellID,name=name,icon=def.icon}
     ctx.tracked[#ctx.tracked+1]=check
-    if check.minLevel and checks.buffs then
+    if def.key=="spirit" and checks.buffs then
+      local maxRank=def.ranks[#def.ranks]
+      local maxName=spellName(maxRank,def.name)
+      check.extraName=A.Fold(maxName)
+      ctx.columns[#ctx.columns+1]={key="spirit",name=maxName,short=L(shortName.spirit),icon=def.icon,def=def,talent=true,
+        provider="PRIEST",minLevel=30,chatName=self:ChatSpellName(maxRank,maxName) or maxName}
+    elseif check.minLevel and checks.buffs then
       ctx.columns[#ctx.columns+1]={key=def.key,name=name,short=L(shortName[def.key]),icon=def.icon,def=def,
         provider=def.class,minLevel=check.minLevel,chatName=self:ChatSpellName(spellID,name) or name}
-    end
-  end
-  if checks.buffs then
-    for _,def in ipairs(self.Buffs or {}) do
-      if def.key=="spirit" then
-        local spellID=def.ranks[#def.ranks]
-        local name=spellName(spellID,def.name)
-        local ids,names=self:BuffCoverage(def,{id=spellID,name=name})
-        ctx.tracked[#ctx.tracked+1]={ids=ids,names=names,def=def,minLevel=30,spellID=spellID,name=name,icon=def.icon}
-        ctx.columns[#ctx.columns+1]={key="spirit",name=name,short=L(shortName.spirit),icon=def.icon,def=def,talent=true,
-          provider="PRIEST",minLevel=30,chatName=self:ChatSpellName(spellID,name) or name}
-      end
     end
   end
   if checks.buffs then
@@ -218,7 +213,7 @@ function B:ReadGroupCheckPlayer(player,ctx,providers)
     local relevant=false
     if not id then incomplete=true end
     for _,check in ipairs(ctx.tracked) do
-      if check.ids[id] or check.names[name] then
+      if check.ids[id] or check.names[name] or (check.extraName and name==check.extraName) then
         hits[check.def.key]=true; relevant=true
         if check.def.key=="spirit" then player.spiritSeen=true end
         if check.def.kind=="blessing" then
@@ -276,20 +271,26 @@ function B:ReadGroupCheck()
   local mode,count=self:GroupCheckRosterMode()
   if not mode or A.Combat() then return mode,{} end
   local players,providers,classes={},{},{}
+  local myGUID=A.Call(UnitGUID,"player")
+  local localProvider
   for index=1,count do
     local unit=mode=="raid" and "raid"..index or index==1 and "player" or "party"..(index-1)
     local player=rosterEntry(unit,index,mode)
     if A.Text(player.class) then classes[player.class]=true end
-    if not player.baseState and A.Number(player.level) then
+    -- Death prevents checking this recipient's auras, but does not change the group's buff roster.
+    local deadProvider=player.baseState=="Dead" and A.Text(player.guid) and player.name
+      and A.Text(player.class) and A.Call(UnitIsConnected,unit)==true
+    if (not player.baseState or deadProvider) and A.Number(player.level) then
       providers[player.class]=math.max(player.level,providers[player.class] or 0)
       if player.class=="PALADIN" and player.level>=4 then providers.paladins=(providers.paladins or 0)+1 end
+      if A.Text(myGUID) and player.guid==myGUID then localProvider=player.class end
     end
     players[#players+1]=player
   end
   local ctx=self:GroupCheckContext()
   ctx.providers,ctx.classes=providers,classes
-  if A.Class("player")=="PALADIN" and (A.Known(20217) or A.Call(IsPlayerSpell,20217)==true) then providers.kingsSeen=true end
-  if A.Class("player")=="PRIEST" then
+  if localProvider=="PALADIN" and (A.Known(20217) or A.Call(IsPlayerSpell,20217)==true) then providers.kingsSeen=true end
+  if localProvider=="PRIEST" then
     for _,id in ipairs(SPIRIT_RANKS) do if A.Known(id) or A.Call(IsPlayerSpell,id)==true then providers.spiritSeen=true end end
   end
   for _,player in ipairs(players) do self:ReadGroupCheckPlayer(player,ctx,providers) end
@@ -422,7 +423,7 @@ function B:GroupCheckReportLines(players,ctx)
           if gap.key==column.key then
             local first=firstName(player.name)
             local label=(counts[first] or 0)>1 and player.name or first
-            local missingText=column.key=="blessing" and blessingMissingText(player.blessings)
+            local missingText=column.key=="blessing" and blessingMissingText(player.blessings,chat)
             if missingText then label=label.." ("..missingText..")" end
             names[#names+1]=label
           end
@@ -650,7 +651,7 @@ function B:BuildGroupCheck()
   f.close.glyph=f.close:CreateTexture(nil,"ARTWORK"); f.close.glyph:SetPoint("CENTER")
   if T.Glyph then T.Glyph(f.close.glyph,"close",12,.80,.82,.86) end
   f.close:SetScript("OnClick",function()
-    B.groupCheckDismissed=true
+    if not f.preview then B.groupCheckDismissed=true; B.groupCheckDismissedRoster=B:GroupCheckRosterSignature() end
     f:Hide()
   end)
   f.close:SetScript("OnEnter",function(control) if GameTooltip then GameTooltip:SetOwner(control,"ANCHOR_TOP"); GameTooltip:SetText(L("Close")); GameTooltip:Show() end end)

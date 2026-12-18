@@ -1932,6 +1932,10 @@ B.Locales["ruRU"]={
   ["different"]="другое",
   ["No oil or stone selected."]="Масло или точило не выбрано.",
   ["font unavailable on this client"]="шрифт недоступен в этом клиенте",
+  ["Assign to myself"]="Назначить себе",
+  ["Could not assign Oath to yourself."]="Не удалось назначить клятву себе.",
+  ["Target buff settings"]="Настройки бафов цели",
+  ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Выберите, зависит ли бафф от вашей роли, всегда применяется к вам или пропускает вас. Для группы и рейда выбор сохраняется отдельно.",
 }
 end
 if B.LocaleLoaders then

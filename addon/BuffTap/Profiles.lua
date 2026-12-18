@@ -336,6 +336,8 @@ function B:ImportSettings(text)
   end end
   local sameClass=class==token()
   if type(data.class)=="table" then
+    -- Old group plans had no role-based self choice. Do not inherit the destination's fallback.
+    if sameClass and data.class.buffRoleSelf==nil and type(data.class.groupContextSettings)=="table" then self.db.buffRoleSelf={} end
     for _,key in ipairs(classKeys) do
       if data.class[key]~=nil and (sameClass or not classSpellKeys[key]) then
         if key=="supplySettings" and not sameClass and type(data.class[key])=="table" then

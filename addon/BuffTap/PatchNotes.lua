@@ -2,6 +2,12 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.3",title="Oath of Light and Nearby shortcuts",items={
+  "Paladins can choose Assign to myself under My buffs > Class helpers to keep Oath of Light on themselves without switching targets.",
+  "Open Target buff settings from Nearby to choose buffs and recipients. Paladins can use this shortcut to skip blessing other Paladins.",
+  "Queued buffs now check the recipient's role when you click. Find On me through settings search when setting up buffs for tanks or healers.",
+  "Group check respects your outgoing message language for blessings and stays closed after you dismiss it. Nearby can reopen with one minimap click inside a dungeon or raid.",
+  "Thanks to F_O_R_K_S for the suggestions."}},
  {version="1.34.2",title="Personal buffs in parties and raids",items={
   "When group buffing is off, your own buffs follow the saved Also on me choice.",
   "For buffs set to Tanks or Healers, use On me to follow your role, always include yourself, or skip yourself. Party and Raid can use different choices."}},
@@ -47,11 +53,6 @@ B.PatchNotes={
   "You can now choose any of BuffTap's supported languages under Customization > Interface > Language, or use /bt language <code|auto> and reload to switch.",
   "Chinese and Korean choices show readable English names before switching, and /bt language enUS provides a quick ASCII way back if a client font fails to load.",
   "Improved spacing for longer labels on several settings pages."}},
- {version="1.32.11",title="Performance, polish and reliability",items={
-  "Reduced redundant inventory, talent, and aura work during normal refreshes, group checks, and raids.",
-  "Filtered unrelated world unit updates out of combat cleanse and thank-you listeners so BuffTap stays quieter in busy areas.",
-  "Saved role marks now export with full profile backups, pressing Enter submits profile creation and rename dialogs, and disabling short buffs updates Nearby immediately.",
-  "Improved multi-class group check-up messages, search terms for outgoing message language, and label spacing across languages, with added combat and restricted-data safeguards."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

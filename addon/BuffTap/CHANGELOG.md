@@ -1,4 +1,24 @@
-# BuffTap 1.34.2
+# BuffTap 1.34.3
+
+### Added
+
+- Class helpers can save the current character as the Oath of Light recipient directly. The self and current-target actions share GUID and name validation and use the existing character-specific assignment. Combat protection and learned-spell checks still apply.
+- The Nearby buffing card links to Target configuration for classes with nearby buffs. The existing Back action returns to Nearby. The link leaves the configured buffing modes and saved recipient filters intact.
+- Localized the new controls and assignment feedback across all supported languages. Thanks to F_O_R_K_S for prompting both changes.
+
+### Fixed
+
+- Secondary Buff Queue clicks share the main reminder's role check. Both re-read role eligibility for role-filtered buffs and preserve explicit Target behavior.
+- Group check uses the outgoing chat locale for blessing detail, records full-window dismissal the same way as the strip, closes the strip when BuffTap is disabled, and refreshes consumable coverage when Group check everywhere changes. Connected, identified players who are dead still count toward the group's buff requirements, while their own auras remain unchecked. Divine Spirit requires talent evidence and is scanned once per aura.
+- Toggling Party and raid buff requests starts or stops Nearby in PvE instances immediately. The minimap shortcut can reopen a paused Nearby window without flipping the persistent switch off first.
+- Older same-class imports that lack role-based self choices default to Follow my role for the imported group plans. The selector closes on group view changes and has localized help and search terms.
+- Oath self-assignment works with confirmed player identity during incomplete raid roster updates. Both assignment and load validation reject malformed IDs, Clear removes stale confirmation text, and French Oath button labels are shorter. Page shortcuts also clear any prior search notice.
+
+### Validation
+
+- The stable release suite and mocked Lua 5.1 results are recorded in `docs/reviews/1.34.3-full-suite.txt`.
+
+## 1.34.2
 
 ### Fixed
 

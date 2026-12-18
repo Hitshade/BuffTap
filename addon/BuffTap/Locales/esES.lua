@@ -1932,6 +1932,10 @@ B.Locales["esES"]={
   ["different"]="distinto",
   ["No oil or stone selected."]="Ningún aceite ni piedra seleccionado.",
   ["font unavailable on this client"]="fuente no disponible en este cliente",
+  ["Assign to myself"]="Asignarme a mí",
+  ["Could not assign Oath to yourself."]="No se pudo asignarte el juramento.",
+  ["Target buff settings"]="Beneficios para objetivos",
+  ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Elige si este beneficio sigue tu función, se aplica siempre a ti o te excluye. El grupo y la banda guardan opciones separadas.",
 }
 end
 if B.LocaleLoaders then

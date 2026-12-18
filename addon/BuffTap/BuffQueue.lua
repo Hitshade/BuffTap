@@ -113,6 +113,7 @@ function B:ValidateQueueClick(button)
       or self:TargetBuffEnabled(def)
     ))
   if not allowed then return false,"buff disabled before click" end
+  if not self:ClickRoleAllowed(action,def) then return false,"recipient role changed before click" end
   local auras=self:GetAuras(action.target,true,true)
   if not auras then return false,"action no longer verifiable" end
   if not self:BlessingActionAllowed(action) then return false,"blessing ownership changed before click" end

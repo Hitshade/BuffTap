@@ -43,6 +43,28 @@ combat=true; g.helpers.scripts.OnClick(g.helpers); combat=false
 assert(BuffTap.buffsHelpersView==nil and not BuffTap.options.helpersPane:IsShown())
 """)
 
+test('Nearby settings shortcut opens Target without enabling friendly target buffing',RECORD+"""
+playerClass='PALADIN'; BuffTap.db.friendlyTarget=false; BuffTap.db.nearbyEnabled=true
+BuffTap:Options(); local f=BuffTap.options; f.selectTab(4)
+local link=f.nearbyTargetLink
+assert(link:IsShown())
+combat=true; link.scripts.OnClick(link); combat=false
+assert(f.activeTab==4)
+f.settingsNoticePanel:Show()
+link.scripts.OnClick(link)
+assert(f.activeTab==3 and f.pages[3]:IsShown() and f.targetBlessingPanel:IsShown())
+assert(f.settingsBack.tab==4 and f.settingsBackButton:IsShown() and not f.settingsNoticePanel:IsShown())
+assert(BuffTap.db.friendlyTarget==false and BuffTap.db.nearbyEnabled==true)
+f.settingsBackButton.scripts.OnClick(f.settingsBackButton)
+assert(f.activeTab==4 and link:IsShown())
+f.nearbyGuideToggle.scripts.OnClick(f.nearbyGuideToggle); assert(not link:IsShown())
+""")
+
+test('Nearby omits the Target shortcut for classes without nearby buffs',RECORD+"""
+playerClass='ROGUE'; BuffTap:Options(); local f=BuffTap.options; f.selectTab(4)
+assert(not f.nearbyTargetLink:IsShown())
+""")
+
 test('Helpers page points to the Class helpers tab and opens it',RECORD+"""
 playerClass='WARLOCK'; BuffTap:Options(); local hp=BuffTap.helperWindow
 assert(hp.classHelpersTitle:GetText():lower()==BuffTap:Text('Class helpers'):lower())

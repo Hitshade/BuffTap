@@ -341,16 +341,8 @@ function B:BuildButtonVisuals(b)
       return
     end
     local def=B:FindBuff(action.key)
-    if def and not action.quickTarget and not action.nearby and B:BuffRoleMode(def)~="class" then
-      -- Recheck a queued group role at the click boundary, without affecting explicit targets.
-      -- Your own role counts too: Tanks mode never casts on you unless you are the tank.
-      if B.roleCache then B.roleCache[action.target]=nil end
-      local allowed
-      if action.target=="player" then allowed=B:SelfRecipientAllowed(def)
-      else allowed=B:GroupRecipientAllowed(def,{unit=action.target,class=A.Class(action.target)}) end
-      if not allowed then
-        B:Commit(nil,"recipient role changed before click"); B:RequestRefresh("recipient role changed",0); return
-      end
+    if not B:ClickRoleAllowed(action,def) then
+      B:Commit(nil,"recipient role changed before click"); B:RequestRefresh("recipient role changed",0); return
     end
     local auras,present
     if action.bgSelf then

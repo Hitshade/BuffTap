@@ -1932,6 +1932,10 @@ B.Locales["koKR"]={
   ["different"]="다름",
   ["No oil or stone selected."]="선택한 오일이나 숫돌이 없습니다.",
   ["font unavailable on this client"]="이 클라이언트에서 글꼴을 사용할 수 없음",
+  ["Assign to myself"]="나에게 지정",
+  ["Could not assign Oath to yourself."]="서약을 자신에게 지정할 수 없습니다.",
+  ["Target buff settings"]="대상 강화 설정",
+  ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="이 강화 효과가 내 역할을 따를지, 항상 나를 포함할지, 나를 제외할지 선택합니다. 파티와 공격대 설정은 따로 저장됩니다.",
 }
 end
 if B.LocaleLoaders then

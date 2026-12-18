@@ -1932,6 +1932,10 @@ B.Locales["zhCN"]={
   ["different"]="不同",
   ["No oil or stone selected."]="未选择油或磨刀石。",
   ["font unavailable on this client"]="此客户端无法加载该字体",
+  ["Assign to myself"]="分配给自己",
+  ["Could not assign Oath to yourself."]="无法将誓言分配给自己。",
+  ["Target buff settings"]="目标增益设置",
+  ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="选择此增益是否按你的职责施放、始终包含你，或跳过你。小队和团队分别保存选择。",
 }
 end
 if B.LocaleLoaders then

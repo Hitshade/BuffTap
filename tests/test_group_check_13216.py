@@ -22,6 +22,32 @@ GetRaidRosterInfo=function(i) return 'Name',0,i==3 and 2 or 1 end
 UnitExists=function() return true end
 """
 
+test('Blessing details follow the outgoing message language rather than the options language', PARTY+"""
+B.db.chatLanguage='enUS'
+local players={{name='Cora',missing={{key='blessing'}},blessings={need=2,have=0,missing={'wisdom','kings'}}}}
+local context={columns={{key='blessing',name=B:Text('Blessings'),chatName='Blessings'}}}
+assert(B:GroupCheckReportLines(players,context)[1]=='[BuffTap] Missing Blessings: Cora (Wisdom, Kings)')
+assert(B.GroupCheckBlessingMissingText(players[1].blessings)=='Sagesse, Rois')
+players[1].blessings.have=1
+assert(B:GroupCheckReportLines(players,context)[1]=='[BuffTap] Missing Blessings: Cora (1 of Wisdom/Kings)')
+""",locale='frFR')
+
+test('Dead Priests still count toward group buffs without claiming their own auras were checked', PARTY+"""
+UnitClass=function(u) return 'Priest',u=='party2' and 'MAGE' or 'PRIEST' end
+UnitLevel=function() return 60 end
+local offline=false; UnitIsDeadOrGhost=function(u) return u~='party2' end
+UnitIsConnected=function(u) return u=='party2' or not offline end
+local _,players,ctx=B:ReadGroupCheck()
+assert(players[1].state=='Dead' and #players[1].missing==0 and players[2].state=='Dead')
+assert(gapKeys(players[3]).fort and not players[3].eligible.spirit)
+spell(14752,'Divine Spirit')
+_,players,ctx=B:ReadGroupCheck()
+assert(ctx.providers.spiritSeen and gapKeys(players[3]).spirit)
+local n=0; for _,entry in ipairs(ctx.tracked) do if entry.def.key=='spirit' then n=n+1 end end; assert(n==1)
+offline=true; _,players,ctx=B:ReadGroupCheck()
+assert(players[1].state=='Offline' and not players[3].eligible.fort and not players[3].eligible.spirit)
+""")
+
 test('Open Group check refreshes range and life status without aura or roster events', PARTY + """
 noConsumables()
 local visible,dead=false,false
@@ -33,7 +59,7 @@ assert(f.players[2].state=='Out of range' and not gapKeys(f.players[1]).ai)
 visible=true; advance(1.1)
 assert(f.players[2].state==nil and gapKeys(f.players[1]).ai)
 dead=true; advance(1.1)
-assert(f.players[2].state=='Dead' and not gapKeys(f.players[1]).ai)
+assert(f.players[2].state=='Dead' and #f.players[2].missing==0 and gapKeys(f.players[1]).ai)
 dead=false; advance(1.1)
 assert(f.players[2].state==nil and gapKeys(f.players[1]).ai)
 visible=false

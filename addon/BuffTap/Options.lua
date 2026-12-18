@@ -1620,8 +1620,9 @@ function B:BuildHelperPage(parent)
   end)
   addHelp(f.requestEnable,L("Offer buff requests in Nearby"),L("When a player outside your group can cast a class buff you are missing, Nearby shows a button with that buff's icon. Clicking it whispers your request. Nothing is sent automatically.").."\n"..L("Players who could give you a selected missing buff appear automatically, even when they need nothing from you. Friendly nameplates are required for nearby players outside your group.").."\n"..L("Each request is one whisper you click to send. You can ask the same player again after three minutes."))
   f.groupRequestEnable=check(q,L("Party and raid"),256,-348,function(c)
-    if A.Combat() then return end
-    B.db.groupRequests=c:GetChecked()==true; B.nearbySnapshot=nil; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:Options()
+    if A.Combat() then c:SetChecked(B.db.groupRequests==true); return end
+    B.db.groupRequests=c:GetChecked()==true
+    B:SyncNearby(); B.nearbySnapshot=nil; B:UpdateNearbyWindow(); B:RequestRefresh("group requests",0); B:Options()
   end)
   addHelp(f.groupRequestEnable,L("Party and raid"),L("Show request icons beside party and raid members in the Nearby list when you are missing their buffs. Click an icon to whisper that player. Uses the same buff choices, message and cooldown as Nearby players. Nothing is sent automatically.").."\n"..L("Group members are listed even without friendly nameplates. The BuffTap button and minimap tooltips also show who may be able to buff you."))
   f.groupRequestPartyChat=check(q,L("Dungeon chat"),484,-348,function(c)
@@ -1671,14 +1672,21 @@ function B:BuildHelperPage(parent)
     B.db.helperOath=c:GetChecked()==true; B:SyncReadiness(); B:RequestRefresh("Oath helper",0); B:Options()
   end)
   f.oathDescription=label(r,L("Oath of Light: one assigned recipient, out of combat. Assign yourself or a party/raid member below."),22,-442,"GameFontDisableSmall",650)
-  f.oathAssigned=label(r,"",22,-482,"GameFontHighlightSmall",320)
-  f.oathAssign=button(r,L("Use current target"),364,-474,190,function()
+  f.oathAssigned=label(r,"",22,-482,"GameFontHighlightSmall",304)
+  f.oathSelf=button(r,L("Assign to myself"),338,-474,120,function()
+    if A.Combat() then return end
+    local ok=B:SetOathAssigned("player")
+    f.oathFeedback:SetText(L(ok and "Assignment saved." or "Could not assign Oath to yourself.")); B:Options()
+  end)
+  f.oathSelf.searchCoverageExclusion="Action on the Oath assignment, found through Maintain assigned Oath."
+  f.oathAssign=button(r,L("Use current target"),466,-474,136,function()
     if A.Combat() then return end
     local ok=B:SetOathAssignedFromTarget()
     f.oathFeedback:SetText(L(ok and "Assignment saved." or "Select a friendly player first.")); B:Options()
   end)
-  f.oathClear=button(r,L("Clear"),568,-474,110,function()
+  f.oathClear=button(r,L("Clear"),610,-474,68,function()
     if A.Combat() then return end
+    f.oathFeedback:SetText("")
     B.db.oathAssigned={}; B.readinessPending=nil; B:InvalidateAura(); B:RequestRefresh("Oath assignment cleared",0); B:Options()
   end)
   f.oathFeedback=label(r,"",22,-505,"GameFontDisableSmall",650)
@@ -1987,7 +1995,7 @@ function B:UpdateHelperOptions()
     or (warlock and {.75,1,.25,.5} or paladin and {0,.25,.5,.75} or class=="HUNTER" and {0,.25,.25,.5})
   if classCoords then f.readinessIcon:SetTexCoord(unpack(classCoords)) end
   f.petCheck:SetShown(not paladin); f.petDescription:SetShown(not paladin)
-  for _,control in ipairs({f.oathCheck,f.oathDescription,f.oathAssigned,f.oathAssign,f.oathClear,f.oathFeedback}) do control:SetShown(paladin) end
+  for _,control in ipairs({f.oathCheck,f.oathDescription,f.oathAssigned,f.oathSelf,f.oathAssign,f.oathClear,f.oathFeedback}) do control:SetShown(paladin) end
   f.oathCheck:SetChecked(self.db.helperOath==true)
   local oath=self.db.oathAssigned
   f.oathAssigned:SetText(L("Assigned player: ")..(type(oath)=="table" and oath.name or L("none")))
@@ -2741,8 +2749,13 @@ function B:Options()
 
       f.groupTitle=label(groups,L("Party & raid buffing"),18,-16,"GameFontNormalLarge")
       f.groupContext=B:ActiveGroupContext()
-      f.groupParty=flatButton(groups,"Party",510,-13,92,function() if not A.Combat() then f.groupContext="Party"; B:Options() end end)
-      f.groupRaid=flatButton(groups,"Raid",610,-13,92,function() if not A.Combat() then f.groupContext="Raid"; B:Options() end end)
+      local function showGroupContext(context)
+        if A.Combat() then return end
+        if f.activeSelector then f.activeSelector:Hide(); f.activeSelector=nil end
+        f.groupContext=context; B:Options()
+      end
+      f.groupParty=flatButton(groups,"Party",510,-13,92,function() showGroupContext("Party") end)
+      f.groupRaid=flatButton(groups,"Raid",610,-13,92,function() showGroupContext("Raid") end)
       f.groupIntro=label(groups,"",18,-38,"GameFontDisableSmall",680)
       f.groupEnable=check(groups,L("Enable party / raid"),18,-58,function(s) B:SetEditedGroupEnabled(s:GetChecked()==true); B:Options() end)
       f.smartGroup=check(groups,L("Use group spells automatically"),290,-58,function(s) B:SetEditedSmartGroup(s:GetChecked()==true); B:Options() end)
@@ -2961,7 +2974,11 @@ function B:Options()
     local function tileBehind(control,dx,dy,w,h) local t=T.Card(consume,0,0,w,h); t:ClearAllPoints(); t:SetPoint("TOPLEFT",control,"TOPLEFT",dx,dy); return t end
     f.consumeTiles={rules=tileBehind(f.consumableRestPause,-6,6,692,36)}
     -- Group check reads consumables only inside dungeons and raids unless this is on.
-    f.groupCheckEverywhere=check(consume,L("Group check everywhere"),374,-58,function(c) if not A.Combat() then B.db.groupCheckConsumablesEverywhere=c:GetChecked()==true; if B.RefreshGroupCheck then B:RefreshGroupCheck() end end end)
+    f.groupCheckEverywhere=check(consume,L("Group check everywhere"),374,-58,function(c)
+      if A.Combat() then c:SetChecked(B.db.groupCheckConsumablesEverywhere==true); return end
+      B.db.groupCheckConsumablesEverywhere=c:GetChecked()==true
+      B:RefreshGroupCheck(); B:UpdateGroupCheckStrip()
+    end)
     if f.groupCheckEverywhere.Text then f.groupCheckEverywhere.Text:SetWidth(150) end
     addHelp(f.groupCheckEverywhere,"Group check everywhere","Group check: also check food, flasks and elixirs outside dungeons and raids. Off (default): consumables are only checked inside instances.")
     f.hoverChoiceLink=button(consume,L("Hover choices"),566,-58,116,function() if B.OpenSettingsDestination then B:OpenSettingsDestination("helpers.quick") end end); f.hoverChoiceLink:SetHeight(22)
@@ -3641,7 +3658,8 @@ function B:Options()
           B:GroupEditorSettings().buffRoleSelf[B:RootKey(def)]=choice~="role" and choice or nil
           B:RequestRefresh("buff role self",0)
         end)
-        row.roleSelf.searchCoverageId="groups.role"
+        addHelp(row.roleSelf,"On me","Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices.")
+        row.roleSelf.searchCoverageId="groups.self"
         row.filterHint=label(row,"",8,-243,"GameFontDisableSmall",450)
         row.classes={}
         for i,class in ipairs(B.RecipientClasses) do
@@ -4555,6 +4573,12 @@ function B:UpdateClassAwarePages()
     at(f.nearbyBuffCard.sectionTitle,50,-220); at(f.nearbyListCard.sectionTitle,422,-220)
     -- The two links close the list card: window look, and the friend alert sound (Customization).
     local linksY=rightEnd-14
+    f.nearbyTargetLink:SetShown(c.buffs and not reading)
+    if c.buffs then
+      local targetLinkY=math.min(linksY,leftEnd-4)
+      at(f.nearbyTargetLink,28,targetLinkY)
+      leftEnd=targetLinkY-34
+    end
     at(f.nearbyLookLink,400,linksY); f.nearbyLookLink:SetSize(140,26)
     at(f.nearbyFriendSound,548,linksY); f.nearbyFriendSound:SetSize(140,26)
     rightEnd=linksY-34

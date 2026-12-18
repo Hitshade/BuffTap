@@ -1,4 +1,16 @@
-# BuffTap 1.34.2
+# BuffTap 1.34.3
+
+To maintain Oath of Light on yourself, open **My buffs → Class helpers**, enable **Maintain assigned Oath**, and click **Assign to myself**. When you have the talent, BuffTap offers the spell with your usual binding or reminder click outside combat.
+
+**Nearby → Buffing nearby players → Target buff settings** opens the preferences used for players outside your group. Paladins can select **Skip this class** for Paladin under **Blessings by class**. This choice applies to Nearby and friendly-target blessings. Party and raid use their own preferences.
+
+The smaller buff reminders now recheck a recipient’s role before casting. Search for **On me** to find the personal options for buffs assigned to tanks or healers. Older group settings that predate that choice now fall back to **Follow my role** when imported.
+
+Group check stays dismissed when a roster update leaves the group size and type unchanged. Blessing details in chat follow your outgoing message language, and changing **Group check everywhere** updates the consumable checks immediately. Dead players still count as buff providers for the group where eligible, while their own buffs are marked **Not checked**. In a dungeon or raid, enabling **Party and raid** requests updates Nearby immediately. Shift-left-click the minimap icon to reopen Nearby if it paused on entry.
+
+Thanks to **F_O_R_K_S** for the suggestions.
+
+## 1.34.2
 
 With group buffing off, your own buff reminders once again use your saved **Also on me** choice. In an active party or raid plan, choose **Tanks** or **Healers** and set **On me** to **Always include me** if you also want the buff yourself. **Follow my role** is the default and **Skip me** excludes you.
 

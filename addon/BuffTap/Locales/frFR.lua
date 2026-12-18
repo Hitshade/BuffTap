@@ -1706,8 +1706,8 @@ B.Locales["frFR"]={
   ["Use Solo settings"]="Utiliser les réglages solo",
   ["Use a different refresh threshold for this spell. Leave unchecked to use the default target refresh above."]="Utiliser un seuil de renouvellement différent pour ce sort. Laissez décoché pour utiliser le renouvellement de cible par défaut ci-dessus.",
   ["Use arrows to reorder"]="Utilisez les flèches pour réordonner",
-  ["Use current target"]="Utiliser la cible actuelle",
-  ["Use current target below to save a friendly player."]="Utilisez Utiliser la cible actuelle ci-dessous pour enregistrer un joueur amical.",
+  ["Use current target"]="Utiliser la cible",
+  ["Use current target below to save a friendly player."]="Cliquez sur « Utiliser la cible » ci-dessous pour enregistrer un joueur amical.",
   ["Use default timing"]="Utiliser le délai par défaut",
   ["Use default: %s"]="Utiliser le son par défaut : %s",
   ["Use defaults"]="Valeurs par défaut",
@@ -1932,6 +1932,10 @@ B.Locales["frFR"]={
   ["different"]="différent",
   ["No oil or stone selected."]="Aucune huile ni pierre sélectionnée.",
   ["font unavailable on this client"]="police indisponible sur ce client",
+  ["Assign to myself"]="Sur moi",
+  ["Could not assign Oath to yourself."]="Impossible de vous assigner le serment.",
+  ["Target buff settings"]="Améliorations de cible",
+  ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Choisissez si ce buff suit votre rôle, vous inclut toujours ou vous exclut. Le groupe et le raid ont chacun leur réglage.",
 }
 end
 if B.LocaleLoaders then

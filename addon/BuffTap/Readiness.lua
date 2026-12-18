@@ -391,13 +391,13 @@ local function unitFullName(unit)
   end
   return name,(A.Text(realm) and realm~="" and realm or nil)
 end
-local function validSoulstoneGUID(value)
+local function validAssignedPlayerGUID(value)
   return A.Text(value) and #value<=128 and value:match("^Player%-")~=nil and not value:find("[%c|]")
 end
 function B:SoulstoneAssignedUnit(itemID,units)
   local wanted=self.db.soulstoneAssigned
   local guid=self.db.soulstoneAssignedGUID
-  if validSoulstoneGUID(guid) then
+  if validAssignedPlayerGUID(guid) then
     -- Exact identity wins: never fall back to a same-named different player.
     for _,unit in ipairs(units) do
       if unit~="player" and A.Call(UnitGUID,unit)==guid then
@@ -430,7 +430,7 @@ function B:SetSoulstoneAssignedFromTarget()
     or A.Call(UnitIsUnit,"target","player")==true then return false end
   if A.Combat() then return false end
   local guid=A.Call(UnitGUID,"target")
-  if not validSoulstoneGUID(guid) then return false end
+  if not validAssignedPlayerGUID(guid) then return false end
   -- Display text only; a GUID-backed assignment never resolves through this string.
   local name,realm=unitFullName("target")
   local display
@@ -566,21 +566,28 @@ end
 -- Oath is maintained on exactly one explicitly assigned GUID, never a group loop.
 local OATH=1328548
 function B:SetOathAssignedFromTarget()
+  return self:SetOathAssigned("target")
+end
+function B:SetOathAssigned(unit)
   if A.Combat() or self:ReadinessClass()~="PALADIN" then return false end
-  if A.Call(UnitExists,"target")~=true or A.Call(UnitIsPlayer,"target")~=true
-    or A.Call(UnitCanAssist,"player","target")~=true then return false end
-  local guid=A.Call(UnitGUID,"target")
-  local name=A.Call(GetUnitName,"target",true) or A.Call(UnitName,"target")
-  if not A.Text(guid) or not guid:match("^Player%-") or not A.Text(name) or #name>128 or name:find("[%c|]") then return false end
+  if unit~="player" then
+    if unit~="target" or A.Call(UnitExists,unit)~=true or A.Call(UnitIsPlayer,unit)~=true
+      or A.Call(UnitCanAssist,"player",unit)~=true then return false end
+  end
+  local guid=A.Call(UnitGUID,unit)
+  local name=A.Call(GetUnitName,unit,true) or A.Call(UnitName,unit)
+  if not validAssignedPlayerGUID(guid) or not A.Text(name) or #name>128 or name:find("[%c|]") then return false end
   self.db.oathAssigned={guid=guid,name=name}; self.readinessPending=nil
   self:InvalidateAura(); self:RequestRefresh("Oath assignment",0); return true
 end
 function B:OathAssignedUnit()
   local wanted=self.db.oathAssigned
-  if type(wanted)~="table" or not A.Text(wanted.guid) then return nil,"no Oath recipient assigned" end
+  if type(wanted)~="table" or not validAssignedPlayerGUID(wanted.guid) then return nil,"no Oath recipient assigned" end
+  if A.Call(UnitGUID,"player")==wanted.guid then return "player" end
   local units,why=soulstoneUnits()
   if not units then return nil,why end
-  for _,unit in ipairs(units) do
+  for i=2,#units do
+    local unit=units[i]
     if A.Call(UnitGUID,unit)==wanted.guid then return unit end
   end
   return nil,"assigned Oath recipient is not in your group"

@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.34.2"
+B.version = "1.34.3"
 B.API = {}
 local A = B.API
 
@@ -212,7 +212,7 @@ function B:InitDB()
   end
   if self.db.soulstoneAssigned=="" then self.db.soulstoneAssignedGUID="" end
   local oath=self.db.oathAssigned
-  if type(oath)~="table" or not A.Text(oath.guid) or not oath.guid:match("^Player%-")
+  if type(oath)~="table" or not A.Text(oath.guid) or #oath.guid>128 or not oath.guid:match("^Player%-") or oath.guid:find("[%c|]")
     or not A.Text(oath.name) or #oath.name>128 or oath.name:find("[%c|]") then self.db.oathAssigned={} end
   if not A.Number(self.db.helperDemon) or (self.db.helperDemon~=688 and self.db.helperDemon~=697 and self.db.helperDemon~=712 and self.db.helperDemon~=713 and self.db.helperDemon~=691) then self.db.helperDemon=0 end
   if self.NormalizeConvenience then self:NormalizeConvenience() end
@@ -2382,6 +2382,14 @@ function B:SelfRecipientAllowed(b,context)
   end
   local map=self:GroupPreference("buffSelf",context)
   return not (type(map)=="table" and map[self:RootKey(b)]==false)
+end
+
+-- Both reminder click paths must recheck role assignments without changing explicit targets.
+function B:ClickRoleAllowed(action,def)
+  if not def or action.quickTarget or action.nearby or self:BuffRoleMode(def)=="class" then return true end
+  if self.roleCache then self.roleCache[action.target]=nil end
+  if action.target=="player" then return self:SelfRecipientAllowed(def) end
+  return self:GroupRecipientAllowed(def,{unit=action.target,class=A.Class(action.target)})
 end
 
 local function needSort(a,b)

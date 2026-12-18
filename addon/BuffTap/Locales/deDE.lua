@@ -1932,6 +1932,10 @@ B.Locales["deDE"]={
   ["different"]="abweichend",
   ["No oil or stone selected."]="Kein Öl oder Stein ausgewählt.",
   ["font unavailable on this client"]="Schriftart auf diesem Client nicht verfügbar",
+  ["Assign to myself"]="Mir zuweisen",
+  ["Could not assign Oath to yourself."]="Der Eid konnte dir nicht zugewiesen werden.",
+  ["Target buff settings"]="Stärkungen für Ziele",
+  ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Lege fest, ob deine Rolle entscheidet, du immer eingeschlossen wirst oder du den Buff auslässt. Gruppe und Schlachtzug speichern getrennte Einstellungen.",
 }
 end
 if B.LocaleLoaders then

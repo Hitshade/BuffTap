@@ -1,10 +1,42 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** `566f2fd` (`v1.34.2`)
-- **Release status:** 1.34.2 is live on GitHub and processing on CurseForge with automatic publication on approval.
-- **Latest artifact:** `_releases/BuffTap-1.34.2.zip`, SHA-256 `a7a0088e4cd1a150934c4362e3edbae122e7ce6f984e9286ab280c27eeca02a6`.
+- **Active owner:** Codex | **Base:** `43806f1` plus the 1.34.3-beta2 working tree | **Target:** 1.34.3 stable
+- **Current goal:** Publish 1.34.3 on CurseForge and GitHub if the WoW Forever review and full suite pass, then reply to F_O_R_K_S on CurseForge.
+- **Owner decision:** Beta1 layout looked good and the beta2 corrections were installed. Owner authorized stable publication and a reply after the review passes.
+- **Release status:** 1.34.2 is live on GitHub and CurseForge (public Main File verified).
+- **Latest artifact:** `_releases/BuffTap-1.34.3.zip`, SHA-256 `2b5c789e55d1f868ea4439c1cdd610d37a3a03f564f70bae4bba475cc1cc533e`.
 - CurseForge description revised for 1.34.0 with owner approval (2026-12-16, "Changes saved successfully", public page checked): Group check section rewritten around the missing-buffs bar and moved after "Your buffs, your priorities"; opener and Raid leaders lines updated; Nearby dungeon/raid pause sentence; captions under the Group check and Nearby images; combat-cleanse caveat shortened to one plain line in Good to know; settings-search tip moved to Good to know; straight apostrophes. Local `_curseforge/CURSEFORGE-DESCRIPTION.md` matches; previous copy kept as `CURSEFORGE-DESCRIPTION-before-1.34.0-review-2026-12-16.md`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
+
+## 1.34.3 stable release
+
+- Reviewed the beta2 diff with the WoW Forever expertise skill for Forever 1.60.1, Interface 16001 and Lua 5.1. Verified unchanged protected click boundaries, readable Oath identity and ownership requirements, dead-provider coverage versus unchecked recipients, explicit Nearby request/report actions, and stable Group check preview gating. No release blockers found in source review. Evidence is from source and mocked checks, with earlier owner layout feedback. GitHub reported zero open issues and no new related reports (#16, #15, #13, #9, #8 closed).
+- Promoted the five version/notes files to 1.34.3 and verified all other 164 package files match the beta2 ZIP. Full mocked Lua 5.1 release suite on final stable source passed **4,897 PASS / 0 FAIL**, `docs/reviews/1.34.3-full-suite.txt`. Canonical preflight passed with 66 Lua modules, 1,931 keys per locale and ten patch-note entries.
+- Stable ZIP `_releases/BuffTap-1.34.3.zip`, 169 files, 8,318,300 bytes, SHA-256 `2b5c789e55d1f868ea4439c1cdd610d37a3a03f564f70bae4bba475cc1cc533e`; receipt `_releases/receipts/BuffTap-1.34.3-build.json`.
+
+## 1.34.3-beta2 review corrections
+
+- Addressed the queue role recheck, Group check dismissal, outgoing language and immediate updates, Nearby request lifecycle and minimap reopening, legacy group import, Oath feedback and French fit, On me navigation and search, and stale search notices. Kept `CLAUDE.md` edits outside the work.
+- Baseline mocked probes reproduced malformed Oath ID acceptance, self-Oath blocked by an incomplete raid roster, inconsistent provider counting when the local Priest was dead, and duplicate Spirit tracking (`_releases/betas/BuffTap-1.34.3-beta2-before-edge-probes.txt`). Owner clarified that a dead group member can still be a buff provider. Connected, identifiable dead providers count while their own auras remain unchecked. Divine Spirit requires positive talent evidence. A separate Druid layout probe confirmed the guide fits and the shortcut stays within its card, so dimensions stayed the same.
+- Preflight and canonical build passed (66 Lua modules, 1,931 keys per locale and ten patch-note entries). `_releases/betas/BuffTap-1.34.3-beta2.zip`, 169 files, 8,318,307 bytes, SHA-256 `0843a009c7da9a09867a2296b560295e25c46a009df3a0c598bcfd01731be3ff`, receipt `_releases/betas/BuffTap-1.34.3-beta2-receipt.json`.
+- Broad mocked Lua 5.1 run **814 PASS / 1 FAIL** (`_releases/betas/BuffTap-1.34.3-beta2-focused.txt`). The remaining test expected a dead Mage to stop counting for Intellect coverage. Updated that assertion for the owner's clarified rule, then reran both Group check modules and the new interaction regressions with **65 PASS / 0 FAIL** (`_releases/betas/BuffTap-1.34.3-beta2-final-focused.txt`). Stable full suite and in-game review pending.
+- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap` on `HITSHADE-X3D`, confirmed TOC `1.34.3-beta2` and 169 byte-verified files. Beta1 backup `_releases/betas/installed-before-1.34.3-beta2-20261218-131002.zip`; receipt `_releases/betas/BuffTap-1.34.3-beta2-installed.json`. WTF and SavedVariables were untouched. Publication and reply on hold.
+
+## Independent pre-release review of 1.34.3-beta1 and 1.33.0–1.34.2 (2026-12-18, Antigravity; review only)
+
+- **Codex follow-up:** On `43806f1` plus the beta working tree, independently reproduced #1 through the real secondary queue button's mocked `PreClick` and #3 through `GroupCheckReportLines` with French UI and English outgoing text. Both inline mocked Lua 5.1 probes reproduced the defects. Checked #2, #4–6 against source and renewed the GitHub issue check via the connector (none open; #16, #15, #13, #9, #8, #7 and #5 recently updated and closed). The queue fix must preserve explicit Target behavior. The Group check dismissal fix should reuse the existing mode/count signature; detecting same-size roster swaps is separate. Keep the legacy import fix scoped to same-class exports carrying group settings so unrelated partial imports retain their behavior. No addon, package, install or public changes in this follow-up.
+
+- **Base & tree check:** Inspected `43806f1` + uncommitted `1.34.3-beta1` working tree (`169/169` files match `_releases/betas/BuffTap-1.34.3-beta1-receipt.json`, `0` mismatches; unrelated `CLAUDE.md` edit preserved). Report saved to `docs/reviews/1.34.3-beta1-antigravity-review.md`.
+- **Checks run:** `tools/build_and_install.py --check` passed (`LOCALE AUDIT PASS: 9 locale files (11 WoW client locales) x 1930 keys, 0 errors`; `66` Lua modules compiled; `PatchNotes.lua` 10 entries / `7,993 B`). Focused mocked Lua 5.1 run across 9 modules (`test_bufftap`, `test_corrections11611`, `test_class_helpers_tab`, `test_nearby_instances_1340`, `test_self_role_1341`, `test_group_check_13216`, `test_group_check_strip_1340`, `test_layout_audit`, `test_translation_gaps`): **509 PASS / 0 FAIL**, plus 5 read-only mocked Lua 5.1 repro probes confirmed. GitHub issues could not be freshly queried (`gh` absent, outbound TLS blocked in sandbox — Codex should re-check before stable release). No live WoW Forever testing performed.
+- **Findings & recommendation:** `1.34.3-beta1` changes themselves (`Assign to myself`, `Target buff settings` shortcut, `F_O_R_K_S` credit, 5-file parity, locales) have **no release blockers**. Flagged 1 High regression from `1.34.1` (`BuffQueue.lua:97-122` `ValidateQueueClick` omits click-time role/self-role rechecks), 4 Medium fixes from `1.34.0`/`1.34.2` (`GroupCheck.lua:652-655` full-window close omits `groupCheckDismissedRoster`; `GroupCheck.lua:121-129, 425-426` blessing report leaks UI locale; `Options.lua:1622-1625` in-instance `groupRequests` toggle omits `SyncNearby`; `Profiles.lua:339-349` pre-1.34.2 import leaks stale local `buffRoleSelf`), and 1 Low `1.34.3-beta1` polish (`Options.lua:1686-1689` `f.oathClear` leaves stale `oathFeedback`) for owner go/no-go before Codex runs `run_release.py` and publishes. Preserve `F_O_R_K_S` credit.
+
+## 1.34.3-beta1 Oath self-assignment and Nearby settings shortcut
+
+- F_O_R_K_S asked how to skip blessing other Paladins in Nearby and maintain Oath of Light while solo. The shipped build supports both. GitHub issue search found no open issues. Recent closed issues #16, #15, and #13 are unrelated.
+- Added Assign to myself in My buffs > Class helpers, using the existing character-specific Oath assignment record. The button does not require switching targets. Added Target buff settings to Nearby > Buffing nearby players for buff-capable classes, with Back navigation and no settings changes. Updated all nine locale files and focused regression coverage.
+- Focused mocked Lua 5.1 run on final beta source (`test_corrections11611`, `test_class_helpers_tab`, `test_nearby_instances_1340`) passed **358 PASS / 0 FAIL**. Log `_releases/betas/BuffTap-1.34.3-beta1-focused.txt`. The owner approved the layout in the installed beta. The independent review and stable full suite are pending.
+- Canonical build and preflight passed with 66 Lua modules, 1,930 locale keys and ten patch-note entries. Package `_releases/betas/BuffTap-1.34.3-beta1.zip` has 169 files, 8,315,861 bytes, SHA-256 `4a10b847b83021200800f108143b7aa2c46cc1e5af4f2422829b4184fb6d9497`. Build receipt `_releases/betas/BuffTap-1.34.3-beta1-receipt.json`.
+- Installed on `HITSHADE-X3D` at `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. The installed TOC reports `1.34.3-beta1` and all 169 package files match byte for byte. Backup of 1.34.2 is `_releases/betas/installed-before-1.34.3-beta1-20261218-124414.zip`; receipt `_releases/betas/BuffTap-1.34.3-beta1-installed.json`. WTF and SavedVariables were untouched. No publication or reply.
 
 ## 1.34.2 stable release
 
@@ -12,52 +44,6 @@
 - Canonical preflight passed (66 Lua modules, 1,927 locale keys, 10 patch-note entries). Stable ZIP `_releases/BuffTap-1.34.2.zip`, 169 files, 8,314,623 bytes, SHA-256 `a7a0088e4cd1a150934c4362e3edbae122e7ce6f984e9286ab280c27eeca02a6`; receipt `_releases/receipts/BuffTap-1.34.2-build.json`.
 
 - GitHub release `487438756`, asset `899543170`, tag `v1.34.2` at `566f2fd465d4d766960eb6f534e6c3438b2a7702`. CurseForge file `10402351` submitted as a Release for game version `1.60.1` with auto-publish enabled and `LibDBIcon-1.0` marked as embedded. Both downloads match the checked ZIP. Publication receipts are in `_releases/receipts/`. The stable build was packaged without a local install.
-
-## 1.34.2-beta1 self-role correction
-
-- With group buffing disabled, personal buffs use the saved Also on me choice while grouped. With group buffing enabled and Tanks or Healers selected, the On me selector defaults to Follow my role and also offers Always include me and Skip me. Explicit choices are saved per buff and separately for Party and Raid using the group settings. Existing Also on me values stay separate.
-- Updated Engine, GroupContexts, Groups UI, profile handling, and nine locale dictionaries. Extended the existing self-role tests with disabled group buffing, personal inclusion and exclusion, Party/Raid isolation, and a real selector click. Focused mocked Lua 5.1 run (self-role, contribution layouts, and settings finder): **207 PASS / 0 FAIL**. Locale audit: **1,927 keys, 0 errors**. GitHub issue search found none open.
-- Focused mocked Lua 5.1 rerun on beta source: **207 PASS / 0 FAIL**, `docs/reviews/1.34.2-beta1-focused.txt`. Preflight passed with 66 Lua modules and 10 patch-note entries. Package 169 files, 8,314,599 bytes, SHA-256 `322cbb9292b44aec6517c6ed2d9c4b47cf65b2ad69fa35c7d2c88927079428ce`. Receipt `_releases/betas/BuffTap-1.34.2-beta1-receipt.json`.
-- Home PC install to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`: all 169 files byte-verified, WTF/SavedVariables untouched. Backup `_releases/betas/installed-before-1.34.2-beta1-20261218-001103.zip`; receipt `_releases/betas/BuffTap-1.34.2-beta1-installed.json`. Made a hash-matched copy in the OneDrive BuffTap folder for the laptop. Laptop sync and install are unverified. Source uncommitted and beta unpublished.
-
-## Read-only review of 1.34.1 self-role behavior
-
-- Codex compared tags `v1.34.0` and `v1.34.1` from Desktop checkout `b56c906`. GitHub reported no open issues. Reviewed the role resolver, selection, click guard and Groups UI. Ran an inline mocked Lua 5.1 comparison using the tagged Engine, BuffTap and Options modules with the shared test harness. No runtime or package changes.
-- Confirmed Nangz's fix with group buffing enabled. An unmatched caster is skipped, and a tank caster receives Thorns even with the old self toggle off. Solo maintenance still selects Thorns. The existing suite covers active role modes but does not exercise both saved self values with group buffing off.
-- Confirmed a regression while grouped with group buffing off. Under the saved Tanks plan, 1.34.0 gave Thorns to an unmatched player when Also on me was on and skipped a matching player when it was off. 1.34.1 reverses both outcomes because SelfRecipientAllowed applies the saved role plan regardless of whether group buffing is enabled. The previous toggle values remain stored and reappear when switching back to By class.
-- Recommended for owner decision: apply role-based self eligibility only while the active Party or Raid group buffing plan is enabled, and restore the existing self setting otherwise. Treat any future explicit self exception for active role modes as a separate choice. The earlier Nearby behavior in instances still has a persistent opt-in and manual reopening. No live-client test performed.
-
-## 1.34.1 Tanks/Healers role mode applies to you (2026-12-16, Claude)
-- Owner approval: "this needs correction anywhere it's an issue so check raids as well. proceed to build and publish the incremental fix with a reply".
-- Fix: `SelfRecipientAllowed` (Engine.lua) applies `BuffRoleMode` to you in parties and raids (raid roster also uses the `player` entry); `buffSelf` only applies in By class mode. PreClick role recheck now also covers actions on you (BuffTap.lua). Groups page hides "Also on me" in Tanks/Healers mode (Options.lua, both layout passes); help text updated in 9 locales. Callers checked: CombatExpiry plan and broadcast `groupRecipientSafe` go through the same function.
-- Tests: new `tests/test_self_role_1341.py` (11 tests), registered in `run_release.py`; 7 fail on 1.34.0 code, all pass with fix (mocked Lua 5.1).
-- Notes: PatchNotes (1.32.9 dropped to keep ten), CHANGELOG, RELEASE-NOTES; Nangz credited. GitHub issues checked before release (public API, 2026-12-16): no open issues; newest #16, #15 closed 2026-12-14, nothing in scope.
-- Full release suite (mocked Lua 5.1, final 1.34.1 source): 4,879 PASS / 0 FAIL, `docs/reviews/1.34.1-full-suite.txt`. Not tested in the live client.
-- Package: `_releases/BuffTap-1.34.1.zip`, 169 files, 8,317,783 bytes, SHA-256 `104ff938e9e81ce3994e4712666a650b0053e5ca20f415a3f39658ffdaf44df3`.
-- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`: 169 byte-verified files; backup `_releases/betas/installed-before-1.34.1-20261216-225138.zip`; WTF/SavedVariables not touched.
-- Published: commit `82024a7302f5d94f0cb98d0490e65159d98db025`, tag `v1.34.1`, pushed to `main`. GitHub release 485809420 (Latest), asset 893862972, downloaded asset SHA-256 matches. Receipt `_releases/receipts/BuffTap-1.34.1-github.json`.
-- CurseForge: file 10371579 (Release, 1.60.1, automatic publication, Embedded `LibDBIcon-1.0`, changelog = 1.34.1 section of `RELEASE-NOTES.md`). Observed status right after upload: Processing. CDN copy downloaded: 8,317,783 bytes, SHA-256 matches. Receipt `_releases/receipts/BuffTap-1.34.1-curseforge.json`. Check later for Approved.
-- Reply posted as Hitshade under Nangz's Thorns comment on the BuffTap CurseForge comments page (says 1.34.1 is going through approval). Text filed in `_curseforge/archive-replies/reply-nangz-thorns-1.34.1.txt`.
-
-## CurseForge comment triage: Nangz, Thorns "you" checkbox (2026-12-16, Claude)
-- Comment (1 hour old at check): for Thorns the "you" checkbox has faulty logic; wants Thorns on tanks in a group, not on self unless self is the tank.
-- Investigation only (clone of origin at v1.34.0 plus mocked Lua probe). No source change, no reply posted, nothing built or committed.
-- Cause found: `RecipientAllowed` (Engine.lua ~2360) sends the `player` entry only through `SelfRecipientAllowed` ("Also on me"), so the role filter (Tanks) is never applied to you. Result: Tanks mode + Also on me ON gives you Thorns even when you are not a tank; Also on me OFF never gives it to you even when you ARE the tank (probe: no action). Existing test `test_release_1223` only covers a non-tank player.
-- Proposed fix (needs owner go-ahead): in a group with a Tanks/Healers role mode, the player entry follows the role (get it only if your own role matches); Also on me then only matters in By class mode. Update help text, add tests for both cases, bump patch.
-- Other checks worth asking Nangz: Party vs Raid setup (Also on me is stored per setup).
-- Independently re-traced in this session against working tree `efb65e6` (Engine.lua `RecipientAllowed`, `SelfRecipientAllowed`, `GroupRecipientAllowed`, `UnitRole`): same cause confirmed. Still no source change.
-
-## 1.34.0 stable (2026-12-16, Claude)
-- Owner: "package and publish, make sure the patch notes are very nice for this one." Source is 1.34.0-beta5 with the version set to 1.34.0 in all five files and the beta sections replaced by one polished entry in PatchNotes, CHANGELOG and RELEASE-NOTES (Ollv3 credited).
-- GitHub issues checked through the public API: no open issues (latest #16 closed). `main` matched `origin/main` at `7d24394`.
-- Before release the owner asked for: no Blessing of Light mention in any notes (code change kept); the strip must come back by itself when a buff drops (added a 10 s out-of-combat idle check, only while grouped with automatic display wanted); Nearby paused in dungeons and raids with a "Show in dungeons and raids" opt-in on the Nearby page (default off). The first full-suite run also caught an unreachable untranslated "No aura" label and an extra `IsInRaid` call per refresh; both fixed (refresh makes no roster calls while Group check is closed).
-- Second full-suite run caught a real conflict: `test_group_providers_1311` (dungeon chat requests list group buffers in Nearby inside dungeons). Fix: Nearby keeps running in instances while `groupRequests` is on; help text retranslated (audit 1,922 keys, 0 errors), notes updated, fifth Nearby test added.
-- Final full release suite (mocked Lua 5.1): 4,868 PASS / 0 FAIL, `docs/reviews/1.34.0-full-suite.txt`. Not tested in the live client.
-- Package `_releases/BuffTap-1.34.0.zip`: 169 files, 8,315,672 bytes, SHA-256 `95b8ac0cec71a0f04be628190cd7fdeedcdd75593ab2ec09fad3f5381273fca5`. Installed, 169 byte-verified files, backup `_releases/betas/installed-before-1.34.0-20261216-013850.zip`, WTF/SavedVariables not touched.
-- Published: commit `27f3ac171b03d0f53524a7bff4645bd53819edc7`, tag `v1.34.0`, pushed to `main`. GitHub release 484367339 (Latest), asset 889075644, downloaded asset SHA-256 matches. CurseForge file 10350273 (Release, 1.60.1, auto-publish, embedded LibDBIcon-1.0, Markdown changelog from RELEASE-NOTES), CDN copy SHA-256 matches; status "Under Review" when last checked. Receipts `_releases/receipts/BuffTap-1.34.0-github.json` and `-curseforge.json`.
-- CurseForge shows 1.34.0 **Approved** (seen 2026-12-16). Group check image `_curseforge/assets/curseforge-images/bufftap-group-check-raid.png` (charcoal background, numbered callouts, Details link; beta-only labels removed and buttons relabelled "Report to raid"; sources and `compose-group-check-raid.py` alongside) uploaded to the project Media gallery as "Group check" (featured), `https://media.forgecdn.net/attachments/2414/33/bufftap-group-check-raid-png.png`, and placed under the description's Group check intro ("Changes saved successfully"). Local `_curseforge/CURSEFORGE-DESCRIPTION.md` matches.
-- Ollv3 reply posted as Hitshade under Ollv3's "can you have the group check close itself automatically or not show up if everyone is covered" comment (CurseForge confirmed "Your reply was posted"). Wording updated before posting to name 1.34.0 and say the bar comes back on its own. Archived to `_curseforge/archive-replies/reply-ollv3-group-check-strip-1.34.0.txt`.
-- Beta-only samples are kept in source but unreachable in stable (`GroupCheckSamplesAllowed()` requires "beta" in the version); not removed, so future betas can reuse them.
 
 ## Standing reference: release & installation workflow
 
@@ -81,6 +67,7 @@
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3–5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.34.0-to-1.34.2-beta1.md`
 - `docs/archive/handoffs/HANDOFF-1.33.1-to-1.34.0-beta5.md`
 - `docs/archive/handoffs/HANDOFF-1.33.0-beta7-to-beta11-2026-12-14.md`
 - `docs/archive/handoffs/HANDOFF-1.33.0-beta12-to-1.33.1-beta1-2026-12-16.md`

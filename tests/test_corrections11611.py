@@ -25,6 +25,30 @@ test('Oath does not offer an unlearned talent',setup+'spells[1328548].known=fals
 test('Oath instant cast is not treated as stationary creation',setup+"GetUnitSpeed=function() return 7 end; refresh(); assert(BuffTap.action and BuffTap.action.key=='oath')")
 test('Oath UI shows only Paladin controls',setup+'BuffTap:Options(); local f=BuffTap.helperWindow; assert(f.oathCheck.shown and not f.petCheck.shown and not f.stoneCheck.shown and not f.soulCheck.shown)')
 test('Oath assignment uses GUID and keeps full displayed name',setup+"GetUnitName=function() return 'Lexi Preaux' end; assert(BuffTap:SetOathAssignedFromTarget()); assert(BuffTap.db.oathAssigned.guid==UnitGUID('target') and BuffTap.db.oathAssigned.name=='Lexi Preaux')")
+test('Oath Assign to myself works solo without a friendly target',setup+"""
+IsInGroup=function() return false end; GetNumSubgroupMembers=function() return 0 end
+local oldExists=UnitExists; UnitExists=function(unit) return unit~='target' and oldExists(unit) end
+BuffTap:Options(); BuffTap.contextControls.buffs.helpers.scripts.OnClick(BuffTap.contextControls.buffs.helpers)
+local f=BuffTap.helperWindow
+combat=true; f.oathSelf.scripts.OnClick(f.oathSelf); combat=false
+assert(BuffTap.db.oathAssigned.guid==UnitGUID('party1'),'combat click leaves existing assignment')
+assert(f.oathSelf:IsShown()); f.oathSelf.scripts.OnClick(f.oathSelf)
+assert(BuffTap.db.oathAssigned.guid==UnitGUID('player') and BuffTap.db.oathAssigned.name=='Tester')
+assert(f.oathAssigned:GetText():find('Tester',1,true)); refresh()
+assert(BuffTap.action and BuffTap.action.key=='oath' and BuffTap.action.target=='player')
+f.oathClear.scripts.OnClick(f.oathClear)
+assert(not BuffTap.db.oathAssigned.guid and f.oathFeedback:GetText()=='')
+""")
+test('Oath ignores malformed assigned IDs and keeps a valid self assignment through an incomplete raid roster',setup+"""
+local B=BuffTap; local saved=B.db.oathAssigned; local original=UnitGUID
+UnitGUID=function() return 'Player-|bad' end
+assert(not B:SetOathAssigned('player') and B.db.oathAssigned==saved)
+B.db.oathAssigned={guid=UnitGUID('player'),name='Tester'}; B:InitDB(); assert(not B.db.oathAssigned.guid)
+UnitGUID=original; assert(B:SetOathAssigned('player'))
+IsInRaid=function() return true end; GetNumGroupMembers=function() return 3 end
+assert(B:OathAssignedUnit()=='player')
+B.db.oathAssigned=saved; assert(B:OathAssignedUnit()==nil)
+""")
 test('Oath remains off for other classes even with a copied raw flag', "BuffTap.db.helperOath=true; spell(1328548,'Oath of Light'); assert(not BuffTap:ReadinessEnabled('oath'))")
 test('Omen removal leaves saved choices and priorities intact', "BuffTap.db.buffs.omen=true; BuffTap.db.buffs.thorns=false; BuffTap.db.priorities.motw=7; BuffTap.db.priorities.thorns=2; BuffTap:InitDB(); assert(not BuffTap:FindBuff('omen')); assert(BuffTap.db.buffs.thorns==false and BuffTap.db.priorities.motw==7 and BuffTap.db.priorities.thorns==2); for _,b in ipairs(BuffTap:ClassList()) do assert(b.key~='omen') end")
 test('Utility defaults off and does not change existing consumable preferences', "BuffTap.db.consumableFamilies.food=true; BuffTap.db.consumableChoices.food=724; BuffTap:InitDB(); assert(not BuffTap:ConsumableFamilySelected(BuffTap:ConsumableFamily('utility'))); assert(BuffTap.db.consumableFamilies.food and BuffTap.db.consumableChoices.food==724)")
