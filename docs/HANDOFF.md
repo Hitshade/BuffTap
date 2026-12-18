@@ -1,8 +1,8 @@
 ## Active Baton
-- **Active owner:** Claude (1.34.4 stable prep) | **Next owner:** Owner (publish approval) | **Base:** `a381d33` (`v1.34.3`) plus uncommitted 1.34.4 working tree
-- **Current goal:** 1.34.4 stable prepared from Antigravity's 1.34.4-beta1; awaiting owner approval to commit, publish to GitHub/CurseForge and post the revised antarek reply.
-- **Release status:** `1.34.3` live on GitHub (CurseForge `10417807` last seen Under Review). 1.34.4 built and installed locally (`_releases/BuffTap-1.34.4.zip`, SHA-256 `5b011489…`), uncommitted and unpublished.
-- **Follow-ups:** future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
+- **Active owner:** none (1.34.4 published) | **Base:** `v1.34.4` | **Target:** next patch
+- **Current goal:** idle. 1.34.4 on GitHub (Latest) and CurseForge (file 10422504, Uploading at submit; confirm Approved next session). antarek reply posted.
+- **Latest artifact:** `_releases/BuffTap-1.34.4.zip`, SHA-256 `5b011489f6184ca5902a59f154250db4c8b9a4b417d344be8d415f8998a75e89`.
+- **Follow-ups:** future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas. Watch for antarek's follow-up with `/bt checkup` lines.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat. Unrelated `CLAUDE.md` edit stays out of commits.
 
 ## 1.34.4 stable preparation (2026-12-18, Claude)
@@ -14,7 +14,9 @@
 - Full suite found 5 failures in the beta (its focused runs had not covered these modules). Fixed: `Readiness.lua` SoulstoneCoverage restores the `UnitIsUnit`/`UnitExists` ownership check, with the beta's GUID fallback kept only for auras without a caster unit; `SmartShift.lua` reverts the beta's `buffID` intent comparison (contradicted the deliberate original-cast guarantee); Main-button key-up skip kept (secure action fires on key down only) with `test_readiness` rewritten to assert the safety property (release enqueues nothing, second press has no secure spell); `test_mage_release` updated for the intended item-data backoff. All recorded in CHANGELOG.
 - Full release suite on final 1.34.4 source (mocked Lua 5.1): 4,922 PASS / 0 FAIL, `docs/reviews/1.34.4-full-suite.txt`. Not tested in the live client by Claude; owner in-game check of beta1 status unknown (beta1 differs in Helpers, Readiness, SmartShift).
 - Package: `_releases/BuffTap-1.34.4.zip`, 169 files, 8,338,618 bytes, SHA-256 `5b011489f6184ca5902a59f154250db4c8b9a4b417d344be8d415f8998a75e89`. Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`: 169 byte-verified files; backup `_releases/betas/installed-before-1.34.4-20261218-164254.zip`; WTF/SavedVariables not touched. Uncommitted, unpublished.
-- Revised reply: `_curseforge/reply-antarek-thanks-favor-1.34.4.txt` (plain text, first person, no jargon; supersedes the beta1 draft). Not posted.
+- Owner approved: "Publish and reply". Published: commit `9431b81ba278cd82f89f554524690e83b16e715b`, tag `v1.34.4`, pushed to `main`. GitHub release 488511805 (Latest), asset 903157101, downloaded asset SHA-256 matches; release body trimmed to the 1.34.4 changelog section. Receipt `_releases/receipts/BuffTap-1.34.4-github.json`.
+- CurseForge: file 10422504 (Release, 1.60.1, automatic publication, Embedded `LibDBIcon-1.0`, changelog = 1.34.4 section of `RELEASE-NOTES.md`). Observed status after submit: Uploading (CDN copy already served: 8,338,618 bytes, SHA-256 matches). Receipt `_releases/receipts/BuffTap-1.34.4-curseforge.json`. 1.34.3 (10417807) now observed Approved.
+- Reply posted as Hitshade under antarek's missing-icons comment (says 1.34.4 is going through approval). Filed `_curseforge/archive-replies/reply-antarek-thanks-favor-1.34.4.txt`; the unsent beta1 draft archived as `reply-antarek-thanks-favor-1.34.4-beta1-superseded-unsent.txt`.
 
 ## 1.34.4-beta1 whole-addon audit fixes, thanks/favor & combat-entry hardening (2026-12-18; uncommitted, unpublished)
 
