@@ -1,15 +1,17 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** `b56c906` and approved 1.34.2-beta1 | **Target:** 1.34.2 stable
-- **Current goal:** Owner approved “Personal buffs in parties and raids” and authorized packaging and publication after the full suite passes.
+- **Active owner:** Codex | **Base:** `566f2fd` (`v1.34.2`)
+- **Release status:** 1.34.2 is live on GitHub and processing on CurseForge with automatic publication on approval.
 - **Latest artifact:** `_releases/BuffTap-1.34.2.zip`, SHA-256 `a7a0088e4cd1a150934c4362e3edbae122e7ce6f984e9286ab280c27eeca02a6`.
 - CurseForge description revised for 1.34.0 with owner approval (2026-12-16, "Changes saved successfully", public page checked): Group check section rewritten around the missing-buffs bar and moved after "Your buffs, your priorities"; opener and Raid leaders lines updated; Nearby dungeon/raid pause sentence; captions under the Group check and Nearby images; combat-cleanse caveat shortened to one plain line in Good to know; settings-search tip moved to Good to know; straight apostrophes. Local `_curseforge/CURSEFORGE-DESCRIPTION.md` matches; previous copy kept as `CURSEFORGE-DESCRIPTION-before-1.34.0-review-2026-12-16.md`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
 
-## 1.34.2 stable release preparation
+## 1.34.2 stable release
 
 - GitHub issue review found no open issues. The stable candidate matches the approved beta except for version metadata and release notes. Full mocked Lua 5.1 suite on final stable source: **4,883 PASS / 0 FAIL**, `docs/reviews/1.34.2-full-suite.txt`. The owner checked the beta in game.
 - Canonical preflight passed (66 Lua modules, 1,927 locale keys, 10 patch-note entries). Stable ZIP `_releases/BuffTap-1.34.2.zip`, 169 files, 8,314,623 bytes, SHA-256 `a7a0088e4cd1a150934c4362e3edbae122e7ce6f984e9286ab280c27eeca02a6`; receipt `_releases/receipts/BuffTap-1.34.2-build.json`.
+
+- GitHub release `487438756`, asset `899543170`, tag `v1.34.2` at `566f2fd465d4d766960eb6f534e6c3438b2a7702`. CurseForge file `10402351` submitted as a Release for game version `1.60.1` with auto-publish enabled and `LibDBIcon-1.0` marked as embedded. Both downloads match the checked ZIP. Publication receipts are in `_releases/receipts/`. The stable build was packaged without a local install.
 
 ## 1.34.2-beta1 self-role correction
 
