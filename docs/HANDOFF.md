@@ -1,8 +1,8 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** `43806f1` plus the 1.34.3-beta2 working tree | **Target:** 1.34.3 stable
-- **Current goal:** Publish 1.34.3 on CurseForge and GitHub if the WoW Forever review and full suite pass, then reply to F_O_R_K_S on CurseForge.
+- **Active owner:** Codex | **Base:** `4113636` (`v1.34.3`)
+- **Current goal:** Stable 1.34.3 released on GitHub, submitted on CurseForge, and reply posted to F_O_R_K_S.
 - **Owner decision:** Beta1 layout looked good and the beta2 corrections were installed. Owner authorized stable publication and a reply after the review passes.
-- **Release status:** 1.34.2 is live on GitHub and CurseForge (public Main File verified).
+- **Release status:** 1.34.3 is live on GitHub. CurseForge shows Under Review and will publish it automatically on approval.
 - **Latest artifact:** `_releases/BuffTap-1.34.3.zip`, SHA-256 `2b5c789e55d1f868ea4439c1cdd610d37a3a03f564f70bae4bba475cc1cc533e`.
 - CurseForge description revised for 1.34.0 with owner approval (2026-12-16, "Changes saved successfully", public page checked): Group check section rewritten around the missing-buffs bar and moved after "Your buffs, your priorities"; opener and Raid leaders lines updated; Nearby dungeon/raid pause sentence; captions under the Group check and Nearby images; combat-cleanse caveat shortened to one plain line in Good to know; settings-search tip moved to Good to know; straight apostrophes. Local `_curseforge/CURSEFORGE-DESCRIPTION.md` matches; previous copy kept as `CURSEFORGE-DESCRIPTION-before-1.34.0-review-2026-12-16.md`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
@@ -13,6 +13,8 @@
 - Reviewed the beta2 diff with the WoW Forever expertise skill for Forever 1.60.1, Interface 16001 and Lua 5.1. Verified unchanged protected click boundaries, readable Oath identity and ownership requirements, dead-provider coverage versus unchecked recipients, explicit Nearby request/report actions, and stable Group check preview gating. No release blockers found in source review. Evidence is from source and mocked checks, with earlier owner layout feedback. GitHub reported zero open issues and no new related reports (#16, #15, #13, #9, #8 closed).
 - Promoted the five version/notes files to 1.34.3 and verified all other 164 package files match the beta2 ZIP. Full mocked Lua 5.1 release suite on final stable source passed **4,897 PASS / 0 FAIL**, `docs/reviews/1.34.3-full-suite.txt`. Canonical preflight passed with 66 Lua modules, 1,931 keys per locale and ten patch-note entries.
 - Stable ZIP `_releases/BuffTap-1.34.3.zip`, 169 files, 8,318,300 bytes, SHA-256 `2b5c789e55d1f868ea4439c1cdd610d37a3a03f564f70bae4bba475cc1cc533e`; receipt `_releases/receipts/BuffTap-1.34.3-build.json`.
+- Pushed `v1.34.3` at `4113636b2c546c0f35585120cbd62066f13eba16`. GitHub release `488306868`, asset `902436017`, is Latest. CurseForge file `10417807` submitted as Release for `1.60.1` with `LibDBIcon-1.0` embedded and automatic publication on approval. Both platform downloads match the stable ZIP. Receipts under `_releases/receipts/`.
+- CurseForge last observed **Under Review**. Posted and verified the nested reply as Hitshade under F_O_R_K_S's Nearby and solo Oath of Light comment. Archived the wording at `_curseforge/archive-replies/reply-forks-nearby-oath-1.34.3.txt`. Stable build was packaged without a local install.
 
 ## 1.34.3-beta2 review corrections
 
