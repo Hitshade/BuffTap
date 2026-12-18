@@ -1936,6 +1936,21 @@ B.Locales["ptBR"]={
   ["Could not assign Oath to yourself."]="Não foi possível atribuir o juramento a você.",
   ["Target buff settings"]="Bônus para alvos",
   ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Escolha se este bônus segue sua função, sempre inclui você ou deixa você de fora. Grupo e raide salvam escolhas separadas.",
+  ["Remind me when camp benefits are missing or about to end."]="Avisar quando os bônus de acampamento faltarem ou estiverem acabando.",
+  ["Remind me when the sleeping bag bonus is missing or about to end."]="Avisar quando o bônus do saco de dormir faltar ou estiver acabando.",
+  ["Play a sound with camp reminders."]="Tocar um som nos lembretes de acampamento.",
+  ["Also warn when you are outside your camp."]="Avisar também quando estiver fora do acampamento.",
+  ["Out-of-combat reminders, prepared combat clicks, and resurrection settings."]="Lembretes fora de combate, cliques de combate preparados e configurações de ressurreição.",
+  ["No friendly-target buffs for this class"]="Esta classe não tem bônus para alvos aliados",
+  ["Reminder look"]="Aparência do lembrete",
+  ["How BuffTap works"]="Como o BuffTap funciona",
+  ["Buff offers on other classes"]="Ofertas de bônus em outras classes",
+  ["min"]="min",
+  ["One blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="Uma bênção sua por jogador. Sua própria bênção é mantida. Origem desconhecida interrompe a alternativa. Exceções por jogador valem no modo Por classe.",
+  ["Click to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="Clique para incluir e reordenar bênçãos. As não aprendidas são ignoradas. As marcadas ficam ativas nesta lista independentemente dos bônus pessoais; a sua própria bênção é mantida. Origem desconhecida interrompe a alternativa.",
+  ["Click to inspect or edit."]="Clique para ver ou editar.",
+  ["Set to 1 to prefer the group version even when only you need the buff. Greater Blessings also need Enable party buffing, Use Greater Blessings and Include party, shown above. Useful with longer-lasting or reagent-free group buffs."]="Defina como 1 para preferir a versão de grupo mesmo quando só você precisar do bônus. Bênçãos Maiores também exigem Ativar bônus de grupo, Usar Bênçãos Maiores e Incluir grupo acima. Útil para bônus mais longos ou sem reagentes.",
+  ["Set to 1 to prefer a learned group buff even when only you need it. Group spells also need Enable party / raid, Use group spells automatically and Include party, shown above. Recipient rules and per-buff threshold overrides still apply. Party and Raid settings are separate."]="Defina como 1 para preferir um bônus de grupo aprendido mesmo quando só você precisar dele. Feitiços de grupo também exigem Ativar grupo / raide, Usar feitiços de grupo automaticamente e Incluir grupo acima. Regras de destinatários e limites por bônus continuam valendo. Grupo e raide são separados.",
 }
 end
 if B.LocaleLoaders then

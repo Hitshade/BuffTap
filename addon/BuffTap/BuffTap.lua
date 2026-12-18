@@ -272,6 +272,9 @@ function B:BuildButtonVisuals(b)
   -- Never select a different action during PreClick. The displayed action is the action clicked.
   b:SetScript("PreClick",function(_,button,down)
     if button and button~="LeftButton" then return end
+    local upAction=B.action and (B.action.source=="consumable" or b:GetAttribute("useOnKeyDown")==false)
+    if down==false and b.leftPressed and not upAction then b.leftPressed=nil; return end
+    b.leftPressed=(down==true) or nil
     if B.manaWaitVisible then B:RequestRefresh("mana wait check",0); return end
     local ok=guarded("click validation",function()
     if A.Combat() then return end
@@ -329,6 +332,7 @@ function B:BuildButtonVisuals(b)
       if not B:ValidateNearby(action) or not B:PrepareNearbyCast(action) then B:NoteNearbyClick(nil); B:Commit(nil,"nearby click changed"); B:RequestRefresh("nearby click changed",0); return end
       B:NoteNearbyClick(action)
       B.button:SetAttribute("macrotext",action.macroText)
+      return
     end
     local valid=B:Validate(action)
     if not valid then B:Commit(nil,"click validation failed"); return end
@@ -364,6 +368,9 @@ function B:BuildButtonVisuals(b)
     if not A.Combat() and button=="RightButton" and not down and B.action and B.action.source=="cleanse" then B:SetCleanseNever(B.action.debuffName,true,B.action.debuffIcon); B:Commit(nil,"never cleanse"); return end
     if not A.Combat() and button=="RightButton" and not down and B:HelperEnabled("helperDismiss") then B:DismissHelper(B.action); return end
     if A.Combat() or (button and button~="LeftButton") then return end
+    local upAction=B.action and (B.action.source=="consumable" or b:GetAttribute("useOnKeyDown")==false)
+    if down==false and b.leftPostHandled and not upAction then b.leftPostHandled=nil; return end
+    b.leftPostHandled=(down==true) or nil
     local action=B.action
     local paused=B:ActionPauseReason(action); if paused then B:Commit(nil,paused); return end
     if action then
@@ -1034,6 +1041,7 @@ function B:PvPStateChanged(event,unit)
     if self.pvpStates then self.pvpStates[unit]=nil end
     return true
   end
+  if unit:match("^nameplate%d+$") then return true end
   self.pvpStates=self.pvpStates or {}
   local old=self.pvpStates[unit]
   if old and old.guid==guid and old.pvp==pvp and old.ffa==ffa then return false end
@@ -1174,13 +1182,13 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   elseif event=="UNIT_CONNECTION" then
     if A.Text(arg) then B:InvalidateAura(arg) end
   elseif event=="GROUP_ROSTER_UPDATE" then
-    B:SyncSituation(); B.reviveDeathStates=nil
+    B:SyncSituation(); B.reviveDeathStates=nil; B.pvpStates=nil
     local n=A.Call(GetNumSubgroupMembers)
     if A.Call(IsInRaid)==false and A.Number(n) and n==0 then B.blessingPlayers=nil end
     B:InvalidateRoster(); B:InvalidateAura()
     if B.UpdateGroupRosterOptions then B:UpdateGroupRosterOptions() end
   elseif event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
-    B.reviveDeathStates=nil
+    B.reviveDeathStates=nil; B.pvpStates=nil
     B:InvalidateRoster(); B:InvalidateAura(); if B.InvalidateConsumables then B:InvalidateConsumables() end
 
   elseif event=="PLAYER_REGEN_ENABLED" then
@@ -1215,6 +1223,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   if event=="UNIT_SPELLCAST_SUCCEEDED" and B.ObserveConsumableUse then B:ObserveConsumableUse(spellID) end
 
   if event=="PLAYER_REGEN_DISABLED" then
+    if B.button then B.button.leftPressed=nil; B.button.leftPostHandled=nil end
     B.manaWaitVisible=nil; B.manaWaitTitle=nil
     B.gcdEvidence=nil
     B.buffCastAttempt=nil; B.buffAuraFresh=nil
@@ -1342,13 +1351,14 @@ SlashCmdList.BUFFTAP=function(text)
     local found=false
     for _,b in ipairs(B:ClassList()) do
       if b.key==arg then
+        local root=b.singleKey or b.key
         local on=cmd=="enable"
-        if B.ActiveSpec and B:ActiveSpec() and B:SpecRoutes("buffs","buffs",arg) then
-          B:SetSpecValue(B:ActiveSpec(),"buffs","buffs",on,arg)
+        if B.ActiveSpec and B:ActiveSpec() and B:SpecRoutes("buffs","buffs",root) then
+          B:SetSpecValue(B:ActiveSpec(),"buffs","buffs",on,root)
         elseif B.SetSituationValue then
           local sit=(B.situationCurrent=="party" or B.situationCurrent=="raid") and B:SituationValues(B.situationCurrent,"buffs") and B.situationCurrent or "solo"
-          B:SetSituationValue(sit,"buffs","buffs",on,arg)
-        else B.db.buffs[arg]=on; B.coverCache=nil; B.situationDirty=true end
+          B:SetSituationValue(sit,"buffs","buffs",on,root)
+        else B.db.buffs[root]=on; B.coverCache=nil; B.situationDirty=true end
         found=true; break
       end
     end
@@ -1356,16 +1366,16 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="priority" then
     local key,n=arg:match("^(%S+)%s+(%d+)$")
     if not key then say("Usage: /bt priority motw 1"); return end
-    local found=false
-    for _,b in ipairs(B:ClassList()) do if b.key==key then found=true; break end end
-    if not found then say("Unknown buff key; /bt config lists available buffs."); return end
+    local root
+    for _,b in ipairs(B:ClassList()) do if b.key==key then root=b.singleKey or b.key; break end end
+    if not root then say("Unknown buff key; /bt config lists available buffs."); return end
     local val=math.max(1,math.min(999,tonumber(n) or 1))
-    if B.ActiveSpec and B:ActiveSpec() and B:SpecRoutes("buffs","priorities",key) then
-      B:SetSpecValue(B:ActiveSpec(),"buffs","priorities",val,key)
+    if B.ActiveSpec and B:ActiveSpec() and B:SpecRoutes("buffs","priorities",root) then
+      B:SetSpecValue(B:ActiveSpec(),"buffs","priorities",val,root)
     elseif B.SetSituationValue then
       local sit=(B.situationCurrent=="party" or B.situationCurrent=="raid") and B:SituationValues(B.situationCurrent,"buffs") and B.situationCurrent or "solo"
-      B:SetSituationValue(sit,"buffs","priorities",val,key)
-    else B.db.priorities[key]=val; B.situationDirty=true end
+      B:SetSituationValue(sit,"buffs","priorities",val,root)
+    else B.db.priorities[root]=val; B.situationDirty=true end
   elseif cmd=="position" then
     local x,y=arg:match("^([%-%.%d]+)%s+([%-%.%d]+)$")
     if not tonumber(x) or not tonumber(y) then say("Usage: /bt position 0 -180"); return end

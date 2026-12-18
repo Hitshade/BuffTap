@@ -81,7 +81,7 @@ end
 local function retire(self)
   local f=self.combatGridFrame
   if f then
-    for _,b in ipairs(f.buttons) do UnregisterStateDriver(b,"visibility"); b:Hide(); if b.container then b.container:SetEnabled(false) end end
+    for _,b in ipairs(f.buttons) do pcall(UnregisterStateDriver,b,"visibility"); pcall(b.Hide,b); if b.container then pcall(b.container.SetEnabled,b.container,false) end end
     f:Hide()
   end
   self.combatGridFrame=nil; self.combatGridSignature=nil; self.combatGridLayoutKey=nil

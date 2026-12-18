@@ -149,7 +149,8 @@ function B:UpdateOptionsPreviews()
       if not camp then for _,def in ipairs(self.Buffs) do if def.class==A.Class("player") and def.kind~="group" then sample=def; break end end end
       icon.icon:SetTexture(camp and 135805 or sample and sample.icon or "Interface\\AddOns\\BuffTap\\Media\\BuffTapIcon")
       icon.nameLabel:SetShown(not camp and d.showBuffName); icon.recipient:SetShown(not camp and d.showTargetName)
-      icon.nameLabel:SetText(sample and sample.name or self:Text("Buff reminder")); icon.recipient:SetText(A.Call(UnitName,"player") or "Player")
+      local sampleName=sample and ((sample.ranks and sample.ranks[1] and A.Call(C_Spell and C_Spell.GetSpellName,sample.ranks[1])) or sample.name)
+      icon.nameLabel:SetText(sampleName or self:Text("Buff reminder")); icon.recipient:SetText(A.Call(UnitName,"player") or "Player")
       icon.timer:ClearAllPoints(); icon.timer:SetPoint("BOTTOM",icon,"BOTTOM",0,3); icon.timer:SetShown(not camp and d.showTimer)
       icon.count:SetShown(not camp and d.showGroupBadge)
       if camp then
@@ -329,12 +330,13 @@ function B:BuildRefinedOptions(ui,tabs)
   end
   -- Friend sound: when a friend or guild member first shows up in Nearby (off by default).
   f.socialAlert=ui.check(binding,"Alert me when a friend or guildmate appears in Nearby",26,-386,function(c)
+    if A.Combat() then c:SetChecked(B.db.nearbySocialAlert==true); return end
     B.db.nearbySocialAlert=c:GetChecked()==true; if B.db.nearbySocialAlert then B:SettleSocialAlerts(3) end; B:Options()
   end)
   f.socialAlert:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Friend and guildmate alert"),B:Text("Plays the friend sound and briefly highlights their row the first time a friend or guild member shows up in the Nearby list. At most once per player an hour, never in combat or instances, and not for people in your group.")) end)
   f.socialAlert:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.socialFriends=ui.check(binding,"Friends",510,-386,function(c) B.db.nearbySocialFriends=c:GetChecked()==true end)
-  f.socialGuild=ui.check(binding,"Guild",604,-386,function(c) B.db.nearbySocialGuild=c:GetChecked()==true end)
+  f.socialFriends=ui.check(binding,"Friends",510,-386,function(c) if A.Combat() then c:SetChecked(B.db.nearbySocialFriends~=false); return end; B.db.nearbySocialFriends=c:GetChecked()==true end)
+  f.socialGuild=ui.check(binding,"Guild",604,-386,function(c) if A.Combat() then c:SetChecked(B.db.nearbySocialGuild~=false); return end; B.db.nearbySocialGuild=c:GetChecked()==true end)
   ui.label(binding,"Audio channel",26,-426,"GameFontHighlightSmall",130); place(f.channelButton,binding,166,-420,196,26)
   ui.label(binding,"Minimum interval",380,-426,"GameFontHighlightSmall",130); place(f.soundInterval,binding,510,-420,178,24)
   f.soundCheck:Hide()
@@ -576,6 +578,7 @@ function B:RefineNearbyPage(ui,tabs)
   f.nearbyPvp:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Prevent accidental PvP flagging"),B:Text("Skip flagged or unreadable recipients outdoors while unflagged or leaving PvP. Includes everyone reached by group spells. Dungeons, raids, battlegrounds and arenas are exempt. This is one setting; the same switch is on the Conveniences page.")) end)
   f.nearbyPvp:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   f.nearbyFavor=ui.check(p,"Return the favor",374,-196,function(c)
+    if A.Combat() then c:SetChecked(B.db.nearbyReturnFavor~=false); return end
     B.db.nearbyReturnFavor=c:GetChecked()==true; B.nearbySnapshot=nil; B.nearbyNeedCache=nil; B:Refresh(false)
   end)
   f.nearbyFavor:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Return the favor"),B:Text("Someone who buffed you in the last five minutes moves to the top of the list, below cleanses, when they need your buff or theirs is a quarter gone. A buff that answers one of yours does not count, and each player moves up at most once per half hour.")) end)
@@ -585,7 +588,7 @@ function B:RefineNearbyPage(ui,tabs)
   local guide=CreateFrame("Frame",nil,p); guide:SetPoint("TOPLEFT",26,-336); guide:SetSize(664,366)
   f.nearbyGuide=guide; self:DrawNearbyGuide(guide,664)
   -- The tutorial starts folded away; the choice is remembered.
-  f.nearbyGuideToggle=ui.button(p,"Show",588,-306,104,function() B.db.nearbyGuideOpen=not B.db.nearbyGuideOpen; B:UpdateClassAwarePages() end)
+  f.nearbyGuideToggle=ui.button(p,"Show",588,-306,104,function() if A.Combat() then return end; B.db.nearbyGuideOpen=not B.db.nearbyGuideOpen; B:UpdateClassAwarePages() end)
   f.nearbyClassHint=ui.label(p,"Your class can browse players, send invitations and request buffs here.",374,-150,"GameFontDisableSmall",294)
   -- 1.32: Buff requests are made from the Nearby window, so their settings live here now instead of on Conveniences.
   -- The whole section moves as one frame; its controls keep their names, so search and saved settings are unchanged.
@@ -634,26 +637,30 @@ function B:BuildNearbyAppearance(ui,p)
   f.nearbyFontOutlineButton=ui.selector(p,"",512,-272,176,function() return B:TextOutlineChoices() end,function(v) B:VisualSetting("nearbyFontOutline",v); B:Options() end)
   section(ui,p,"Position",12,-324,692,112)
   section(ui,p,"Title bar and rows",12,-452,692,150)
-  f.quietStatus=ui.check(p,"Hide idle and paused text",26,-562,function(c) B.db.quietStatusText=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
+  f.quietStatus=ui.check(p,"Hide idle and paused text",26,-562,function(c) if A.Combat() then c:SetChecked(B.db.quietStatusText==true); return end; B.db.quietStatusText=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
   f.quietStatus:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Hide idle and paused text"),B:Text("Nearby status messages appear only on hover. Player rows, invites and requests stay available.")) end)
   f.quietStatus:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   f.nearbyHideHeader=ui.check(p,"Hide the title bar until the mouse is over the window",26,-494,function(c)
+    if A.Combat() then c:SetChecked(B.db.nearbyHideHeader==true); return end
     B.db.nearbyHideHeader=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end; B:Options()
   end)
   f.nearbyKeepLine=ui.check(p,"Keep the hairline",480,-494,function(c)
+    if A.Combat() then c:SetChecked(B.db.nearbyKeepLine~=false); return end
     B.db.nearbyKeepLine=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end
   end)
   f.nearbyAnimate=ui.check(p,"Animated list",480,-528,function(c)
+    if A.Combat() then c:SetChecked(B.db.nearbyAnimate~=false); return end
     B.db.nearbyAnimate=c:GetChecked()==true; B.nearbyRowSlots=nil
   end)
   f.nearbyAnimate:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Animated list"),B:Text("Players glide to their new place when the list reorders, and new players fade in. Off when Reduce animation is on.")) end)
   f.nearbyAnimate:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   f.nearbyCastResult=ui.check(p,"Show whether each cast worked",26,-528,function(c)
+    if A.Combat() then c:SetChecked(B.db.nearbyCastResult~=false); return end
     B.db.nearbyCastResult=c:GetChecked()==true; if not B.db.nearbyCastResult then B.nearbyResult=nil end; if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
   f.nearbyCastResult:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Show whether each cast worked"),B:Text("After you buff or cleanse a Nearby player, their row briefly turns green with a tick, or red with the game's reason, such as out of range.")) end)
   f.nearbyCastResult:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyLock=ui.check(p,"Lock window position",26,-366,function(c) B.db.nearbyLocked=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
+  f.nearbyLock=ui.check(p,"Lock window position",26,-366,function(c) if A.Combat() then c:SetChecked(B.db.nearbyLocked==true); return end; B.db.nearbyLocked=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
   f.nearbyOnTop=ui.check(p,"Keep above other windows",230,-366,function(c)
     if A.Combat() then return end
     B.db.nearbyOnTop=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end
@@ -680,7 +687,7 @@ end
 function B:BuildPatchNotesPage(ui,tabs)
   local f=self.options; local p=CreateFrame("Frame",nil,f,"BackdropTemplate"); p:Hide(); p:SetPoint("TOPLEFT",B.OptionsPageLeft,B.OptionsPageTop); p:SetPoint("BOTTOMRIGHT",B.OptionsPageRight,B.OptionsPageBottom); T.Surface(p,"panel"); f.pages[tabs.PatchNotes]=p
   f.patchDot=f.tabs[tabs.PatchNotes]:CreateTexture(nil,"OVERLAY"); f.patchDot:SetTexture(T.media.."UICornerFill"); f.patchDot:SetSize(7,7); f.patchDot:SetPoint("CENTER",f.tabs[tabs.PatchNotes],"RIGHT",-14,0); T.Track(f.patchDot,"accentIcon")
-  f.patchUnread=ui.check(p,"Mark new patch notes",18,-74,function(c) B.db.optionsPatchDot=c:GetChecked()==true; B:UpdateRefinedOptions() end)
+  f.patchUnread=ui.check(p,"Mark new patch notes",18,-74,function(c) if A.Combat() then c:SetChecked(B.db.optionsPatchDot~=false); return end; B.db.optionsPatchDot=c:GetChecked()==true; B:UpdateRefinedOptions() end)
   local scroll=CreateFrame("ScrollFrame",nil,p,"UIPanelScrollFrameTemplate"); scroll:SetPoint("TOPLEFT",18,-116); f.patchScroll=scroll
   -- Smaller wheel steps: the template scrolls half a page per notch, too far with every release open.
   T.SmoothWheel(scroll,48)
@@ -1011,11 +1018,14 @@ function B:UpdateRefinedOptions()
   for _,page in ipairs(f.pages or {}) do T.InsetCards(page) end
   T.Refresh()
   -- Font boxes show the chosen font in that font (after the theme refresh, which resets fonts).
-  if f.nearbyFontButton then self:PreviewChoiceFont(f.nearbyFontButton,self:FontPathForKey(self.db.nearbyFont)) end
-  local function reminderFont(key) key=self:NormalizeTextFontKey(key); if key=="names" then return UNIT_NAME_FONT elseif key=="numbers" then return DAMAGE_TEXT_FONT end; return self:BaseTextFont("GameFontHighlightSmall") or STANDARD_TEXT_FONT end
-  if f.fontButton then self:PreviewChoiceFont(f.fontButton,reminderFont(self.db.labelFont)) end
-  if f.campingTextFont then self:PreviewChoiceFont(f.campingTextFont,reminderFont(self.db.campTextFont)) end
-  if f.supplyTextFont then self:PreviewChoiceFont(f.supplyTextFont,reminderFont(self.db.supplyTextFont)) end
+  local sameScript=(self.locale==self.clientLocale)
+  if sameScript then
+    if f.nearbyFontButton then self:PreviewChoiceFont(f.nearbyFontButton,self:FontPathForKey(self.db.nearbyFont)) end
+    local function reminderFont(key) key=self:NormalizeTextFontKey(key); if key=="names" then return UNIT_NAME_FONT elseif key=="numbers" then return DAMAGE_TEXT_FONT end; return self:BaseTextFont("GameFontHighlightSmall") or STANDARD_TEXT_FONT end
+    if f.fontButton then self:PreviewChoiceFont(f.fontButton,reminderFont(self.db.labelFont)) end
+    if f.campingTextFont then self:PreviewChoiceFont(f.campingTextFont,reminderFont(self.db.campTextFont)) end
+    if f.supplyTextFont then self:PreviewChoiceFont(f.supplyTextFont,reminderFont(self.db.supplyTextFont)) end
+  end
   T.LayoutSectionRules()
 end
 function B:OpenAccentPicker()

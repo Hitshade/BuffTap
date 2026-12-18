@@ -130,7 +130,7 @@ function B:PreviewChoiceFont(button,path)
 end
 -- The font file behind a font choice, so menus can show each name in its own font.
 function B:FontPathForKey(key)
-  local path=STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+  local path=(self.GameplayFontPath and self:GameplayFontPath()) or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
   if key=="names" and type(UNIT_NAME_FONT)=="string" then return UNIT_NAME_FONT end
   if key=="numbers" and type(DAMAGE_TEXT_FONT)=="string" then return DAMAGE_TEXT_FONT end
   if type(key)=="string" and key:match("^lsm:") then
@@ -164,7 +164,7 @@ function B:NearbyFonts()
 end
 function B:NearbyFont()
   local d=self.db or {}
-  local path=STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+  local path=(self.GameplayFontPath and self:GameplayFontPath()) or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
   local key=d.nearbyFont
   if key=="names" and type(UNIT_NAME_FONT)=="string" then path=UNIT_NAME_FONT
   elseif key=="numbers" and type(DAMAGE_TEXT_FONT)=="string" then path=DAMAGE_TEXT_FONT

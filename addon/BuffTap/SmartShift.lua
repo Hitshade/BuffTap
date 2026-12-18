@@ -125,7 +125,7 @@ function B:SmartShiftEvent(event,arg,castGUID,spellID)
     elseif active.spellID~=intent.spellID then self:ClearSmartShift("another form chosen")
     elseif intent.exited then self:ClearSmartShift("form already restored") end
   elseif event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA"
-    or event=="PLAYER_MOUNT_DISPLAY_CHANGED" or event=="UPDATE_STEALTH" then
+    or event=="PLAYER_MOUNT_DISPLAY_CHANGED" or event=="UPDATE_STEALTH" or event=="PLAYER_DEAD" then
     self:ClearSmartShift("unsafe state changed")
   end
 end

@@ -313,7 +313,7 @@ function B:CreateCampReminder()
   self:SetGameplayLayer(icon,"camp")
   self.campReminderIcon=icon; icon:SetSize(40,40); icon:SetClampedToScreen(true); icon:SetMovable(true); icon:RegisterForDrag("LeftButton"); icon:RegisterForClicks("LeftButtonUp","RightButtonUp")
   backdrop(icon)
-  icon.art=icon:CreateTexture(nil,"ARTWORK"); icon.art:SetPoint("TOPLEFT",4,-4); icon.art:SetPoint("BOTTOMRIGHT",-4,4)
+  icon.art=icon:CreateTexture(nil,"ARTWORK"); icon.art:SetPoint("TOPLEFT",4,-4); icon.art:SetPoint("BOTTOMRIGHT",-4,4); icon.icon=icon.art
   icon.art:SetTexture(read(C_Item and C_Item.GetItemIconByID,279981) or 135805)
   icon.glow=icon:CreateTexture(nil,"OVERLAY"); icon.glow:SetAllPoints(); icon.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight"); icon.glow:SetBlendMode("ADD")
   if type(icon.glow.CreateAnimationGroup)=="function" then
@@ -489,10 +489,10 @@ function B:ShowCampingOptions()
   if A.Combat() then return end
   self:Options(); self.options.selectTab(self.options.campingTab)
 end
-function B:UpdateCamping()
+function B:UpdateCamping(enteringCombat)
   self:CancelTimer("camp"); self:CancelTimer("camp-text")
   if not self.db then return end
-  if A.Combat() or self.editModeActive then
+  if enteringCombat or A.Combat() or self.editModeActive then
     if self.campReminderIcon then self.campReminderIcon:Hide() end
     if self.campSnoozeMenu then self.campSnoozeMenu:Hide() end
     return
@@ -550,9 +550,14 @@ events:SetScript("OnEvent",function(_,event,unit)
   if event=="BAG_UPDATE_DELAYED" or event=="TRADE_SKILL_LIST_UPDATE" or event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_CLOSE" or event=="SKILL_LINES_CHANGED" then B.campEntries=nil end
   -- In combat the camp icon is hidden anyway; leaving combat triggers a fresh update.
   if A.Combat() and event~="PLAYER_REGEN_DISABLED" then return end
-  if (not B.db.enabled or not B.db.campReminder) and not B.campTrayOpen and not B:CampingOptionsShown() and not (B.campPreviewUntil and B.campPreviewUntil>GetTime()) and event~="PLAYER_REGEN_DISABLED" then return end
-  if event=="PLAYER_REGEN_DISABLED" then B:UpdateCamping(); return end
+  if (not B.db.enabled or not B.db.campReminder) and not B.campTrayOpen and not B:CampingOptionsShown() and not (B.campPreviewUntil and B.campPreviewUntil>GetTime()) and not (B.campReminderIcon and B.campReminderIcon:IsShown()) and event~="PLAYER_REGEN_DISABLED" then return end
+  if event=="PLAYER_REGEN_DISABLED" then B:UpdateCamping(true); return end
   B:StartTimer("camp",.1,function() B:UpdateCamping() end)
+end)
+B:RegisterRefreshHook("after",function(self)
+  if not A.Combat() and self.campReminderIcon and self.campReminderIcon:IsShown() and self.db and not self.db.enabled then
+    self:UpdateCamping()
+  end
 end)
 B.campingEvents=events
 SLASH_BUFFTAPCAMP1="/btcamp"

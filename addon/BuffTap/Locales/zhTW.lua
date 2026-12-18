@@ -1936,6 +1936,21 @@ B.Locales["zhTW"]={
   ["Could not assign Oath to yourself."]="無法將誓言分配給自己。",
   ["Target buff settings"]="目標增益設定",
   ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="選擇此增益是否依你的職責施放、永遠包含你，或略過你。隊伍與團隊會分別儲存選擇。",
+  ["Remind me when camp benefits are missing or about to end."]="當營地增益缺失或即將結束時提醒我。",
+  ["Remind me when the sleeping bag bonus is missing or about to end."]="當睡袋加成缺失或即將結束時提醒我。",
+  ["Play a sound with camp reminders."]="營地提醒時播放聲音。",
+  ["Also warn when you are outside your camp."]="離開營地時也發出提醒。",
+  ["Out-of-combat reminders, prepared combat clicks, and resurrection settings."]="脫戰提醒、戰前準備點擊與復活設定。",
+  ["No friendly-target buffs for this class"]="此職業沒有可施放給友方目標的增益",
+  ["Reminder look"]="提醒外觀",
+  ["How BuffTap works"]="BuffTap 使用說明",
+  ["Buff offers on other classes"]="其他職業的增益提示",
+  ["min"]="分鐘",
+  ["One blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="每位玩家只維持你的一個祝福。你自己的祝福會保留。來源不明時會停止遞補。玩家例外僅在依職業模式下生效。",
+  ["Click to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="點擊以加入並調整祝福順序。未學會的項目會被跳過。勾選的祝福獨立於個人增益用於此清單；你自己的祝福會保留。來源不明時會停止遞補。",
+  ["Click to inspect or edit."]="點擊檢視或編輯。",
+  ["Set to 1 to prefer the group version even when only you need the buff. Greater Blessings also need Enable party buffing, Use Greater Blessings and Include party, shown above. Useful with longer-lasting or reagent-free group buffs."]="設為 1 後，即使只有你需要該增益也會優先使用強效版本。強效祝福還需開啟上方的啟用隊伍增益、使用強效祝福與包含隊伍。適合持續更久或無需材料的群體增益。",
+  ["Set to 1 to prefer a learned group buff even when only you need it. Group spells also need Enable party / raid, Use group spells automatically and Include party, shown above. Recipient rules and per-buff threshold overrides still apply. Party and Raid settings are separate."]="設為 1 後，即使只有你需要該增益也會優先使用已學會的群體增益。群體法術還需開啟上方的啟用隊伍/團隊、自動使用群體法術與包含隊伍。目標規則與單項門檻仍會生效，隊伍與團隊設定相互獨立。",
 }
 end
 if B.LocaleLoaders then

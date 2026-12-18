@@ -24,18 +24,57 @@ function B:PlanCombatExpiry()
   local auras=self:GetAuras("player",false,true)
   if type(auras)~="table" or auras.incomplete then return end
   local now=GetTime(); local plan={guid=guid,at=now,entries={}}
+  local familyIndex={}
+  local function addFamilyRanks(family,ids)
+    for _,other in ipairs(list) do
+      if other.kind=="self" and other.coverageFamily==family then
+        for _,id in ipairs(other.ranks or {}) do ids[id]=true end
+      end
+    end
+  end
+  local function auraMatchDuration(b,action,auras)
+    local ids,names=self:BuffCoverage(b,action)
+    local own={}; for _,id in ipairs(b.ranks or {}) do own[id]=true end
+    local ownMatch,anyDur=false,nil
+    for _,a in ipairs(auras) do
+      if ids[a.spellId] or (A.Text(a.name) and names[a.name:lower()]) then
+        if own[a.spellId] then ownMatch=true end
+        if A.Number(a.duration) and a.duration>0 then anyDur=a.duration end
+      end
+    end
+    return ownMatch,anyDur
+  end
   for _,b in ipairs(list) do
     if PLANNED_KINDS[b.kind] and not b.singleKey and not b.noTimer and not b.stance and self:Enabled(b) and self:Supported(b) and self:SelfRecipientAllowed(b) then
       local action=self:Resolve(b,"player")
       if action then
         local _,state,_,remaining=self:Missing(b,action,auras)
-        local duration=self:BuffDuration(b)
+        local ownMatch,liveDuration=auraMatchDuration(b,action,auras)
+        local duration=self:BuffDuration(b) or liveDuration
         if (state=="present" or state=="expiring") and A.Number(remaining) and remaining>0
           and (not duration or duration>=MIN_DURATION) then
           -- Only true self buffs can be renewed from a cast in combat: their target is always you.
           local ids
-          if b.kind=="self" and duration then ids={[action.id]=true}; for _,id in ipairs(b.ranks or {}) do ids[id]=true end end
-          plan.entries[#plan.entries+1]={key=b.key,name=action.name,icon=action.icon,expiresAt=now+remaining,duration=duration,ids=ids}
+          if b.kind=="self" and duration then
+            ids={[action.id]=true}
+            for _,id in ipairs(b.ranks or {}) do ids[id]=true end
+            if b.coverageFamily then addFamilyRanks(b.coverageFamily,ids) end
+          end
+          local entry={key=b.key,name=action.name,icon=action.icon,expiresAt=now+remaining,duration=duration,ids=ids,ownMatch=ownMatch,family=b.coverageFamily}
+          local fam=b.coverageFamily
+          if fam and familyIndex[fam] then
+            local idx=familyIndex[fam]
+            local prev=plan.entries[idx]
+            if ownMatch and not prev.ownMatch then
+              if prev.ids and entry.ids then for id in pairs(prev.ids) do entry.ids[id]=true end end
+              plan.entries[idx]=entry
+            elseif prev.ids and entry.ids then
+              for id in pairs(entry.ids) do prev.ids[id]=true end
+            end
+          else
+            plan.entries[#plan.entries+1]=entry
+            if fam then familyIndex[fam]=#plan.entries end
+          end
         end
       end
     end

@@ -1599,6 +1599,9 @@ events:SetScript("OnEvent",function(_,event)
     if B.groupCheckStrip then B.groupCheckStrip:Hide() end
   elseif B.db and B.db.enabled and not A.Combat() then
     -- After combat or a loading screen, check again once auras have settled.
+    if B.groupCheckDismissed and B.groupCheckDismissedRoster~=B:GroupCheckRosterSignature() then
+      B.groupCheckDismissed=nil; B.groupCheckDismissedRoster=nil
+    end
     local mode=B:GroupCheckRosterMode()
     if mode and B:GroupCheckWantsAuto(mode) and not B.groupCheckDismissed then B:ScheduleGroupCheckStrip() end
   end

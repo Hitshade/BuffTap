@@ -1,4 +1,24 @@
-# BuffTap 1.34.3
+# BuffTap 1.34.4
+
+This update addresses the missing thank-you and return-buff icons reported by **antarek**, along with fixes from a full addon audit across combat entry, Camping, Consumables, Cleanse, Nearby, Profiles, and localized settings.
+
+### Thank-you & Return the favor
+- **Return the favor** in Nearby now recognizes who buffed you even when the game omits the caster's live unit, ignores unreadable aura slots instead of stopping early or clearing tracked buffs, primes immediately after login or reload, handles hidden buff durations, and clears once you buff the player back even when cast-result row colors are turned off.
+- **Automatic and manual `THANK` prompts** no longer stay stuck behind an unrelated unreadable aura on your character. If a passing player buffs you and rides away during a configured thank-you delay, BuffTap now offers the manual `THANK` whisper prompt (when enabled) instead of dropping the thank-you silently.
+
+### Combat safety & reliability
+- Entering combat while moving frames no longer reopens Settings or rearms reminders during the fight. Camping reminders and snooze menus now hide cleanly as combat starts and when BuffTap is disabled.
+- Exiting Stealth rearms manual consumable buttons right away instead of leaving them looking clickable while inactive.
+- Nearby cleanses now respect city/inn pauses, separate Nearby keybinds, and the **Buff while resting** setting. Combat-expiry warnings no longer duplicate Mage/Warlock armor families or break recast resets on non-English clients.
+- Fixed Paladin Greater Blessings when pets are out after cross-class imports, prevented repeated item-data reloads when spell info is missing, and made **Show in dungeons and raids** sync across profiles and exports.
+- Fixed the Camping **Bounce** effect, Quick Menu re-enabling for Supplies, and party PvP protection when a group slot is unreadable.
+
+### Settings, search & translations
+- First-time **Enable nearby window** keeps its intro dialog in front instead of burying it behind Settings.
+- Searchable sound and font menus now match translated names, accented sidebar section headers stay intact, section icons display consistently across languages, and 15 missing labels/tooltips were translated across all supported languages.
+- Fixed **Change binding** in Onboarding's **Worth knowing** guide, **Buff sounds** refreshes on Escape, **Group spells...** visibility on classes without group buffs, Consumables setup scope labels, and Settings search closing the Nearby guide automatically.
+
+## 1.34.3
 
 To maintain Oath of Light on yourself, open **My buffs → Class helpers**, enable **Maintain assigned Oath**, and click **Assign to myself**. When you have the talent, BuffTap offers the spell with your usual binding or reminder click outside combat.
 

@@ -296,6 +296,7 @@ local folds={
  -- CJK / full-width punctuation -> space
  {"，"," "},{"。"," "},{"："," "},{"；"," "},{"（"," "},{"）"," "},{"！"," "},{"？"," "},{"、"," "},
  {"《"," "},{"》"," "},{"「"," "},{"」"," "},{"【"," "},{"】"," "},{"·"," "},{"—"," "},
+ {"’"," "},{"‘"," "},{"«"," "},{"»"," "},{"„"," "},{"“"," "},{"”"," "},{"…"," "},{"¿"," "},{"¡"," "},{"／"," "},
 }
 local function hasCJKOrHangul(token)
  for i=1,#token do if token:byte(i)>=224 then return true end end
@@ -633,6 +634,7 @@ function B:OpenSettingsDestination(id)
  f.settingsBack={tab=f.activeTab,appearance=f.appearanceView,cleanse=self.cleanseView,helpers=self.buffsHelpersView}
  self:CloseSettingsFinder(false); hideHighlight()
  if e.tab==1 then self.buffsHelpersView=e.view=="helpers" or self:MyBuffsCompact(); self:UpdateContextControls() end
+ if e.tab==4 and e.id~="nearby.guide" and self.db.nearbyGuideOpen then self.db.nearbyGuideOpen=false; if self.UpdateClassAwarePages then self:UpdateClassAwarePages() end end
  f.finderNavigating=true
  local ok,err=pcall(function()
   f.selectTab(e.tab)

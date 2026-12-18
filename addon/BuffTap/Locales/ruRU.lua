@@ -1936,6 +1936,21 @@ B.Locales["ruRU"]={
   ["Could not assign Oath to yourself."]="Не удалось назначить клятву себе.",
   ["Target buff settings"]="Настройки бафов цели",
   ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Выберите, зависит ли бафф от вашей роли, всегда применяется к вам или пропускает вас. Для группы и рейда выбор сохраняется отдельно.",
+  ["Remind me when camp benefits are missing or about to end."]="Напоминать, когда бонусы лагеря отсутствуют или скоро закончатся.",
+  ["Remind me when the sleeping bag bonus is missing or about to end."]="Напоминать, когда бонус спального мешка отсутствует или скоро закончится.",
+  ["Play a sound with camp reminders."]="Воспроизводить звук при напоминаниях лагеря.",
+  ["Also warn when you are outside your camp."]="Предупреждать также вне лагеря.",
+  ["Out-of-combat reminders, prepared combat clicks, and resurrection settings."]="Напоминания вне боя, готовые клики в бою и настройки воскрешения.",
+  ["No friendly-target buffs for this class"]="У этого класса нет баффов для дружественных целей",
+  ["Reminder look"]="Вид напоминания",
+  ["How BuffTap works"]="Как работает BuffTap",
+  ["Buff offers on other classes"]="Предложения баффов другим классам",
+  ["min"]="мин",
+  ["One blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="Одно ваше благословение на игрока. Ваше собственное благословение сохраняется. Неизвестный владелец останавливает подмену. Исключения игроков действуют в режиме По классам.",
+  ["Click to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="Нажмите, чтобы добавить и упорядочить благословения. Неизученные пропускаются. Выбранные благословения действуют в этом списке независимо от личных баффов; ваше собственное сохраняется. Неизвестный владелец останавливает подмену.",
+  ["Click to inspect or edit."]="Нажмите для просмотра или изменения.",
+  ["Set to 1 to prefer the group version even when only you need the buff. Greater Blessings also need Enable party buffing, Use Greater Blessings and Include party, shown above. Useful with longer-lasting or reagent-free group buffs."]="Поставьте 1, чтобы предпочитать групповую версию, даже если бафф нужен только вам. Для Великих благословений также нужно включить баффы группы, использование Великих благословений и учет группы выше. Удобно для более долгих или не требующих реагентов баффов.",
+  ["Set to 1 to prefer a learned group buff even when only you need it. Group spells also need Enable party / raid, Use group spells automatically and Include party, shown above. Recipient rules and per-buff threshold overrides still apply. Party and Raid settings are separate."]="Поставьте 1, чтобы предпочитать изученный групповой бафф, даже если он нужен только вам. Для групповых заклинаний также нужно включить группу/рейд, автоматическое использование групповых заклинаний и учет группы выше. Правила получателей и пороги для отдельных баффов сохраняются. Группа и рейд настраиваются отдельно.",
 }
 end
 if B.LocaleLoaders then

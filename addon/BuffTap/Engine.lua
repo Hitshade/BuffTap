@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.34.3"
+B.version = "1.34.4"
 B.API = {}
 local A = B.API
 
@@ -431,10 +431,16 @@ function B:NoteBuffDuration(name,duration)
 end
 function B:BuffDuration(b)
   if not b then return nil end
-  local key=A.Text(b.name) and b.name
   local store=self.profileDB and self.profileDB.global and self.profileDB.global.buffDurations
-  local seen=key and ((self.buffDurations and self.buffDurations[key]) or (type(store)=="table" and store[key]))
-  return A.Number(seen) and seen or KNOWN_DURATIONS[b.key]
+  local mem=self.buffDurations
+  local loc=b.ranks and b.ranks[1] and A.Call(C_Spell and C_Spell.GetSpellName,b.ranks[1])
+  for _,key in ipairs({b.key,b.name,loc}) do
+    if A.Text(key) then
+      local seen=(mem and mem[key]) or (type(store)=="table" and store[key])
+      if A.Number(seen) then return seen end
+    end
+  end
+  return KNOWN_DURATIONS[b.key]
 end
 -- The timing a buff gets without its own setting: under 2 minutes, when it wears off; an hour
 -- or more, at least 5 minutes early; otherwise the general default. Matches B:Missing.
@@ -1351,7 +1357,8 @@ function B:BuffCoverage(b,action)
   local cached=self.coverCache[cacheKey]
   local ids,names
   if cached then ids,names=cached.ids,cached.names else
-    ids,names = {[action.id]=true},{[fold(action.name)]=true}
+    ids,names = {[action.id]=true},{}
+    local actionName=fold(action.name); if actionName~="" then names[actionName]=true end
     for _,id in ipairs(b.ranks or {}) do ids[id]=true end
     for _,id in ipairs(b.auraIDs or {}) do ids[id]=true end
     for _,name in ipairs(b.covers or {}) do
@@ -1398,7 +1405,7 @@ function B:NearbyRankUpgrade(b,action,auras,ids,names)
   if not selected or not A.Number(selectedLevel) then return false end
   local found=false
   for _,aura in ipairs(auras) do
-    if ids[aura.spellId] or names[fold(aura.name)] then
+    if ids[aura.spellId] or (A.Text(aura.name) and names[fold(aura.name)]) then
       local current=order[aura.spellId]; local level=self.RankLevel[aura.spellId]
       if not current or current<=selected or not A.Number(level) or level>=selectedLevel
         or not A.Number(aura.duration) or aura.duration<=0
@@ -1425,7 +1432,7 @@ function B:Missing(b,action,auras,rebuffSeconds)
   local chargeLimit=action.target=="player" and self:ShieldChargeLimit(b) or 0
   local lowCharges=false
   for _,a in ipairs(auras) do
-    if ids[a.spellId] or names[fold(a.name)] then
+    if ids[a.spellId] or (A.Text(a.name) and names[fold(a.name)]) then
       matched=true
       if not A.Number(a.expirationTime) or a.expirationTime==0 then
         return false,"present (no expiration)",0,nil,nil
@@ -2119,9 +2126,11 @@ function B:ForgetBlessingPlayer(guid)
 end
 function B:BlessingGreaterSafe(key,class,roster)
   for _,entry in ipairs(roster) do
-    -- Unknown class cannot establish the full affected set safely.
-    if not entry.class then return false end
-    if entry.class==class and self:BlessingChoice(entry)~=key then return false end
+    if not entry.pet then
+      -- Unknown class cannot establish the full affected set safely.
+      if not entry.class then return false end
+      if entry.class==class and self:BlessingChoice(entry)~=key then return false end
+    end
   end
   return true
 end
@@ -2162,7 +2171,7 @@ function B:BlessingActionAllowed(action)
   end
   local roster=self:Roster(); local target
   for _,entry in ipairs(roster) do
-    if A.Call(UnitIsUnit,entry.unit,action.target)==true or A.Call(UnitGUID,entry.unit)==action.targetGUID then target=entry; break end
+    if A.Call(UnitIsUnit,entry.unit,action.target)==true or (A.Text(action.targetGUID) and A.Call(UnitGUID,entry.unit)==action.targetGUID) then target=entry; break end
   end
   if not target then return not action.blessingAssigned end
   local key=def.singleKey or def.key

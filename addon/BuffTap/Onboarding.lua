@@ -528,7 +528,7 @@ function B:OnboardingSupplyHint(class)
 end
 
 function B:OnboardingFeaturesPage()
-  local f=self.onboarding; clearPage(f)
+  local f=self.onboarding; f.stage="features"; clearPage(f)
   track(f,text(f,T.fonts.Title,24,-120,WIDTH-48,"Worth knowing"))
   -- The binding is the heart of BuffTap, so it can be changed right here.
   track(f,button(f,"Change binding",24,-156,160,nil,function() B:CaptureBinding() end))

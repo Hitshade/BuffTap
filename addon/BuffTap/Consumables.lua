@@ -301,7 +301,6 @@ end
 function B:ItemDataResult(itemID,success)
   if A.Public(success) and success==true then
     if self.itemRequests then self.itemRequests[itemID]=nil end
-    if self.itemRequestState then self.itemRequestState[itemID]=nil end
     self:CancelTimer("item-data:"..itemID)
   elseif self.itemRequestState and self.itemRequestState[itemID] and self.itemRequestState[itemID].attempts>=3 then
     self:CancelTimer("item-data:"..itemID)
@@ -350,7 +349,11 @@ function B:ConsumableItemInfo(itemID,static)
   self.itemMeta[itemID]=info
 
   -- Item spell data can arrive after the item itself; ask again so the cache entry is refreshed.
-  if not info.loaded or not info.spellID then self:RequestItemData(itemID) end
+  if info.loaded and info.spellID then
+    if self.itemRequestState then self.itemRequestState[itemID]=nil end
+  else
+    self:RequestItemData(itemID)
+  end
   return info
 end
 

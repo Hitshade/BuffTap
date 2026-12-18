@@ -192,6 +192,11 @@ function B:UpdateManualThanks()
   end
   if not entry or self.action or self.db.showReminder==false then self:HideManualThanks(); return end
   self:CreateManualThanksButton(); f=self.manualThanksButton; if not f then return end
+  if self.manualThanksBindingOwner and self.manualThanksBindingOwner:GetAttribute("state-safety")=="blocked" then
+    self.manualThanksBound=nil; self.manualThanksBindKey=nil
+    if f.entry or f:IsShown() then f.entry=nil; f.layoutKey=nil; f:Hide() end
+    return
+  end
   local layoutKey=table.concat({tostring(self.db.size),tostring(self.db.opacity),tostring(self.db.x),tostring(self.db.y),tostring(self.db.iconStyle),tostring(self:GameplayStrata("buff"))},"|")
   if f.layoutKey~=layoutKey or not f:IsShown() then
     f.layoutKey=layoutKey

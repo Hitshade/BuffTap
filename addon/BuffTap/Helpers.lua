@@ -682,6 +682,7 @@ function B:DispatchSoloThanks()
         return
       else
         if candidate.resolution then candidate.resolution.outcome="live identity lost before send" end
+        if self.OfferManualThanks and candidate.aura then self:OfferManualThanks(candidate.aura) end
         self.helperThankStatus="Caster identity changed; no emote sent"
       end
     end
@@ -729,6 +730,7 @@ function B:ObserveSoloThanks(baseline,update)
         local resolution=self:RecordThanksResolution(aura,pending)
         if recipient then
           recipient.resolution=resolution
+          recipient.aura={casterGUID=recipient.guid,spellId=aura.spellId,name=aura.name}
           candidates[#candidates+1]=recipient; self.helperThankPending[key]=nil
         else
           if aura.casterReason and not aura.casterRetry then skipped=aura.casterReason end
@@ -737,20 +739,27 @@ function B:ObserveSoloThanks(baseline,update)
           end
           if aura.casterRetry then
             if self.OfferManualThanks then self:OfferManualThanks(aura) end
-            self.helperThankPending[key]=pending or {id=record.id,at=GetTime(),guid=aura.casterGUID,resolution=resolution}; pendingCaster=true
+            pending=pending or {id=record.id,at=GetTime(),guid=aura.casterGUID,resolution=resolution}
+            if not A.Text(pending.guid) and A.Text(aura.casterGUID) then pending.guid=aura.casterGUID end
+            self.helperThankPending[key]=pending; pendingCaster=true
           end
         end
       end
     end
   end
-  if not old and auras.incomplete then self.helperThankStatus="Initial aura identities incomplete; settling"; self:ScheduleThanksSettle(); return end
   if not old and not baseline then
     local prior=self.helperThankBaseline
     local same=prior~=nil
     for key,value in pairs(current) do if not prior or not prior[key] or prior[key].id~=value.id or prior[key].expires~=value.expires then same=false end end
     for key in pairs(prior or {}) do if not current[key] then same=false end end
     self.helperThankBaseline=current
-    if not same then self.helperThankStatus="Settling initial buff baseline"; self:ScheduleThanksSettle(); return end
+    if not same then
+      self.helperThankStatus=auras.incomplete and "Initial aura identities incomplete; settling" or "Settling initial buff baseline"
+      self:ScheduleThanksSettle(); return
+    end
+  elseif not old and auras.incomplete then
+    -- Settling across two scans lets readable auras form a baseline even if an unrelated slot is secret.
+    if next(current)==nil then self.helperThankStatus="Initial aura identities incomplete; settling"; self:ScheduleThanksSettle(); return end
   end
   -- Unreadable unrelated auras must not erase identities already observed.
   if auras.incomplete then for key,value in pairs(old or {}) do if not current[key] then current[key]=value end end end

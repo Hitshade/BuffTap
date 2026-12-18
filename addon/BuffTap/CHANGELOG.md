@@ -1,4 +1,40 @@
-# BuffTap 1.34.3
+# BuffTap 1.34.4
+
+### Fixed
+
+- **Thank-you and Return-the-Favor reliability (reported on CurseForge by antarek):**
+  - `Nearby.lua` (`ScanFavors`): falls back to `B:AuraCasterGUID("player", a)` when `sourceUnit` is nil/empty/secret, scans up to 255 slots without aborting on secret/unreadable slots, preserves tracked `favorAuras` when any slot is unreadable, accepts auras with secret `expirationTime`, and primes on `SyncNearby` and `PLAYER_ENTERING_WORLD` so the first incoming buff after login or reload is not swallowed.
+  - `Nearby.lua` (`NearbyCastSucceeded`): records `favorGiven` and clears `favors` on successful casts even when `nearbyCastResult` is turned off.
+  - `Helpers.lua` (`ObserveSoloThanks`, `DispatchSoloThanks`): settles the baseline across two identical scans on readable auras even when an unrelated aura slot is unreadable, updates `pending.guid` when a caster GUID becomes readable on retry, and falls back to `OfferManualThanks` when a queued delayed auto-emote loses its live unit before dispatch.
+  - `ManualThanks.lua`: re-checks `state-safety == "blocked"` right after creating `manualThanksBindingOwner`.
+- **Main keybind, Nearby & Cleanse:**
+  - `BuffTap.lua` (`PreClick` / `PostClick`): ignores paired `LeftButton` release events after a key-down press (preventing `NoteNearbyClick(nil)` from wiping Nearby cast feedback and redundant group teardown) and returns after `ValidateNearby` + `PrepareNearbyCast` so Return-the-Favor early refreshes are not cancelled by the non-favor `B:Missing` fallthrough.
+  - `Cleanse.lua`: `SelectCleanse` gates Nearby cleanses on `NearbyOnMainKey()`, `NearbyRunning()`, and `NearbyPauseReason()`; `ValidateCleanse` checks `ActionPauseReason(action)` instead of `ReminderPauseReason()`; casting/channeling checks fail closed on `A.Call` errors.
+  - `Nearby.lua`: clears `nearbyDragging` on combat entry and stops moving on combat exit; `NearbyGroupActions` respects `NearbyPauseReason()`.
+  - `BuffTap.lua`: stops storing unbounded `nameplate*` entries in `pvpStates` (clearing `pvpStates` on roster/zone changes), and resolves root keys (`b.singleKey or b.key`) in `/bt enable`, `/bt disable`, and `/bt priority`.
+- **Live combat-entry, Camping, Consumables & Profiles:**
+  - `Extras.lua` & `Convenience.lua`: passes an explicit `enteringCombat` flag from `PLAYER_REGEN_DISABLED` into `FinishMovingFrames` and `SetEditModeActive` so moving frames into combat neither re-runs `Refresh(false)` nor reopens Options while `InCombatLockdown()` is still false. `ApplyNearbyBinding` now fails closed on `state-safety ~= "ready"`. Quick Menu master toggle now calls `InitSupplies()` and `UpdateCamping()`.
+  - `Camping.lua` & `IconEffects.lua`: `UpdateCamping(enteringCombat)` hides the camp reminder and snooze menu on `PLAYER_REGEN_DISABLED`, hides when `db.enabled` becomes false, fixes `"bounce"` via `frame.icon or frame.art`, appends frame size to the effect cache key, and cancels `effect-urgency` in `StopIconEffect`.
+  - `ManualConsumables.lua`: hooks `OnAttributeChanged` on `caption` and manual item buttons so leaving Stealth rearms immediately, and dims disarmed buttons when `state-safety ~= "ready"`.
+  - `Consumables.lua` & `WeaponCoatings.lua`: preserves `itemRequestState` backoff across `ItemDataResult(id, true)` until `loaded and spellID` are observed (eliminating 20 Hz reload storms), and fails Shaman dual-wield detection closed on unreadable off-hand state.
+  - `CombatExpiry.lua` & `Engine.lua`: deduplicates `PlanCombatExpiry()` by `coverageFamily` (tracking all ranks of same-family self buffs), falls back to live aura duration, and checks `b.key`, `b.name`, and localized spell names in `BuffDuration(b)`.
+  - `Engine.lua`, `GroupFallback.lua` & `Profiles.lua`: skips pet entries in `BlessingGreaterSafe`, adds `buffPets` to `classSpellKeys`, adds `nearbyInInstances` to `shared` (preserving legacy per-character booleans on load), guards `BlessingActionAllowed` against `nil == nil` GUID matches, and prevents empty folded names from poisoning `coverCache`.
+  - `Safety.lua`, `BuffQueue.lua`, `SmartShift.lua`, `GroupCheck.lua`, `Readiness.lua`, `CombatCleanseGrid.lua`: fails closed on unreadable party units in `PvPActionAllowed`, skips `CollectBuffQueue` when hidden, clears SmartShift intent on `PLAYER_DEAD`, reconciles `groupCheckDismissedRoster` on combat exit, adds `AuraCasterGUID` fallback in `SoulstoneCoverage`, and wraps `retire()` teardown in `pcall`.
+- **UI, Options, Search, Fonts & Localization:**
+  - `Options.lua`: keeps `BuffTapNearbyIntro` visible when enabling Nearby for the first time; searches English, localized name, and localized source in searchable dropdowns; preserves accented characters on non-ASCII sidebar headings; wraps static `addHelp` fragments in `L(...)`; uses `className(row.class)` for blessing exception headers; uses `T.FontName(...)` in `CaptureBinding` and `MoveAnchor`; parents `BuffTapItemPicker` safely when Options has not opened; uses `ItemEditScope` / `ActiveItemScope` in Consumables picker title and row tooltip; registers coating/soul/demon menus with `activeSelector`; adds combat guards in `check()` and `campingResume`.
+  - `OptionsStyle.lua`: prefers `SECTION_ICONS`-matching keys in `englishTitle` reverse lookup to eliminate collisions across 6 locales.
+  - `VisualOptions.lua` & `OptionsRefinement.lua`: uses `GameplayFontPath()` for `"default"` font choices, skips `PreviewChoiceFont` across mismatched UI/client scripts, localizes the reminder preview spell name, and adds combat guards with revert on refinement checkboxes.
+  - `Onboarding.lua`, `BuffSoundOptions.lua`, `SituationOptions.lua`, `SettingsFinder.lua`: sets `f.stage = "features"`, refreshes Options on `BuffSoundEditor` hide/toggle and reverts failed toggles, hides `Group spells...` for non-group-buff classes, folds typographic quotes/punctuation, and closes the Nearby guide when searching into Nearby.
+  - `Locales/*.lua`: added 15 missing UI strings across all 9 locale files (`1,946` keys each, `0` audit errors).
+- **Stable review correction:** `Helpers.lua` (`ObserveSoloThanks`) tested an empty baseline with `#current==0`, but `current` is keyed by aura instance strings, so the length was always 0. It now uses `next(current)==nil`. This branch only runs when a thank-you option is toggled; the normal settle path was already correct.
+- **Stable review corrections from the full suite:** (1) `SoulstoneCoverage` again decides ownership with `UnitIsUnit(sourceUnit,"player")` and fails closed when that unit does not exist; the beta's `AuraCasterGUID` fallback is kept, now used only when the aura carries no caster unit. (2) `SmartShiftBegin` no longer replaces a pending intent when a second press asks for a different buff before the form exits, restoring the original-cast guarantee covered by `test_smartshift_reliability`. (3) The key-up skip in the main button's `PreClick`/`PostClick` is kept: the secure action fires on key down only (`useOnKeyDown`), and a second press is still revalidated, so `test_readiness` now asserts that the release enqueues nothing and a second press finds no secure spell. (4) `test_mage_release` now expects item-data backoff to persist after a load success until spell data is readable, matching the intended `Consumables.lua` change.
+
+### Tests
+
+- New `tests/test_audit_fixes_1344.py`, registered in `tests/run_release.py`, and extended `tests/test_favor.py`. Focused mocked Lua 5.1 runs during 1.34.4-beta1 ended with 0 failures after fixes.
+- Full release suite on the final 1.34.4 source (mocked Lua 5.1): 4,922 PASS / 0 FAIL (`docs/reviews/1.34.4-full-suite.txt`). Not tested in the live WoW Forever client by the release agent.
+
+## 1.34.3
 
 ### Added
 

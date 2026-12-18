@@ -139,6 +139,9 @@ local function newButton(index,holder)
   if type(RegisterStateDriver)~="function" or not pcall(RegisterStateDriver,button,"safety",condition) then
     button.driverFailed=true; return button
   end
+  button:HookScript("OnAttributeChanged",function(_,key,value)
+    if key=="state-safety" and value=="ready" and B.db and not A.Combat() then B:RequestRefresh("manual safety ready",0) end
+  end)
   button.icon=button:CreateTexture(nil,"ARTWORK"); button.icon:SetAllPoints(); button.icon:SetTexCoord(.07,.93,.07,.93)
   button.count=button:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); button.count:SetPoint("BOTTOMRIGHT",1,-1)
   button.count:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",10,"OUTLINE")
@@ -204,6 +207,11 @@ function B:UpdateManualConsumables()
     B:SetGameplayFont(caption.text,10,"OUTLINE"); caption.text:SetTextColor(.6,.63,.67)
     caption:SetAttribute("_onstate-safety",safety)
     caption.driverFailed=type(RegisterStateDriver)~="function" or not pcall(RegisterStateDriver,caption,"safety",condition)
+    if not caption.driverFailed then
+      caption:HookScript("OnAttributeChanged",function(_,key,value)
+        if key=="state-safety" and value=="ready" and B.db and not A.Combat() then B:RequestRefresh("manual safety ready",0) end
+      end)
+    end
     self.manualConsumableCaption=caption
   end
   local holder=self.manualConsumableHolder
@@ -244,8 +252,9 @@ function B:UpdateManualConsumables()
           entry.count=action.stock
           if entry.count==nil then action=nil; why="Stock unknown" end
         end
+        local armed=action and button:GetAttribute("state-safety")=="ready"
         button.entry=entry; button.title=entry.name; button.reason=why
-        button.icon:SetTexture(entry.icon); button.icon:SetDesaturated(not action)
+        button.icon:SetTexture(entry.icon); button.icon:SetDesaturated(not armed)
         button.count:SetText(entry.count==nil and "?" or tostring(entry.count))
         if entry.count==nil or entry.unknown then button.count:SetTextColor(.7,.7,.7)
         elseif entry.count==0 then button.count:SetTextColor(1,.3,.3)
@@ -253,8 +262,8 @@ function B:UpdateManualConsumables()
         else button.count:SetTextColor(1,1,1) end
         if entry.unknown then button.count:SetText("?") end
         if entry.item.equippedSlot then button.count:SetText(""); button.count:SetTextColor(1,1,1) end
-        button.icon:SetAlpha(action and 1 or .45)
-        if action and button:GetAttribute("state-safety")=="ready" then
+        button.icon:SetAlpha(armed and 1 or .45)
+        if armed then
           button.action=action; button.db=self.db; button.profile=self.profileDB and self.profileDB:GetCurrentProfile()
           button:SetAttribute("item",action.itemToken); button:SetAttribute("unit","player"); button:SetAttribute("type1","item")
         end

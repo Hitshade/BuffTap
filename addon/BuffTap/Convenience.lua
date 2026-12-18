@@ -224,7 +224,12 @@ function B:ShowQuickMenu()
     local f=window("BuffTapQuickMenu","BuffTap",248,302); self.quickMenu=f; f.width=248
     f.status=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); f.status:SetPoint("TOPLEFT",16,-44); f.status:SetWidth(216); f.status:SetHeight(34); f.status:SetWordWrap(true)
     control(f,"Open settings",-82,function() B:Options() end)
-    f.toggle=control(f,"Disable BuffTap",-112,function() B.db.enabled=not B.db.enabled; B:RequestRefresh("toggle",0) end)
+    f.toggle=control(f,"Disable BuffTap",-112,function()
+      B.db.enabled=not B.db.enabled
+      if B.InitSupplies then B:InitSupplies() end
+      if B.UpdateCamping then B:UpdateCamping() end
+      B:RequestRefresh("toggle",0)
+    end)
     f.resume=control(f,"Resume reminders",-142,function() B:PauseReminders(0) end)
     local hint=f:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); hint:SetPoint("TOPLEFT",16,-174); hint:SetText(B:Text("Pause reminders for:"))
     for i,minutes in ipairs({5,15,30}) do
@@ -389,8 +394,8 @@ function B:HideEditMovers()
 end
 -- Only an unprotected preview participates in editing. No Blizzard system registration,
 -- protected frame hooks, layout mutation or assumptions about retail-only templates.
-function B:SetEditModeActive(active)
-  if active and A.Combat() then return end
+function B:SetEditModeActive(active,enteringCombat)
+  if active and (enteringCombat or A.Combat()) then return end
   if self.editModeActive==active then return end
   self.editModeActive=active
   if active then
@@ -416,11 +421,11 @@ function B:SetEditModeActive(active)
     self:ShowEditMovers()
     if self.UpdateCamping then self:UpdateCamping() end
   elseif self.editAnchor then
-    if self.editAnchor.dragging and not A.Combat() then self.editAnchor.savePosition(self.editAnchor) end
+    if self.editAnchor.dragging and not enteringCombat and not A.Combat() then self.editAnchor.savePosition(self.editAnchor) end
     self.editAnchor:StopMovingOrSizing(); self.editAnchor.dragging=false; self.editAnchor:Hide()
   end
   if not active then self:HideEditMovers() end
-  if not A.Combat() then self:Refresh(false) else self.dirty=true end
+  if not enteringCombat and not A.Combat() then self:Refresh(false) else self.dirty=true end
 end
 function B:SyncEditMode()
   local manager=EditModeManagerFrame

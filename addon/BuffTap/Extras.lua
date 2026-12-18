@@ -543,16 +543,16 @@ function B:MoveAllFrames(returnView)
     local cancel=CreateFrame("Button",nil,bar,"BackdropTemplate"); cancel:SetSize(140,28); cancel:SetPoint("BOTTOMRIGHT",-40,10); cancel:SetText(L("Cancel")); T.Variant(cancel,"secondary")
     cancel:SetScript("OnClick",function() B:FinishMovingFrames(true) end)
     bar.done=done; bar.cancel=cancel
-    bar:SetScript("OnEvent",function() B:FinishMovingFrames() end); bar:RegisterEvent("PLAYER_REGEN_DISABLED")
+    bar:SetScript("OnEvent",function() B:FinishMovingFrames(false,true) end); bar:RegisterEvent("PLAYER_REGEN_DISABLED")
   end
   self.moveReturnView=returnView or "binding"
   self.movingFrames=true; self:SetEditModeActive(true); bar:Show()
 end
-function B:FinishMovingFrames(cancel)
-  if cancel and A.Combat() then return false end
+function B:FinishMovingFrames(cancel,enteringCombat)
+  if cancel and (enteringCombat or A.Combat()) then return false end
   if self.moveDoneBar then self.moveDoneBar:Hide() end
   if not self.movingFrames then return end
-  self.movingFrames=nil; self:SetEditModeActive(false)
+  self.movingFrames=nil; self:SetEditModeActive(false,enteringCombat)
   local snapshot=self.movePositionSnapshot; self.movePositionSnapshot=nil
   if cancel and snapshot and snapshot.db==self.db and snapshot.profile==(self.profileDB and self.profileDB.profile) then
     for key,saved in pairs(snapshot.values) do self.db[key]=saved.value end
@@ -566,7 +566,7 @@ function B:FinishMovingFrames(cancel)
     if self.UpdateCamping then self:UpdateCamping() end
     if self.UpdateSupplyBadge then self:UpdateSupplyBadge() end
   end
-  if not A.Combat() then
+  if not enteringCombat and not A.Combat() then
     self:Options()
     if self.moveReturnView=="cleanse-combat" then
       if self.options and self.options.selectTab then self.options.selectTab(14) end
@@ -601,7 +601,7 @@ function B:ApplyNearbyBinding()
       end
     end)
   end
-  if owner:GetAttribute("state-safety")=="blocked" then
+  if owner:GetAttribute("state-safety")~="ready" then
     self.nearbyBindingSignature=nil; self.nearbyBoundRow=nil
     pcall(ClearOverrideBindings,owner)
     return

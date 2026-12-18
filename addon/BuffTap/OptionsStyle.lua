@@ -1101,8 +1101,18 @@ local function englishTitle(key)
   if type(strings)~="table" then return key end
   if reverseFor~=strings then
     reverseFor=strings; reverse={}
+    local function matchesIcon(eng)
+      for match in pairs(SECTION_ICONS) do if eng:sub(1,#match)==match then return true end end
+      return false
+    end
     for english,translated in pairs(strings) do
-      if type(english)=="string" and type(translated)=="string" then reverse[translated:lower()]=english:lower() end
+      if type(english)=="string" and type(translated)=="string" then
+        local tlow,elow=translated:lower(),english:lower()
+        local existing=reverse[tlow]
+        if not existing or (matchesIcon(elow) and not matchesIcon(existing)) then
+          reverse[tlow]=elow
+        end
+      end
     end
   end
   return reverse[key] or key

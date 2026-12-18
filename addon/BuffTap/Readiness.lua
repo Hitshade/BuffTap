@@ -465,10 +465,17 @@ function B:SoulstoneCoverage(units,mineOnly)
       if A.Number(aura.spellId) and soulAuras[aura.spellId] then
         local mine=true
         if mineOnly then
-          if not A.Text(aura.sourceUnit) then return nil,"Soulstone ownership unreadable" end
-          mine=A.Call(UnitIsUnit,aura.sourceUnit,"player")
-          if (mine~=true and mine~=false) or (mine==false and A.Call(UnitExists,aura.sourceUnit)~=true) then
-            return nil,"Soulstone ownership unreadable"
+          if A.Text(aura.sourceUnit) then
+            mine=A.Call(UnitIsUnit,aura.sourceUnit,"player")
+            if (mine~=true and mine~=false) or (mine==false and A.Call(UnitExists,aura.sourceUnit)~=true) then
+              return nil,"Soulstone ownership unreadable"
+            end
+          else
+            -- No caster unit on the aura: fall back to the caster GUID, failing closed if either GUID is unreadable.
+            local owner=self.AuraCasterGUID and self:AuraCasterGUID(unit,aura)
+            local own=A.Call(UnitGUID,"player")
+            if not A.Text(owner) or not A.Text(own) then return nil,"Soulstone ownership unreadable" end
+            mine=(owner==own)
           end
         end
         if mine then

@@ -314,7 +314,9 @@ function B:SelectCleanse()
   if not d or not d.enabled or d.cleanseEnabled~=true or A.Combat() then return nil,"cleanse off" end
   if A.Call(UnitIsDeadOrGhost,"player")~=false then return nil,"dead" end
   if self:ReminderPauseReason() then return nil,"paused" end
-  if A.Call(UnitCastingInfo,"player")~=nil or A.Call(UnitChannelInfo,"player")~=nil then return nil,"casting" end
+  local casting,castErr=A.Call(UnitCastingInfo,"player")
+  local channeling,chanErr=A.Call(UnitChannelInfo,"player")
+  if castErr or casting~=nil or chanErr or channeling~=nil then return nil,"casting" end
   local abilities=self:CleanseAbilities()
   if not next(abilities) then return nil,"no cleanse spells" end
   local action
@@ -330,7 +332,7 @@ function B:SelectCleanse()
     and not pvpUnsafe(self,"target") and not (self.BlockReason and d.blacklistTargets~=false and self:BlockReason("target")) then
     action=tryUnit(self,"target",abilities,nil,"target")
   end
-  if not action and d.cleanseNearby==true and d.nearbyEnabled and self.nearbyUnits then
+  if not action and d.cleanseNearby==true and d.nearbyEnabled and (not self.NearbyOnMainKey or self:NearbyOnMainKey()) and (not self.NearbyRunning or self:NearbyRunning()) and not self:NearbyPauseReason() and self.nearbyUnits then
     for unit in pairs(self.nearbyUnits) do
       if self:NearbyCleanseAllowed(unit) then action=tryUnit(self,unit,abilities,true,"nearby"); if action then break end end
     end
@@ -396,7 +398,7 @@ end
 -- (type and Never-cleanse settings included), spell usable and not out of range.
 function B:ValidateCleanse(action)
   local d=self.db
-  if not action or not d or not d.enabled or A.Combat() or d.cleanseEnabled~=true or self:ReminderPauseReason() then return false end
+  if not action or not d or not d.enabled or A.Combat() or d.cleanseEnabled~=true or self:ActionPauseReason(action) then return false end
   if not A.Text(action.targetGUID) or A.Call(UnitGUID,action.target)~=action.targetGUID then return false end
   if not self:CleanseScopeAllowed(action) then return false end
   local abilities=self:CleanseAbilities()
@@ -551,7 +553,9 @@ function B:SelectRevive()
   local d=self.db
   if not d or not d.enabled or d.reviveEnabled==false or A.Combat() then return nil end
   if A.Call(UnitIsDeadOrGhost,"player")~=false or self:ReminderPauseReason() then return nil end
-  if A.Call(UnitCastingInfo,"player")~=nil or A.Call(UnitChannelInfo,"player")~=nil then return nil end
+  local casting,castErr=A.Call(UnitCastingInfo,"player")
+  local channeling,chanErr=A.Call(UnitChannelInfo,"player")
+  if castErr or casting~=nil or chanErr or channeling~=nil then return nil end
   local ids={}
   local normal=self:ReviveSpell(false); if normal then ids[#ids+1]=normal end
   if d.reviveRebirth==true and A.Class("player")=="DRUID" then local r=self:ReviveSpell(true); if r then ids[#ids+1]=r end end

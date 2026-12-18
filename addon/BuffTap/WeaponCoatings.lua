@@ -413,7 +413,7 @@ function B:WeaponActionFor(hand)
   -- can force a dual-wield Shaman hand or silently swap the player's weapons.
   if hand.coating and state.unknownTemporary then
     why="An unrecognized temporary coating is active; apply your preference manually."
-  elseif source and choice.class=="SHAMAN" and equippedWeapon(17)==true then
+  elseif source and choice.class=="SHAMAN" and equippedWeapon(17)~=false then
     why="Shaman dual wield: apply this hand manually; the client chooses the imbue hand."
   elseif source and not state.modern then
     why="Weapon effect category cannot be verified on this client."

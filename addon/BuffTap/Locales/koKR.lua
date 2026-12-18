@@ -1936,6 +1936,21 @@ B.Locales["koKR"]={
   ["Could not assign Oath to yourself."]="서약을 자신에게 지정할 수 없습니다.",
   ["Target buff settings"]="대상 강화 설정",
   ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="이 강화 효과가 내 역할을 따를지, 항상 나를 포함할지, 나를 제외할지 선택합니다. 파티와 공격대 설정은 따로 저장됩니다.",
+  ["Remind me when camp benefits are missing or about to end."]="야영 효과가 없거나 곧 만료될 때 알림.",
+  ["Remind me when the sleeping bag bonus is missing or about to end."]="침낭 보너스가 없거나 곧 만료될 때 알림.",
+  ["Play a sound with camp reminders."]="야영 알림 시 소리 재생.",
+  ["Also warn when you are outside your camp."]="야영지 밖에 있을 때도 경고.",
+  ["Out-of-combat reminders, prepared combat clicks, and resurrection settings."]="전투 외 알림, 전투용 사전 클릭, 부활 설정.",
+  ["No friendly-target buffs for this class"]="이 직업은 우호적 대상 강화 효과가 없습니다",
+  ["Reminder look"]="알림 모양",
+  ["How BuffTap works"]="BuffTap 사용 안내",
+  ["Buff offers on other classes"]="다른 직업 강화 제안",
+  ["min"]="분",
+  ["One blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="플레이어당 내 축복 하나만 유지합니다. 내 축복도 유지됩니다. 시전자를 알 수 없으면 대체를 중단합니다. 플레이어 예외는 직업별 모드에서 적용됩니다.",
+  ["Click to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="클릭해 축복을 포함하고 순서를 바꿉니다. 배우지 않은 항목은 건너뜁니다. 선택된 축복은 개인 강화와 별개로 이 목록에 적용되며 내 축복도 유지됩니다. 시전자를 알 수 없으면 대체를 중단합니다.",
+  ["Click to inspect or edit."]="클릭하여 확인하거나 편집합니다.",
+  ["Set to 1 to prefer the group version even when only you need the buff. Greater Blessings also need Enable party buffing, Use Greater Blessings and Include party, shown above. Useful with longer-lasting or reagent-free group buffs."]="1로 설정하면 본인만 필요해도 광역 버전을 우선합니다. 상급 축복은 위쪽의 파티 강화 켜기, 상급 축복 사용, 파티 포함도 켜야 합니다. 지속 시간이 길거나 재료가 없는 광역 버프에 유용합니다.",
+  ["Set to 1 to prefer a learned group buff even when only you need it. Group spells also need Enable party / raid, Use group spells automatically and Include party, shown above. Recipient rules and per-buff threshold overrides still apply. Party and Raid settings are separate."]="1로 설정하면 본인만 필요해도 배운 광역 버프를 우선합니다. 광역 주문은 위쪽의 파티 / 공격대 켜기, 광역 주문 자동 사용, 파티 포함도 켜야 합니다. 대상 규칙과 개별 기준 인원은 계속 적용되며 파티와 공격대는 따로 저장됩니다.",
 }
 end
 if B.LocaleLoaders then

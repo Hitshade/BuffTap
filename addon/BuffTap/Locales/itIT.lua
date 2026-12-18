@@ -1936,6 +1936,21 @@ B.Locales["itIT"]={
   ["Could not assign Oath to yourself."]="Impossibile assegnarti il giuramento.",
   ["Target buff settings"]="Potenziamenti bersaglio",
   ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Scegli se il potenziamento segue il tuo ruolo, ti include sempre o ti esclude. Gruppo e incursione salvano scelte separate.",
+  ["Remind me when camp benefits are missing or about to end."]="Ricordami quando mancano i benefici dell’accampamento o stanno per scadere.",
+  ["Remind me when the sleeping bag bonus is missing or about to end."]="Ricordami quando manca il bonus del sacco a pelo o sta per scadere.",
+  ["Play a sound with camp reminders."]="Riproduci un suono con i promemoria dell’accampamento.",
+  ["Also warn when you are outside your camp."]="Avvisa anche quando sei fuori dall’accampamento.",
+  ["Out-of-combat reminders, prepared combat clicks, and resurrection settings."]="Promemoria fuori combattimento, clic di combattimento pronti e impostazioni di resurrezione.",
+  ["No friendly-target buffs for this class"]="Nessun potenziamento per bersagli alleati per questa classe",
+  ["Reminder look"]="Aspetto del promemoria",
+  ["How BuffTap works"]="Come funziona BuffTap",
+  ["Buff offers on other classes"]="Proposte di potenziamenti su altre classi",
+  ["min"]="min",
+  ["One blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="Una sola benedizione tua per giocatore. La tua benedizione resta attiva. Un’origine sconosciuta ferma il ripiego. Le eccezioni per giocatore valgono in modalità Per classe.",
+  ["Click to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="Fai clic per includere e riordinare le benedizioni. Quelle non apprese vengono saltate. Le benedizioni selezionate sono attive in questo elenco indipendentemente dai potenziamenti personali; la tua resta attiva. Un’origine sconosciuta ferma il ripiego.",
+  ["Click to inspect or edit."]="Fai clic per visualizzare o modificare.",
+  ["Set to 1 to prefer the group version even when only you need the buff. Greater Blessings also need Enable party buffing, Use Greater Blessings and Include party, shown above. Useful with longer-lasting or reagent-free group buffs."]="Imposta su 1 per preferire la versione di gruppo anche se serve solo a te. Le Benedizioni superiori richiedono anche Attiva potenziamenti di gruppo, Usa Benedizioni superiori e Includi gruppo qui sopra. Utile con potenziamenti più duraturi o senza reagenti.",
+  ["Set to 1 to prefer a learned group buff even when only you need it. Group spells also need Enable party / raid, Use group spells automatically and Include party, shown above. Recipient rules and per-buff threshold overrides still apply. Party and Raid settings are separate."]="Imposta su 1 per preferire un potenziamento di gruppo appreso anche se serve solo a te. Gli incantesimi di gruppo richiedono anche Attiva gruppo / incursione, Usa incantesimi di gruppo automaticamente e Includi gruppo qui sopra. Regole sui destinatari e soglie per potenziamento restano valide. Gruppo e incursione sono separati.",
 }
 end
 if B.LocaleLoaders then

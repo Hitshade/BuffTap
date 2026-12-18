@@ -343,6 +343,8 @@ function B:NearbyCastSucceeded(unit,id,castGUID)
   local attempt=self.nearbyCastAttempt
   if unit=='player' and A.Number(id) and attempt and id==attempt.id and GetTime()-attempt.at<2
     and A.Text(attempt.guid) and A.Call(UnitGUID,attempt.unit)==attempt.guid then
+    self.favorGiven=self.favorGiven or {}; self.favorGiven[attempt.guid]=GetTime()
+    if self.favors then self.favors[attempt.guid]=nil end
     self.nearbyCastUntil=gcdEnds(id,attempt.at); self.nearbyCastAttempt=nil
     self:StartTimer('nearby-cast-ready',math.max(0,self.nearbyCastUntil-GetTime()),function()
       B.nearbyCastUntil=nil; B.nearbySnapshot=nil; B.nearbyNeedCache={}; B:RequestRefresh('nearby cooldown ready',0)
@@ -592,7 +594,7 @@ function B:NearbyCandidates(force)
   return out
 end
 function B:NearbyGroupActions(unit)
-  if self.db.nearbyBuffing==false or not self:GroupPreference("group") or not self:NearbyRecipientSafe(unit) then return {} end
+  if self.db.nearbyBuffing==false or not self:GroupPreference("group") or self:NearbyPauseReason() or not self:NearbyRecipientSafe(unit) then return {} end
   local entry
   local guid=A.Call(UnitGUID,unit)
   for _,member in ipairs(self:Roster()) do
@@ -698,23 +700,44 @@ function B:ScanFavors()
   if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return end
   if not (C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function") then return end
   self.favorAuras=self.favorAuras or {}
-  local seen,primed={},self.favorAurasPrimed
-  for i=1,40 do
+  local seen,primed,incomplete,empty={},self.favorAurasPrimed,false,false
+  local own=A.Call(UnitGUID,"player")
+  for i=1,255 do
     local ok,a=pcall(C_UnitAuras.GetAuraDataByIndex,"player",i,"HELPFUL")
-    if not ok or type(a)~="table" or not A.Public(a) then break end
-    local id,exp,src=a.auraInstanceID,a.expirationTime,a.sourceUnit
-    if A.Number(id) and A.Number(exp) and A.Public(src) then
-      seen[id]=true
-      local prev=self.favorAuras[id]
-      local fresh=(prev==nil and primed) or (prev and exp>prev+1)
-      self.favorAuras[id]=exp
-      if fresh and A.Text(src) and src~="player" and A.Call(UnitIsPlayer,src)==true and A.Call(UnitIsUnit,src,"player")==false then
-        local g=A.Call(UnitGUID,src)
-        if A.Text(g) then self:NoteFavor(g) end
+    if not ok then incomplete=true
+    elseif not A.Public(a) then incomplete=true
+    elseif a==nil then
+      empty=true
+      if i>=40 then break end
+    elseif type(a)~="table" then incomplete=true
+    else
+      if empty then incomplete=true end
+      local id=a.auraInstanceID
+      if A.Number(id) then
+        local exp=A.Number(a.expirationTime) and a.expirationTime or true
+        seen[id]=true
+        local prev=self.favorAuras[id]
+        local fresh=(prev==nil and primed) or (type(prev)=="number" and type(exp)=="number" and exp>prev+1)
+        self.favorAuras[id]=exp
+        if fresh then
+          local src=a.sourceUnit
+          local g
+          if A.Public(src) and A.Text(src) then
+            if src~="player" and A.Call(UnitIsPlayer,src)==true and A.Call(UnitIsUnit,src,"player")==false then
+              g=A.Call(UnitGUID,src)
+            end
+          elseif self.AuraCasterGUID then
+            local cg=self:AuraCasterGUID("player",a)
+            if A.Text(cg) and cg:match("^Player%-") and A.Text(own) and cg~=own then g=cg end
+          end
+          if A.Text(g) and g:match("^Player%-") then self:NoteFavor(g) end
+        end
       end
     end
   end
-  for id in pairs(self.favorAuras) do if not seen[id] then self.favorAuras[id]=nil end end
+  if not incomplete then
+    for id in pairs(self.favorAuras) do if not seen[id] then self.favorAuras[id]=nil end end
+  end
   self.favorAurasPrimed=true
 end
 -- All players view while resting, mounted or stealthed: the list stays up for invites and requests,
@@ -1064,7 +1087,7 @@ function B:SyncNearby()
     if enabled then pcall(self.nearbyEvents.RegisterEvent,self.nearbyEvents,event)
     else pcall(self.nearbyEvents.UnregisterEvent,self.nearbyEvents,event) end
   end
-  if enabled and not A.Combat() then self:SeedNearby(); self:ScheduleNearbySettle() end
+  if enabled and not A.Combat() then self:SeedNearby(); self:ScheduleNearbySettle(); if self.ScanFavors then self:ScanFavors() end end
 end
 function B:ScheduleNearbySettle()
   if A.Combat() or not self:NearbyRunning() then return end
@@ -1307,8 +1330,10 @@ function B:CreateNearbyWindow()
   f.statusButton:SetScript("OnClick",function() if not self.db.nearbyEnabled then self:ToggleNearby() end end)
   local function dragStart() if not A.Combat() and not self.db.nearbyLocked then self.nearbyDragging=true; f:StartMoving() end end
   local function dragStop()
-    if A.Combat() then return end
-    f:StopMovingOrSizing(); self.nearbyDragging=false
+    local wasDragging=self.nearbyDragging
+    self.nearbyDragging=false
+    if A.Combat() then if wasDragging then self.nearbyDragInterrupted=true end; return end
+    f:StopMovingOrSizing()
     if type(f.SetUserPlaced)=="function" then f:SetUserPlaced(false) end
     local x,y=self:NearbyCenterOffset(f)
     if x then self.db.nearbyX=x; self.db.nearbyY=y end
@@ -1906,6 +1931,7 @@ for _,event in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_RE
 frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
   if not B.db then return end
   if event=="PLAYER_REGEN_DISABLED" then
+    if B.nearbyDragging then B.nearbyDragging=false; B.nearbyDragInterrupted=true end
     B.nearbyCastAttempt=nil; B.nearbyCastUntil=nil; B:CancelTimer('nearby-cast-ready')
     B.nearbySnapshot=nil
     for _,slot in ipairs({"nearby-range","nearby-settle","nearby-late","nearby-display","buff-aura-early","buff-aura-settle","buff-aura-late"}) do B:CancelTimer(slot) end
@@ -1917,6 +1943,9 @@ frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
     return
   end
   if event=="PLAYER_ENTERING_WORLD" then B.nearbyInstanceOverride=nil end
+  if event=="PLAYER_REGEN_ENABLED" and B.nearbyDragInterrupted and B.nearbyFrame then
+    B.nearbyDragInterrupted=nil; B.nearbyFrame:StopMovingOrSizing()
+  end
   B:SyncNearby()
   if not B:NearbyRunning() then
     if B.db.nearbyEnabled and B.nearbyFrame and not A.Combat() then B.nearbyFrame:Hide() end
@@ -1954,7 +1983,10 @@ frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
     if not A.Combat() then B:SeedNearby(unit) else B:UpdateNearbyCombatList() end
     -- Preserve arrival order through short nameplate hide/show cycles.
   elseif event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then
-    if event=="PLAYER_ENTERING_WORLD" then B:SettleSocialAlerts() end
+    if event=="PLAYER_REGEN_ENABLED" and B.nearbyDragInterrupted and B.nearbyFrame then
+      B.nearbyDragInterrupted=nil; B.nearbyFrame:StopMovingOrSizing()
+    end
+    if event=="PLAYER_ENTERING_WORLD" then B:SettleSocialAlerts(); if B.ScanFavors and not A.Combat() then B:ScanFavors() end end
     B.nearbyNeedCache={}; B.nearbyUnits={}; B.nearbyOrder={}; if not A.Combat() then B:SeedNearby() end
     B:ScheduleNearbySettle()
   elseif event=="CVAR_UPDATE" then

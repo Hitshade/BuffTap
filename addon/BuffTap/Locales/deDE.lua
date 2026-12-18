@@ -1936,6 +1936,21 @@ B.Locales["deDE"]={
   ["Could not assign Oath to yourself."]="Der Eid konnte dir nicht zugewiesen werden.",
   ["Target buff settings"]="Stärkungen für Ziele",
   ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="Lege fest, ob deine Rolle entscheidet, du immer eingeschlossen wirst oder du den Buff auslässt. Gruppe und Schlachtzug speichern getrennte Einstellungen.",
+  ["Remind me when camp benefits are missing or about to end."]="Erinnert mich, wenn Lagervorteile fehlen oder bald ablaufen.",
+  ["Remind me when the sleeping bag bonus is missing or about to end."]="Erinnert mich, wenn der Schlafsack-Bonus fehlt oder bald abläuft.",
+  ["Play a sound with camp reminders."]="Einen Ton bei Lager-Erinnerungen abspielen.",
+  ["Also warn when you are outside your camp."]="Auch außerhalb deines Lagers warnen.",
+  ["Out-of-combat reminders, prepared combat clicks, and resurrection settings."]="Erinnerungen außerhalb des Kampfes, vorbereitete Kampfklicks und Wiederbelebungseinstellungen.",
+  ["No friendly-target buffs for this class"]="Keine Stärkungszauber für freundliche Ziele bei dieser Klasse",
+  ["Reminder look"]="Aussehen der Erinnerung",
+  ["How BuffTap works"]="So funktioniert BuffTap",
+  ["Buff offers on other classes"]="Buff-Angebote bei anderen Klassen",
+  ["min"]="Min.",
+  ["One blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="Ein Segen von dir pro Spieler. Dein eigener Segen bleibt erhalten. Unbekannte Herkunft stoppt das Ausweichen. Spielerausnahmen gelten im Modus Nach Klasse.",
+  ["Click to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="Klicken, um Segen aufzunehmen und zu sortieren. Nicht erlernte Einträge werden übersprungen. Aktivierte Segen gelten unabhängig von persönlichen Buffs; dein eigener Segen bleibt erhalten. Unbekannte Herkunft stoppt das Ausweichen.",
+  ["Click to inspect or edit."]="Klicken zum Ansehen oder Bearbeiten.",
+  ["Set to 1 to prefer the group version even when only you need the buff. Greater Blessings also need Enable party buffing, Use Greater Blessings and Include party, shown above. Useful with longer-lasting or reagent-free group buffs."]="Auf 1 setzen, um die Gruppenversion schon zu bevorzugen, wenn nur du den Buff brauchst. Große Segen erfordern außerdem oben Gruppenbuffs aktivieren, Große Segen verwenden und Gruppe einschließen. Praktisch bei länger haltenden oder reagenzienfreien Gruppenbuffs.",
+  ["Set to 1 to prefer a learned group buff even when only you need it. Group spells also need Enable party / raid, Use group spells automatically and Include party, shown above. Recipient rules and per-buff threshold overrides still apply. Party and Raid settings are separate."]="Auf 1 setzen, um einen erlernten Gruppenbuff schon zu bevorzugen, wenn nur du ihn brauchst. Gruppenzauber erfordern außerdem oben Gruppe/Schlachtzug aktivieren, Gruppenzauber automatisch verwenden und Gruppe einschließen. Empfängerregeln und buffspezifische Schwellenwerte gelten weiter. Gruppe und Schlachtzug sind getrennt.",
 }
 end
 if B.LocaleLoaders then

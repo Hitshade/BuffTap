@@ -22,7 +22,7 @@ function B:BeginGroupAttempt(action)
   self.groupAttempt=nil; self:CancelTimer("group-outcome")
   local recipients={}
   for _,a in ipairs(action.groupRecipients or {}) do
-    recipients[#recipients+1]={unit=a.target,guid=a.targetGUID,id=a.id,key=a.key}
+    recipients[#recipients+1]={unit=a.target,guid=a.targetGUID,id=a.id,key=a.key,name=a.name}
   end
   self.groupAttempt={id=action.id,scope=action.groupFallbackScope,at=GetTime(),db=self.db,
     context=self:ActiveGroupContext(),recipients=recipients}
@@ -48,7 +48,7 @@ function B:CheckGroupOutcome(attempt)
   local missing,checked,unknown=0,0,0
   local missingIDs={}
   for _,r in ipairs(attempt.recipients) do
-    local action={id=r.id,key=r.key,target=r.unit,targetGUID=r.guid}
+    local action={id=r.id,key=r.key,name=r.name,target=r.unit,targetGUID=r.guid}
     if A.Text(r.guid) and A.Call(UnitGUID,r.unit)==r.guid and self:TargetEligible(action,false) then
       local auras=self:GetAuras(r.unit,false,true); local def=self:FindBuff(r.key)
       if auras and not auras.incomplete and def then

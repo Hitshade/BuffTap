@@ -56,7 +56,8 @@ function B:PvPActionAllowed(action)
     if not A.Number(count) then self.pvpBlocked=true; return false,"PvP protection: roster unavailable" end
     for i=1,math.min(count,4) do
       local unit="party"..i
-      if A.Call(UnitExists,unit)==true then members[#members+1]={unit=unit,group=1} end
+      if A.Call(UnitExists,unit)==true then members[#members+1]={unit=unit,group=1}
+      else self.pvpBlocked=true; return false,"PvP protection: roster unavailable" end
     end
   end
   local targetGroup=raid and nil or 1

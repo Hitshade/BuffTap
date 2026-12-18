@@ -194,9 +194,8 @@ end
 
 function B:UpdateBuffQueue(main)
   if A.Combat() then return end
-  local entries=self:CollectBuffQueue(main)
   local hidden=self.db.showReminder==false or not (self.button and self.button:IsShown()) or (self.SpecUnresolved and self:SpecUnresolved())
-  if hidden then entries={} end
+  local entries=hidden and {} or self:CollectBuffQueue(main)
   self.buffQueue=entries; self.buffQueueShown=0
   local size=self:BuffQueueIconSize()
   local total=#entries

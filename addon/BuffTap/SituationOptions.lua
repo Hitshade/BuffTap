@@ -132,14 +132,14 @@ function B:BuildContextControls(parent,category,ui)
       end)
       group.groupSpell.searchCoverageId="buffs.solo-version"
       ui.addHelp(group.groupSpell,"Solo group spells","Choose whether your selected personal buffs use the group version or the single-target version while you are alone. This does not enable buffing other players.")
+      -- Party and Raid: reach the group spell settings from here (Groups page popup) and keep the reset beside it.
+      group.groupLink=ui.button(parent,"Group spells...",470,-8,115,function()
+        local ctx=B:EditorContext("buffs")
+        B:OpenPartyGroupSpellSettings(ctx=="raid" and "Raid" or "Party")
+      end)
+      group.groupLink.searchCoverageId="groups.threshold"
+      ui.addHelp(group.groupLink,"Group spells","Opens the Group spells settings for this setup: when a group spell replaces several single buffs. Your own choice while alone is on the Solo tab.")
     end
-    -- Party and Raid: reach the group spell settings from here (Groups page popup) and keep the reset beside it.
-    group.groupLink=ui.button(parent,"Group spells...",470,-8,115,function()
-      local ctx=B:EditorContext("buffs")
-      B:OpenPartyGroupSpellSettings(ctx=="raid" and "Raid" or "Party")
-    end)
-    group.groupLink.searchCoverageId="groups.threshold"
-    ui.addHelp(group.groupLink,"Group spells","Opens the Group spells settings for this setup: when a group spell replaces several single buffs. Your own choice while alone is on the Solo tab.")
     group.helpers:SetSize(152,26)
     -- A plain pill like Solo, Party and Raid: no icon, text centred.
     local text=group.helpers.GetFontString and group.helpers:GetFontString()

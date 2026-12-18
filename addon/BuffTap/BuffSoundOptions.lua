@@ -64,7 +64,12 @@ function B:OpenBuffSoundEditor(context,def)
     p:SetBackdropColor(unpack(T.menu)); p:SetBackdropBorderColor(unpack(T.border)); T.Popup(p,self.options)
     p.title=ui.label(p,"",18,-18,"GameFontNormalLarge",550)
     p.enabled=ui.check(p,"Play reminder sound",18,-53,function(c)
-      if B:SetBuffAlertEnabled(p.context,p.key,c:GetChecked()==true) then B:RenderBuffSoundEditor(false) end
+      if B:SetBuffAlertEnabled(p.context,p.key,c:GetChecked()==true) then
+        B:RenderBuffSoundEditor(false)
+        if not A.Combat() and B.options and B.options:IsShown() then B:Options() end
+      else
+        c:SetChecked(B:BuffAlertEnabled(p.context,p.key))
+      end
     end)
     p.summary=ui.label(p,"",18,-85,"GameFontDisableSmall",550)
     ui.label(p,"Search",18,-125,"GameFontHighlightSmall",58)
@@ -86,6 +91,7 @@ function B:OpenBuffSoundEditor(context,def)
       if not A.Combat() then p:SetPropagateKeyboardInput(true) end
       p.search:ClearFocus(); p.scroll.optionsScrollTarget=nil
       if p.scroll.optionsScrollAnimator then p.scroll.optionsScrollAnimator:SetScript("OnUpdate",nil); p.scroll.optionsScrollAnimator:Hide() end
+      if not A.Combat() and B.options and B.options:IsShown() then B:Options() end
     end)
     self.options:HookScript("OnHide",function() p:Hide() end)
     if UISpecialFrames then table.insert(UISpecialFrames,"BuffTapBuffSoundEditor") end

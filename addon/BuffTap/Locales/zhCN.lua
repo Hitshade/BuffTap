@@ -1936,6 +1936,21 @@ B.Locales["zhCN"]={
   ["Could not assign Oath to yourself."]="无法将誓言分配给自己。",
   ["Target buff settings"]="目标增益设置",
   ["Choose whether this buff follows your role, always includes you, or skips you. Party and raid save separate choices."]="选择此增益是否按你的职责施放、始终包含你，或跳过你。小队和团队分别保存选择。",
+  ["Remind me when camp benefits are missing or about to end."]="当营地增益缺失或即将结束时提醒我。",
+  ["Remind me when the sleeping bag bonus is missing or about to end."]="当睡袋加成缺失或即将结束时提醒我。",
+  ["Play a sound with camp reminders."]="营地提醒时播放声音。",
+  ["Also warn when you are outside your camp."]="离开营地时也发出提醒。",
+  ["Out-of-combat reminders, prepared combat clicks, and resurrection settings."]="脱战提醒、战前准备点击和复活设置。",
+  ["No friendly-target buffs for this class"]="该职业没有可施放给友方目标的增益",
+  ["Reminder look"]="提醒外观",
+  ["How BuffTap works"]="BuffTap 使用说明",
+  ["Buff offers on other classes"]="其他职业的增益提示",
+  ["min"]="分钟",
+  ["One blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."]="每位玩家只维持你的一个祝福。你自己的祝福会保留。来源不明时会停止替补。玩家例外仅在按职业模式下生效。",
+  ["Click to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."]="点击以添加并调整祝福顺序。未学会的条目会被跳过。勾选的祝福独立于个人增益用于此列表；你自己的祝福会保留。来源不明时会停止替补。",
+  ["Click to inspect or edit."]="点击查看或编辑。",
+  ["Set to 1 to prefer the group version even when only you need the buff. Greater Blessings also need Enable party buffing, Use Greater Blessings and Include party, shown above. Useful with longer-lasting or reagent-free group buffs."]="设为 1 后，即使只有你需要该增益也会优先使用强效版本。强效祝福还需开启上方的启用小队增益、使用强效祝福和包含小队。适合持续更久或无需材料的群体增益。",
+  ["Set to 1 to prefer a learned group buff even when only you need it. Group spells also need Enable party / raid, Use group spells automatically and Include party, shown above. Recipient rules and per-buff threshold overrides still apply. Party and Raid settings are separate."]="设为 1 后，即使只有你需要该增益也会优先使用已学会的群体增益。群体法术还需开启上方的启用小队/团队、自动使用群体法术和包含小队。目标规则与单项阈值仍会生效，小队和团队设置相互独立。",
 }
 end
 if B.LocaleLoaders then

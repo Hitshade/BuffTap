@@ -95,7 +95,10 @@ local function selector(parent,text,x,y,width,choices,onSelect,searchable)
   render=function()
     local all=choices(); local entries={}
     local query=searchable and string.lower(menu.search:GetText() or "") or ""
-    for _,entry in ipairs(all) do if query=="" or string.find(string.lower(entry.name),query,1,true) then entries[#entries+1]=entry end end
+    for _,entry in ipairs(all) do
+      local haystack=entry.name.." "..L(entry.name)..(entry.source and (" "..L(entry.source)) or "")
+      if query=="" or string.find(string.lower(haystack),query,1,true) then entries[#entries+1]=entry end
+    end
     local count=#entries
     local top=searchable and 34 or 4
     menu:SetSize(menuWidth,top+(scrollable and math.max(28,math.min(visibleRows,count)*28) or count*28)+4)
@@ -161,7 +164,7 @@ end
 local function check(parent,text,x,y,fn,chip)
   local c=CreateFrame("CheckButton",nil,parent,"UICheckButtonTemplate")
   c.visualChip=chip==true or chip=="button"; if chip=="button" then c.chipRadius=5 end
-  c:SetSize(24,24); c:SetPoint("TOPLEFT",x,y); c.Text:SetText(L(text)); c:SetScript("OnClick",fn); T.Check(c)
+  c:SetSize(24,24); c:SetPoint("TOPLEFT",x,y); c.Text:SetText(L(text)); c:SetScript("OnClick",function(self,...) if A.Combat() then self:SetChecked(not self:GetChecked()); return end; if fn then return fn(self,...) end end); T.Check(c)
   return c
 end
 
@@ -436,7 +439,7 @@ local function showBlessingPriorityMenu(menu,control)
     row:Show()
   end
   control.saveOrder=save
-  addHelp(control,"Blessing priority order",prioritySummary(order).."\nOne blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode.")
+  addHelp(control,"Blessing priority order",prioritySummary(order).."\n"..L("One blessing from you per player. Your own blessing is maintained. Unknown ownership stops fallback. Player exceptions apply in By class mode."))
 end
 
 local function blessingPick(parent,x,y,width,getChoice,setChoice,player)
@@ -511,7 +514,7 @@ local function blessingPick(parent,x,y,width,getChoice,setChoice,player)
       local summary=#shown>0 and table.concat(shown," > ") or L("None selected")
       if #order>limit then summary=summary.." +"..(#order-limit) end
       self:SetText(summary)
-      addHelp(self,"Custom blessing priorities",prioritySummary(self.getOrder()).."\nClick to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback.")
+      addHelp(self,"Custom blessing priorities",prioritySummary(self.getOrder()).."\n"..L("Click to include and reorder blessings. Unlearned entries are skipped. Checked blessings are enabled for this list independently of personal buffs; your own blessing is maintained. Unknown ownership stops fallback."))
     end
     fitButtonText(self,width-44)
     self.icon:SetTexture(key=="skip" and "Interface\\Buttons\\UI-GroupLoot-Pass-Up" or (key=="priority" and self.getOrder and (self.getOrder() or {})[1] and blessingIcon((self.getOrder() or {})[1]) or key and key~="priority" and blessingIcon(key) or "Interface\\Buttons\\UI-OptionsButton")); self.icon:Show()
@@ -1061,7 +1064,7 @@ function B:UpdateBlessingOptions()
       c:SetText(excluded and "|cff7a7d86"..group.."|r" or custom and "|cffe8b64d"..group.."|r" or tostring(group))
       c:SetAlpha(excluded and .55 or 1)
       local summary=effective.mode=="same" and blessingName(effective.blessing) or L("By class")
-      c.searchCoverageId="groups.coverage"; addHelp(c,L("Raid group %d",group),excluded and "Not buffing this group. Its assignments remain saved." or summary..". "..(custom and "Custom group assignments." or "Inherited from raid defaults.").." Click to inspect or edit.")
+      c.searchCoverageId="groups.coverage"; addHelp(c,L("Raid group %d",group),excluded and L("Not buffing this group. Its assignments remain saved.") or summary..". "..L(custom and "Custom group assignments." or "Inherited from raid defaults.").." "..L("Click to inspect or edit."))
     end
   end
   f.blessingSelected:SetShown(raid and scope>0); f.blessingSelected:SetChecked(scope>0 and settings.raidGroups[scope] or false); putAt(f.blessingSelected,28,y4)
@@ -1149,7 +1152,7 @@ function B:UpdateBlessingOptions()
     local rowTop=y; y=y-PAL_PITCH
     if f.expandedBlessing==row.class then
       f.blessingDetailClass=row.class
-      updateBlessingPlayers(self,f,entries,L(row.class:sub(1,1)..row.class:sub(2):lower()),editable,math.max(rowTop-29,PAL_LIMIT+262))
+      updateBlessingPlayers(self,f,entries,className(row.class),editable,math.max(rowTop-29,PAL_LIMIT+262))
     end
   end
   f.updatingBlessingDetail=false
@@ -1393,7 +1396,7 @@ function B:CaptureBinding(target)
     f:SetAllPoints(); f:SetFrameStrata("FULLSCREEN_DIALOG"); f:EnableKeyboard(true); f:EnableMouse(true); f:EnableMouseWheel(true); f:SetPropagateKeyboardInput(false)
     local bg=f:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.01,0.02,0.04,0.90)
     local logo=f:CreateTexture(nil,"ARTWORK"); logo:SetSize(88,88); logo:SetPoint("CENTER",0,78); logo:SetTexture(ICON_PATH)
-    local hint=f:CreateFontString(nil,"OVERLAY","GameFontNormalLarge"); hint:SetPoint("CENTER",0,-8); hint:SetJustifyH("CENTER")
+    local hint=f:CreateFontString(nil,"OVERLAY",T.FontName("GameFontNormalLarge")); hint:SetPoint("CENTER",0,-8); hint:SetJustifyH("CENTER")
     hint:SetText(L("Set BuffTap binding").."\n\n"..L("Press a key, middle/side mouse button, or scroll wheel").."\n"..L("Left/right click requires Shift, Ctrl, or Alt").."\n|cff8aa5b8"..L("Escape cancels").."|r")
     f.hint=hint; f.hintRest=(hint:GetText() or ""):match("^[^\n]*(.*)$") or ""
     local function bind(key)
@@ -1708,11 +1711,14 @@ function B:BuildHelperPage(parent)
   f.soulTarget=flatButton(r,"Target",560,-480,128,function()
     if A.Combat() then return end
     local menu=f.soulMenu
+    if f.activeSelector and f.activeSelector~=menu then f.activeSelector:Hide() end
     f.demonMenu:Hide(); f.thankEmote.menu:Hide()
     menu.feedback:SetText(L("Target a friendly player in-game, then click Use current target. This enables Assigned player for your current party or raid."))
     menu.feedback:SetTextColor(.73,.73,.70)
-    menu:SetShown(not menu:IsShown())
-    if menu:IsShown() then menu:Raise() end
+    local show=not menu:IsShown()
+    menu:SetShown(show)
+    f.activeSelector=show and menu or nil
+    if show then menu:Raise() end
   end)
   selectorArrow(f.soulTarget)
   f.soulMenu=CreateFrame("Frame",nil,f,"BackdropTemplate")
@@ -1777,7 +1783,12 @@ function B:BuildHelperPage(parent)
   sm.done=button(sm,"Done",288,-356,96,function() sm:Hide() end)
   f.demonChoice=flatButton(r,"Choose preferred demon",18,-480,326,function()
     if A.Combat() then return end
-    f.demonMenu:SetShown(not f.demonMenu:IsShown())
+    local menu=f.demonMenu
+    if f.activeSelector and f.activeSelector~=menu then f.activeSelector:Hide() end
+    if f.soulMenu then f.soulMenu:Hide() end
+    local show=not menu:IsShown()
+    menu:SetShown(show)
+    f.activeSelector=show and menu or nil
   end)
   selectorArrow(f.demonChoice)
   f.demonChoice.icon=f.demonChoice:CreateTexture(nil,"ARTWORK")
@@ -2160,10 +2171,10 @@ function B:ChooseConsumable(family,anchor,situation)
   situation=safePickerSituation(situation)
   local f=self.itemPicker
   if not f then
-    f=CreateFrame("Frame","BuffTapItemPicker",self.options,"BackdropTemplate"); self.itemPicker=f
+    f=CreateFrame("Frame","BuffTapItemPicker",self.options or UIParent,"BackdropTemplate"); self.itemPicker=f
     f:SetSize(650,550); f:SetFrameStrata("FULLSCREEN_DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
     f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
-    f:SetBackdropColor(unpack(T.window)); f:SetBackdropBorderColor(unpack(T.border)); T.Popup(f,self.options)
+    f:SetBackdropColor(unpack(T.window)); f:SetBackdropBorderColor(unpack(T.border)); T.Popup(f,self.options or UIParent)
     f.title=label(f,"Choose item",20,-18,"GameFontNormalLarge")
     button(f,L("Close"),550,-14,78,function() f:Hide() end)
     label(f,L("Search"),20,-59,"GameFontHighlightSmall")
@@ -2260,7 +2271,8 @@ function B:ChooseConsumable(family,anchor,situation)
     end)
     if UISpecialFrames then table.insert(UISpecialFrames,"BuffTapItemPicker") end
   end
-  f:ClearAllPoints(); f:SetPoint("CENTER",self.options,"CENTER")
+  if self.options and f.SetParent and f:GetParent()~=self.options then f:SetParent(self.options); T.Popup(f,self.options) end
+  f:ClearAllPoints(); f:SetPoint("CENTER",self.options or UIParent,"CENTER")
   f.family=family; f.situation=situation; f.offset=0; f.categoryKey="all"; local bagsOnly=self.pickerBagsOnly; if bagsOnly==nil then bagsOnly=self.db.pickerBagsOnly~=false end; f.bags:SetChecked(bagsOnly); f.resettingSearch=true; f.search:SetText(""); f.resettingSearch=nil
   if family.multi then
     -- Ticked set is stored per elixir; seed it from the old single choice the first time.
@@ -2429,7 +2441,13 @@ function B:UpdateConsumablePicker()
   f.hint:ClearAllPoints(); f.hint:SetPoint("TOPLEFT",20,-466)
   f.scroll.silent=true; f.scroll:SetMinMaxValues(0,math.max(1,f.maxOffset)); f.scroll:SetValue(f.offset); f.scroll.silent=false
   f.scroll:SetShown(f.maxOffset>0); f.empty:SetShown(#list==0)
-  f.title:SetText(L("Choose %s",L(family.name))..(f.situation and " - "..L(({solo="Solo",party="Party",raid="Raid"})[f.situation]) or ""))
+  local scopeLabel
+  if self.ItemEditScope then
+    local scope=self:ItemEditScope("consumables")
+    scopeLabel=({solo="Solo",group="Group",instances="Dungeons and raids",raid="Raids only"})[scope]
+  end
+  if not scopeLabel and f.situation then scopeLabel=({solo="Solo",party="Party",raid="Raid"})[f.situation] end
+  f.title:SetText(L("Choose %s",L(family.name))..(scopeLabel and " - "..L(scopeLabel) or ""))
   f.auto:SetShown(not family.explicitChoice and not family.multi)
   if f.clear then f.clear:SetShown(family.multi==true) end
   local autoOrder=self.ConsumableAutoOrder and self:ConsumableAutoOrder(family,self:EditorSettings("consumables")) or "list"
@@ -2586,7 +2604,9 @@ function B:Options()
     local NAV_TOP,NAV_STEP,NAV_HEADER=-134,36,24
     local tabY={}; local y=NAV_TOP; f.navSections={}
     for _,section in ipairs(sections) do
-      local heading=label(f,string.upper(L(section.title)),0,0,"GameFontDisableSmall",150)
+      local secTitle=L(section.title)
+      if not secTitle:find("[\128-\255]") then secTitle=string.upper(secTitle) end
+      local heading=label(f,secTitle,0,0,"GameFontDisableSmall",150)
       heading:ClearAllPoints(); heading:SetPoint("TOPLEFT",24,y-6); heading.optionsMuted=false; heading.optionsNavHeading=true
       heading:SetFontObject(T.fonts.NavHeading); heading:SetTextColor(.76,.80,.86,1)
       f.navSections[#f.navSections+1]=heading
@@ -2673,9 +2693,13 @@ function B:Options()
       f.coatingHandLabels[hand]=label(weapons,L(i==1 and "Main hand" or "Off hand"),18,-256-(i-1)*48,"GameFontHighlightSmall",130)
       local pick=flatButton(weapons,"None",180,-250-(i-1)*48,502,function(control)
         if A.Combat() then return end
+        local menu=control.menu
+        local show=not menu:IsShown()
+        if f.activeSelector and f.activeSelector~=menu then f.activeSelector:Hide() end
         for _,other in pairs(f.weaponPickers) do other.menu:Hide() end
         for _,other in pairs(f.coatingPickers) do if other~=control then other.menu:Hide() end end
-        control.menu:SetShown(not control.menu:IsShown())
+        menu:SetShown(show)
+        f.activeSelector=show and menu or nil
       end)
       selectorArrow(pick)
       pick.icon=pick:CreateTexture(nil,"ARTWORK"); pick.icon:SetSize(18,18); pick.icon:SetPoint("LEFT",7,0); pick.icon:SetTexCoord(.08,.92,.08,.92)
@@ -2871,7 +2895,7 @@ function B:Options()
     card(nearby,12,-76,698,88)
     f.nearbyEnable=check(nearby,"Enable nearby window",18,-92,function(c)
       if (c:GetChecked()==true)~=B.db.nearbyEnabled then B:ToggleNearby() end
-      B:Options()
+      if B.nearbyIntro and B.nearbyIntro:IsShown() then c:SetChecked(B.db.nearbyEnabled==true) else B:Options() end
     end)
     f.nearbyAll=check(nearby,"Show all nearby players",364,-92,function(c) B:SetNearbyView(c:GetChecked()==true); B:Options() end)
     f.nearbyBuffing=check(nearby,"Offer nearby buffs",18,-128,function(c) setAndRefresh("nearbyBuffing",c:GetChecked()==true); B:Options() end)
@@ -3118,7 +3142,7 @@ function B:Options()
     end))
     label(camping,"Preview lasts 12 seconds. Drag the camp icon to position it.",18,-532,"GameFontDisableSmall",660)
     f.campingPause=label(camping,"",18,-562,"GameFontHighlightSmall",470)
-    f.campingResume=button(camping,"Resume reminder",510,-492,172,function() B.campSnoozeSession=nil; B.campSnoozeUntil=nil; B:UpdateCamping(); B:UpdateCampingOptions() end)
+    f.campingResume=button(camping,"Resume reminder",510,-492,172,function() if A.Combat() then return end; B.campSnoozeSession=nil; B.campSnoozeUntil=nil; B:UpdateCamping(); B:UpdateCampingOptions() end)
     label(camping,"Right-click the camp icon to snooze. Camp items and the sleeping bag are used from the setup tray; food stays under Consumables.",18,-588,"GameFontDisableSmall",660)
 
     -- APPEARANCE PAGE
@@ -3849,7 +3873,7 @@ function B:Options()
           row.consumableTooltip=function(s)
             if not GameTooltip then return end
             local text=B:ConsumableInventorySummary(rowFamily,20)
-            if B:EditorContext("consumables")~=B.situationCurrent then text=text.."\n"..L("Current status is not shown while editing another setup.")
+            if B:ItemEditScope("consumables")~=B:ActiveItemScope("consumables") or B:EditSpec()~=B:ActiveSpec() then text=text.."\n"..L("Current status is not shown while editing another setup.")
             else
               local explain=rowFamily.multi and B:ConsumableChecklistExplanation(rowFamily,B:EditorSettings("consumables")) or B:ConsumableExplanation(rowFamily,B:EditorSettings("consumables"))
               if A.Text(explain) and explain~="" then text=text.."\n\n"..explain end
@@ -4307,7 +4331,7 @@ function B:MoveAnchor()
     f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12}); f:SetBackdropColor(0.02,0.08,0.14,0.88)
     local icon=f:CreateTexture(nil,"ARTWORK"); icon:SetPoint("TOPLEFT",4,-4); icon:SetPoint("BOTTOMRIGHT",-4,4); icon:SetTexture(ICON_PATH)
     local shade=f:CreateTexture(nil,"OVERLAY"); shade:SetAllPoints(); shade:SetColorTexture(0,0,0,0.22)
-    local txt=f:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); txt:SetPoint("CENTER"); txt:SetText(L("DRAG"))
+    local txt=f:CreateFontString(nil,"OVERLAY",T.FontName("GameFontNormalSmall")); txt:SetPoint("CENTER"); txt:SetText(L("DRAG"))
     f:SetScript("OnDragStart",f.StartMoving)
     f:SetScript("OnDragStop",function(s)
       s:StopMovingOrSizing(); if not A.Combat() then local x,y=s:GetCenter(); local cx,cy=UIParent:GetCenter(); B.db.x=x-cx; B.db.y=y-cy; B.appearance=nil; B:RequestRefresh("move icon",0) end

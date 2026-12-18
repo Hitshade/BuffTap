@@ -7,7 +7,7 @@ function B:IconEffectStyle(settings)
 end
 function B:StopIconEffect(frame)
   if not frame then return end
-  if frame==self.button then self:CancelTimer("effect-once") end
+  if frame==self.button then self:CancelTimer("effect-once"); self:CancelTimer("effect-urgency") end
   local lib=LibStub and LibStub("LibCustomGlow-1.0",true)
   if frame.buffTapEffect and lib then
     local stop=({pixel="PixelGlow_Stop",autocast="AutoCastGlow_Stop",proc="ButtonGlow_Stop"})[frame.buffTapEffect]
@@ -57,7 +57,7 @@ local function startRipple(frame,color,speed)
   fx.region:Show(); fx.group:Play()
 end
 local function startBounce(frame,speed)
-  local icon=frame.icon; if not icon then return end
+  local icon=frame.icon or frame.art; if not icon then return end
   local fx=frame.btBounce
   if not fx then
     local group=icon:CreateAnimationGroup(); group:SetLooping("REPEAT")
@@ -151,7 +151,7 @@ function B:ApplyIconEffect(frame,enabled,settings)
   -- Flash once replays for each new reminder, so the reminder's identity is part of the key.
   local once=frame==self.button and d.effectOnce==true and style~="none" and style~="soft"
   local token=once and self.action and (tostring(self.action.id)..":"..tostring(self.action.target)) or ""
-  local key=style..":"..tostring(modern)..":"..tostring(d.effectColor)..":"..tostring(d.effectSpeed)..":"..tostring(urgency)..":"..token
+  local key=style..":"..tostring(modern)..":"..tostring(d.effectColor)..":"..tostring(d.effectSpeed)..":"..tostring(urgency)..":"..token..":"..math.floor((frame:GetWidth() or 0)+.5).."x"..math.floor((frame:GetHeight() or 0)+.5)
   if frame.buffTapEffectKey==key then return end
   self:StopIconEffect(frame)
   frame.buffTapEffectKey=key

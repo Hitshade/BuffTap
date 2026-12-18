@@ -2,6 +2,13 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.4",title="Thank-you, favor, combat and UI fixes",items={
+  "Return the favor in Nearby now spots who buffed you far more reliably, including passing players and buffs that arrive right after you log in or reload. It also clears properly once you buff them back.",
+  "Manual thank-you prompts and automatic thanks no longer stall behind an unrelated unreadable aura on you, and now offer a THANK whisper prompt if a passing buffer leaves before a delayed thank-you sends.",
+  "Moving frames or entering combat now closes and hides the Move bar, Settings, and Camping reminders cleanly instead of reopening or leaving them visible during combat. Exiting Stealth rearms manual consumable buttons right away.",
+  "Fixed duplicate or stuck Combat Expiry armor warnings, non-English Combat Expiry duration resets, Nearby Cleanse pauses and main-key conflicts, Paladin Greater Blessings with pets out, and repeated item-data retries.",
+  "Improved Options and language support: first-time Enable nearby window keeps its intro visible, sound and font search match translated names, accented sidebar headers stay intact, section icons no longer collide, and missing translations were added.",
+  "Thanks to antarek for reporting the missing thank-you and return-buff icons."}},
  {version="1.34.3",title="Oath of Light and Nearby shortcuts",items={
   "Paladins can choose Assign to myself under My buffs > Class helpers to keep Oath of Light on themselves without switching targets.",
   "Open Target buff settings from Nearby to choose buffs and recipients. Paladins can use this shortcut to skip blessing other Paladins.",
@@ -48,11 +55,6 @@ B.PatchNotes={
   "With per-spec settings on, BuffTap waits instead of using your shared setup while the game has not yet reported your active spec.",
   "Weapon and poison reminders and the Weapons page status are now translated. Chinese and Korean are marked unavailable when this game client cannot load their font.",
   "Less background work in busy raids. Reset everything now resets your own profile in place instead of leaving an unused copy behind."}},
- {version="1.32.12",title="Language override and all-language picker",items={
-  "Fixed a load-order bug where BuffTap saved your language choice but reverted to the game client's language after reloading the UI. Thanks to GhostvOne for confirming the issue.",
-  "You can now choose any of BuffTap's supported languages under Customization > Interface > Language, or use /bt language <code|auto> and reload to switch.",
-  "Chinese and Korean choices show readable English names before switching, and /bt language enUS provides a quick ASCII way back if a client font fails to load.",
-  "Improved spacing for longer labels on several settings pages."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version
