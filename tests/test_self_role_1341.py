@@ -21,3 +21,40 @@ test('By class mode still honours Also on me',G+"B:GroupSettings(nil,true).buffS
 test('Solo, Tanks mode still gives you Thorns',G+TANKS+"IsInGroup=function() return false end; GetNumSubgroupMembers=function() return 0 end; UnitExists=function(u) return u=='player' end; B.db.group=false; "+targets()+"local t=who(); assert(t=='player', t)")
 test('Role lost before the click: no cast on you',P+"B.db.roleMarks['Player-party2']=nil; B.db.roleMarks['Player-player']='TANK'; B.roleCache=nil; refresh(); assert(B.action and B.action.target=='player','sel '..tostring(B.action and B.action.target)); B.db.roleMarks['Player-player']=nil; B.roleCache=nil; B.button.scripts.PreClick(B.button,'LeftButton',false); assert(not B.action or B.action.target~='player','still on you')")
 test('Groups page hides Also on me in Tanks mode',P+"B:Options(); local f=B.options; f.selectedAssignment='thorns'; B:Options(); local row; for _,r in ipairs(f.assignRows or {}) do if r.def and r.def.key=='thorns' then row=r end end; assert(row,'row'); assert(not row.selfCheck:IsShown(),'shown in tanks mode'); B:GroupSettings(nil,true).buffRoles={}; B:Options(); assert(row.selfCheck:IsShown(),'hidden in class mode')")
+
+test('With group buffing off, Thorns follows the saved personal choice while grouped', P+targets()+"""
+local settings=B:GroupSettings(nil,true)
+settings.group=false
+assert(who()=='player')
+settings.buffSelf={thorns=false}
+B.db.roleMarks['Player-player']='TANK'; B.roleCache=nil
+assert(who()=='none')
+""")
+
+test('Always include me adds the caster and still filters other Thorns recipients', P+targets()+"""
+B:GroupSettings(nil,true).buffRoleSelf={thorns='include'}
+assert(who()=='player')
+B.button.scripts.PreClick(B.button,'LeftButton',false)
+assert(B.action and B.action.target=='player')
+aura('player',467,'Thorns'); B:InvalidateAura()
+assert(who()=='party2')
+""")
+
+test('Skip me excludes the caster even when their role matches in a raid', R+targets()+"""
+B.db.roleMarks['Player-player']='TANK'; B.roleCache=nil
+B:GroupSettings('Raid',true).buffRoleSelf={thorns='skip'}
+assert(who()=='raid3')
+assert(B:GroupRoleSelfChoice(B:FindBuff('thorns'),'Party')=='role')
+""")
+
+test('The role self selector stores its choice through the normal Options controls', P+"""
+B:Options(); B.options.selectedAssignment='thorns'; B:Options()
+local row
+for _,candidate in ipairs(B.options.assignRows) do if candidate.def and candidate.def.key=='thorns' then row=candidate end end
+assert(row and row.roleSelf:IsShown() and not row.selfCheck:IsShown())
+row.roleSelf.scripts.OnClick(row.roleSelf)
+row.roleSelf.menu.rows[2].scripts.OnClick(row.roleSelf.menu.rows[2])
+assert(B:GroupRoleSelfChoice(row.def,'Party')=='include')
+B:GroupSettings('Party',true).group=false; B:Options()
+assert(row.selfCheck:IsShown() and not row.roleSelf:IsShown())
+""")

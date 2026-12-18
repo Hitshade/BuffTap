@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.2",title="Personal buffs in parties and raids",items={
+  "When group buffing is off, your own buffs follow the saved Also on me choice.",
+  "For buffs set to Tanks or Healers, use On me to follow your role, always include yourself, or skip yourself. Party and Raid can use different choices."}},
  {version="1.34.1",title="Tank-only buffs and you",items={
   "Buffs set to go to Tanks or Healers on the Groups page, such as Thorns for your tank, now treat you like everyone else in your party or raid. You get the buff only while you are marked as a tank or healer yourself, and it skips you when you are not.",
   "Also on me now only matters when a buff goes out by class, so it is hidden while Tanks or Healers is chosen. When you are solo you still always get the buff.",
@@ -49,12 +52,6 @@ B.PatchNotes={
   "Filtered unrelated world unit updates out of combat cleanse and thank-you listeners so BuffTap stays quieter in busy areas.",
   "Saved role marks now export with full profile backups, pressing Enter submits profile creation and rename dialogs, and disabling short buffs updates Nearby immediately.",
   "Improved multi-class group check-up messages, search terms for outgoing message language, and label spacing across languages, with added combat and restricted-data safeguards."}},
- {version="1.32.10",title="Supplies, setups and chat",items={
-  "Supplies quantities save when you leave the field. Escape cancels your edit. Charged coatings show remaining uses.",
-  "Preserved custom Supplies thresholds on cross-class import, weapon choices during startup, and Nearby preferences on shared profiles.",
-  "Corrected weakest-first ordering for consumables with shared stat bonuses and cleaned up the picker fallback label.",
-  "Consumable choices follow the selected scenario and spec. Buff requests keep accented characters intact.",
-  "Thanks to user_8o4xyajxbiv95cu3 for the feedback on Supplies."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

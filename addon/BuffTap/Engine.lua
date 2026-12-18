@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.34.1"
+B.version = "1.34.2"
 B.API = {}
 local A = B.API
 
@@ -178,7 +178,7 @@ function B:InitDB()
     nearbyEnabled=false, nearbyBuffing=true, nearbyShowAll=false, nearbyInvites=true, nearbyLocked=false, nearbyOnTop=false, nearbyInCombat=true, nearbyInInstances=false, reminderOnTop=false, campOnTop=false, supplyOnTop=false, nearbyFont="default", nearbyFontSize=0, nearbyFontOutline="none", nearbyShowLevel=false, nearbyMarkSocial=true, nearbyHideHeader=false, nearbyKeepLine=true, nearbyWhileResting=false, nearbyHoldShort=false, nearbyCastResult=true, nearbyAnimate=true, nearbyReturnFavor=true, nearbyKeys={}, effectUrgency=false, effectOnce=false, nearbyManaFloor=0, consumablesInstanceOnly=false, buffPets=false, helperDismissMinutes=10, helperThankDelay=0, readyCheckTopUp=true, pauseNotes=true, blockIgnored=true, blacklistTargets=true, blacklistInInstances=true, blockedPlayers={}, blockedGuilds={}, nearbyX=240, nearbyY=0, pvpProtection=true, helperDismiss=true, helperBounce=false, helperTracking=false, helperTreasure=false, helperCoverage=false,
     helperDiscovery=false, manualThanks=false, thankMessage="Thank you for %s!", helperThanks=false, helperThankEmote="THANK", helperQuick=false, helperTracker=0, helperPet=false, helperHealthstone=false, helperSoulstone=false, helperOath=false, oathAssigned={}, soulstoneParty="healer", soulstoneRaid="remind", soulstoneAssigned="", soulstoneAssignedGUID="", helperDemon=0,
     raidGroups={true,true,true,true,true,true,true,true},
-    buffRoles={}, buffSelf={}, blessingRoleChoices={}, blessingRolePriorities={}, roleMarks={}, roleGuess=false, helperThanksResting=false, helperThanksOutsiders=false,
+    buffRoles={}, buffSelf={}, buffRoleSelf={}, blessingRoleChoices={}, blessingRolePriorities={}, roleMarks={}, roleGuess=false, helperThanksResting=false, helperThanksOutsiders=false,
     nearbyRequests=false, groupRequests=false, groupRequestPartyChat=false, requestMessage="", requestBuffs={}, nearbyButtonSide="left",
     iconStyle="classic", campIconStyle="classic", labelPosition="split", showSwipe=false, showOutOfRange=false}
   -- 1.20.0: right-click dismiss is on for 10 minutes on new characters; existing ones keep their choice.
@@ -2362,20 +2362,23 @@ function B:RecipientAllowed(b,entry)
   end
   return self:GroupRecipientAllowed(b,entry)
 end
--- "Also on me" (Groups page, per party/raid setup): off means a buff you cast on others, such as
--- Thorns for the tank, is not cast on you while you are in a group. Solo, you always get it.
--- Tanks/Healers mode treats you like every other member in parties and raids: you get the buff
--- only while your own role matches, and "Also on me" does not apply (1.34.1, Nangz report).
+function B:GroupRoleSelfChoice(b,context)
+  local map=self:GroupPreference("buffRoleSelf",context)
+  local choice=type(map)=="table" and map[self:RootKey(b)]
+  if choice=="include" or choice=="skip" then return choice end
+  return "role"
+end
+
+-- Personal reminders use "Also on me" unless an active group plan assigns this buff by role.
 function B:SelfRecipientAllowed(b,context)
   if self:IsBroadcastBuff(b) then return true end
   if not context and A.Call(IsInGroup)~=true then return true end
   local mode=self:BuffRoleMode(b,context)
-  if mode~="class" then
-    if not context or A.Call(IsInGroup)==true then
-      local role=self:UnitRole("player")
-      return (mode=="tank" and role=="TANK") or (mode=="healer" and role=="HEALER")
-    end
-    return true
+  if mode~="class" and self:GroupPreference("group",context) and (not context or A.Call(IsInGroup)==true) then
+    local choice=self:GroupRoleSelfChoice(b,context)
+    if choice~="role" then return choice=="include" end
+    local role=self:UnitRole("player")
+    return (mode=="tank" and role=="TANK") or (mode=="healer" and role=="HEALER")
   end
   local map=self:GroupPreference("buffSelf",context)
   return not (type(map)=="table" and map[self:RootKey(b)]==false)

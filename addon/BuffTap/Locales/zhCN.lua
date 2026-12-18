@@ -4,6 +4,11 @@
 local _,B=...
 local function load()
 B.Locales["zhCN"]={
+  ["On me"]="对自己",
+  ["Follow my role"]="按我的职责",
+  ["Always include me"]="始终包括我",
+  ["Skip me"]="跳过我",
+  ["Cast this buff on yourself too while you are in a party or raid. Turn it off for buffs meant for others. When you are solo you always get it."]="在小队或团队中也对自己施放此增益。仅给其他人时请关闭。独行时始终会获得此增益。",
   ["Show in dungeons and raids"]="在地下城和团队副本中显示",
   ["Off: Nearby pauses in dungeons and raids, where the players around you are usually your own group and group buffing covers them. It comes back when you leave. Opening the window yourself there still works, and it keeps running while Party and raid buff requests are on."]="关闭：在地下城和团队副本中暂停 Nearby，因为周围的玩家通常是你自己的队伍，队伍增益已经覆盖他们。离开后会恢复。仍可手动打开窗口；开启小队和团队请求时会继续运行。",
   ["Might"]="力量",

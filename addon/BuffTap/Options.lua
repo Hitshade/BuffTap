@@ -6,6 +6,7 @@ local ADDON,B=...
 local A=B.API
 local T=B.OptionsTheme
 local function L(key,...) return B:Text(key,...) end
+local roleSelfChoices={{key="role",name="Follow my role"},{key="include",name="Always include me"},{key="skip",name="Skip me"}}
 local TAB={Buffs=1,Groups=2,Target=3,Nearby=4,Consumables=5,Camping=6,Weapons=7,Appearance=8,Helpers=9,Profiles=10,Diagnostics=11,PatchNotes=12,Blacklist=13,Cleanse=14,Supplies=15}
 local TAB_NAMES={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies"}
 local OPTIONS_WIDTH,OPTIONS_HEIGHT=932,936
@@ -3632,7 +3633,15 @@ function B:Options()
         row.selfCheck:SetSize(20,20)
         -- The switch track is wider than this small control: keep the label clear of it.
         if row.selfCheck.Text then row.selfCheck.Text:ClearAllPoints(); row.selfCheck.Text:SetPoint("LEFT",row.selfCheck,"LEFT",42,0) end
-        addHelp(row.selfCheck,"Also on me","Cast this buff on yourself too while you are in a party or raid. Turn it off for buffs meant for others. When you are solo you always get it. With Tanks or Healers chosen, your own role decides instead.")
+        addHelp(row.selfCheck,"Also on me","Cast this buff on yourself too while you are in a party or raid. Turn it off for buffs meant for others. When you are solo you always get it.")
+        row.roleSelfLabel=label(row,"On me",8,-150,"GameFontHighlightSmall",100)
+        row.roleSelf=selector(row,"Follow my role",116,-150,210,function() return roleSelfChoices end,function(choice)
+          local def=row.def
+          if not def then return end
+          B:GroupEditorSettings().buffRoleSelf[B:RootKey(def)]=choice~="role" and choice or nil
+          B:RequestRefresh("buff role self",0)
+        end)
+        row.roleSelf.searchCoverageId="groups.role"
         row.filterHint=label(row,"",8,-243,"GameFontDisableSmall",450)
         row.classes={}
         for i,class in ipairs(B.RecipientClasses) do
@@ -3704,8 +3713,17 @@ function B:Options()
       for _,c in pairs(row.classes) do c:SetEnabled(true); c:SetAlpha(1); c:SetShown(byClass) end
       row.allClasses:SetShown(byClass); row.resetClasses:SetShown(byClass)
       local lift=byClass and 0 or 66
-      -- In Tanks/Healers mode your own role decides, so "Also on me" has nothing to do.
-      if not byClass then row.selfCheck:Hide(); lift=lift+27 end
+      local context=self:EditingGroupContext()
+      local useRoleSelf=not byClass and self:GroupPreference("group",context)
+      row.roleSelfLabel:SetShown(useRoleSelf)
+      row.roleSelf:SetShown(useRoleSelf)
+      if useRoleSelf then
+        row.selfCheck:Hide()
+        local choice=self:GroupRoleSelfChoice(b,context)
+        for _,option in ipairs(roleSelfChoices) do if option.key==choice then row.roleSelf:SetText(L(option.name)); break end end
+      else
+        row.roleSelf.menu:Hide()
+      end
       row.selfCheck:ClearAllPoints(); row.selfCheck:SetPoint("TOPLEFT",8,-216+lift)
       row.filterHint:ClearAllPoints(); row.filterHint:SetPoint("TOPLEFT",8,-243+lift)
       row.needLabel:ClearAllPoints(); row.needLabel:SetPoint("TOPLEFT",8,-263+lift)
@@ -4427,8 +4445,9 @@ function B:UpdateGroupCapabilityOptions()
     row.filterHint:Hide()
     put(row.selfCheck,8,rowsY)
     put(row.allClasses,262,rowsY-1); put(row.resetClasses,354,rowsY-1)
-    -- Tanks/Healers mode hides "Also on me", so nothing sits in its slot.
-    local next=(byClass or row.selfCheck:IsShown()) and rowsY-32 or rowsY
+    put(row.roleSelfLabel,8,rowsY-5)
+    put(row.roleSelf,116,rowsY)
+    local next=(byClass or row.selfCheck:IsShown() or row.roleSelf:IsShown()) and rowsY-32 or rowsY
     if row.needLabel:IsShown() then put(row.needLabel,8,next); put(row.need,104,next); next=next-32
     elseif row.needLink:IsShown() then put(row.needLink,8,next); next=next-32 end
     if row.showOwn then

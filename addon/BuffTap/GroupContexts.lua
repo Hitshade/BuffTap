@@ -1,7 +1,7 @@
 -- This Source Code Form is subject to the Mozilla Public License, v. 2.0.
 local _,B=...
 local A=B.API
-local fields={group=true,smartGroup=true,groupNeed=true,blessingNeed=true,blessingAssignments=true,raidGroups=true,buffGroups=true,buffClasses=true,buffGroupNeed=true,buffRoles=true,buffSelf=true}
+local fields={group=true,smartGroup=true,groupNeed=true,blessingNeed=true,blessingAssignments=true,raidGroups=true,buffGroups=true,buffClasses=true,buffGroupNeed=true,buffRoles=true,buffSelf=true,buffRoleSelf=true}
 local classes={WARRIOR=true,PALADIN=true,HUNTER=true,ROGUE=true,PRIEST=true,SHAMAN=true,MAGE=true,WARLOCK=true,DRUID=true}
 local proxySources=setmetatable({}, {__mode="k"})
 local function clone(value)
@@ -25,6 +25,11 @@ local function clean(owner,values)
       out[key]={}
       for name,v in pairs(type(value)=="table" and value or base or {}) do
         if type(name)=="string" and owner:FindBuff(name) and v==false then out[key][name]=false end
+      end
+    elseif key=="buffRoleSelf" then
+      out[key]={}
+      for name,choice in pairs(type(value)=="table" and value or base or {}) do
+        if type(name)=="string" and owner:FindBuff(name) and (choice=="include" or choice=="skip") then out[key][name]=choice end
       end
     elseif key=="raidGroups" then
       out[key]={}; for i=1,8 do local v=type(value)=="table" and value[i]; if type(v)~="boolean" then v=base[i] end; out[key][i]=v end

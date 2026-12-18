@@ -1,4 +1,8 @@
-# BuffTap 1.34.1
+# BuffTap 1.34.2
+
+With group buffing off, your own buff reminders once again use your saved **Also on me** choice. In an active party or raid plan, choose **Tanks** or **Healers** and set **On me** to **Always include me** if you also want the buff yourself. **Follow my role** is the default and **Skip me** excludes you.
+
+## 1.34.1
 
 ## Tank-only buffs now respect your own role
 

@@ -1,10 +1,29 @@
 ## Active Baton
-- **Active owner:** none (1.34.1 published) | **Base:** `82024a7` | **Target:** next patch
-- **Current goal:** idle. 1.34.1 is on GitHub (Latest) and on CurseForge (file 10371579, Processing at upload); Nangz reply posted. Confirm CurseForge approval next session. 1.34.0 is on GitHub (Latest) and on CurseForge (file 10350273, Approved). Ollv3 reply posted.
-- **Latest artifact:** `_releases/BuffTap-1.34.1.zip`, SHA-256 `104ff938e9e81ce3994e4712666a650b0053e5ca20f415a3f39658ffdaf44df3`.
+- **Active owner:** Codex | **Base:** `b56c906` and approved 1.34.2-beta1 | **Target:** 1.34.2 stable
+- **Current goal:** Owner approved “Personal buffs in parties and raids” and authorized packaging and publication after the full suite passes.
+- **Latest artifact:** `_releases/BuffTap-1.34.2.zip`, SHA-256 `a7a0088e4cd1a150934c4362e3edbae122e7ce6f984e9286ab280c27eeca02a6`.
 - CurseForge description revised for 1.34.0 with owner approval (2026-12-16, "Changes saved successfully", public page checked): Group check section rewritten around the missing-buffs bar and moved after "Your buffs, your priorities"; opener and Raid leaders lines updated; Nearby dungeon/raid pause sentence; captions under the Group check and Nearby images; combat-cleanse caveat shortened to one plain line in Good to know; settings-search tip moved to Good to know; straight apostrophes. Local `_curseforge/CURSEFORGE-DESCRIPTION.md` matches; previous copy kept as `CURSEFORGE-DESCRIPTION-before-1.34.0-review-2026-12-16.md`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred). Beta sample views stay gated in source for future betas.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat.
+
+## 1.34.2 stable release preparation
+
+- GitHub issue review found no open issues. The stable candidate matches the approved beta except for version metadata and release notes. Full mocked Lua 5.1 suite on final stable source: **4,883 PASS / 0 FAIL**, `docs/reviews/1.34.2-full-suite.txt`. The owner checked the beta in game.
+- Canonical preflight passed (66 Lua modules, 1,927 locale keys, 10 patch-note entries). Stable ZIP `_releases/BuffTap-1.34.2.zip`, 169 files, 8,314,623 bytes, SHA-256 `a7a0088e4cd1a150934c4362e3edbae122e7ce6f984e9286ab280c27eeca02a6`; receipt `_releases/receipts/BuffTap-1.34.2-build.json`.
+
+## 1.34.2-beta1 self-role correction
+
+- With group buffing disabled, personal buffs use the saved Also on me choice while grouped. With group buffing enabled and Tanks or Healers selected, the On me selector defaults to Follow my role and also offers Always include me and Skip me. Explicit choices are saved per buff and separately for Party and Raid using the group settings. Existing Also on me values stay separate.
+- Updated Engine, GroupContexts, Groups UI, profile handling, and nine locale dictionaries. Extended the existing self-role tests with disabled group buffing, personal inclusion and exclusion, Party/Raid isolation, and a real selector click. Focused mocked Lua 5.1 run (self-role, contribution layouts, and settings finder): **207 PASS / 0 FAIL**. Locale audit: **1,927 keys, 0 errors**. GitHub issue search found none open.
+- Focused mocked Lua 5.1 rerun on beta source: **207 PASS / 0 FAIL**, `docs/reviews/1.34.2-beta1-focused.txt`. Preflight passed with 66 Lua modules and 10 patch-note entries. Package 169 files, 8,314,599 bytes, SHA-256 `322cbb9292b44aec6517c6ed2d9c4b47cf65b2ad69fa35c7d2c88927079428ce`. Receipt `_releases/betas/BuffTap-1.34.2-beta1-receipt.json`.
+- Home PC install to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`: all 169 files byte-verified, WTF/SavedVariables untouched. Backup `_releases/betas/installed-before-1.34.2-beta1-20261218-001103.zip`; receipt `_releases/betas/BuffTap-1.34.2-beta1-installed.json`. Made a hash-matched copy in the OneDrive BuffTap folder for the laptop. Laptop sync and install are unverified. Source uncommitted and beta unpublished.
+
+## Read-only review of 1.34.1 self-role behavior
+
+- Codex compared tags `v1.34.0` and `v1.34.1` from Desktop checkout `b56c906`. GitHub reported no open issues. Reviewed the role resolver, selection, click guard and Groups UI. Ran an inline mocked Lua 5.1 comparison using the tagged Engine, BuffTap and Options modules with the shared test harness. No runtime or package changes.
+- Confirmed Nangz's fix with group buffing enabled. An unmatched caster is skipped, and a tank caster receives Thorns even with the old self toggle off. Solo maintenance still selects Thorns. The existing suite covers active role modes but does not exercise both saved self values with group buffing off.
+- Confirmed a regression while grouped with group buffing off. Under the saved Tanks plan, 1.34.0 gave Thorns to an unmatched player when Also on me was on and skipped a matching player when it was off. 1.34.1 reverses both outcomes because SelfRecipientAllowed applies the saved role plan regardless of whether group buffing is enabled. The previous toggle values remain stored and reappear when switching back to By class.
+- Recommended for owner decision: apply role-based self eligibility only while the active Party or Raid group buffing plan is enabled, and restore the existing self setting otherwise. Treat any future explicit self exception for active role modes as a separate choice. The earlier Nearby behavior in instances still has a persistent opt-in and manual reopening. No live-client test performed.
 
 ## 1.34.1 Tanks/Healers role mode applies to you (2026-12-16, Claude)
 - Owner approval: "this needs correction anywhere it's an issue so check raids as well. proceed to build and publish the incremental fix with a reply".
@@ -38,50 +57,6 @@
 - Ollv3 reply posted as Hitshade under Ollv3's "can you have the group check close itself automatically or not show up if everyone is covered" comment (CurseForge confirmed "Your reply was posted"). Wording updated before posting to name 1.34.0 and say the bar comes back on its own. Archived to `_curseforge/archive-replies/reply-ollv3-group-check-strip-1.34.0.txt`.
 - Beta-only samples are kept in source but unreachable in stable (`GroupCheckSamplesAllowed()` requires "beta" in the version); not removed, so future betas can reuse them.
 
-## 1.34.0-beta5 strip position reset (2026-12-16, Claude)
-- Strip already saved its dragged position (`groupCheckStripX/Y`) and reopens there; Reset position now resets the strip too (and moves a visible one). Help text updated in nine locales (audit 1,920 keys, 0 errors). New position test. Focused mocked Lua 5.1: strip, group check, convenience 922 PASS / 0 FAIL. Not checked in game.
-- Package `_releases/betas/BuffTap-1.34.0-beta5.zip`: 169 files, 8,313,089 bytes, SHA-256 `1a9e9c31cc12ac37cbc0842eb45bfb5f772f046011e4ffec8d99627e58edd1b0`. Installed, 169 byte-verified files, backup `_releases/betas/installed-before-1.34.0-beta5-20261216-010820.zip`, WTF/SavedVariables not touched. Nothing committed.
-
-## 1.34.0-beta4 blessings and grouped tooltips (2026-12-16, Claude)
-- Blessings count only class-suitable kinds (Might not for Mage/Warlock/Priest, Wisdom not for Warrior/Rogue, Kings once seen); missing kinds are named in report, strip tooltip and party column ("Cora (Wisdom, Kings)" or "1 of Wisdom/Kings"). Raid table rows keep have/need for alignment.
-- **Owner fact: Blessing of Light does not exist in Forever.** Removed from Group check (not expected, counted or named). The 1.33.0 research (`research/forever-aura-scope-1.33.0.md`) only showed spell-table rows; owner knowledge overrides it. Do not reintroduce Light.
-- Raid strip tooltips grouped by subgroup, one line per group with class colours (at most 8 lines).
-- Package `_releases/betas/BuffTap-1.34.0-beta4.zip`: 169 files, 8,312,787 bytes, SHA-256 `46d0f0b9dcbbb4af02b2c67a1b40988e169778f811391e202a9001efc622b017`. Installed, 169 byte-verified files, backup `_releases/betas/installed-before-1.34.0-beta4-20261216-010145.zip`, WTF/SavedVariables not touched. Nothing committed.
-- Locales +4 keys (audit 1,920, 0 errors). Tests: blessing test rewritten, mage-Might test and raid tooltip test added. Focused mocked Lua 5.1: strip, group check, settings finder, convenience, helpers 1,247 PASS / 0 FAIL. Not checked in game.
-
-## 1.34.0-beta3 covered line and unchecked players (2026-12-16, Claude)
-- Owner asked for a clear covered line, and that out-of-range or unreadable players must never read as good to go. Full window: green "Everyone is covered." (ready icon) only with no gaps and every player checked; otherwise amber "Not checked: Name (state)" (prefixed "No gaps found, but not everyone could be checked." when no gaps). Strip: amber "Not checked" chip with names; a visible or ready-check strip stays with "No gaps found" and Report disabled instead of saying covered. Ready-check covered chat line only when all were checked. 5 new locale keys (audit 1,916 keys 0 errors).
-- Tests: 4 new strip-module tests. Focused mocked Lua 5.1: strip module 109/0; group check, settings finder, convenience, helpers 0 failures. Not checked in game.
-- Package `_releases/betas/BuffTap-1.34.0-beta3.zip`: 169 files, 8,311,184 bytes, SHA-256 `bcd64787ae729518d73f44bbeebd6a202a4670609825743ac53c9c93f140ad78`. Installed, 169 byte-verified files, backup `_releases/betas/installed-before-1.34.0-beta3-20261216-005534.zip`, WTF/SavedVariables not touched. Nothing committed.
-- Owner approved the tooltip tidy-up and blessing refinements; built in beta4.
-
-## 1.34.0-beta2 sample party providers (2026-12-16, Claude)
-- Owner saw no class-buff coverage in the beta1 sample party. Cause: sample party picks had only a mage as provider, so only Arcane Intellect was checked (correct "only when someone can cast it" behavior). Sample party now picks a priest, rogue, mage, paladin (unreadable) and druid (`PreviewGroupCheck` in `GroupCheck.lua`). Real group checks unchanged.
-- `tests/test_group_check_13216.py`: solo-refusal test pinned to a stable version, since betas open samples. Focused mocked Lua 5.1: group check, strip, settings finder, convenience, helpers 1,241 PASS / 0 FAIL.
-- Version 1.34.0-beta2 in all five files; CHANGELOG/RELEASE-NOTES note the sample change.
-- Package `_releases/betas/BuffTap-1.34.0-beta2.zip`: 169 files, 8,308,512 bytes, SHA-256 `15ba1a0be5397fcdbe10cc940b4bed6e7c93f5893dde36d4fef4933eb0aa4dbd`. Installed, 169 byte-verified files, backup `_releases/betas/installed-before-1.34.0-beta2-20261216-004724.zip`, WTF/SavedVariables not touched. Nothing committed.
-
-## 1.34.0-beta1 Group check quick strip (2026-12-16, Claude)
-- Owner decisions: build the quick strip from `_briefs/014`; right-click a consumable chip stops checking it; class buffs (with Blessings, Divine Spirit) and party/raid auras are always checked, only Food, Flask and Elixirs are optional; auras show only what a group has, no "No paladin aura"/"No shaman" warnings; beta-only test views in game for party and raid.
-- Code: `GroupCheck.lua` (strip, auto rules, ready check, samples restored from beta12, `ReportGroupCheck(source)`, three consumable checkboxes, `GroupCheckGaps`), `BuffTap.lua` (`/bt check sample party|raid`), `Options.lua` + `SettingsFinder.lua` (switch renamed "Show missing buffs in", new help; enabling schedules the strip), nine locales (17 new keys, old card/warning keys removed; audit 1,911 keys 0 errors).
-- Tests: new `tests/test_group_check_strip_1340.py` (15 tests) imported in `tests/run_release.py`; `tests/test_group_check_13216.py` updated (8 tests). Focused mocked Lua 5.1 only: strip module 105/0; group check, settings finder, convenience, helpers, helpers spacing, class helpers tab, consumables 1,634/0. Full suite not run. Not checked in the Forever client.
-- Package `_releases/betas/BuffTap-1.34.0-beta1.zip`: 169 files, 8,308,293 bytes, SHA-256 `635bf872452f5c9788ee03eae72421ca9e043f5d809ad0797fb058343b9f0040` (preflight: 66 Lua compiled, 1,911 locale keys 0 errors, 10 patch notes). Installed locally, 169 byte-verified files, backup `_releases/betas/installed-before-1.34.0-beta1-20261216-003920.zip`, WTF/SavedVariables not touched. Nothing committed.
-- Notes: PatchNotes entry added (1.32.8 dropped, 10 kept), CHANGELOG and RELEASE-NOTES written, Ollv3 credited. Reply to Ollv3 not drafted or posted.
-
-## Group check quick strip proposal (2026-12-16, Claude)
-- Trigger: Ollv3 asked (CurseForge comments) for Group check to close itself or not appear when everyone is covered. Cause in source: `UpdateCoverageDisplay` in `GroupCheck.lua` auto-opens the full window on any qualifying roster, gaps or not. Owner is not yet happy with the feature and asked for a better approach.
-- Proposal: automatic opening shows a one-line "quick strip" only for confirmed gaps (chips with counts, hover for names and groups, Report, Details, close), settles a few seconds after roster changes, shows "Everyone covered" briefly then fades. Manual open (`/bt check`, Ctrl-click, Details) keeps the full window, never auto-closes, and shows "Everyone is covered" when empty. Ready check with no gaps prints one local chat line instead of a window.
-- Mock-up: `_briefs/014-1.33.x-group-check-quick-strip-mockup.html`. No code changed. Awaiting owner decision; reply to Ollv3 not drafted or posted.
-
-## 1.33.1 stable (2026-12-14, Claude)
-- Owner confirmed the blank Conveniences fix in game with 1.33.1-beta1 and approved packaging and publishing 1.33.1. Source is beta1 with the version set to 1.33.1 in all five files, beta wording removed from RELEASE-NOTES and the full-suite result added to CHANGELOG.
-- GitHub issues checked through the public API: no open issues (latest updated, #16, is closed). `gh` CLI is not installed on this machine.
-- Full mocked Lua 5.1 release suite on final source: 4,839 PASS / 0 FAIL, `docs/reviews/1.33.1-full-suite.txt`.
-- Stable package `_releases/BuffTap-1.33.1.zip`: 169 files, 8,298,730 bytes, SHA-256 `9627bce7797f00cc9d58616f1bd53e579448ecda43d9279b81db5a835481f5ff` (preflight: 66 Lua compiled, 1,899 locale keys 0 errors, 10 patch notes). Installed locally, 169 byte-verified files, backup `_releases/betas/installed-before-1.33.1-20261214-234637.zip`, WTF/SavedVariables not touched.
-- Release commit `a482dc2f915407ea5fa029c386586a9ca7a520df` (author Hitshade noreply) and tag `v1.33.1` pushed to `main`. Owner's local `CLAUDE.md` edit left uncommitted.
-- GitHub release 482692025 (Latest), asset 883330665; downloaded asset SHA-256 matches. Receipt `_releases/receipts/BuffTap-1.33.1-github.json`.
-- CurseForge file 10319612 submitted as Release for 1.60.1, automatic publication, Embedded LibDBIcon-1.0, Markdown changelog from RELEASE-NOTES.md. Dashboard status: Processing File. CDN download matches the package SHA-256. Receipt `_releases/receipts/BuffTap-1.33.1-curseforge.json`.
-
 ## Standing reference: release & installation workflow
 
 1. **Single workspace root:** Work directly in `C:\Users\hitsh\Desktop\AI Projects\BuffTap` (Forever 1.60.1, Interface 16001, Lua 5.1). Read `AGENTS.md` first. Never create nested `review-*` clones and never access `WTF` or `SavedVariables`.
@@ -104,6 +79,7 @@
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3–5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.33.1-to-1.34.0-beta5.md`
 - `docs/archive/handoffs/HANDOFF-1.33.0-beta7-to-beta11-2026-12-14.md`
 - `docs/archive/handoffs/HANDOFF-1.33.0-beta12-to-1.33.1-beta1-2026-12-16.md`
 - `docs/archive/handoffs/HANDOFF-1.32.0-to-1.32.11.md`

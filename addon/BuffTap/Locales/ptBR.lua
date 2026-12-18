@@ -4,6 +4,11 @@
 local _,B=...
 local function load()
 B.Locales["ptBR"]={
+  ["On me"]="Em mim",
+  ["Follow my role"]="Seguir minha função",
+  ["Always include me"]="Sempre me incluir",
+  ["Skip me"]="Me excluir",
+  ["Cast this buff on yourself too while you are in a party or raid. Turn it off for buffs meant for others. When you are solo you always get it."]="Lança este bônus em você também no grupo ou na raide. Desative para bônus destinados aos outros. Ao jogar solo, você sempre o recebe.",
   ["Show in dungeons and raids"]="Mostrar em masmorras e raides",
   ["Off: Nearby pauses in dungeons and raids, where the players around you are usually your own group and group buffing covers them. It comes back when you leave. Opening the window yourself there still works, and it keeps running while Party and raid buff requests are on."]="Desligado: o Nearby pausa em masmorras e raides, onde os jogadores ao seu redor costumam ser o seu próprio grupo, já coberto pelos bônus de grupo. Ele volta quando você sai. Abrir a janela manualmente continua funcionando, e ele continua ativo enquanto os pedidos ao grupo e à raide estiverem ligados.",
   ["Might"]="Poder",

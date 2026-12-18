@@ -4,6 +4,11 @@
 local _,B=...
 local function load()
 B.Locales["koKR"]={
+  ["On me"]="나에게",
+  ["Follow my role"]="내 역할 따르기",
+  ["Always include me"]="항상 나 포함",
+  ["Skip me"]="나 제외",
+  ["Cast this buff on yourself too while you are in a party or raid. Turn it off for buffs meant for others. When you are solo you always get it."]="파티나 공격대에서 이 강화 효과를 자신에게도 시전합니다. 다른 사람에게만 적용하려면 끄세요. 혼자일 때는 항상 적용됩니다.",
   ["Show in dungeons and raids"]="던전과 공격대에서 표시",
   ["Off: Nearby pauses in dungeons and raids, where the players around you are usually your own group and group buffing covers them. It comes back when you leave. Opening the window yourself there still works, and it keeps running while Party and raid buff requests are on."]="끄기: 던전과 공격대에서는 주변 플레이어가 대개 내 그룹이고 그룹 버프로 충분하므로 Nearby가 일시 중지됩니다. 나가면 다시 나타납니다. 직접 창을 여는 것은 그대로 가능합니다. 파티 및 공격대 요청이 켜져 있으면 계속 작동합니다.",
   ["Might"]="힘",

@@ -1,4 +1,18 @@
-# BuffTap 1.34.1
+# BuffTap 1.34.2
+
+### Fixed
+
+- Personal buffs honor the saved Also on me preference while grouped with group buffing disabled. A saved role filter no longer overrides this preference.
+
+### Added
+
+- Role-based party and raid assignments offer Follow my role, Always include me, and Skip me under On me. Explicit choices are saved separately per buff and group type. Existing class-based self preferences are retained.
+
+### Validation
+
+- Full mocked Lua 5.1 suite results are in `docs/reviews/1.34.2-full-suite.txt`. The owner checked the beta in game.
+
+## 1.34.1
 
 ### Fixed
 
