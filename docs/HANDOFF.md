@@ -1,6 +1,6 @@
 ## Active Baton
 - **Active owner:** Codex | **Base:** `v1.34.5` (`dbeae45`) | **Target:** stable `1.34.6`
-- **Current goal:** full suite, then package and publish to GitHub and CurseForge on success. Reply to the CurseForge commenter who suggested hiding reminders. Forever 1.60.2 PTR review remains paused.
+- **Current goal:** Stable release published on GitHub and approved on CurseForge. Replied to the original commenter. Forever 1.60.2 PTR review remains paused.
 - **Latest artifact:** stable `_releases/BuffTap-1.34.6.zip` (8340310 bytes, SHA-256 `f2ba825bba71d791e28451cf2d5acbe6f3e798466a4ef5776c5f446727b9adae`). Installed beta `_releases/betas/BuffTap-1.34.6-beta1.zip`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred); watch for antarek's follow-up with `/bt checkup` lines; resume PTR review only when owner requests.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat. Unrelated `CLAUDE.md` edit stays out of commits.
@@ -8,8 +8,10 @@
 ## 1.34.6 stable release (Codex)
 
 - Owner confirmed live in `1.34.6-beta1`: the Sleeping Bag XP reminder hides on deposit and returns on withdrawal. Owner authorized full suite, package, publication, and a reply to the original CurseForge commenter on success. Promoted the five version and notes files. Full release suite (mocked Lua 5.1): **4,957 PASS / 0 FAIL** (`docs/reviews/1.34.6-full-suite.txt`). GitHub preflight found no open issues. The three most recently updated issues (#16, #15 and #13) were closed with release follow-ups.
-
 - Canonical build passed Lua 5.1 compilation for 66 modules and the 11-client-locale audit. ZIP: **169 files**, **8,340,310 bytes**, SHA-256 `f2ba825bba71d791e28451cf2d5acbe6f3e798466a4ef5776c5f446727b9adae`. Receipt `_releases/receipts/BuffTap-1.34.6-build.json`.
+- Pushed `main` and `v1.34.6` at `d0f6a0abe8d980473cfd059cdcbe2a73730b26f4`, excluding `CLAUDE.md`. [GitHub release](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.6) ID `489274777`, asset `906873688`. [CurseForge file 10446619](https://www.curseforge.com/wow/addons/bufftap/files/10446619) submitted as Release for `1.60.1` with Embedded `LibDBIcon-1.0` and automatic publication. CurseForge progressed from Under Review to Processing to Approved. Both downloads matched the local ZIP by SHA-256. Receipts `_releases/receipts/BuffTap-1.34.6-github.json` and `_releases/receipts/BuffTap-1.34.6-curseforge.json`.
+
+- Replied as Hitshade to `user_2ah7snz09jll7yv5` on the [BuffTap CurseForge comments page](https://www.curseforge.com/wow/addons/bufftap/comments), verified under their original food/flask/camping comment. Explained Hide when out of stock for Click, existing Keybind behavior, and thanked them for inspiring automatic Sleeping Bag XP hiding. Archived as `_curseforge/archive-replies/reply-user_2ah7snz09jll7yv5-1.34.6.txt`.
 
 ## 1.34.6-beta1 Sleeping Bag XP inventory gate (Codex)
 
