@@ -1,14 +1,16 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** `v1.34.4` (`3bdeb6e`) | **Target:** `1.34.5` (owner approved publication)
-- **Current goal:** Codex to commit/tag/push `v1.34.5` (excluding unrelated `CLAUDE.md`) and publish GitHub Release + CurseForge Release (`1710644`, `1.60.1`, Embedded `LibDBIcon-1.0`). Forever 1.60.2 PTR review remains paused.
-- **Latest artifact:** stable `_releases/BuffTap-1.34.5.zip` (8,340,153 bytes, SHA-256 `ebe2cf77bbca9fc04d2603a14eef1cf5781d39b3b4197115044ea12b90eb4c4c`); previous published stable `_releases/BuffTap-1.34.4.zip` (SHA-256 `5b011489f6184ca5902a59f154250db4c8b9a4b417d344be8d415f8998a75e89`, CurseForge file `10422504`).
+- **Active owner:** none | **Base:** `v1.34.5` (`dbeae45`) | **Target:** next update
+- **Current goal:** idle. 1.34.5 is live on GitHub, submitted to CurseForge for automatic publication (Under Review at last check), and installed locally. Forever 1.60.2 PTR review remains paused.
+- **Latest artifact:** stable `_releases/BuffTap-1.34.5.zip` (8,340,153 bytes, SHA-256 `ebe2cf77bbca9fc04d2603a14eef1cf5781d39b3b4197115044ea12b90eb4c4c`, CurseForge file `10432079`).
 - **Follow-ups:** future raid-leader requirements window (see Deferred); watch for antarek's follow-up with `/bt checkup` lines; resume PTR review only when owner requests.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat. Unrelated `CLAUDE.md` edit stays out of commits.
 
 ## 1.34.5 notes refresh and publication (Codex)
 
 - Owner approved publication and waived rerunning the full suite for the notes edit. Verified the original candidate against all 169 source files and Antigravity's `RELEASE_FINAL 4954 PASS 0 FAIL` log. Shortened the in-game entry, public notes, and technical summary. Exactly those three files differ from the tested package. Canonical preflight passed (66 Lua modules, 11 client locales).
-- Rebuilt stable ZIP `_releases/BuffTap-1.34.5.zip`, **169 files**, **8,340,153 bytes**, SHA-256 `ebe2cf77bbca9fc04d2603a14eef1cf5781d39b3b4197115044ea12b90eb4c4c`. Updated receipt `_releases/receipts/BuffTap-1.34.5-build.json`. Existing local install contains the original notes. Publication in progress.
+- Rebuilt stable ZIP `_releases/BuffTap-1.34.5.zip`, **169 files**, **8,340,153 bytes**, SHA-256 `ebe2cf77bbca9fc04d2603a14eef1cf5781d39b3b4197115044ea12b90eb4c4c`. Updated receipt `_releases/receipts/BuffTap-1.34.5-build.json`.
+- Pushed `main` and tag `v1.34.5` at `dbeae4533d09654f61ebef93888a5d1a8534b6b0`, excluding `CLAUDE.md`. GitHub [Latest release](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.5) ID `488894076`, asset `905009832`. CurseForge [file 10432079](https://www.curseforge.com/wow/addons/bufftap/files/10432079), Release for `1.60.1`, Embedded `LibDBIcon-1.0`, automatic publication after approval. Observed status Under Review. Both downloads matched the ZIP by SHA-256. Publication receipts `_releases/receipts/BuffTap-1.34.5-github.json` and `_releases/receipts/BuffTap-1.34.5-curseforge.json`. No external replies sent.
+- Installed the refreshed stable ZIP at the owner's request to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. All 169 files byte-verified. Backup `_releases/betas/installed-before-1.34.5-20261219-030517.zip`. Install receipt `_releases/receipts/BuffTap-1.34.5-installed.json`. WTF/SavedVariables untouched.
 
 ## 1.34.5 stable release preparation (2026-12-19, Antigravity)
 
