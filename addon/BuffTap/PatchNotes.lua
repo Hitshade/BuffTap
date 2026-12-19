@@ -2,6 +2,8 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.6",title="Sleeping bag reminders follow your bags",items={
+  "The Sleeping Bag XP reminder hides when you leave your Cozy Sleeping Bag in the bank. It can return as soon as you carry the bag again."}},
  {version="1.34.5",title="Buff rank upgrades and a compact Group check",items={
   "BuffTap reminds you when you can upgrade a lower-rank buff on yourself or an eligible ally in a dungeon or raid.",
   "Group check and its chat reports distinguish low-rank buffs from missing buffs.",
@@ -48,10 +50,6 @@ B.PatchNotes={
  {version="1.32.15",title="Poisons while stealthed",items={
   "Applying a poison does not break Rogue Stealth, so BuffTap now offers missing or expiring poisons while you are stealthed. Other protections still apply: oils, stones, buffs and consumables stay paused in Stealth, and nothing is offered in combat.",
   "Thanks to mexyn, whose request to see poison reminders in Stealth led us to check whether poisons could be applied there."}},
- {version="1.32.14",title="Weapon reminders in battlegrounds",items={
-  "Selected poisons and other weapon buffs can now be offered out of combat in battlegrounds when weapon enchant information is readable.",
-  "Warlocks can also get a reminder to create a missing weapon stone when the required weapon and inventory checks succeed.",
-  "Thanks, mexyn, for reporting the missing Rogue poison reminders in Alterac Valley."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

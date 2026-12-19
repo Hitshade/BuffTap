@@ -1,9 +1,23 @@
 ## Active Baton
-- **Active owner:** none | **Base:** `v1.34.5` (`dbeae45`) | **Target:** next update
-- **Current goal:** idle. 1.34.5 is live on GitHub, submitted to CurseForge for automatic publication (Under Review at last check), and installed locally. Forever 1.60.2 PTR review remains paused.
-- **Latest artifact:** stable `_releases/BuffTap-1.34.5.zip` (8,340,153 bytes, SHA-256 `ebe2cf77bbca9fc04d2603a14eef1cf5781d39b3b4197115044ea12b90eb4c4c`, CurseForge file `10432079`).
+- **Active owner:** Codex | **Base:** `v1.34.5` (`dbeae45`) | **Target:** stable `1.34.6`
+- **Current goal:** full suite, then package and publish to GitHub and CurseForge on success. Reply to the CurseForge commenter who suggested hiding reminders. Forever 1.60.2 PTR review remains paused.
+- **Latest artifact:** stable `_releases/BuffTap-1.34.6.zip` (8340310 bytes, SHA-256 `f2ba825bba71d791e28451cf2d5acbe6f3e798466a4ef5776c5f446727b9adae`). Installed beta `_releases/betas/BuffTap-1.34.6-beta1.zip`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred); watch for antarek's follow-up with `/bt checkup` lines; resume PTR review only when owner requests.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat. Unrelated `CLAUDE.md` edit stays out of commits.
+
+## 1.34.6 stable release (Codex)
+
+- Owner confirmed live in `1.34.6-beta1`: the Sleeping Bag XP reminder hides on deposit and returns on withdrawal. Owner authorized full suite, package, publication, and a reply to the original CurseForge commenter on success. Promoted the five version and notes files. Full release suite (mocked Lua 5.1): **4,957 PASS / 0 FAIL** (`docs/reviews/1.34.6-full-suite.txt`). GitHub preflight found no open issues. The three most recently updated issues (#16, #15 and #13) were closed with release follow-ups.
+
+- Canonical build passed Lua 5.1 compilation for 66 modules and the 11-client-locale audit. ZIP: **169 files**, **8,340,310 bytes**, SHA-256 `f2ba825bba71d791e28451cf2d5acbe6f3e798466a4ef5776c5f446727b9adae`. Receipt `_releases/receipts/BuffTap-1.34.6-build.json`.
+
+## 1.34.6-beta1 Sleeping Bag XP inventory gate (Codex)
+
+- Follow-up to a CurseForge user asking to hide food, flask, and Camping reminders when the items are absent. Consumables already has Hide when out of stock for Click reminders. Keybind selection requires carried stock.
+- Owner chose automatic inventory behavior for Sleeping Bag XP. `Camping.lua` now requires a confirmed bag in inventory before showing or sounding an XP reminder. Bag updates hide or restore it, Camp Benefits remains independent, and an active XP buff can still appear in Camping status. `OptionsRefinement.lua` shows the existing localized Out of stock status when carried count is confirmed zero and XP is inactive. Retains the Sleeping bag XP switch for opting out of all XP reminders. No new setting.
+- Mocked Lua 5.1 Camping and pause/layout run: **181 PASS / 0 FAIL** (`_releases/betas/BuffTap-1.34.6-beta1-focused.txt`), including explicit bank deposit and withdrawal with bag-update events. Canonical preflight compiled 66 Lua modules and passed the locale audit across 11 client locales. Live bank test awaits the owner.
+- Canonical ZIP `_releases/betas/BuffTap-1.34.6-beta1.zip`, **169 files**, **8,340,309 bytes**, SHA-256 `d22846b7dfe2c6348b9337b2e8ab430159b1af57474aa07056f3bfe44957ccac`. Build receipt `_releases/betas/BuffTap-1.34.6-beta1-receipt.json`.
+- Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap` with 169 byte-verified files. Backup `_releases/betas/installed-before-1.34.6-beta1-20261219-114643.zip`. Install receipt `_releases/betas/BuffTap-1.34.6-beta1-installed.json`. WTF/SavedVariables untouched. Uncommitted and unpublished. No CurseForge reply sent.
 
 ## 1.34.5 notes refresh and publication (Codex)
 

@@ -499,6 +499,7 @@ function B:PaintCampingTiles(state)
   elseif state.bagActive then
     stacks=tonumber(state.bagStacks) or 0
     two.value:SetText(state.bagRemaining and duration(state.bagRemaining) or self:Text("Active")); two.note:SetText(self:Text("%d of 3 stacks",stacks))
+  elseif state.bagCount==0 then two.value:SetText(self:Text("Out of stock")); two.note:SetText("")
   else two.value:SetText(self:Text("Missing")); two.note:SetText("") end
   for i,pip in ipairs(two.pips or {}) do
     if i<=stacks then pip:SetColorTexture(T.accent[1],T.accent[2],T.accent[3],1) else pip:SetColorTexture(unpack(T.rule)) end

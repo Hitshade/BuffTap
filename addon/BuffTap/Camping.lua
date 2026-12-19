@@ -69,13 +69,18 @@ function B:CampingState()
     if A.Number(bag.expirationTime) and bag.expirationTime>0 then state.bagRemaining=math.max(0,bag.expirationTime-GetTime()) end
   end
   state.bagNotNeeded=read(UnitXPMax,"player")==0
+  if self.db and self.db.campTrackBag then
+    local count=read(C_Item and C_Item.GetItemCount,self.SleepingBag.item,false,false,false,false)
+    if A.Number(count) then state.bagCount=count end
+  end
   return state
 end
 function B:CampingNeeds(state)
   if state.globalUnknown then return false,false end
   local d=self.db
   local camp=d.campTrackBenefits and not state.campUnknown and (not state.active or (state.remaining~=nil and state.remaining<=d.campWarning))
-  local bag=d.campTrackBag and not state.bagUnknown and not state.bagNotNeeded and (not state.bagActive or state.bagStacks<self.SleepingBagAuras.maxStacks or (state.bagRemaining~=nil and state.bagRemaining<=d.campWarning))
+  local bag=d.campTrackBag and (state.bagCount or 0)>0 and not state.bagUnknown and not state.bagNotNeeded
+    and (not state.bagActive or state.bagStacks<self.SleepingBagAuras.maxStacks or (state.bagRemaining~=nil and state.bagRemaining<=d.campWarning))
   return camp==true,bag==true
 end
 function B:CampNeedsReminder(state)
@@ -250,7 +255,8 @@ function B:CampLabelText(state,preview)
     lines[#lines+1]=L("Camp:").." "..label
   end
   -- The bag line also shows while you have stacks, even where the bag isn't needed (max level).
-  if d.campTrackBag and (not state.bagNotNeeded or preview or (A.Number(state.bagStacks) and state.bagStacks>0)) and (d.campShowStacks or d.campShowCountdown) then
+  if d.campTrackBag and (preview or state.bagActive or ((state.bagCount or 0)>0 and not state.bagNotNeeded))
+    and (d.campShowStacks or d.campShowCountdown) then
     local label
     if state.globalUnknown or state.bagUnknown then label="?"
     else

@@ -1,3 +1,7 @@
+# BuffTap 1.34.6
+
+The Sleeping Bag XP reminder now hides while your Cozy Sleeping Bag is in the bank and can return when you take it out. Camp Benefits has its own reminder.
+
 # BuffTap 1.34.5
 
 - **Buff upgrades.** BuffTap now offers a higher rank when it can verify weaker coverage on you or an eligible ally in a dungeon or raid. If you prefer group spells while solo, it can offer the stronger group version.

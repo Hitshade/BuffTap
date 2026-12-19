@@ -1,3 +1,9 @@
+# BuffTap 1.34.6
+
+- Gate the Sleeping Bag XP reminder and sound on a verified carried Cozy Sleeping Bag. Refresh on bag updates so bank deposits and withdrawals are reflected. Camp Benefits remain independent.
+
+- Full release suite (mocked Lua 5.1): 4,957 passed, 0 failed. Bank deposit and withdrawal also verified in game on beta1.
+
 # BuffTap 1.34.5
 
 ### Buff reminders
