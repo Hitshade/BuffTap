@@ -1,3 +1,9 @@
+# BuffTap 1.34.5
+
+- **Buff upgrades.** BuffTap now offers a higher rank when it can verify weaker coverage on you or an eligible ally in a dungeon or raid. If you prefer group spells while solo, it can offer the stronger group version.
+- **Clearer Group check.** Low-rank buffs appear separately from missing buffs, including in party and raid reports.
+- **Compact quick strip.** Busy checks use icons and counts on one row, with full names on hover. Close **Details** to return to the strip when gaps remain.
+
 # BuffTap 1.34.4
 
 This update addresses the missing thank-you and return-buff icons reported by **antarek**, along with fixes from a full addon audit across combat entry, Camping, Consumables, Cleanse, Nearby, Profiles, and localized settings.

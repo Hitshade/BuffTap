@@ -7,8 +7,26 @@ local function chat(text) return B:ChatText(text) end
 
 local RAID_WIDTH=592
 local LIST_MISSING_X,LIST_ACTIVE_X,ACTIVE_ICONS=176,392,9
-local CELL_W,CELL_H,BUFF_ROWS,BUFF_LABEL_W,COUNT_W,ROW_LINE_H,COLLAPSE_AFTER=137,44,8,168,56,15,12
+local CELL_W,CELL_H,BUFF_ROWS,BUFF_LABEL_W,COUNT_W,ROW_LINE_H,COLLAPSE_AFTER=137,44,12,168,56,15,12
 local REPORT_LIMIT,REPORT_LINES=245,8
+local FOREVER_LEVEL_CAP=60
+-- AQ20 drop books in Forever 1.60.1 (Items 21288, 21289, 21298, 21307): not trainer-trained,
+-- so level-60 raid providers only expect them when locally known or verified cast in the group.
+local BOOK_ONLY_RANKS={[25291]=true,[25916]=true,[25290]=true,[25918]=true,[25289]=true,[25296]=true}
+-- Blood Pact Imp grimoire learning levels from Forever 1.60.1 SpellLevels.csv.
+local PARTY_RANK_LEVEL={[6307]=4,[7804]=14,[7805]=26,[11766]=38,[11767]=50}
+local PALADIN_AURA_FAMILIES={
+  devotion={10293,10292,1032,10291,643,10290,465},
+  retribution={10301,10300,10299,10298,7294},
+  ["shadow-res-aura"]={19896,19895,19876},
+  ["frost-res-aura"]={19898,19897,19888},
+  ["fire-res-aura"]={19900,19899,19891},
+}
+local PALADIN_AURA_IDS={19746}
+local PALADIN_AURA_FAMILY_BY_ID={}
+for family,ids in pairs(PALADIN_AURA_FAMILIES) do
+  for _,id in ipairs(ids) do PALADIN_AURA_IDS[#PALADIN_AURA_IDS+1]=id; PALADIN_AURA_FAMILY_BY_ID[id]=family end
+end
 
 local required={motw=1,ai=1,fort=1}
 local shortName={motw="Mark",ai="Int",fort="Fort",spirit="Spirit"}
@@ -31,8 +49,8 @@ local consumableColumns={
 -- reach the whole raid in range; paladin auras, Blood Pact and Vampiric Embrace stay in the caster's group.
 -- Shaman totems are mixed (Strength of Earth, Grace of Air, Windfury raid; Mana Spring, Healing Stream party).
 local PARTY_EFFECTS={
-  {key="shout",class="WARRIOR",source="class",scope="raid",name="Battle Shout",spell=6673,icon=132333},
-  {key="paladin",class="PALADIN",source="class",name="Paladin aura",spell=465,icon=135893},
+  {key="shout",class="WARRIOR",source="class",scope="raid",name="Battle Shout",spell=6673,icon=132333,ids={25289,11551,11550,11549,6192,5242,6673}},
+  {key="paladin",class="PALADIN",source="class",name="Paladin aura",spell=465,icon=135893,ids=PALADIN_AURA_IDS},
   {key="totems",class="SHAMAN",source="class",name="Shaman totems",spell=8075,icon=136023},
   {key="trueshot",class="HUNTER",source="aura",scope="raid",name="Trueshot Aura",spell=19506,icon=132329,ids={20906,20905,19506,1299348,1299346}},
   {key="moonkin",class="DRUID",source="aura",scope="raid",name="Moonkin Aura",spell=24907,icon=136036,ids={24907}},
@@ -41,6 +59,7 @@ local PARTY_EFFECTS={
   {key="embrace",class="PRIEST",source="aura",name="Vampiric Embrace",spell=15286,icon=136230,ids={15473},note="Shadow priest seen in Shadowform. Vampiric Embrace heals the party from their damage."},
 }
 B.GroupCheckPartyEffects=PARTY_EFFECTS
+local RANKED_PARTY_EFFECTS={shout=true,paladin=true,trueshot=true,pact=true}
 
 function B:GroupCheckChecks()
   local saved=self.db and type(self.db.groupCheckChecks)=="table" and self.db.groupCheckChecks or {}
@@ -135,30 +154,43 @@ local function spellName(id,fallback)
   return A.Text(name) and name or fallback
 end
 
+local function blessingLowRankText(kinds,text)
+  if type(kinds)~="table" or #kinds==0 then return nil end
+  text=text or L
+  local names={}
+  for _,kind in ipairs(kinds) do names[#names+1]=text(BLESSING_NAMES[kind] or kind) end
+  return table.concat(names,", ")
+end
+B.GroupCheckBlessingLowRankText=blessingLowRankText
+
 -- Everything the readers need, built once per full read. Consumables are only checked inside dungeons and raids.
 function B:GroupCheckContext(forceInstance)
   local checks=self:GroupCheckChecks()
-  local inInstance=forceInstance==true or (self.db and self.db.groupCheckConsumablesEverywhere==true) or self:InGroupInstance()==true
-  local ctx={checks=checks,columns={},tracked={},partyIDs={},instance=inInstance==true}
+  local inGroupInstance=self:InGroupInstance()==true
+  local inInstance=forceInstance==true or (self.db and self.db.groupCheckConsumablesEverywhere==true) or inGroupInstance
+  local ctx={checks=checks,columns={},tracked={},partyIDs={},partyRankColumns={},blessingChecks={},instance=inInstance,checkRanks=inGroupInstance}
   for _,def in ipairs(self:CoverageDefinitions()) do
     local spellID=def.ranks[1]
     local name=spellName(spellID,def.name)
     local ids,names=self:BuffCoverage(def,{id=spellID,name=name})
     local check={ids=ids,names=names,def=def,minLevel=required[def.key],spellID=spellID,name=name,icon=def.icon}
     ctx.tracked[#ctx.tracked+1]=check
+    if def.key=="bom" then ctx.blessingChecks.might=check
+    elseif def.key=="bow" then ctx.blessingChecks.wisdom=check end
     if def.key=="spirit" and checks.buffs then
       local maxRank=def.ranks[#def.ranks]
       local maxName=spellName(maxRank,def.name)
       check.extraName=A.Fold(maxName)
       ctx.columns[#ctx.columns+1]={key="spirit",name=maxName,short=L(shortName.spirit),icon=def.icon,def=def,talent=true,
-        provider="PRIEST",minLevel=30,chatName=self:ChatSpellName(maxRank,maxName) or maxName}
+        provider="PRIEST",minLevel=30,rankCheck=check,chatName=self:ChatSpellName(maxRank,maxName) or maxName}
     elseif check.minLevel and checks.buffs then
       ctx.columns[#ctx.columns+1]={key=def.key,name=name,short=L(shortName[def.key]),icon=def.icon,def=def,
-        provider=def.class,minLevel=check.minLevel,chatName=self:ChatSpellName(spellID,name) or name}
+        provider=def.class,minLevel=check.minLevel,rankCheck=check,chatName=self:ChatSpellName(spellID,name) or name}
     end
   end
   if checks.buffs then
-    ctx.columns[#ctx.columns+1]={key="blessing",name=L("Blessings"),short=L("Blessings"),icon=135906,provider="PALADIN",minLevel=4,chatName=chat("Blessings")}
+    ctx.columns[#ctx.columns+1]={key="blessing",name=L("Blessings"),short=L("Blessings"),icon=135995,provider="PALADIN",minLevel=4,
+      blessingRankChecks=ctx.blessingChecks,chatName=chat("Blessings")}
   end
   local function merge(target,families)
     target.ids,target.names=target.ids or {},target.names or {}
@@ -181,7 +213,17 @@ function B:GroupCheckContext(forceInstance)
       ctx.columns[#ctx.columns+1]={key=column.key,name=L(column.label),short=L(column.short),icon=column.icon,consumable=true,report=column.report,check=column.check}
     end
   end
-  for _,effect in ipairs(PARTY_EFFECTS) do for _,id in ipairs(effect.ids or {}) do ctx.partyIDs[id]=effect.key end end
+  for _,effect in ipairs(PARTY_EFFECTS) do
+    for _,id in ipairs(effect.ids or {}) do ctx.partyIDs[id]=effect.key end
+    if inGroupInstance and RANKED_PARTY_EFFECTS[effect.key] then
+      local name=spellName(effect.spell,effect.name)
+      if effect.key=="paladin" then name=L(effect.name) end
+      local column={key=effect.key,name=name,short=name,icon=effect.icon,rankOnly=true,
+        chatName=effect.key=="paladin" and chat(effect.name) or (self:ChatSpellName(effect.spell,name) or (self:ChatInEnglish() and effect.name or name))}
+      ctx.partyRankColumns[effect.key]=column
+      ctx.columns[#ctx.columns+1]=column
+    end
+  end
   -- Alphabetical, class buffs first, then consumables; the window, list and report all use this order.
   table.sort(ctx.columns,function(a,b)
     if (a.consumable==true)~=(b.consumable==true) then return not a.consumable end
@@ -191,6 +233,7 @@ function B:GroupCheckContext(forceInstance)
 end
 
 local function columnApplies(column,player,providers)
+  if column.rankOnly then return false end
   if column.consumable then return true end
   if column.talent and not providers.spiritSeen then return false end
   if (providers[column.provider] or 0)<column.minLevel then return false end
@@ -199,7 +242,8 @@ end
 
 -- Reads one player's auras into active effects, eligibility and confirmed gaps. Any doubt leaves no gap.
 function B:ReadGroupCheckPlayer(player,ctx,providers)
-  player.active,player.missing,player.eligible,player.party={},{},{},{}
+  player.active,player.missing,player.eligible,player.party,player.partyAuras={},{},{},{},{}
+  player.lowRank,player.lowRankOnly,player.partyLowRank=nil,nil,nil
   player.spiritSeen,player.kingsSeen,player.blessings=nil,nil,nil
   player.state=player.baseState
   if player.state then return player end
@@ -226,11 +270,16 @@ function B:ReadGroupCheckPlayer(player,ctx,providers)
     if ctx.food.ids[id] or ctx.food.names[name] then food=true; relevant=true end
     if ctx.flask.ids[id] or ctx.flask.names[name] then flask=true; relevant=true end
     if ctx.elixir.ids[id] or ctx.elixir.names[name] then elixir=true; relevant=true end
-    if id and ctx.partyIDs[id] then player.party[ctx.partyIDs[id]]=true end
+    if id and ctx.partyIDs[id] then
+      local partyKey=ctx.partyIDs[id]
+      player.party[partyKey]=true
+      player.partyAuras[partyKey]=player.partyAuras[partyKey] or {}
+      player.partyAuras[partyKey][#player.partyAuras[partyKey]+1]=aura
+    end
     local key=id or name
     if relevant and not added[key] then added[key]=true; player.active[#player.active+1]=aura end
   end
-  if incomplete then player.state="Unreadable"; player.missing={}; player.party={}; return player end
+  if incomplete then player.state="Unreadable"; player.missing={}; player.party={}; player.partyAuras={}; return player end
   player.blessings=blessingState(player.class,providers,kinds)
   local have={blessing=player.blessings.have>=player.blessings.need,food=food,flask=flask,elixir=elixir}
   for _,column in ipairs(ctx.columns) do
@@ -242,6 +291,309 @@ function B:ReadGroupCheckPlayer(player,ctx,providers)
     end
   end
   return player
+end
+
+-- Compare the strength of single and group versions using their verified Forever strength tiers.
+-- Other spellbooks are private. A readable cast by a roster member is evidence of their rank.
+-- Level-60 raid providers expect all trainer-trained ranks; AQ20 drop books still require evidence.
+local function checkGroupRanks(self,players,ctx)
+  if not ctx.checkRanks then return end
+  local roster,rosterInfo,sources,sourceInfo={},{},{},{}
+  local function lookupSource(unit)
+    if not unit then return nil end
+    if sources[unit]==nil then
+      local guid=A.Call(UnitGUID,unit)
+      sources[unit]=roster[guid] or false
+      sourceInfo[unit]=rosterInfo[guid] or false
+    end
+    return sources[unit] or nil,sourceInfo[unit] or nil
+  end
+  for _,player in ipairs(players) do
+    if player.guid and (not player.baseState or player.baseState=="Dead") then
+      roster[player.guid]=player.class
+      rosterInfo[player.guid]=player
+    end
+    if player.lowRankOnly then
+      for i=#player.missing,1,-1 do
+        if player.lowRankOnly[player.missing[i].key] then table.remove(player.missing,i) end
+      end
+    end
+    for key in pairs(player.partyLowRank or {}) do player.eligible[key]=nil end
+    player.lowRank,player.lowRankOnly,player.partyLowRank=nil,nil,nil
+    if player.blessings then player.blessings.lowRank=nil end
+  end
+  local function alreadyMissing(player,key)
+    for _,gap in ipairs(player.missing) do if gap.key==key then return true end end
+    return false
+  end
+  local function flagPartyRank(player,key)
+    player.partyLowRank=player.partyLowRank or {}
+    player.partyLowRank[key]=true
+    player.lowRank=player.lowRank or {}
+    player.lowRank[key]=true
+    player.lowRankOnly=player.lowRankOnly or {}
+    player.lowRankOnly[key]=true
+    player.eligible[key]=true
+    player.missing[#player.missing+1]=ctx.partyRankColumns[key]
+  end
+  local localProvider=rosterInfo[A.Call(UnitGUID,"player")]
+  for _,column in ipairs(ctx.columns) do
+    local check=column.rankCheck
+    if check then
+      local known,active={},{}
+      for id in pairs(check.ids) do
+        local level=self.RankLevel[id]
+        if A.Number(level) and A.Known(id) then known[level]=true end
+      end
+      local maxLevelProvider=(ctx.providers[column.provider] or 0)>=FOREVER_LEVEL_CAP
+      if column.talent then
+        maxLevelProvider=next(known)~=nil and localProvider and localProvider.class==column.provider
+          and A.Number(localProvider.level) and localProvider.level>=FOREVER_LEVEL_CAP
+      end
+      for _,player in ipairs(players) do
+        if not player.state then
+          local level,unknown=0,false
+          for _,aura in ipairs(player.active) do
+            local trained=check.ids[aura.spellId] and self.RankLevel[aura.spellId]
+            if A.Number(trained) then
+              level=math.max(level,trained)
+              local srcClass,source=lookupSource(aura.sourceUnit)
+              if srcClass==column.provider then
+                known[trained]=true
+                if column.talent and source and A.Number(source.level) and source.level>=FOREVER_LEVEL_CAP then
+                  maxLevelProvider=true
+                end
+              end
+            elseif check.names[A.Fold(aura.name)] or (check.extraName and check.extraName==A.Fold(aura.name)) then
+              unknown=true
+            end
+          end
+          if level>0 and not unknown then active[player]=level end
+        end
+      end
+      if ctx.raid and maxLevelProvider then
+        for _,id in ipairs(column.def.ranks) do
+          local level=self.RankLevel[id]
+          if not BOOK_ONLY_RANKS[id] and A.Number(level) then known[level]=true end
+        end
+      end
+      for player,level in pairs(active) do
+        if player.eligible[column.key] and A.Number(player.level) and player.level>0 then
+          for trained in pairs(known) do
+            if trained>level and trained<=player.level+10 then
+              player.lowRank=player.lowRank or {}
+              player.lowRank[column.key]=true
+              if not alreadyMissing(player,column.key) then
+                player.lowRankOnly=player.lowRankOnly or {}
+                player.lowRankOnly[column.key]=true
+                player.missing[#player.missing+1]=column
+              end
+              break
+            end
+          end
+        end
+      end
+    elseif column.blessingRankChecks then
+      -- Ranked blessings: Might and Wisdom only. Kings (20217) and Greater Kings (25898) share +10% strength.
+      local knownByKind,activeByKind={might={},wisdom={}},{might={},wisdom={}}
+      local paladinLevel=ctx.providers.PALADIN or 0
+      for _,kind in ipairs({"might","wisdom"}) do
+        local bcheck=column.blessingRankChecks[kind]
+        if bcheck then
+          local known=knownByKind[kind]
+          for id in pairs(bcheck.ids) do
+            local level=self.RankLevel[id]
+            if A.Number(level) and A.Known(id) then known[level]=true end
+          end
+          if ctx.raid and paladinLevel>=FOREVER_LEVEL_CAP then
+            for _,id in ipairs(bcheck.def.ranks) do
+              local level=self.RankLevel[id]
+              if not BOOK_ONLY_RANKS[id] and A.Number(level) then known[level]=true end
+            end
+          end
+          for _,player in ipairs(players) do
+            if not player.state then
+              local level,unknown=0,false
+              for _,aura in ipairs(player.active) do
+                local trained=bcheck.ids[aura.spellId] and self.RankLevel[aura.spellId]
+                if A.Number(trained) then
+                  level=math.max(level,trained)
+                  local srcClass=lookupSource(aura.sourceUnit)
+                  if srcClass=="PALADIN" then known[trained]=true end
+                elseif bcheck.names[A.Fold(aura.name)] then
+                  unknown=true
+                end
+              end
+              if level>0 and not unknown then activeByKind[kind][player]=level end
+            end
+          end
+        end
+      end
+      for _,player in ipairs(players) do
+        if not player.state and player.eligible.blessing and A.Number(player.level) and player.level>0 then
+          local suits=blessingSuits(player.class,ctx.providers)
+          local lowKinds={}
+          for _,kind in ipairs(suits) do
+            local level=activeByKind[kind] and activeByKind[kind][player]
+            if level then
+              for trained in pairs(knownByKind[kind] or {}) do
+                if trained>level and trained<=player.level+10 then lowKinds[#lowKinds+1]=kind; break end
+              end
+            end
+          end
+          if #lowKinds>0 then
+            player.lowRank=player.lowRank or {}
+            player.lowRank.blessing=lowKinds
+            if player.blessings then player.blessings.lowRank=lowKinds end
+            if not alreadyMissing(player,"blessing") then
+              player.lowRankOnly=player.lowRankOnly or {}
+              player.lowRankOnly.blessing=true
+              player.missing[#player.missing+1]=column
+            end
+          end
+        end
+      end
+    end
+  end
+  -- Verifiable ranked party effects (display-only strip note when active; never flagged as missing).
+  local function partyRank(id) return self.RankLevel[id] or PARTY_RANK_LEVEL[id] end
+  -- Battle Shout (raid-wide): local Warrior + verified roster Warrior casts + L60 raid trained ranks (up to L52).
+  local shoutDef=self:FindBuff("battle-shout")
+  if shoutDef then
+    local known={}
+    for _,id in ipairs(shoutDef.ranks) do
+      local level=partyRank(id)
+      if A.Number(level) and A.Known(id) then known[level]=true end
+      if ctx.raid and (ctx.providers.WARRIOR or 0)>=FOREVER_LEVEL_CAP and not BOOK_ONLY_RANKS[id] and A.Number(level) then known[level]=true end
+    end
+    for _,player in ipairs(players) do
+      for _,aura in ipairs(player.partyAuras and player.partyAuras.shout or {}) do
+        local level=partyRank(aura.spellId)
+        if A.Number(level) and lookupSource(aura.sourceUnit)=="WARRIOR" then known[level]=true end
+      end
+    end
+    local maxKnown=0; for level in pairs(known) do if level>maxKnown then maxKnown=level end end
+    if maxKnown>0 then
+      for _,player in ipairs(players) do
+        local best=0
+        for _,aura in ipairs(player.partyAuras and player.partyAuras.shout or {}) do
+          local level=partyRank(aura.spellId); if A.Number(level) and level>best then best=level end
+        end
+        if best>0 and best<maxKnown then flagPartyRank(player,"shout") end
+      end
+    end
+  end
+  -- Trueshot Aura (raid-wide talent): local Hunter + verified roster Hunter casts + verified L60 raid caster.
+  local trueshotDef=self:FindBuff("trueshot")
+  if trueshotDef then
+    local known={}
+    for _,id in ipairs(trueshotDef.ranks) do
+      local level=partyRank(id)
+      if A.Number(level) and A.Known(id) then known[level]=true end
+    end
+    for _,player in ipairs(players) do
+      for _,aura in ipairs(player.partyAuras and player.partyAuras.trueshot or {}) do
+        local level=partyRank(aura.spellId)
+        local srcClass,srcPlayer=lookupSource(aura.sourceUnit)
+        if A.Number(level) and srcClass=="HUNTER" then
+          known[level]=true
+          if ctx.raid and srcPlayer and A.Number(srcPlayer.level) and srcPlayer.level>=FOREVER_LEVEL_CAP then
+            for _,id in ipairs(trueshotDef.ranks) do local l=partyRank(id); if A.Number(l) then known[l]=true end end
+          end
+        end
+      end
+    end
+    local maxKnown=0; for level in pairs(known) do if level>maxKnown then maxKnown=level end end
+    if maxKnown>0 then
+      for _,player in ipairs(players) do
+        local best=0
+        for _,aura in ipairs(player.partyAuras and player.partyAuras.trueshot or {}) do
+          local level=partyRank(aura.spellId); if A.Number(level) and level>best then best=level end
+        end
+        if best>0 and best<maxKnown then flagPartyRank(player,"trueshot") end
+      end
+    end
+  end
+  -- Paladin auras (party-scoped): compare strictly within the same active ranked aura family (never Concentration).
+  local knownAura,subgroupMaxPaladin={},{}
+  local function notePaladinAura(group,family,level)
+    if not group or group<1 then return end
+    knownAura[group]=knownAura[group] or {}
+    knownAura[group][family]=math.max(knownAura[group][family] or 0,level)
+  end
+  for _,player in ipairs(players) do
+    if player.class=="PALADIN" and (not player.baseState or player.baseState=="Dead") and A.Number(player.level) then
+      local g=player.group or 1
+      subgroupMaxPaladin[g]=math.max(subgroupMaxPaladin[g] or 0,player.level)
+    end
+  end
+  if localProvider and localProvider.class=="PALADIN" then
+    for family,ids in pairs(PALADIN_AURA_FAMILIES) do
+      for _,id in ipairs(ids) do
+        local level=partyRank(id)
+        if A.Number(level) and A.Known(id) then notePaladinAura(localProvider.group,family,level) end
+      end
+    end
+  end
+  for _,player in ipairs(players) do
+    for _,aura in ipairs(player.partyAuras and player.partyAuras.paladin or {}) do
+      local family=PALADIN_AURA_FAMILY_BY_ID[aura.spellId]
+      local level=family and partyRank(aura.spellId)
+      local sourceClass,source=lookupSource(aura.sourceUnit)
+      if family and A.Number(level) and sourceClass=="PALADIN" and source then
+        notePaladinAura(source.group,family,level)
+      end
+    end
+  end
+  for _,player in ipairs(players) do
+    local bestByFamily={}
+    for _,aura in ipairs(player.partyAuras and player.partyAuras.paladin or {}) do
+      local family=PALADIN_AURA_FAMILY_BY_ID[aura.spellId]
+      local level=family and partyRank(aura.spellId)
+      if family and A.Number(level) then
+        local cur=bestByFamily[family] or {level=0}
+        if level>cur.level then cur.level=level; cur.sourceUnit=aura.sourceUnit end
+        bestByFamily[family]=cur
+      end
+    end
+    for family,info in pairs(bestByFamily) do
+      local group=player.group or 0
+      local maxKnown=knownAura[group] and knownAura[group][family] or 0
+      if ctx.raid and group>0 then
+        local _,srcPlayer=lookupSource(info.sourceUnit)
+        local casterMax=(srcPlayer and srcPlayer.group==group and A.Number(srcPlayer.level) and srcPlayer.level)
+          or subgroupMaxPaladin[group] or 0
+        if casterMax>=FOREVER_LEVEL_CAP then
+          for _,id in ipairs(PALADIN_AURA_FAMILIES[family]) do
+            local l=partyRank(id); if A.Number(l) and l>maxKnown then maxKnown=l end
+          end
+        end
+      end
+      if info.level>0 and info.level<maxKnown then
+        flagPartyRank(player,"paladin"); break
+      end
+    end
+  end
+  -- A stronger Blood Pact observed in a different subgroup is unavailable here.
+  -- An Imp's level alone does not establish which Grimoires it has learned.
+  local maxPact={}
+  for _,player in ipairs(players) do
+    local best=0
+    if player.group and player.group>0 then
+      for _,aura in ipairs(player.partyAuras and player.partyAuras.pact or {}) do
+        local level=partyRank(aura.spellId)
+        if A.Number(level) and level>best then best=level end
+      end
+      maxPact[player.group]=math.max(maxPact[player.group] or 0,best)
+    end
+  end
+  for _,player in ipairs(players) do
+    local best=0
+    for _,aura in ipairs(player.partyAuras and player.partyAuras.pact or {}) do
+      local level=partyRank(aura.spellId); if A.Number(level) and level>best then best=level end
+    end
+    if best>0 and best<(maxPact[player.group] or 0) then flagPartyRank(player,"pact") end
+  end
 end
 
 local function availability(player)
@@ -288,7 +640,7 @@ function B:ReadGroupCheck()
     players[#players+1]=player
   end
   local ctx=self:GroupCheckContext()
-  ctx.providers,ctx.classes=providers,classes
+  ctx.providers,ctx.classes,ctx.raid=providers,classes,mode=="raid"
   if localProvider=="PALADIN" and (A.Known(20217) or A.Call(IsPlayerSpell,20217)==true) then providers.kingsSeen=true end
   if localProvider=="PRIEST" then
     for _,id in ipairs(SPIRIT_RANKS) do if A.Known(id) or A.Call(IsPlayerSpell,id)==true then providers.spiritSeen=true end end
@@ -301,6 +653,7 @@ function B:ReadGroupCheck()
     if player.kingsSeen and not providers.kingsSeen then providers.kingsSeen=true; again=true end
   end
   if again then for _,player in ipairs(players) do self:ReadGroupCheckPlayer(player,ctx,providers) end end
+  checkGroupRanks(self,players,ctx)
   self.groupCheckContext=ctx
   return mode,players,ctx
 end
@@ -415,34 +768,48 @@ function B:GroupCheckReportLines(players,ctx)
     local first=firstName(player.name); if first then counts[first]=(counts[first] or 0)+1 end
   end
   local lines,omitted={},0
+  local function add(line)
+    if #lines<REPORT_LINES then lines[#lines+1]=line else omitted=omitted+1 end
+  end
+  local function emit(names,build)
+    local list=""
+    for _,name in ipairs(names) do
+      local candidate=list=="" and name or list..", "..name
+      if #build(candidate)>REPORT_LIMIT and list~="" then add(build(list)); candidate=name end
+      list=candidate
+    end
+    if list~="" then add(build(list)) end
+  end
   for _,column in ipairs(ctx and ctx.columns or {}) do
-    local names={}
+    local names,lowRank={},{}
     for _,player in ipairs(players) do
       if not player.state and player.name then
         for _,gap in ipairs(player.missing) do
           if gap.key==column.key then
             local first=firstName(player.name)
-            local label=(counts[first] or 0)>1 and player.name or first
-            local missingText=column.key=="blessing" and blessingMissingText(player.blessings,chat)
-            if missingText then label=label.." ("..missingText..")" end
-            names[#names+1]=label
+            local baseLabel=(counts[first] or 0)>1 and player.name or first
+            if column.key=="blessing" then
+              local missingText=blessingMissingText(player.blessings,chat)
+              local lowKinds=player.lowRank and player.lowRank.blessing
+              local lowText=blessingLowRankText(lowKinds,chat)
+              if missingText then names[#names+1]=baseLabel.." ("..missingText..")" end
+              if lowText then lowRank[#lowRank+1]=baseLabel.." ("..lowText..")" end
+              if not missingText and not lowText then names[#names+1]=baseLabel end
+            else
+              local list=player.lowRank and player.lowRank[column.key] and lowRank or names
+              list[#list+1]=baseLabel
+            end
           end
         end
       end
     end
     if #names>0 then
       local format=column.report and chat(column.report) or chat("[BuffTap] Missing %s: %s")
-      local function build(list) return column.report and format:format(list) or format:format(column.chatName or column.name,list) end
-      local list=""
-      for _,name in ipairs(names) do
-        local candidate=list=="" and name or list..", "..name
-        if #build(candidate)>REPORT_LIMIT and list~="" then
-          if #lines<REPORT_LINES then lines[#lines+1]=build(list) else omitted=omitted+1 end
-          candidate=name
-        end
-        list=candidate
-      end
-      if #lines<REPORT_LINES then lines[#lines+1]=build(list) else omitted=omitted+1 end
+      emit(names,function(list) return column.report and format:format(list) or format:format(column.chatName or column.name,list) end)
+    end
+    if #lowRank>0 then
+      local format=chat("[BuffTap] Low rank %s: %s")
+      emit(lowRank,function(list) return format:format(column.chatName or column.name,list) end)
     end
   end
   if omitted>0 then lines[#lines+1]=chat("[BuffTap] +%d more, see Group check"):format(omitted) end
@@ -530,10 +897,11 @@ local function iconTooltip(icon)
   if icon.party then
     GameTooltip:SetText(effect.label or effect.name)
     GameTooltip:AddLine(L(icon.confirmed and "Seen on a group member." or "From group makeup."),.77,.84,.92,true)
+    if icon.lowRank then GameTooltip:AddLine(L("Low rank"),1,.63,.44) end
     if effect.note then GameTooltip:AddLine(L(effect.note),.77,.84,.92,true) end
   elseif not icon.gap and effect.spellId and type(GameTooltip.SetSpellByID)=="function" then GameTooltip:SetSpellByID(effect.spellId)
   else GameTooltip:SetText(effect.name or L("Active effect")) end
-  if icon.gap then GameTooltip:AddLine(L("Missing"),1,.63,.44)
+  if icon.gap and not icon.party then GameTooltip:AddLine(L("Missing"),1,.63,.44)
   elseif not icon.party and effect.expirationTime and effect.expirationTime>GetTime() then
     GameTooltip:AddLine(L("Remaining: %d min"):format(math.ceil((effect.expirationTime-GetTime())/60)),.77,.84,.92)
   end
@@ -559,16 +927,17 @@ end
 -- Party effects strip for one subgroup: class effects from the makeup, aura effects only when seen.
 -- scope "raid": only raid-wide effects, no warnings. scope "party": only group effects. nil: everything.
 function B:GroupCheckPartyStrip(members,ctx,scope)
-  local present,seen={}, {}
+  local present,seen,lowRank={},{},{}
   for _,entry in ipairs(members) do
     if A.Text(entry.class) then present[entry.class]=true end
     for key in pairs(entry.party or {}) do seen[key]=true end
+    for key in pairs(entry.partyLowRank or {}) do lowRank[key]=true end
   end
   local effects,warnings={},{}
   for _,effect in ipairs(PARTY_EFFECTS) do
     local wanted=scope==nil or (scope=="raid")==(effect.scope=="raid")
     if wanted and ((effect.source=="class" and present[effect.class]) or seen[effect.key]) then
-      effects[#effects+1]={effect=effect,confirmed=seen[effect.key]==true}
+      effects[#effects+1]={effect=effect,confirmed=seen[effect.key]==true,lowRank=lowRank[effect.key]==true or nil}
     end
   end
   -- 1.34: auras show only what a group has; missing auras are not flagged (owner decision).
@@ -599,8 +968,8 @@ local function drawStrip(strip,parent,x,y,effects,warnings,width)
     local item=effects[i]
     icon:ClearAllPoints()
     if item then
-      icon:SetPoint("TOPLEFT",parent,"TOPLEFT",cx,y); setIcon(icon,partyEffectView(item.effect),false)
-      icon.party=true; icon.confirmed=item.confirmed
+      icon:SetPoint("TOPLEFT",parent,"TOPLEFT",cx,y); setIcon(icon,partyEffectView(item.effect),item.lowRank==true)
+      icon.party=true; icon.confirmed=item.confirmed; icon.lowRank=item.lowRank==true
       icon.texture:SetDesaturated(false); icon:SetAlpha(item.confirmed and 1 or .75)
       cx=cx+STRIP_ICON+3
     else icon:Hide() end
@@ -615,11 +984,28 @@ local function blessingFraction(entry)
 end
 B.GroupCheckBlessingFraction=blessingFraction
 
+local function lowRankText(entry,key)
+  local value=entry.lowRank and entry.lowRank[key]
+  if not value then return nil end
+  if key=="blessing" and type(value)=="table" then
+    local detail=blessingLowRankText(value)
+    return detail and L("Low rank: %s"):format(detail) or L("Low rank")
+  end
+  return L("Low rank")
+end
+
+local function gapDetail(entry,key)
+  local low=lowRankText(entry,key)
+  local miss=key=="blessing" and blessingMissingText(entry.blessings) or nil
+  if miss and low then return miss.."; "..low end
+  return low or miss
+end
+
 local function gapText(entry)
   local names={}
   for _,gap in ipairs(entry.missing) do
-    local missingText=gap.key=="blessing" and blessingMissingText(entry.blessings)
-    names[#names+1]=(gap.short or gap.name)..(missingText and " ("..missingText..")" or "")
+    local detail=gapDetail(entry,gap.key)
+    names[#names+1]=(gap.short or gap.name)..(detail and " ("..detail..")" or "")
   end
   return table.concat(names,", ")
 end
@@ -650,10 +1036,7 @@ function B:BuildGroupCheck()
   f.close:SetSize(24,24); T.Button(f.close); if T.Variant then T.Variant(f.close,"danger") end
   f.close.glyph=f.close:CreateTexture(nil,"ARTWORK"); f.close.glyph:SetPoint("CENTER")
   if T.Glyph then T.Glyph(f.close.glyph,"close",12,.80,.82,.86) end
-  f.close:SetScript("OnClick",function()
-    if not f.preview then B.groupCheckDismissed=true; B.groupCheckDismissedRoster=B:GroupCheckRosterSignature() end
-    f:Hide()
-  end)
+  f.close:SetScript("OnClick",function() B:CloseGroupCheck() end)
   f.close:SetScript("OnEnter",function(control) if GameTooltip then GameTooltip:SetOwner(control,"ANCHOR_TOP"); GameTooltip:SetText(L("Close")); GameTooltip:Show() end end)
   f.close:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   f.topRule=T.Rule(f,12,-35,RAID_WIDTH-24)
@@ -679,7 +1062,7 @@ function B:BuildGroupCheck()
   f.measure=f:CreateFontString(nil,"OVERLAY",T.fonts.Small); f.measure:Hide()
   f.headBuff=text(f,16,0,160,"Small"); f.headBuff:SetText(L("Buff or consumable"))
   f.headCount=text(f,12+BUFF_LABEL_W,0,COUNT_W,"Small"); f.headCount:SetText(L("Missing")); f.headCount:SetJustifyH("CENTER")
-  f.headWho=text(f,12+BUFF_LABEL_W+COUNT_W,0,240,"Small"); f.headWho:SetText(L("Players missing it"))
+  f.headWho=text(f,12+BUFF_LABEL_W+COUNT_W,0,240,"Small")
   f.headRule=T.Rule(f,12,0,RAID_WIDTH-24)
   f.sectionBuffs=text(f,16,0,200,"Small"); f.sectionBuffs:SetText(L("CLASS BUFFS"))
   f.sectionConsumables=text(f,16,0,200,"Small"); f.sectionConsumables:SetText(L("CONSUMABLES"))
@@ -765,7 +1148,7 @@ function B:BuildGroupCheck()
   f:SetScript("OnHide",function()
     stopDrag(); f:UnregisterEvent("UNIT_AURA"); f:UnregisterEvent("UNIT_CONNECTION")
     B:CancelTimer("group-check"); B:CancelTimer("group-check-availability")
-    f.dirty={}
+    f.dirty={}; f.returnToStrip=nil
     if GameTooltip then GameTooltip:Hide() end
   end)
   f:SetScript("OnEvent",function(_,event,unit,update)
@@ -835,6 +1218,10 @@ function B:DrawGroupCheckBuffRows(y)
     end
   end
   local columnsInScope=self:GroupCheckVisibleColumns(scope,f.context)
+  local hasRankGaps=false
+  for _,entry in ipairs(scope) do if entry.lowRank then hasRankGaps=true; break end end
+  f.headCount:SetText(L(hasRankGaps and "Gaps" or "Missing"))
+  f.headWho:SetText(L(hasRankGaps and "Players" or "Players missing it"))
   local width=RAID_WIDTH-24-BUFF_LABEL_W-COUNT_W-10
   f.headBuff:ClearAllPoints(); f.headBuff:SetPoint("TOPLEFT",f,"TOPLEFT",16,y); f.headBuff:Show()
   f.headCount:ClearAllPoints(); f.headCount:SetPoint("TOPLEFT",f,"TOPLEFT",12+BUFF_LABEL_W,y); f.headCount:Show()
@@ -849,8 +1236,18 @@ function B:DrawGroupCheckBuffRows(y)
   for _,entry in ipairs(f.players) do
     if not entry.state and #entry.missing>0 then
       local label=names[entry]
-      if missingKey(entry,"blessing") and blessingFraction(entry) then label=label.." 0/0" end
+      local needsBlessing=entry.blessings and entry.blessings.have<entry.blessings.need
+      if missingKey(entry,"blessing") and needsBlessing and blessingFraction(entry) then label=label.." 0/0" end
       f.measure:SetText(label); widest=math.max(widest,f.measure:GetStringWidth() or 50)
+      if entry.lowRank then
+        for key in pairs(entry.lowRank) do
+          local lr=lowRankText(entry,key)
+          if lr then
+            local extra=(key=="blessing" and needsBlessing and blessingFraction(entry)) and " 0/0" or ""
+            f.measure:SetText(names[entry].." ("..lr..")"..extra); widest=math.max(widest,f.measure:GetStringWidth() or 50)
+          end
+        end
+      end
     end
   end
   f.measure:SetText("G8"); local tagW=f.mode=="raid" and (f.measure:GetStringWidth() or 14)+4 or 0
@@ -900,11 +1297,13 @@ function B:DrawGroupCheckBuffRows(y)
           local col,line=(index-1)%columns,math.floor((index-1)/columns)
           local x,yOffset=BUFF_LABEL_W+COUNT_W+col*cellW,-4-line*ROW_LINE_H
           piece:ClearAllPoints(); piece:SetPoint("TOPLEFT",row,"TOPLEFT",x,yOffset); piece:SetWidth(nameW)
-          local fraction=column.key=="blessing" and blessingFraction(entry)
-          piece:SetText(names[entry]..(fraction and " |cff8a93a5"..fraction.."|r" or "")); piece:SetTextColor(classColor(entry)); piece:Show()
+          local fraction=column.key=="blessing" and entry.blessings and entry.blessings.have<entry.blessings.need and blessingFraction(entry)
+          local lowRank=lowRankText(entry,column.key)
+          local label=names[entry]..(lowRank and " ("..lowRank..")" or "")
+          piece:SetText(label..(fraction and " |cff8a93a5"..fraction.."|r" or "")); piece:SetTextColor(classColor(entry)); piece:Show()
           piece.tag:ClearAllPoints(); piece.tag:SetPoint("TOPLEFT",row,"TOPLEFT",x+nameW,yOffset); piece.tag:SetWidth(tagW)
           piece.tag:SetText("G"..(entry.group or "?")); piece.tag:SetShown(f.mode=="raid")
-          plain[#plain+1]=names[entry].." G"..(entry.group or "?")
+          plain[#plain+1]=label.." G"..(entry.group or "?")
           lineCount=line+1
         end
         for index=#who+1,#row.pieces do row.pieces[index]:Hide(); row.pieces[index].tag:Hide() end
@@ -972,16 +1371,17 @@ function B:DrawGroupCheckCells(y,showParty)
     cell.members=members
     local col,rowIndex=(g-1)%4,math.floor((g-1)/4)
     cell:ClearAllPoints(); cell:SetPoint("TOPLEFT",f,"TOPLEFT",12+col*(CELL_W+6),y-rowIndex*(CELL_H+6))
-    local gaps,checked,unavailable=0,false,false
+    local gaps,checked,unavailable,cellRankGaps=0,false,false,false
     for _,entry in ipairs(members) do
       if entry.state then unavailable=true
       else
         gaps=gaps+#entry.missing
+        if entry.lowRank then cellRankGaps=true end
         checked=checked or next(entry.eligible or {})~=nil
       end
     end
     if gaps>0 then
-      cell.count:SetText(L("%d missing"):format(gaps)); cell.count:SetTextColor(.88,.71,.42)
+      cell.count:SetText(L(cellRankGaps and "%d gaps" or "%d missing"):format(gaps)); cell.count:SetTextColor(.88,.71,.42)
     elseif unavailable then
       cell.count:SetText(L("Unavailable")); cell.count:SetTextColor(.6,.65,.74)
     elseif checked then
@@ -1009,7 +1409,7 @@ function B:GroupCheckCellTooltip(cell)
   for _,entry in ipairs(cell.members) do
     local right,r,g,b
     if entry.state then right,r,g,b=L(entry.state),.6,.65,.74
-    elseif #entry.missing>0 then right,r,g,b=L("Missing: %s"):format(gapText(entry)),1,.63,.44
+    elseif #entry.missing>0 then right,r,g,b=entry.lowRank and gapText(entry) or L("Missing: %s"):format(gapText(entry)),1,.63,.44
     else right,r,g,b=L("Covered"),.53,.79,.59 end
     local cr,cg,cb=classColor(entry)
     if type(GameTooltip.AddDoubleLine)=="function" then GameTooltip:AddDoubleLine(entry.name or L("Unknown player"),right,cr,cg,cb,r,g,b)
@@ -1088,6 +1488,9 @@ function B:DrawGroupCheck()
       drawStrip(f.listStrip,f,lx,y-4,effects,warnings,width-lx-14)
       y=y-26
     else f.listLabel:Hide(); hideStrip(f.listStrip) end
+    local partyHasRankGaps=false
+    for _,entry in ipairs(f.players) do if not entry.state and entry.lowRank then partyHasRankGaps=true; break end end
+    f.headMissing:SetText(L(partyHasRankGaps and "Gaps" or "Missing"))
     f.headPlayer:ClearAllPoints(); f.headPlayer:SetPoint("TOPLEFT",f,"TOPLEFT",16,y)
     f.headMissing:ClearAllPoints(); f.headMissing:SetPoint("TOPLEFT",f,"TOPLEFT",LIST_MISSING_X,y)
     f.headActive:ClearAllPoints(); f.headActive:SetPoint("TOPLEFT",f,"TOPLEFT",LIST_ACTIVE_X,y)
@@ -1228,6 +1631,7 @@ function B:RefreshGroupCheckDirty()
     end
   end
   f.dirty={}
+  checkGroupRanks(self,f.players,ctx)
   self:RenderGroupCheck(f.mode,f.players,ctx)
 end
 
@@ -1240,14 +1644,14 @@ function B:ResetGroupCheckPosition()
   if s and not A.Combat() then s:ClearAllPoints(); s:SetPoint("CENTER",UIParent,"CENTER",0,250) end
 end
 
-function B:OpenGroupCheck(preview)
+function B:OpenGroupCheck(preview,returnToStrip)
   if not self.db or A.Combat() then return end
   local mode=self:GroupCheckRosterMode()
   if mode and not self.db.enabled then return end
   if not mode and not self:GroupCheckSamplesAllowed() then self.Print(self:Text("Group check needs a party or raid.")); return end
   local f=self.coverageFrame or self:BuildGroupCheck()
   self.groupCheckDismissed=nil
-  f.preview=preview
+  f.preview,f.returnToStrip=preview,returnToStrip
   if self.groupCheckStrip then self.groupCheckStrip:Hide() end
   f:ClearAllPoints()
   local x,y=self.db.groupCheckX,self.db.groupCheckY
@@ -1261,12 +1665,26 @@ function B:GroupCheckWantsAuto(mode)
   return mode=="raid" or self:GroupCheckAuto()=="all"
 end
 
+function B:CloseGroupCheck()
+  local f=self.coverageFrame
+  if not f or not f:IsShown() then return end
+  local returnToStrip,preview=f.returnToStrip,f.preview
+  if not returnToStrip and not preview then
+    self.groupCheckDismissed=true; self.groupCheckDismissedRoster=self:GroupCheckRosterSignature()
+  end
+  f:Hide()
+  if returnToStrip=="sample" and preview then self:PreviewGroupCheckStrip(preview)
+  elseif returnToStrip and not preview then self:UpdateGroupCheckStrip(returnToStrip=="forced",true) end
+end
+
 -- Quick strip (1.34) ----------------------------------------------------------------------------
--- Automatic opening shows one line of confirmed gaps instead of the full window, and only when
+-- Automatic opening shows a compact list of confirmed gaps instead of the full window, and only when
 -- something is missing. It waits a few seconds after group changes so unreadable auras settle,
 -- refreshes while visible, says "Everyone covered" briefly and hides once the last gap is filled.
 local STRIP_SETTLE,STRIP_POLL,STRIP_COVERED=4,3,2
-local STRIP_CHIPS=10
+local STRIP_CHIPS=13
+local STRIP_HEIGHT,STRIP_MAX_WIDTH=32,840
+local STRIP_REPORT_WIDTH,STRIP_DETAILS_WIDTH,STRIP_CLOSE_WIDTH=120,70,24
 
 -- Raids: one line per subgroup ("G1  Alder, Mira (Light), Voss"), class-coloured names. Parties: one name per line.
 local function tooltipPlayers(entries,raid,suffix)
@@ -1301,9 +1719,12 @@ local function stripTooltip(chip)
     GameTooltip:Show()
     return
   end
-  GameTooltip:SetText(L("Missing %s"):format(gap.column.name))
+  local rankGap=false
+  for _,entry in ipairs(gap.entries) do if lowRankText(entry,gap.column.key) then rankGap=true; break end end
+  GameTooltip:SetText(rankGap and gap.column.name or L("Missing %s"):format(gap.column.name))
   tooltipPlayers(gap.entries,raid,function(entry)
-    local missingText=gap.column.key=="blessing" and blessingMissingText(entry.blessings)
+    local missingText=gapDetail(entry,gap.column.key)
+    if rankGap and not missingText then missingText=L("Missing") end
     return missingText and " ("..missingText..")" or nil
   end)
   if gap.column.check then
@@ -1316,7 +1737,7 @@ end
 function B:BuildGroupCheckStrip()
   local s=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
   self.groupCheckStrip=s
-  s:Hide(); s:SetSize(300,32); s:SetClampedToScreen(true); s:SetMovable(true); s:EnableMouse(true)
+  s:Hide(); s:SetSize(300,STRIP_HEIGHT); s:SetClampedToScreen(true); s:SetMovable(true); s:EnableMouse(true)
   s:SetFrameStrata("MEDIUM"); T.Surface(s,"window")
   s:RegisterForDrag("LeftButton")
   s:SetScript("OnDragStart",function() if not A.Combat() then s.dragging=true; s:StartMoving() end end)
@@ -1327,11 +1748,14 @@ function B:BuildGroupCheckStrip()
     if A.Number(x) and A.Number(y) and A.Number(cx) and A.Number(cy) then B.db.groupCheckStripX,B.db.groupCheckStripY=x-cx,y-cy end
   end
   s:SetScript("OnDragStop",stopDrag)
-  s.label=text(s,10,-10,70,"Small"); s.label:SetText(L("Missing")); s.label:SetTextColor(.94,.55,.47)
-  s.covered=text(s,10,-10,200,"Small"); s.covered:SetText(L("Everyone covered")); s.covered:SetTextColor(.53,.79,.59); s.covered:Hide()
+  local content=CreateFrame("Frame",nil,s)
+  content:SetPoint("CENTER",s,"CENTER")
+  s.content=content
+  s.label=text(content,10,-10,70,"Small"); s.label:SetText(L("Missing")); s.label:SetTextColor(.94,.55,.47)
+  s.covered=text(content,10,-10,200,"Small"); s.covered:SetText(L("Everyone covered")); s.covered:SetTextColor(.53,.79,.59); s.covered:Hide()
   s.chips={}
   for i=1,STRIP_CHIPS do
-    local chip=CreateFrame("Button",nil,s,"BackdropTemplate")
+    local chip=CreateFrame("Button",nil,content,"BackdropTemplate")
     chip:SetHeight(22); T.Surface(chip,"card")
     chip:RegisterForClicks("LeftButtonUp","RightButtonUp")
     chip.icon=iconTexture(chip,16); chip.icon:SetPoint("LEFT",4,0)
@@ -1350,13 +1774,12 @@ function B:BuildGroupCheckStrip()
     end)
     chip:Hide(); s.chips[i]=chip
   end
-  s.report=button(s,0,-4,120,"Report to raid",function() B:ReportGroupCheck("strip") end)
-  s.details=button(s,0,-4,70,"Details",function()
-    local preview=s.preview
-    s:Hide(); B:OpenGroupCheck(preview)
+  s.report=button(content,0,-4,STRIP_REPORT_WIDTH,"Report to raid",function() B:ReportGroupCheck("strip") end)
+  s.details=button(content,0,-4,STRIP_DETAILS_WIDTH,"Details",function()
+    B:OpenGroupCheck(s.preview,s.preview and "sample" or s.forced and "forced" or "auto")
   end)
-  s.close=CreateFrame("Button",nil,s,"BackdropTemplate")
-  s.close:SetSize(24,24); T.Button(s.close); if T.Variant then T.Variant(s.close,"danger") end
+  s.close=CreateFrame("Button",nil,content,"BackdropTemplate")
+  s.close:SetSize(STRIP_CLOSE_WIDTH,24); T.Button(s.close); if T.Variant then T.Variant(s.close,"danger") end
   s.close.glyph=s.close:CreateTexture(nil,"ARTWORK"); s.close.glyph:SetPoint("CENTER")
   if T.Glyph then T.Glyph(s.close.glyph,"close",12,.80,.82,.86) end
   s.close:SetScript("OnClick",function()
@@ -1394,6 +1817,20 @@ local function placeStrip(s)
   s:SetPoint("CENTER",UIParent,"CENTER",A.Number(x) and x or 0,A.Number(y) and y or 250)
 end
 
+local function stripMaxWidth()
+  local viewport=A.Call(UIParent.GetWidth,UIParent)
+  return A.Number(viewport) and viewport>32 and math.min(STRIP_MAX_WIDTH,viewport-16) or STRIP_MAX_WIDTH
+end
+
+local function sizeStrip(s,width,maxWidth)
+  -- Scale the contents only if the icon-and-count layout still exceeds the available width.
+  -- The drag anchor and screen clamp remain in UIParent units.
+  local scale=math.min(1,maxWidth/width)
+  s.content:SetSize(width,STRIP_HEIGHT)
+  s.content:SetScale(scale)
+  s:SetSize(math.min(width,maxWidth),STRIP_HEIGHT*scale)
+end
+
 function B:DrawGroupCheckStrip(mode,players,ctx,gaps)
   local s=self.groupCheckStrip or self:BuildGroupCheckStrip()
   s.mode,s.players,s.context=mode,players,ctx
@@ -1403,13 +1840,23 @@ function B:DrawGroupCheckStrip(mode,players,ctx,gaps)
   if not s:IsShown() then placeStrip(s) end
   s:CancelCovered()
   s.covered:Hide(); s.label:Show()
-  local real=false
-  for _,gap in ipairs(gaps) do if not gap.unchecked then real=true end end
+  local real,hasRankGaps=false,false
+  for _,gap in ipairs(gaps) do
+    if not gap.unchecked then
+      real=true
+      for _,entry in ipairs(gap.entries or {}) do
+        if entry.lowRank and entry.lowRank[gap.column.key] then hasRankGaps=true; break end
+      end
+    end
+  end
   s.realGaps=real
-  s.label:SetText(L(real and "Missing" or "No gaps found"))
+  s.label:SetText(L(real and (hasRankGaps and "Gaps" or "Missing") or "No gaps found"))
   if real then s.label:SetTextColor(.94,.55,.47) else s.label:SetTextColor(.94,.71,.35) end
-  s.label:SetWidth(200)
-  local x=10+math.max(40,(s.label:GetStringWidth() or 44))+8
+  s.label:SetWidth(0)
+  local labelWidth=math.max(40,s.label:GetStringWidth() or 44)
+  local maxWidth=stripMaxWidth()
+  local actionsWidth=STRIP_REPORT_WIDTH+4+STRIP_DETAILS_WIDTH+6+STRIP_CLOSE_WIDTH
+  local fullWidth=10+labelWidth+8+6+actionsWidth+6
   for i,chip in ipairs(s.chips) do
     local gap=gaps[i]
     chip.gap=gap
@@ -1419,21 +1866,37 @@ function B:DrawGroupCheckStrip(mode,players,ctx,gaps)
       chip.count:SetText(tostring(#gap.entries))
       if gap.unchecked then chip.count:SetTextColor(.94,.71,.35); chip.label:SetTextColor(.94,.71,.35)
       else chip.count:SetTextColor(.94,.71,.35); chip.label:SetTextColor(.86,.88,.92) end
-      local lw=chip.label:GetStringWidth() or 40
-      chip.count:ClearAllPoints(); chip.count:SetPoint("LEFT",chip,"LEFT",24+lw+5,0)
-      local w=24+lw+5+(chip.count:GetStringWidth() or 8)+7
-      chip:SetWidth(w); chip:ClearAllPoints(); chip:SetPoint("LEFT",s,"LEFT",x,0); chip:Show()
-      x=x+w+4
+      chip.label:SetWidth(0)
+      chip.labelWidth=chip.label:GetStringWidth() or 40
+      chip.countWidth=chip.count:GetStringWidth() or 8
+      fullWidth=fullWidth+24+chip.labelWidth+5+chip.countWidth+7+4
     else chip:Hide() end
   end
-  x=x+6
+  local compact=fullWidth>maxWidth
+  local x=10
+  local function place(control,width,gapAfter)
+    control:SetWidth(width); control:ClearAllPoints(); control:SetPoint("LEFT",s.content,"LEFT",x,0)
+    x=x+width+gapAfter
+  end
+  place(s.label,labelWidth,8)
+  s.label:SetWidth(0)
+  for _,chip in ipairs(s.chips) do
+    if chip.gap then
+      chip.label:SetShown(not compact)
+      local countX=compact and 23 or 24+chip.labelWidth+5
+      chip.count:ClearAllPoints(); chip.count:SetPoint("LEFT",chip,"LEFT",countX,0)
+      place(chip,countX+chip.countWidth+(compact and 4 or 7),4)
+      chip:Show()
+    end
+  end
   s.report:SetText(L(s.preview and "Preview report" or mode=="raid" and "Report to raid" or "Report to party"))
-  s.report:ClearAllPoints(); s.report:SetPoint("LEFT",s,"LEFT",x,0); x=x+s.report:GetWidth()+4
+  x=x+6
+  place(s.report,STRIP_REPORT_WIDTH,4)
   s.report:SetEnabled(real)
-  s.details:ClearAllPoints(); s.details:SetPoint("LEFT",s,"LEFT",x,0); x=x+s.details:GetWidth()+6
+  place(s.details,STRIP_DETAILS_WIDTH,6)
   s.report:Show(); s.details:Show()
-  s.close:ClearAllPoints(); s.close:SetPoint("LEFT",s,"LEFT",x,0); x=x+24+6
-  s:SetWidth(x)
+  place(s.close,STRIP_CLOSE_WIDTH,0)
+  sizeStrip(s,x+6,maxWidth)
   if not s.themed and T.Refresh then s.themed=true; T.Refresh() end
   s:Show()
   if not s.preview then
@@ -1444,7 +1907,7 @@ end
 
 -- Show or update the strip from a fresh read. force: a ready check by a leader, past the automatic settings.
 -- Returns true when gaps are shown, false when everyone readable is covered, nil when nothing was checked.
-function B:UpdateGroupCheckStrip(force)
+function B:UpdateGroupCheckStrip(force,confirmedOnly)
   local s=self.groupCheckStrip
   if s and s.preview then return end
   if A.Combat() or not self.db or not self.db.enabled then if s then s:Hide() end; return end
@@ -1456,6 +1919,7 @@ function B:UpdateGroupCheckStrip(force)
   if not allowed then if s then s:Hide() end; return end
   local _,players,ctx=self:ReadGroupCheck()
   local gaps=self:GroupCheckGaps(players,ctx)
+  if confirmedOnly and #gaps==0 then return nil,players end
   local unchecked=uncheckedGap(players)
   -- No gaps among checked players but someone was not checked: never say covered. An already visible
   -- (or ready-check) strip stays and names them; otherwise nothing new appears.
@@ -1468,8 +1932,10 @@ function B:UpdateGroupCheckStrip(force)
       s.coveredShown=true
       for _,chip in ipairs(s.chips) do chip:Hide() end
       s.label:Hide(); s.report:Hide(); s.details:Hide(); s.covered:Show()
-      s.close:ClearAllPoints(); s.close:SetPoint("LEFT",s,"LEFT",10+(s.covered:GetStringWidth() or 110)+10,0)
-      s:SetWidth(10+(s.covered:GetStringWidth() or 110)+10+24+6)
+      s.close:SetWidth(STRIP_CLOSE_WIDTH)
+      local closeX=10+(s.covered:GetStringWidth() or 110)+10
+      s.close:ClearAllPoints(); s.close:SetPoint("LEFT",s.content,"LEFT",closeX,0)
+      sizeStrip(s,closeX+STRIP_CLOSE_WIDTH+6,stripMaxWidth())
       self:CancelTimer("group-check-strip-poll")
       self:StartTimer("group-check-strip-covered",STRIP_COVERED,function() if s:IsShown() and s.coveredShown then s:Hide() end end)
     end
@@ -1583,8 +2049,7 @@ function B:ToggleGroupCheck()
   if A.Combat() then self.Print(self:Text("Group check is available after combat.")); return end
   local f=self.coverageFrame
   if f and f:IsShown() then
-    self.groupCheckDismissed=true; self.groupCheckDismissedRoster=self:GroupCheckRosterSignature()
-    f:Hide(); return false
+    self:CloseGroupCheck(); return false
   end
   return self:OpenGroupCheck()
 end

@@ -22,6 +22,40 @@ GetRaidRosterInfo=function(i) return 'Name',0,i==3 and 2 or 1 end
 UnitExists=function() return true end
 """
 
+test('Max-level raid expects full Fortitude and reports low rank separately from missing', RAID+"""
+noConsumables()
+IsInInstance=function() return true,'raid' end
+UnitClass=function(u) return 'Priest','PRIEST' end
+UnitLevel=function() return 60 end
+B.db.chatLanguage='enUS'
+aura('raid1',1243,'Power Word: Fortitude')
+aura('raid2',21564,'Prayer of Fortitude')
+local _,players,ctx=B:ReadGroupCheck()
+assert(players[1].lowRank.fort and gapKeys(players[1]).fort)
+assert(not gapKeys(players[2]).fort and gapKeys(players[3]).fort and not players[3].lowRank)
+local lines=table.concat(B:GroupCheckReportLines(players,ctx),'\\n')
+assert(lines:find('[BuffTap] Low rank Power Word: Fortitude: Lyra',1,true),lines)
+assert(lines:find('[BuffTap] Missing Power Word: Fortitude: Lyra Vale',1,true),lines)
+B:OpenGroupCheck()
+local frame=B.coverageFrame
+assert(frame.players[1].lowRank.fort)
+aura('raid1',10938,'Power Word: Fortitude'); frame.dirty.raid1=true; B:RefreshGroupCheckDirty()
+assert(not gapKeys(frame.players[1]).fort)
+auras.raid1={}; aura('raid1',21562,'Prayer of Fortitude')
+_,players,ctx=B:ReadGroupCheck(); assert(players[1].lowRank.fort)
+""")
+
+test('Dungeon checks use a verified group rank and respect a low-level recipient', PARTY+"""
+noConsumables()
+UnitLevel=function(u) return u=='party1' and 5 or 60 end
+aura('player',1243,'Power Word: Fortitude'); aura('party1',1243,'Power Word: Fortitude')
+local _,players=B:ReadGroupCheck(); assert(not players[1].lowRank)
+aura('party2',21564,'Prayer of Fortitude'); auras.party2[1].sourceUnit='party2'
+_,players=B:ReadGroupCheck(); assert(players[1].lowRank.fort and not gapKeys(players[2]).fort)
+IsInInstance=function() return false,'none' end
+_,players=B:ReadGroupCheck(); assert(not players[1].lowRank and not gapKeys(players[1]).fort)
+""")
+
 test('Blessing details follow the outgoing message language rather than the options language', PARTY+"""
 B.db.chatLanguage='enUS'
 local players={{name='Cora',missing={{key='blessing'}},blessings={need=2,have=0,missing={'wisdom','kings'}}}}
@@ -294,7 +328,7 @@ UnitIsVisible=function(unit) return unit~='raid21' and unit~='raid39' end
 B.db.groupCheckChecks={flask=true}
 for i=1,40 do
   local unit='raid'..i
-  if i~=7 and i~=18 and i~=34 then aura(unit,21562,'Prayer of Fortitude') end
+  if i~=7 and i~=18 and i~=34 then aura(unit,21564,'Prayer of Fortitude') end
   if i%2==0 then aura(unit,17628,'Flask of Supreme Power') end
 end
 aura('raid13',19506,'Trueshot Aura')

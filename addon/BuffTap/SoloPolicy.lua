@@ -62,12 +62,28 @@ function B:SoloGroupAction(b,groupDef,missing,scans)
   for _,candidate in ipairs(missing or {}) do
     if candidate.entry and candidate.entry.unit=="player" and not candidate.entry.pet then need=candidate; break end
   end
-  if not need then return nil,"you do not need this buff" end
   local ga,why=self:Resolve(groupDef,"player")
   if not ga then return nil,"group version unavailable: "..tostring(why or "not learned") end
   ga.target="player"; ga.targetGUID=A.Call(UnitGUID,"player"); ga.targetName=A.Call(UnitName,"player")
   local auras=scans and scans.player
+  if not auras then auras=self:GetAuras("player",false,true) end
   if not auras or auras.incomplete then return nil,"buff information incomplete" end
+  if not need or need.reason=="rank upgrade" then
+    -- Spend a reagent for a rank-only upgrade only under this explicit solo preference
+    -- and only when the group spell is stronger than the best learned single spell.
+    local single=need and need.action or self:Resolve(b,"player")
+    local singleLevel=single and self.RankLevel[single.id]
+    local groupLevel=self.RankLevel[ga.id]
+    if #b.ranks<2 or not A.Number(groupLevel) or (single and (not A.Number(singleLevel) or singleLevel>=groupLevel)) then
+      return nil,need and "rank upgrade uses single-target spell" or "you do not need this buff"
+    end
+    local ids,names=self:BuffCoverage(groupDef,ga)
+    if not self:HasLowerBuffRank(groupDef,ga,auras,ids,names,b) then return nil,"you do not need this buff" end
+    if self.HelperSuppressed and self:HelperSuppressed({key=b.key,target=ga.target,targetGUID=ga.targetGUID}) then
+      return nil,"reminder dismissed"
+    end
+    need={action=single or ga,reason="rank upgrade",threshold=0}
+  end
   local eligible,eligibleWhy=self:TargetEligible(ga,true)
   if not eligible then return nil,eligibleWhy or "not eligible" end
   ga.groupFallbackScope=groupDef.key..":solo"

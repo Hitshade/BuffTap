@@ -31,6 +31,48 @@ def test(name,code,locale=None):
  tests.append(name); print('PASS',name)
 
 test('Highest known rank, exact secure spell and binding', "assert(BuffTap.action.id==5232); assert(BuffTap.button.attrs.spell==5232); assert(bindings.MOUSEWHEELDOWN)")
+test('Self Fortitude upgrades a known lower rank and rechecks before casting', """
+playerClass='PRIEST'; spells={}; book={}
+spell(1243,'Power Word: Fortitude',1); spell(10938,'Power Word: Fortitude',60)
+aura('player',1243,'Power Word: Fortitude'); auras.player[1].sourceUnit='party1'
+refresh(); assert(BuffTap.action.id==10938 and BuffTap.action.target=='player' and BuffTap.action.needState=='rank upgrade')
+BuffTap.button.scripts.PreClick(nil,'LeftButton',true)
+assert(BuffTap.action and BuffTap.button.attrs.spell==10938)
+aura('player',10938,'Power Word: Fortitude')
+BuffTap.button.scripts.PreClick(nil,'LeftButton',true)
+assert(not BuffTap.action and not BuffTap.button.attrs.spell)
+""")
+test('Self Fortitude keeps higher, group-equivalent or unidentified coverage', """
+playerClass='PRIEST'; spells={}; book={}
+spell(1243,'Power Word: Fortitude',1); spell(10937,'Power Word: Fortitude',48)
+for _,effect in ipairs({{10938,'Power Word: Fortitude'}, {21562,'Prayer of Fortitude'}, {999999,'Power Word: Fortitude'}}) do
+  auras.player=nil; aura('player',1243,'Power Word: Fortitude'); aura('player',effect[1],effect[2])
+  refresh(); assert(not BuffTap.action, effect[1])
+end
+""")
+test('Personal rank upgrades do not count toward automatic group casts', """
+spell(21849,'Gift of the Wild',50); BuffTap.db.group=true; BuffTap.db.groupNeed=3
+UnitLevel=function() return 60 end
+aura('player',1126,'Mark of the Wild'); aura('party2',1126,'Mark of the Wild')
+refresh(); assert(BuffTap.action.id==5232 and BuffTap.action.target=='party1' and not BuffTap.action.groupCast)
+aura('party1',5232,'Mark of the Wild')
+refresh(); assert(BuffTap.action.id==5232 and BuffTap.action.target=='player' and BuffTap.action.needState=='rank upgrade')
+""")
+test('Instanced group reminders offer the highest known compatible ordinary rank', """
+UnitLevel=function() return 60 end; BuffTap.db.group=true; BuffTap.db.buffs.thorns=false
+aura('player',5232,'Mark of the Wild'); aura('party1',1126,'Mark of the Wild'); aura('party2',5232,'Mark of the Wild')
+refresh(); assert(not BuffTap.action)
+IsInInstance=function() return true,'party' end
+refresh(); assert(BuffTap.action.id==5232 and BuffTap.action.target=='party1' and BuffTap.action.needState=='rank upgrade')
+""")
+test('Inside an instance a lower Prayer does not satisfy max-rank self Fortitude', """
+playerClass='PRIEST'; spells={}; book={}
+spell(10938,'Power Word: Fortitude',60); IsInInstance=function() return true,'party' end
+aura('player',21562,'Prayer of Fortitude')
+refresh(); assert(BuffTap.action.id==10938 and BuffTap.action.needState=='rank upgrade')
+aura('player',21564,'Prayer of Fortitude')
+refresh(); assert(not BuffTap.action)
+""")
 test('Applied buffs advance and release overrides', "aura('player',5232,'Mark of the Wild'); refresh(); assert(BuffTap.action.id==467); aura('player',467,'Thorns'); refresh(); assert(not BuffTap.action and not BuffTap.button.attrs.type1 and not next(bindings))")
 test('Aura failures and secret records fail closed', "C_UnitAuras.GetAuraDataByIndex=function() error('blocked') end; refresh(); assert(not BuffTap.action); C_UnitAuras.GetAuraDataByIndex=function() return {secret=true} end; refresh(); assert(not BuffTap.action)")
 test('Global secrecy cannot reuse cached auras', "C_Secrets={ShouldAurasBeSecret=function() return true end}; BuffTap.events.scripts.OnEvent(nil,'ADDON_RESTRICTION_STATE_CHANGED'); advance(.1); assert(not BuffTap.action)")

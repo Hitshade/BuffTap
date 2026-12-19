@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.5",title="Buff rank upgrades and a compact Group check",items={
+  "BuffTap reminds you when you can upgrade a lower-rank buff on yourself or an eligible ally in a dungeon or raid.",
+  "Group check and its chat reports distinguish low-rank buffs from missing buffs.",
+  "The quick strip stays on one row and switches to icons and counts when space is tight. Close Details to bring it back if gaps remain."}},
  {version="1.34.4",title="Thank-you, favor, combat and UI fixes",items={
   "Return the favor in Nearby now spots who buffed you far more reliably, including passing players and buffs that arrive right after you log in or reload. It also clears properly once you buff them back.",
   "Manual thank-you prompts and automatic thanks no longer stall behind an unrelated unreadable aura on you, and now offer a THANK whisper prompt if a passing buffer leaves before a delayed thank-you sends.",
@@ -48,13 +52,6 @@ B.PatchNotes={
   "Selected poisons and other weapon buffs can now be offered out of combat in battlegrounds when weapon enchant information is readable.",
   "Warlocks can also get a reminder to create a missing weapon stone when the required weapon and inventory checks succeed.",
   "Thanks, mexyn, for reporting the missing Rogue poison reminders in Alterac Valley."}},
- {version="1.32.13",title="Reliability and safety fixes",items={
-  "The reminder icon now returns right after combat, death or dismounting, and recovers by itself from a rare setup error instead of staying hidden until you reload.",
-  "Cleanse no longer offers a spell that could also remove a debuff on your Never cleanse list, such as Mutating Injection. BuffTap waits if it cannot safely read the debuffs.",
-  "Resurrection is never offered for an enemy player's corpse. Buff pets notices a group member's new or replaced pet straight away.",
-  "With per-spec settings on, BuffTap waits instead of using your shared setup while the game has not yet reported your active spec.",
-  "Weapon and poison reminders and the Weapons page status are now translated. Chinese and Korean are marked unavailable when this game client cannot load their font.",
-  "Less background work in busy raids. Reset everything now resets your own profile in place instead of leaving an unused copy behind."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

@@ -108,9 +108,9 @@ local text=BuffTap:NearbyMacro(a); assert(text and text:find('Thorns(Rank 2)',1,
 ''')
 
 test('Recipient rank Nearby click clears cast after recipient becomes too low',NEAR+'''
-spell(782,'Thorns',14); spells[782].rank='Rank 2'
+spell(782,'Thorns',14); spells[782].rank='Rank 2'; aura('player',782,'Thorns')
 aura('nameplate1',5232,'Mark of the Wild'); refresh()
-assert(BuffTap.action and BuffTap.action.id==782)
+assert(BuffTap.action and BuffTap.action.nearby and BuffTap.action.id==782)
 UnitLevel=function(u) return u=='nameplate1' and 3 or 60 end
 BuffTap.button.scripts.PreClick(nil,'LeftButton',false)
 assert(not BuffTap.action and not BuffTap.button.attrs.type1)

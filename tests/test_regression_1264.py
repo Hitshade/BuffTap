@@ -44,7 +44,7 @@ spells[1461].known=false; B.events.scripts.OnEvent(nil,'{event}'); advance(.2)
 assert(B:Resolve(def,'target').id==1460)
 """)
 case('A','Nearby pins lower rank in exact macro',NEAR+"""
-spell(9885,'Mark of the Wild',60); B=BuffTap; B.bookDirty=true; refresh()
+spell(9885,'Mark of the Wild',60); aura('player',9885,'Mark of the Wild'); B=BuffTap; B.bookDirty=true; refresh()
 assert(B.action.id==5232 and B.action.macroText:find('Mark of the Wild(Rank 2)',1,true))
 """)
 

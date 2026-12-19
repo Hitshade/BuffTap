@@ -50,6 +50,73 @@ assert(strip() and s.covered:IsShown() and not s.report:IsShown())
 advance(2.1); assert(not strip())
 """)
 
+test('Quick strip stays on one row with all chips and buttons inside the available width', RECORD + PARTY + """
+B.db.groupCheckChecks={food=true,flask=true,elixirs=true}
+local ctx=B:GroupCheckContext()
+local player={name='Alder',group=1,missing=ctx.columns,lowRank={shout=true}}
+local gaps=B:GroupCheckGaps({player},ctx)
+gaps[#gaps+1]={unchecked=true,column={name=B:Text('Not checked')},entries={player}}
+assert(#gaps==13)
+local s=B:BuildGroupCheckStrip()
+local setScale=s.content.SetScale
+s.content.SetScale=function(content,scale) content.layoutScale=scale; setScale(content,scale) end
+local function draw(viewport,visibleGaps)
+  UIParent:SetSize(viewport,768)
+  B:DrawGroupCheckStrip('raid',{player},ctx,visibleGaps or gaps)
+  return B.groupCheckStrip
+end
+local function checkBounds(s,count)
+  assert(s:GetWidth()<=math.min(840,UIParent:GetWidth()-16))
+  local controls={s.label}
+  for i=1,count do controls[#controls+1]=s.chips[i] end
+  for _,control in ipairs({s.report,s.details,s.close}) do controls[#controls+1]=control end
+  local right=0
+  for _,control in ipairs(controls) do
+    local point,parent,anchor,x,y=control:GetPoint()
+    assert(control.__draw.visible and point=='LEFT' and parent==s.content and anchor=='LEFT' and y==0)
+    assert(x>=right and (x+control:GetWidth())*s.content.layoutScale<=s:GetWidth()+.01)
+    right=x+control:GetWidth()
+  end
+end
+draw(1920); checkBounds(s,13); assert(s:GetHeight()<=32 and not s.chips[1].label.__draw.visible)
+local wideWidth,wideHeight=s:GetWidth(),s:GetHeight()
+s=draw(1024); checkBounds(s,13); assert(s:GetWidth()==wideWidth and s:GetHeight()==wideHeight)
+local _,_,_,_,reportY=s.report:GetPoint()
+local _,_,_,_,detailsY=s.details:GetPoint()
+local _,_,_,_,closeY=s.close:GetPoint()
+assert(reportY==detailsY and detailsY==closeY,'keep the action buttons together')
+s=draw(640); checkBounds(s,13); assert(s.content.layoutScale<1 and not s.chips[13].label.__draw.visible)
+s=draw(1280,{gaps[1],gaps[2],gaps[3]}); checkBounds(s,3)
+assert(s:GetHeight()==32 and s.chips[1].label.__draw.visible and not s.chips[4]:IsShown())
+local shortWidth=s:GetWidth()
+s=draw(1920,{gaps[1],gaps[2],gaps[3]}); checkBounds(s,3); assert(s:GetHeight()==32 and s:GetWidth()==shortWidth)
+s=draw(640,{gaps[1],gaps[2],gaps[3]}); checkBounds(s,3); assert(s:GetHeight()==32 and s:GetWidth()==shortWidth)
+s=draw(1920); checkBounds(s,13); assert(s:GetWidth()==wideWidth and s:GetHeight()==wideHeight)
+draw(640); noConsumables(); coverAll()
+assert(B:UpdateGroupCheckStrip(true)==false and s.covered:IsShown() and s:GetHeight()==32 and s.content.layoutScale==1)
+""",locale='deDE')
+
+test('Raid preview shows compact chips, party retains labels, and the Blessings chip uses Kings', RECORD + PARTY + """
+UIParent:SetSize(1600,900)
+B.version='1.34.5-beta7'
+B.db.groupCheckChecks={food=true,flask=true,elixirs=true}
+assert(B:PreviewGroupCheckStrip('raid'))
+local s=B.groupCheckStrip
+local function row(control) return select(5,control:GetPoint()) end
+assert(row(s.chips[1])==row(s.report) and row(s.details)==row(s.report) and row(s.close)==row(s.report))
+local blessings
+for _,chip in ipairs(s.chips) do
+  if chip:IsShown() then
+    assert(not chip.label.__draw.visible and row(chip)==row(s.report))
+    if chip.gap.column.key=='blessing' then blessings=chip end
+  end
+end
+assert(blessings and blessings.icon.texture==B:FindBuff('bok').icon and s:GetWidth()<=840)
+B.db.groupCheckChecks.elixirs=false
+assert(B:PreviewGroupCheckStrip('party'))
+assert(s:GetHeight()==32 and row(s.chips[1])==row(s.report) and s.chips[1].label.__draw.visible)
+""")
+
 test('Unreadable and out-of-range players never make the strip appear', PARTY + """
 noConsumables(); aura('player',21562,'Prayer of Fortitude'); aura('player',21850,'Gift of the Wild'); aura('player',23028,'Arcane Brilliance')
 UnitIsVisible=function(u) return u=='player' end
@@ -89,12 +156,44 @@ GetNumSubgroupMembers=function() return 3 end; UnitExists=function() return true
 B:GroupCheckRosterChanged(); advance(4.1); assert(strip(),'new member brings it back')
 """)
 
-test('Details opens the full window and the strip steps aside', PARTY + """
+test('Details replaces the quick strip and closing Details brings it back when gaps remain', PARTY + """
 noConsumables()
 B:GroupCheckRosterChanged(); advance(4.1)
 B.groupCheckStrip.details.scripts.OnClick(B.groupCheckStrip.details)
 assert(B.coverageFrame:IsShown() and not strip())
 B:GroupCheckRosterChanged(); advance(4.1); assert(not strip(),'no strip while the window is open')
+B.coverageFrame.close.scripts.OnClick(B.coverageFrame.close)
+assert(strip() and not B.coverageFrame:IsShown() and chipKeys().fort)
+B.groupCheckStrip.close.scripts.OnClick(B.groupCheckStrip.close)
+assert(not strip() and B.groupCheckDismissed)
+""")
+
+test('Closing Details only returns to fresh confirmed gaps', PARTY + """
+noConsumables()
+B:GroupCheckRosterChanged(); advance(4.1)
+B.groupCheckStrip.details.scripts.OnClick(B.groupCheckStrip.details)
+coverAll(); UnitIsVisible=function(u) return u~='party2' end
+B.coverageFrame.close.scripts.OnClick(B.coverageFrame.close)
+assert(not strip() and not B.coverageFrame:IsShown())
+UnitIsVisible=function() return true end
+auras.party1={}; B:InvalidateAura()
+B:UpdateGroupCheckStrip(); assert(strip())
+B.groupCheckStrip.details.scripts.OnClick(B.groupCheckStrip.details)
+coverAll()
+B:ToggleGroupCheck()
+assert(not strip() and not B.coverageFrame:IsShown())
+""")
+
+test('Details returns a manually opened ready-check strip even with auto display off', PARTY + """
+noConsumables(); B.db.helperCoverage=false
+B.db.groupCheckReadyCheck=true; UnitIsGroupLeader=function() return true end
+B.groupCheckEvents.scripts.OnEvent(nil,'READY_CHECK'); assert(strip())
+B.groupCheckStrip.details.scripts.OnClick(B.groupCheckStrip.details)
+assert(B.coverageFrame:IsShown() and not strip())
+B:ToggleGroupCheck(); assert(strip() and B.groupCheckStrip.forced)
+B.groupCheckStrip.details.scripts.OnClick(B.groupCheckStrip.details)
+coverAll(); B.coverageFrame.close.scripts.OnClick(B.coverageFrame.close)
+assert(not strip())
 """)
 
 test('Strip report posts to party chat, once per ten seconds', PARTY + """
@@ -154,8 +253,10 @@ B.groupCheckStrip.details.scripts.OnClick(B.groupCheckStrip.details)
 local f=B.coverageFrame; assert(f:IsShown() and f.preview=='raid' and #f.players==40 and not strip())
 assert(f.samples.party:IsShown() and f.samples.raid:IsShown())
 f.samples.party.scripts.OnClick(f.samples.party); assert(f.preview=='party' and #f.players==5)
+f.close.scripts.OnClick(f.close)
+assert(strip() and B.groupCheckStrip.preview=='party' and not f:IsShown())
 -- The sample strip is not replaced by real checks.
-f:Hide(); B:PreviewGroupCheckStrip('party'); B:UpdateCoverageDisplay(true); advance(4.1); assert(strip() and B.groupCheckStrip.preview=='party')
+B:UpdateCoverageDisplay(true); advance(4.1); assert(strip() and B.groupCheckStrip.preview=='party')
 """)
 
 test('/bt check sample raid previews the strip in a beta', PARTY + """

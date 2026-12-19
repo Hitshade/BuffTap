@@ -1,3 +1,19 @@
+# BuffTap 1.34.5
+
+### Buff reminders
+
+- Compare readable buff ranks for personal reminders and eligible party and raid recipients in PvE instances. Equal-strength group versions satisfy coverage. Existing assignments, buff choices, and charge thresholds still apply.
+- Keep rank-only upgrades out of automatic reagent thresholds. The explicit solo group-spell preference can offer a stronger group spell when it improves on your best learned single-target rank. Recheck coverage on click.
+
+### Group check
+
+- Report low-rank class buffs and verified low-rank party effects separately from missing buffs. Evaluate Paladin auras and Blood Pact within their subgroup. Raid expectations account for trained ranks, verified spell-book ranks, and whether Divine Spirit is available.
+- Keep the quick strip on one row with icons and counts for busy checks. Closing Details returns to the strip when confirmed gaps remain.
+
+### Verification
+
+- Full release suite (mocked Lua 5.1): 4,954 passed, 0 failed. Locale audit passed across 11 client locales.
+
 # BuffTap 1.34.4
 
 ### Fixed

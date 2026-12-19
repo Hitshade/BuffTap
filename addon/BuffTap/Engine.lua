@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.34.4"
+B.version = "1.34.5"
 B.API = {}
 local A = B.API
 
@@ -1392,28 +1392,74 @@ function B:ShieldChargeLimit(b,settings)
   return A.Number(value) and math.max(0,math.min(2,math.floor(value))) or 0
 end
 
--- Nearby-only rank comparison. Unknown coverage, group equivalents and
--- same/higher ranks cannot justify replacing a healthy effect.
+-- Compare known ranks for personal buffs, instanced group buffs and opted-in Nearby buffs.
+-- Single-rank effects, weapon coatings, and mutually exclusive different spells are never upgraded.
+-- Paired group equivalents need a verified lower strength tier inside a PvE instance.
 function B:BuffSupportsRankUpgrades(b) return b and recipientRankAllowance[b.key]==true or false end
-function B:NearbyRankUpgrade(b,action,auras,ids,names)
-  -- The main button checks the same need again after the Nearby scan has ended.
-  -- An actual Nearby action must retain upgrade eligibility at that fresh click check.
-  if not (self.nearbyRankUpgradeScan or (action and action.nearby==true)) or self.db.nearbyRankUpgrades~=true
-    or not recipientRankAllowance[b.key] or auras.incomplete or auras.timingRestricted then return false end
+local function ownOrUnknownOtherBlessing(self,unit,auras,family)
+  local player=A.Call(UnitGUID,"player")
+  for _,aura in ipairs(auras) do
+    local other=self:BlessingAuraFamily(aura)
+    if other and other~=family then
+      local source=aura.sourceUnit
+      local isOwn=source=="player" and true or (source and A.Call(UnitIsUnit,source,"player"))
+      local resolved=isOwn==true or (isOwn==false and A.Call(UnitExists,source)==true)
+      if not resolved then
+        local caster=self:AuraCasterGUID(unit,aura)
+        if A.Text(caster) and caster:match("^Player%-") and A.Text(player) then
+          isOwn=caster==player; resolved=true
+        end
+      end
+      if not resolved and A.Number(aura.auraInstanceID) then
+        local query=C_UnitAuras and C_UnitAuras.IsAuraFilteredOutByInstanceID
+        local absent=A.Call(query,unit,aura.auraInstanceID,"HELPFUL")
+        if absent==false then
+          local filtered=A.Call(query,unit,aura.auraInstanceID,"HELPFUL|PLAYER")
+          if type(filtered)=="boolean" then isOwn=not filtered; resolved=true end
+        end
+      end
+      if isOwn==true or not resolved then return true end
+    end
+  end
+  return false
+end
+function B:HasLowerBuffRank(b,action,auras,ids,names,paired)
+  if auras.incomplete or auras.timingRestricted then return false end
   local order={}; for index,id in ipairs(b.ranks or {}) do order[id]=index end
   local selected=order[action.id]; local selectedLevel=self.RankLevel[action.id]
   if not selected or not A.Number(selectedLevel) then return false end
   local found=false
+  local now=GetTime()
   for _,aura in ipairs(auras) do
     if ids[aura.spellId] or (A.Text(aura.name) and names[fold(aura.name)]) then
       local current=order[aura.spellId]; local level=self.RankLevel[aura.spellId]
-      if not current or current<=selected or not A.Number(level) or level>=selectedLevel
-        or not A.Number(aura.duration) or aura.duration<=0
-        or not A.Number(aura.expirationTime) or aura.expirationTime<=GetTime() then return false end
+      local lower=current and current>selected
+      if not current and paired then
+        for _,id in ipairs(paired.ranks) do if id==aura.spellId then lower=true; break end end
+      end
+      local timed=A.Number(aura.duration) and aura.duration>0 and A.Number(aura.expirationTime) and aura.expirationTime>now
+      local permanent=b.permanent==true and aura.duration==0 and aura.expirationTime==0
+      if not lower or not A.Number(level) or level>=selectedLevel or not (timed or permanent) then return false end
       found=true
     end
   end
   return found
+end
+
+local function rankUpgrade(self,b,action,auras,ids,names)
+  if b.singleKey or b.kind=="weapon" or b.kind=="tracking" or b.kind=="pet"
+    or #(b.ranks or {})<2 or self:BGSelfMode() then return false end
+  local external=b.kind=="single" or b.kind=="blessing"
+  local personal=action.target=="player"
+  -- Preserve the Nearby decision at the fresh click check.
+  local nearby=recipientRankAllowance[b.key]==true and (self.nearbyRankUpgradeScan or action.nearby) and self.db.nearbyRankUpgrades==true
+  local group=external and A.Text(action.target) and (action.target:match("^party%d+$") or action.target:match("^raid%d+$"))
+    and self:InGroupInstance()
+  if not (personal or nearby or group) then return false end
+  if group and b.kind=="blessing" and not self:BlessingAssignmentsActive()
+    and ownOrUnknownOtherBlessing(self,action.target,auras,b.key) then return false end
+  local paired=(group or (personal and b.groupKey and self:InGroupInstance())) and b.groupKey and self:FindBuff(b.groupKey)
+  return self:HasLowerBuffRank(b,action,auras,ids,names,paired)
 end
 
 function B:Missing(b,action,auras,rebuffSeconds)
@@ -1421,7 +1467,7 @@ function B:Missing(b,action,auras,rebuffSeconds)
   -- A friendly player you target yourself can still get one any time, for fun or before a swim.
   if b.underwater and not self.underwater and not (b.kind~="self" and action and action.target=="target") then return false,"not underwater",0,nil,nil end
   local ids,names=self:BuffCoverage(b,action)
-  if self:NearbyRankUpgrade(b,action,auras,ids,names) then return true,"rank upgrade",0,nil,nil end
+  if rankUpgrade(self,b,action,auras,ids,names) then return true,"rank upgrade",0,nil,nil end
 
   local now=GetTime()
   local matched=false
@@ -2714,7 +2760,10 @@ function B:Select()
         local buckets={}
         for _,need in ipairs(missing) do
           local entry=need.entry
-          if (blessingPlan and b.kind=="blessing" and self:BlessingChoice(entry)==b.key) or (not (blessingPlan and b.kind=="blessing") and self:GroupSelected(b,entry.group) and self:GroupRecipientAllowed(b,entry)) then
+          local assigned=(blessingPlan and b.kind=="blessing" and self:BlessingChoice(entry)==b.key)
+            or (not (blessingPlan and b.kind=="blessing") and self:GroupSelected(b,entry.group) and self:GroupRecipientAllowed(b,entry))
+          -- Rank upgrades should not help trigger an automatic reagent cast.
+          if assigned and need.reason~="rank upgrade" then
             local ga,rankWhy=self:Resolve(groupDef,entry.unit)
             if ga then
               local reach=true
