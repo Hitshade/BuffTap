@@ -4,6 +4,11 @@
 local _,B=...
 local function load()
 B.Locales["koKR"]={
+  ["Alcohol"]="술",
+  ["Juju"]="부적",
+  ["Blasted Lands"]="저주받은 땅",
+  ["Zanza"]="잔자",
+  ["Equipment"]="장비",
   ["Scrolls"]="두루마리",
   ["Overlapping buff active"]="중복되는 강화 효과 적용 중",
   ["On me"]="나에게",

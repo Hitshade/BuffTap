@@ -4,6 +4,11 @@
 local _,B=...
 local function load()
 B.Locales["zhTW"]={
+  ["Alcohol"]="酒類",
+  ["Juju"]="魂精",
+  ["Blasted Lands"]="詛咒之地",
+  ["Zanza"]="贊札",
+  ["Equipment"]="裝備",
   ["Scrolls"]="卷軸",
   ["Overlapping buff active"]="已有衝突的增益效果",
   ["On me"]="對自己",

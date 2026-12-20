@@ -4,6 +4,11 @@
 local _,B=...
 local function load()
 B.Locales["deDE"]={
+  ["Alcohol"]="Alkohol",
+  ["Juju"]="Juju",
+  ["Blasted Lands"]="Verwüstete Lande",
+  ["Zanza"]="Zanza",
+  ["Equipment"]="Ausrüstung",
   ["Scrolls"]="Schriftrollen",
   ["Overlapping buff active"]="Konkurrierender Stärkungseffekt aktiv",
   ["On me"]="Für mich",

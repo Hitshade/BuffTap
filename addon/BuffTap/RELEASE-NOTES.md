@@ -1,3 +1,7 @@
+# BuffTap 1.34.8
+
+Open **Consumables → Utility → Choose → Alcohol** to select Rumsey Rum Light, Dark, or Black Label. Turn off **In bags only** to see every option. Utility choices are grouped into collapsible sections. Choose one drink and one Blasted Lands buff for each setup. The reminder stays quiet while another recognized effect in that group is active.
+
 # BuffTap 1.34.7
 
 Open **Consumables → Utility → Choose** and expand **Scrolls** to pick a stat scroll. Turn off **In bags only** to browse ranks you don't currently carry. You can choose one rank per stat. Scroll reminders wait for recognized competing buffs to expire, and each choice works with your existing Utility reminder mode.

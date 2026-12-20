@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.8",title="Rumsey Rum and Utility categories",items={
+  "Find Rumsey Rum Light, Dark, and Black Label under Consumables > Utility > Choose > Alcohol. Thanks, Drakamas, for the suggestion!",
+  "Expand the new Utility categories to browse. Choose one Alcohol buff and one Blasted Lands buff per setup."}},
  {version="1.34.7",title="Stat scroll reminders",items={
   "Find stat scrolls under Consumables > Utility > Choose. Expand Scrolls and tick the rank you carry.",
   "Scroll reminders wait while a stronger scroll or a known overlapping buff is active."}},
@@ -44,12 +47,7 @@ B.PatchNotes={
   "Thanks to Ollv3 for asking for Group check to stay out of the way when nothing is missing."}},
  {version="1.33.1",title="Blank settings page fix",items={
   "Fixed the settings window sometimes opening to an empty page. If you last viewed Conveniences, entering combat could leave that page blank the next time you opened BuffTap, until you clicked another page."}},
- {version="1.33.0",title="Group check",items={
-  "Check your party or raid before the pull. In a party, each player gets a row showing what they’re missing and icons for their active effects. In a raid, buffs and consumables are listed by what’s missing, with player names and subgroup numbers. Click a subgroup to focus on it.",
-  "Choose what matters for this run. Check class buffs, auras, food, flasks, or elixirs. Class buff checks account for who’s available to cast them. Consumables are checked in dungeons and raids by default. Turn on Group check everywhere under Consumables to check them in outdoor groups too.",
-  "Share confirmed gaps. Click Report to party or Report to raid to send a fresh check to group chat. Players whose buffs can’t be read are shown as unavailable and left out of the report.",
-  "Open it when you need it. Type /bt check or Ctrl-click the minimap button. Drag the title bar to move the window. Under Conveniences > Group check, you can choose when it opens automatically or enable Open on ready check for party leaders, raid leaders, and raid assists. The window is available while grouped and closes when combat starts.",
-  "Thanks to Ollv3 and Fastpoke for helping shape the replacement for the old party coverage window."}},
+
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

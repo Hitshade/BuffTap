@@ -483,6 +483,9 @@ local function buildDataTerms()
  local scrolls={}
  for _,family in ipairs(B.ConsumableFamilies or {}) do
   local group=family.key=="food" and "food" or family.key=="flask" and "flask" or tostring(family.key):match("^elixir") and "elixir" or "utility"
+  for _,pickerGroup in ipairs(family.pickerGroups or {}) do
+   if pickerGroup[1]~="scrolls" then byFamily.utility[#byFamily.utility+1]=pickerGroup[2] end
+  end
   for _,item in ipairs(family.items or {}) do
    if item.name then local list=byFamily[group]; list[#list+1]=item.name end
    if family.key=="utility" and item.scrollRank then scrolls[#scrolls+1]=item.name end

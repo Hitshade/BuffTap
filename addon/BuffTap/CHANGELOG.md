@@ -1,3 +1,12 @@
+# BuffTap 1.34.8
+
+- Register Rumsey Rum Light, Dark, and Black Label as opt-in Utility items with verified use and aura spells.
+- Mark Alcohol and Blasted Lands as separate exclusive lines. Defer item use while another recognized aura from the same line remains active.
+- Organize the Utility picker into searchable, collapsible categories.
+
+
+- Full release suite (mocked Lua 5.1): 4,965 passed, 0 failed.
+
 # BuffTap 1.34.7
 
 - Add 24 opt-in stat scroll items to the Utility checklist, grouped by stat and rank. Preserve the existing setup, specialization, click, and keybind behavior.

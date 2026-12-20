@@ -102,8 +102,8 @@ function B:ElixirTicked(child,settings)
   if not chosen and not parent.explicitChoice then
     -- Old "Auto" choice: the first supported item carried counts until something is ticked.
     for _,item in ipairs(parent.items or {}) do
-      -- Newly supported scrolls always require an explicit tick, even in older profiles.
-      if not item.equippedSlot and not item.scrollRank and self:ConsumableCount(item.id)>0 then chosen=item.id; break end
+      -- New opt-in Utility items must stay off in older profiles.
+      if not item.equippedSlot and not item.scrollRank and not item.explicitChoice and self:ConsumableCount(item.id)>0 then chosen=item.id; break end
     end
   end
   return child.items[1].id==chosen

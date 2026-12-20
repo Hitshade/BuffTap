@@ -177,3 +177,61 @@ assert(f.rows[1].categoryHeader:GetText()=='+  Parchemins (24)')
 f.search:SetText('parchemin de force'); f.search:GetScript('OnTextChanged')(f.search); assert(f.rows[1].itemID==10310)
 assert(B:FindSettings('parchemins')[1].entry.id=='cons.scrolls')
 """,locale='frFR')
+
+test('Rumsey is opt-in and preserves an active alcohol buff', """local B=BuffTap
+consumables('utility'); stock(20709,25037); stock(287972,25722); stock(21151,25804)
+refresh(); assert(not B.action)
+B:ToggleElixir(20709); refresh(); assert(B.action and B.action.itemID==20709)
+B:ToggleElixir(287972); refresh(); assert(B.action and B.action.itemID==287972)
+assert(not B:ElixirTicked(B:ElixirFamilyFor(20709)))
+B:ToggleElixir(18269); B:ToggleElixir(21151)
+assert(not B:ElixirTicked(B:ElixirFamilyFor(18269)))
+assert(not B:ElixirTicked(B:ElixirFamilyFor(287972)))
+assert(B:ElixirTicked(B:ElixirFamilyFor(21151)))
+local rum=B:ElixirFamilyFor(21151)
+for _,id in ipairs({22789,22790,20875,25037,25722}) do
+  auras.player=nil; aura('player',id,'Other drink',5,900); refresh()
+  assert(not B.action,id)
+  local missing,state,_,_,wake=B:ConsumableFamilyState(rum,B:GetAuras('player',false))
+  assert(missing==false and state=='overlapping buff' and wake>5,id)
+end
+auras.player=nil
+aura('player',10938,'Power Word: Fortitude',1000,1800)
+aura('player',19705,'Well Fed',800,900)
+refresh(); assert(B.action and B.action.itemID==21151 and B.button.attrs.unit=='player')
+aura('player',25804,'Rumsey Rum Black Label',700,900)
+refresh(); assert(not B.action)
+""")
+
+test('Alcohol and Blasted Lands allow a separate choice each', """local B=BuffTap
+consumables('utility'); B.db.consumableModes.utility='manual'; UnitInVehicle=function() return false end
+stock(18284,22790); stock(8412,10669)
+B:ToggleElixir(21151); B:ToggleElixir(18284)
+B:ToggleElixir(8410); B:ToggleElixir(8412)
+assert(not B:ElixirTicked(B:ElixirFamilyFor(21151)))
+assert(not B:ElixirTicked(B:ElixirFamilyFor(8410)))
+assert(B:ElixirTicked(B:ElixirFamilyFor(18284)) and B:ElixirTicked(B:ElixirFamilyFor(8412)))
+aura('player',25804,'Rumsey Rum Black Label',20,900); refresh()
+assert(#B.manualConsumableEntries==1 and B.manualConsumableEntries[1].item.id==8412)
+auras.player=nil; aura('player',10667,'R.O.I.D.S.',20,3600); refresh()
+assert(#B.manualConsumableEntries==1 and B.manualConsumableEntries[1].item.id==18284)
+""")
+
+test('Utility shows collapsible categories and locates Rumsey by its name', """local B=BuffTap
+B.db.pickerBagsOnly=false; B:Options(); B:ChooseConsumable(B:ConsumableFamily('utility'))
+local f=B.itemPicker
+for i,name in ipairs({'Scrolls','Alcohol','Juju','Blasted Lands','Zanza','Equipment','Other'}) do
+  assert(f.rows[i].categoryHeader:IsShown() and f.rows[i].categoryHeader:GetText():find('+  '..name,1,true),name)
+end
+local header=f.rows[2].categoryHeader; header:GetScript('OnClick')(header)
+assert(header:GetText()=='-  Alcohol (5)' and f.rows[5].itemID==21151)
+assert(f.rows[6].itemID==287972 and f.rows[7].itemID==20709)
+f.search:SetText('rumsey rum'); f.search:GetScript('OnTextChanged')(f.search)
+assert(not f.rows[1].categoryHeader:IsShown() and f.rows[1].itemID==21151)
+assert(f.rows[2].itemID==287972 and f.rows[3].itemID==20709)
+local found=false
+for _,result in ipairs(B:FindSettings('rumsey rum black label')) do
+  if result.entry.id=='cons.utility' then found=true end
+end
+assert(found)
+""")

@@ -324,7 +324,7 @@ function B.MakeChecklist(parent,prefix,lines,sharedLines)
   parent.children={}
   for _,item in ipairs(parent.items) do
     local covers={}
-    for _,id in ipairs(item.line and not item.scrollRank and lines[item.line] or {item.id}) do
+    for _,id in ipairs(item.line and not item.blockedAuraIDs and lines[item.line] or {item.id}) do
       for _,aura in ipairs(byID[id] and byID[id].auraIDs or {}) do covers[#covers+1]=aura end
     end
     -- Shared lines (Magical Awareness): any carried source item can refresh the one buff.
@@ -362,6 +362,10 @@ do
   local utility=B.ConsumableFamilies[#B.ConsumableFamilies]
   if utility and utility.key=="utility" then
     utility.name="Utility"; utility.multi=true; utility.protectPresent=nil
+    utility.pickerGroups={
+      {"scrolls","Scrolls"},{"alcohol","Alcohol"},{"juju","Juju"},{"blasted","Blasted Lands"},
+      {"zanza","Zanza"},{"equipment","Equipment"},{"other","Other"},
+    }
     -- Special buffs (Forever 1.60.1 item On Use spells). The buff is expected to match the use spell;
     -- if it does not appear after a use, BuffTap pauses that reminder instead of trying again.
     -- Left out on purpose: short combat items (Juju Flurry/Escape, Petrification, Predatory Senses),
@@ -388,10 +392,34 @@ do
       {id=11564,useSpell=15233,name="Crystal Ward",note="+200 Armor for 30 min."},
       {id=18269,useSpell=22789,name="Gordok Green Grog",note="+10 Stamina for 15 min."},
       {id=18284,useSpell=22790,name="Kreeg's Stout Beatdown",note="+25 Spirit but -5 Intellect for 15 min."},
+      {id=20709,useSpell=25037,name="Rumsey Rum Light",note="+5 Stamina for 15 min.",explicitChoice=true},
+      {id=287972,useSpell=25722,name="Rumsey Rum Dark",note="+10 Stamina for 15 min.",explicitChoice=true},
+      {id=21151,useSpell=25804,name="Rumsey Rum Black Label",note="+15 Stamina for 15 min.",explicitChoice=true},
+    }
+    local alcohol={18269,18284,20709,287972,21151}
+    local pickerItems={
+      alcohol=alcohol,juju={12451,12460,12458,12455,12457},blasted={8410,8411,8412,8423,8424},
+      zanza={20079,20080,20081},
+    }
+    local pickerGroupByID={}
+    for group,ids in pairs(pickerItems) do for _,id in ipairs(ids) do pickerGroupByID[id]=group end end
+    -- These groups have one active effect at a time. Recognize the quest
+    -- reward Rumsey Rum aura (20875) even though that item is not selectable.
+    local exclusiveAuras={
+      alcohol={22789,22790,25804,20875,25037,25722},
+      blasted={10667,10668,10669,10692,10693},
     }
     B.EquipmentBuffItems={}
     for _,item in ipairs(extra) do
       item.auraIDs={item.useSpell}; utility.items[#utility.items+1]=item
+      item.pickerGroup=item.equippedSlot and "equipment" or pickerGroupByID[item.id]
+      local conflicts=exclusiveAuras[item.pickerGroup]
+      if conflicts then
+        item.blockedAuraIDs={}
+        for _,spellID in ipairs(conflicts) do
+          if spellID~=item.useSpell then item.blockedAuraIDs[spellID]=true end
+        end
+      end
       if item.equippedSlot then B.EquipmentBuffItems[item.id]=item end
     end
     -- Forever 1.60.1.71091 ItemXItemEffect, ItemEffect, and SpellEffect. All
@@ -411,7 +439,8 @@ do
       {name="Strength",line="strength",ranks={{954,8118,5},{2289,8119,9},{4426,8120,13},{10310,12179,17}},
         extraElixirs={13453,250350,250351},otherAuras={16323}},
     }
-    local utilityLines={firewater={246948,12820},magical_awareness={281371,275730},zanza={20079,20080,20081}}
+    local utilityLines={firewater={246948,12820},magical_awareness={281371,275730},
+      zanza=pickerItems.zanza,alcohol=alcohol,blasted=pickerItems.blasted}
     for group,scroll in ipairs(scrolls) do
       local conflictingItems={}
       for _,id in ipairs(ELIXIR_LINES[scroll.line] or {}) do conflictingItems[id]=true end
@@ -440,7 +469,7 @@ do
         local name="Scroll of "..scroll.name..({""," II"," III"," IV"})[rank]
         local note=("+%d %s for 30 min."):format(amount,scroll.stat or scroll.name)
         utility.items[#utility.items+1]={id=id,useSpell=spellID,auraIDs={spellID},name=name,note=note,
-          scrollGroup=group,scrollRank=rank,blockedAuraIDs=blockers}
+          scrollGroup=group,scrollRank=rank,pickerGroup="scrolls",blockedAuraIDs=blockers}
         line[#line+1]=id
       end
     end

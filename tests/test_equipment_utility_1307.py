@@ -128,8 +128,18 @@ enable(13937); enable(10030); enable(275730); B:Options()
 local row
 for _,r in ipairs(B.options.consumableRows) do if r.family.key=='utility' then row=r end end
 assert(row and row.choice.text:find('5 in bags',1,true) and row.choice.text:find('Equipped: 2',1,true),tostring(row and row.choice.text))
-B:ChooseConsumable(row.family,row.prev); local found=false
-for _,r in ipairs(B.itemPicker.rows) do if r.itemID==13937 or r.itemID==10030 then found=true; assert(r.stock.text=='Equipped') end end
-assert(found)
+B:ChooseConsumable(row.family,row.prev)
+local equipment
+for _,r in ipairs(B.itemPicker.rows) do
+  local header=r.categoryHeader
+  if header:IsShown() and header.categoryKey=='equipment' then equipment=header; break end
+end
+assert(equipment,'Equipment category is available')
+equipment:GetScript('OnClick')(equipment)
+local found=0
+for _,r in ipairs(B.itemPicker.rows) do
+  if r.itemID==13937 or r.itemID==10030 then found=found+1; assert(r.stock.text=='Equipped') end
+end
+assert(found==2,'Both equipped items show their equipment status')
 """)
 

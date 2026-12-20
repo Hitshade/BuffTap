@@ -4,6 +4,11 @@
 local _,B=...
 local function load()
 B.Locales["ptBR"]={
+  ["Alcohol"]="Bebidas alcoólicas",
+  ["Juju"]="Juju",
+  ["Blasted Lands"]="Barreira do Inferno",
+  ["Zanza"]="Zanza",
+  ["Equipment"]="Equipamento",
   ["Scrolls"]="Pergaminhos",
   ["Overlapping buff active"]="Bônus incompatível ativo",
   ["On me"]="Em mim",
