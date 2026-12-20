@@ -1,6 +1,6 @@
 ## Active Baton
 - **Active owner:** Codex | **Base:** `v1.34.6` (`d0f6a0a`) | **Target:** stable `1.34.7`
-- **Current goal:** Owner approved publication after the full suite passes. Forever 1.60.2 PTR review remains paused.
+- **Current goal:** GitHub release live. CurseForge upload verified and under review for automatic publication. Replied to the original scroll suggestion. Forever 1.60.2 PTR review remains paused.
 - **Latest artifact:** stable `_releases/BuffTap-1.34.7.zip` (8,342,378 bytes, SHA-256 `9fe04e6cadf503af01b300f1ca8212162bf541638408b984957e2b4ea2a3f3fc`). Local game still has `1.34.7-beta1`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred); watch for antarek's follow-up with `/bt checkup` lines; resume PTR review only when owner requests.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat. Unrelated `CLAUDE.md` edit stays out of commits.
@@ -10,6 +10,10 @@
 - The owner checked the scroll beta in game and approved full validation, stable packaging, publication on GitHub and CurseForge, and a reply to the original CurseForge commenter. Confirmed all 169 beta ZIP contents matched the source before promotion. Stable edits touch only the five version and release-note files. Full release suite (mocked Lua 5.1): **4,962 PASS / 0 FAIL** (`docs/reviews/1.34.7-full-suite.txt`). GitHub preflight found no open issues. Reviewed closed issues #16, #15, #13, and #9 and their previous release replies. No blockers for this release.
 
 - Stable ZIP: **169 files**, **8,342,378 bytes**, SHA-256 `9fe04e6cadf503af01b300f1ca8212162bf541638408b984957e2b4ea2a3f3fc`. Canonical preflight compiled 66 Lua modules, audited 11 client locales and checked all 10 patch-note entries. Build receipt `_releases/receipts/BuffTap-1.34.7-build.json`.
+
+- Pushed `main` and `v1.34.7` at `c00f235bea00433ddc795d49884435f56af7146a`, excluding `CLAUDE.md`. [GitHub release](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.7) ID `490180940`, asset `911455382`. [CurseForge file 10472478](https://www.curseforge.com/wow/addons/bufftap/files/10472478) submitted as Release for `1.60.1` with Embedded `LibDBIcon-1.0` and automatic publication. Latest observed status Under Review. Both hosted ZIPs matched the stable package by SHA-256. Receipts `_releases/receipts/BuffTap-1.34.7-github.json` and `_releases/receipts/BuffTap-1.34.7-curseforge.json`.
+
+- Replied as Hitshade to `user_g9r9fh7vh16i2mbm` on the [BuffTap CurseForge comments page](https://www.curseforge.com/wow/addons/bufftap/comments). Verified the reply under their stat-scroll suggestion. Thanked them and pointed them to Consumables, Utility, Choose, Scrolls, and In bags only. Archived as `_curseforge/archive-replies/reply-user_g9r9fh7vh16i2mbm-1.34.7.txt`.
 
 ## 1.34.7-beta1 Stat scrolls (Codex)
 
