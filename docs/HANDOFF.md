@@ -1,6 +1,6 @@
 ## Active Baton
 - **Active owner:** Codex | **Base:** `v1.34.7` (`c00f235`) | **Target:** stable `1.34.8`
-- **Current goal:** Stable publication and original CurseForge reply authorized on full-suite success. Custom items deferred. Forever 1.60.2 PTR review remains paused.
+- **Current goal:** GitHub stable release live. CurseForge upload verified and under review for automatic publication. Reply to Drakamas posted. Custom items deferred. Forever 1.60.2 PTR review remains paused.
 - **Latest artifact:** stable `_releases/BuffTap-1.34.8.zip` (8,343,568 bytes, SHA-256 `7b3c7086a2576af41c0f8b858639c53bb2825cc76ed153fb3b31aeaaccd9a451`). Installed game build is `1.34.8-beta2`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred); watch for antarek's follow-up with `/bt checkup` lines; resume PTR review only when owner requests.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat. Unrelated `CLAUDE.md` edit stays out of commits.
@@ -10,6 +10,10 @@
 - Owner approved full validation, stable publication on GitHub and CurseForge, and a reply to Drakamas. All 169 beta2 ZIP entries matched source before promotion. Stable promotion changed the five version and notes files. Full release suite reran from the start and passed **4,965 PASS / 0 FAIL** (mocked Lua 5.1, `docs/reviews/1.34.8-full-suite.txt`). GitHub preflight found no open issues and reviewed the most recent closed issues and replies. The first run found a picker test that expected Equipment rows before expanding the new category. Updated the test to expand Equipment and verify both item labels. Focused Equipment checks passed 26/26. Initial attempt saved as `_releases/betas/1.34.8-first-suite-attempt.txt`.
 
 - Canonical stable build compiled 66 Lua modules and audited 11 client locales. ZIP: **169 files**, **8,343,568 bytes**, SHA-256 `7b3c7086a2576af41c0f8b858639c53bb2825cc76ed153fb3b31aeaaccd9a451`. Receipt `_releases/receipts/BuffTap-1.34.8-build.json`.
+
+- Pushed `main` and `v1.34.8` at `ec6b554a0b1da5b144d9e1177e1fd90e320a645d`. [GitHub release](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.8) ID `490422523`, asset `912627248`. [CurseForge file 10480633](https://www.curseforge.com/wow/addons/bufftap/files/10480633), Release for `1.60.1` with Embedded `LibDBIcon-1.0` and automatic publication. Latest observed status Under Review. Both hosted ZIPs matched the stable package by SHA-256. Receipts `_releases/receipts/BuffTap-1.34.8-github.json` and `_releases/receipts/BuffTap-1.34.8-curseforge.json`.
+
+- Posted and verified the reply to `Drakamas` under the original [CurseForge comment](https://www.curseforge.com/wow/addons/bufftap/comments). Thanked them and gave the path to Alcohol, with the In bags only tip. Archived as `_curseforge/archive-replies/reply-Drakamas-1.34.8.txt`.
 
 ## 1.34.8-beta2 Rumsey Rum Light and Dark (Codex)
 
