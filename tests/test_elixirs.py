@@ -113,3 +113,67 @@ B.db.supplyCustom={}; B.db.supplyX=0; B.db.supplyEffectStyle='soft'; B.db.picker
 local ok,why=B:ImportSettings(text); assert(ok~=false,'import '..tostring(why))
 assert(B.db.supplyCustom[1]==4306,'tracked items'); assert(B.db.supplyX==123 and B.db.supplyEffectStyle=='pulse','look'); assert(B.db.pickerBagsOnly==false,'bags filter')""")
 test('Live Supplies icon can pulse',"""local B=BuffTap; B.db.supplyAnywhere=true; B:CreateSupplyBadge(); assert(B.supplyBadge.pulseAnimation,'pulse group')""")
+
+test('Stat scrolls require a tick and use an exact self-targeted rank', """local B=BuffTap
+stock(954,8118); stock(10310,12179); stock(1181,8112); consumables('utility')
+refresh(); assert(not B.action, 'legacy Utility must never auto-enable a new scroll')
+B:ToggleElixir(954); B:ToggleElixir(10310)
+local settings=B:EditorSettings('consumables')
+assert(not B:ElixirTicked(B:ElixirFamilyFor(954),settings))
+assert(B:ElixirTicked(B:ElixirFamilyFor(10310),settings))
+refresh(); assert(B.action and B.action.itemID==10310 and B.button.attrs.unit=='player')
+B:ToggleElixir(1181); assert(B:ElixirTicked(B:ElixirFamilyFor(10310),settings),'unrelated stat stays selected')
+bags[10310]=0; B:InvalidateConsumables(); refresh(); assert(B.action and B.action.itemID==1181,'no lower-rank substitution')
+""")
+
+test('Scroll blockers apply through expiry; distinct buffs and weaker ranks remain eligible', """local B=BuffTap
+consumables('utility'); stock(10310,12179); B:ToggleElixir(10310)
+aura('player',8118,'Strength',900,1800); refresh(); assert(B.action and B.action.itemID==10310)
+aura('player',11405,'Greater Strength',20,3600); refresh(); assert(not B.action)
+local f=B:ElixirFamilyFor(10310)
+local missing,state,_,_,wake=B:ConsumableFamilyState(f,B:GetAuras('player',false))
+assert(not missing and state=='overlapping buff' and wake>20)
+auras.player=nil; aura('player',11334,'Greater Agility',900,3600); refresh(); assert(B.action and B.action.itemID==10310)
+auras.player=nil; B:ToggleElixir(954); stock(954,8118)
+aura('player',12179,'Strength',20,1800); refresh(); assert(not B.action,'preserve better scroll through expiry')
+auras.player=nil; refresh(); assert(B.action and B.action.itemID==954)
+""")
+
+test('Class buff and armor overlaps use precise aura IDs in either reminder mode', """local B=BuffTap
+consumables('utility'); B.db.consumableModes.utility='manual'; UnitInVehicle=function() return false end
+for _,case in ipairs({{10308,12176,23028},{10306,12177,27681},{10307,12178,21564},{10305,12175,1250920}}) do
+  local id,spell,other=unpack(case); stock(id,spell); B:ToggleElixir(id)
+  aura('player',other,'Class or elixir aura',3,1800); refresh()
+  assert(#B.manualConsumableEntries==0,id)
+  auras.player=nil; aura('player',1250931,'Greater Fortitude elixir',900,1800); refresh()
+  assert(#B.manualConsumableEntries==1 and B.manualConsumableEntries[1].item.id==id,id)
+  local button=B.manualConsumableButtons[1]
+  assert(button.attrs.unit=='player' and button.attrs.item=='item:'..id,id)
+  B:ToggleElixir(id); auras.player=nil
+end
+""")
+
+test('Utility Scrolls groups 24 ranks, collapses, and stays searchable', """local B=BuffTap
+B.db.pickerBagsOnly=false; B:Options(); B:ChooseConsumable(B:ConsumableFamily('utility'))
+local f=B.itemPicker; local heading=f.rows[1].categoryHeader
+assert(heading:IsShown() and heading:GetText()=='+  Scrolls (24)')
+heading:GetScript('OnClick')(heading)
+assert(heading:GetText()=='-  Scrolls (24)')
+for i,id in ipairs({3012,1477,4425,10309,955,2290}) do assert(f.rows[i+1].itemID==id,id) end
+heading:GetScript('OnClick')(heading)
+f.search:SetText('scroll of strength'); f.search:GetScript('OnTextChanged')(f.search)
+for i,id in ipairs({954,2289,4426,10310}) do assert(f.rows[i].itemID==id,id) end
+f.search:SetText('scrolls'); f.search:GetScript('OnTextChanged')(f.search); assert(f.rows[1].itemID==3012 and f.rows[4].itemID==10309)
+f.search:SetText(''); f.search:GetScript('OnTextChanged')(f.search); assert(heading:GetText()=='+  Scrolls (24)')
+assert(B:FindSettings('scroll of strength')[1].entry.id=='cons.scrolls')
+assert(B:SettingsDestinationAnchor(B:FindSettings('scrolls')[1].entry)==B.options.consumableRows[4].prev)
+""")
+
+test('The French scroll category is searchable in the picker and settings', """local B=BuffTap
+stock(10310,12179); items[10310].name='Parchemin de force IV'
+B.db.pickerBagsOnly=false; B:Options(); B:ChooseConsumable(B:ConsumableFamily('utility'))
+local f=B.itemPicker
+assert(f.rows[1].categoryHeader:GetText()=='+  Parchemins (24)')
+f.search:SetText('parchemin de force'); f.search:GetScript('OnTextChanged')(f.search); assert(f.rows[1].itemID==10310)
+assert(B:FindSettings('parchemins')[1].entry.id=='cons.scrolls')
+""",locale='frFR')

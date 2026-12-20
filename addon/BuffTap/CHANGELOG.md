@@ -1,3 +1,11 @@
+# BuffTap 1.34.7
+
+- Add 24 opt-in stat scroll items to the Utility checklist, grouped by stat and rank. Preserve the existing setup, specialization, click, and keybind behavior.
+- Resolve scrolls to their exact self-targeted item action. Suppress reminders while a higher scroll rank or a recognized overlapping class buff, elixir, or Juju is up.
+- Add a collapsible Scrolls group and a Settings Search shortcut to the Utility chooser.
+
+- Full release suite (mocked Lua 5.1): 4,962 passed, 0 failed. The owner also checked the picker in game on beta1.
+
 # BuffTap 1.34.6
 
 - Gate the Sleeping Bag XP reminder and sound on a verified carried Cozy Sleeping Bag. Refresh on bag updates so bank deposits and withdrawals are reflected. Camp Benefits remain independent.

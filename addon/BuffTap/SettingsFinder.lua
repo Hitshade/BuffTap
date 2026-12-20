@@ -92,6 +92,7 @@ add("cons.food",5,nil,"Food","consumableRows.1","food type strength agility stam
 add("cons.flask",5,nil,"Flask","consumableRows.2","flask type health mana spell resistance stamina stat filter where location dungeon raid group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
 add("cons.elixir",5,nil,"Elixirs","consumableRows.3","elixir where location dungeon raid auto manual choose multiple",nil,nil)
 add("cons.utility",5,nil,"Utility","consumableRows.4","utility equipment censer headmaster where location choose multiple",nil,nil)
+add("cons.scrolls",5,nil,"Scrolls","consumableRows.4.prev","scroll stat buff scrolls agility armor protection intellect spirit stamina strength",nil,nil)
 add("cons.retry",5,nil,"Retry reminders","consumeRetry","consumable retry restore",nil,nil)
 add("sup.enable",15,nil,"Enable supply warnings","supplyEnable","stock ammo arrows bullets reagent",nil,nil)
 add("sup.icon",15,nil,"Reminder icon","supplyShowIcon","stock display",nil,nil)
@@ -479,10 +480,15 @@ local function buildDataTerms()
  put("weap.main","create conjure make firestone spellstone stones warlock mage scroll imbue")
  put("weap.coating","create conjure make firestone spellstone auto automatic best")
  local byFamily={food={},flask={},elixir={},utility={}}
+ local scrolls={}
  for _,family in ipairs(B.ConsumableFamilies or {}) do
   local group=family.key=="food" and "food" or family.key=="flask" and "flask" or tostring(family.key):match("^elixir") and "elixir" or "utility"
-  for _,item in ipairs(family.items or {}) do if item.name then local list=byFamily[group]; list[#list+1]=item.name end end
+  for _,item in ipairs(family.items or {}) do
+   if item.name then local list=byFamily[group]; list[#list+1]=item.name end
+   if family.key=="utility" and item.scrollRank then scrolls[#scrolls+1]=item.name end
+  end
  end
+ put("cons.scrolls",nameTerms(scrolls))
  for group,list in pairs(byFamily) do
   local text=nameTerms(list)
   put("cons."..group,text); put("sup.add",text); put("sup.stock",text)
@@ -515,7 +521,8 @@ function B:FindSettings(query)
   self.settingsIndex={}
   for _,e in ipairs(registry) do
    local prefix=e.id:match("^([^.]+)")
-   local section=prefix=="thanks" and "Solo thanks" or prefix=="requests" and "Buff requests" or (e.tab==9 and "Conveniences")
+   local section=prefix=="thanks" and "Solo thanks" or prefix=="requests" and "Buff requests"
+     or e.id=="cons.scrolls" and "Utility" or (e.tab==9 and "Conveniences")
    local path=L(pages[e.tab])..(e.view and " > "..L(views[e.view] or e.view) or section and " > "..L(section) or "")
    local anchor=resolve(e.anchor); local help=anchor and anchor.searchTitle
    local groupedTerms=""

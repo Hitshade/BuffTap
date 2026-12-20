@@ -101,7 +101,10 @@ function B:ElixirTicked(child,settings)
   local chosen=self:ConsumableChoiceID(parent,settings)
   if not chosen and not parent.explicitChoice then
     -- Old "Auto" choice: the first supported item carried counts until something is ticked.
-    for _,item in ipairs(parent.items or {}) do if not item.equippedSlot and self:ConsumableCount(item.id)>0 then chosen=item.id; break end end
+    for _,item in ipairs(parent.items or {}) do
+      -- Newly supported scrolls always require an explicit tick, even in older profiles.
+      if not item.equippedSlot and not item.scrollRank and self:ConsumableCount(item.id)>0 then chosen=item.id; break end
+    end
   end
   return child.items[1].id==chosen
 end
@@ -519,6 +522,7 @@ function B:ConsumableChecklistExplanation(parent,settings)
     local missing,state=self:ConsumableFamilyState(child,auras)
     local category,label
     if missing==nil then category,label="unknown",self:Text("buff state unknown")
+    elseif state=="overlapping buff" then category,label="paused",self:Text("Overlapping buff active")
     elseif missing==false then category,label="active",self:Text("active")
     elseif child.items and child.items[1] and not self:ConsumableEquipped(child.items[1]) then category,label="paused",self:Text("not equipped")
     elseif effectPaused then category,label="paused",self:Text("effect not detected; use Retry reminders")
@@ -542,8 +546,20 @@ end
 
 function B:ConsumableFamilyState(family,auras)
   if not family or type(auras)~="table" then return nil,"aura state unavailable" end
+  local now=GetTime()
+  if family.blockedAuraIDs then
+    local blocked,lastExpiry=false,nil
+    for _,aura in ipairs(auras) do
+      if A.Number(aura.spellId) and family.blockedAuraIDs[aura.spellId] then
+        blocked=true
+        local expiry=aura.expirationTime
+        if A.Number(expiry) and expiry>now then lastExpiry=math.max(lastExpiry or 0,expiry) end
+      end
+    end
+    if blocked then return false,"overlapping buff",0,nil,lastExpiry and lastExpiry-now+0.1 end
+  end
   local names,ids=familyCoverage(self,family)
-  local now=GetTime(); local matched=false; local anySafe=false
+  local matched=false; local anySafe=false
   local shownThreshold=0; local bestRemaining=nil; local latestCrossing=nil
   local configured=self:ConsumableThreshold(family)
   for _,aura in ipairs(auras) do

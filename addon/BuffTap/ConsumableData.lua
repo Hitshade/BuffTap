@@ -324,7 +324,7 @@ function B.MakeChecklist(parent,prefix,lines,sharedLines)
   parent.children={}
   for _,item in ipairs(parent.items) do
     local covers={}
-    for _,id in ipairs(item.line and lines[item.line] or {item.id}) do
+    for _,id in ipairs(item.line and not item.scrollRank and lines[item.line] or {item.id}) do
       for _,aura in ipairs(byID[id] and byID[id].auraIDs or {}) do covers[#covers+1]=aura end
     end
     -- Shared lines (Magical Awareness): any carried source item can refresh the one buff.
@@ -334,7 +334,8 @@ function B.MakeChecklist(parent,prefix,lines,sharedLines)
       for _,id in ipairs(lines[item.line]) do if id~=item.id and byID[id] then sources[#sources+1]=byID[id] end end
     end
     local child={key=prefix..item.id,name=item.name,hidden=true,parent=parent,thresholdKey=parent.key,
-      defaultSeconds=parent.defaultSeconds,pendingSeconds=2,auraSpellIDs=covers,items=sources,line=item.line}
+      defaultSeconds=parent.defaultSeconds,pendingSeconds=2,auraSpellIDs=covers,items=sources,line=item.line,
+      blockedAuraIDs=item.blockedAuraIDs}
     parent.children[#parent.children+1]=child
     B.ChecklistChildren[#B.ChecklistChildren+1]=child
     B.ConsumableFamilies[#B.ConsumableFamilies+1]=child
@@ -393,7 +394,57 @@ do
       item.auraIDs={item.useSpell}; utility.items[#utility.items+1]=item
       if item.equippedSlot then B.EquipmentBuffItems[item.id]=item end
     end
+    -- Forever 1.60.1.71091 ItemXItemEffect, ItemEffect, and SpellEffect. All
+    -- four ranks of each stat apply a 30-minute aura. The same-stat elixir
+    -- exclusions are explicit so max-health potions and Well Fed stay separate.
+    local scrolls={
+      {name="Agility",line="agility",ranks={{3012,8115,5},{1477,8116,9},{4425,8117,13},{10309,12174,17}},
+        extraElixirs={250328,250350}},
+      {name="Intellect",line="intellect",ranks={{955,8096,4},{2290,8097,8},{4419,8098,12},{10308,12176,16}},
+        extraElixirs={250328,250337,13447},buff="intellect",otherAuras={16327}},
+      {name="Protection",stat="Armor",line="defense",ranks={{3013,8091,60},{1478,8094,120},{4421,8095,180},{10305,12175,240}},
+        extraElixirs={250329}},
+      {name="Spirit",line="spirit",ranks={{1181,8112,3},{1712,8113,7},{4424,8114,11},{10306,12177,15}},
+        extraElixirs={250338,13447,250348},buff="spirit"},
+      {name="Stamina",line="stamina",ranks={{1180,8099,4},{1711,8100,8},{4422,8101,12},{10307,12178,16}},
+        extraElixirs={13453},buff="fortitude"},
+      {name="Strength",line="strength",ranks={{954,8118,5},{2289,8119,9},{4426,8120,13},{10310,12179,17}},
+        extraElixirs={13453,250350,250351},otherAuras={16323}},
+    }
+    local utilityLines={firewater={246948,12820},magical_awareness={281371,275730},zanza={20079,20080,20081}}
+    for group,scroll in ipairs(scrolls) do
+      local conflictingItems={}
+      for _,id in ipairs(ELIXIR_LINES[scroll.line] or {}) do conflictingItems[id]=true end
+      for _,id in ipairs(scroll.extraElixirs) do conflictingItems[id]=true end
+      local conflicts={}
+      for _,item in ipairs(elixir.items) do
+        if conflictingItems[item.id] then
+          for _,spellID in ipairs(item.auraIDs) do conflicts[spellID]=true end
+        end
+      end
+      for _,spellID in ipairs(scroll.otherAuras or {}) do conflicts[spellID]=true end
+      if scroll.buff then
+        for _,buff in ipairs(B.Buffs) do
+          if buff.coverageFamily==scroll.buff then
+            for _,spellID in ipairs(buff.ranks) do conflicts[spellID]=true end
+          end
+        end
+      end
+      local line={}
+      utilityLines["scroll-"..scroll.line]=line
+      for rank,data in ipairs(scroll.ranks) do
+        local id,spellID,amount=unpack(data)
+        local blockers={}
+        for auraID in pairs(conflicts) do blockers[auraID]=true end
+        for stronger=rank+1,#scroll.ranks do blockers[scroll.ranks[stronger][2]]=true end
+        local name="Scroll of "..scroll.name..({""," II"," III"," IV"})[rank]
+        local note=("+%d %s for 30 min."):format(amount,scroll.stat or scroll.name)
+        utility.items[#utility.items+1]={id=id,useSpell=spellID,auraIDs={spellID},name=name,note=note,
+          scrollGroup=group,scrollRank=rank,blockedAuraIDs=blockers}
+        line[#line+1]=id
+      end
+    end
     for _,item in ipairs(utility.items) do displayMetadata(item,"utility") end
-    B.UtilityFamilies=B.MakeChecklist(utility,"utility:",{firewater={246948,12820},magical_awareness={281371,275730},zanza={20079,20080,20081}},{magical_awareness=true})
+    B.UtilityFamilies=B.MakeChecklist(utility,"utility:",utilityLines,{magical_awareness=true})
   end
 end

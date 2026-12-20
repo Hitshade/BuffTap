@@ -4,6 +4,8 @@
 local _,B=...
 local function load()
 B.Locales["zhCN"]={
+  ["Scrolls"]="卷轴",
+  ["Overlapping buff active"]="已有冲突的增益效果",
   ["On me"]="对自己",
   ["Follow my role"]="按我的职责",
   ["Always include me"]="始终包括我",

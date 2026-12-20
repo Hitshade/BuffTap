@@ -4,6 +4,8 @@
 local _,B=...
 local function load()
 B.Locales["itIT"]={
+  ["Scrolls"]="Pergamene",
+  ["Overlapping buff active"]="Potenziamento incompatibile attivo",
   ["On me"]="Su di me",
   ["Follow my role"]="Segui il mio ruolo",
   ["Always include me"]="Includimi sempre",

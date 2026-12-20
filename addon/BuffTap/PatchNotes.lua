@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.7",title="Stat scroll reminders",items={
+  "Find stat scrolls under Consumables > Utility > Choose. Expand Scrolls and tick the rank you carry.",
+  "Scroll reminders wait while a stronger scroll or a known overlapping buff is active."}},
  {version="1.34.6",title="Sleeping bag reminders follow your bags",items={
   "The Sleeping Bag XP reminder hides when you leave your Cozy Sleeping Bag in the bank. It can return as soon as you carry the bag again."}},
  {version="1.34.5",title="Buff rank upgrades and a compact Group check",items={
@@ -47,9 +50,6 @@ B.PatchNotes={
   "Share confirmed gaps. Click Report to party or Report to raid to send a fresh check to group chat. Players whose buffs can’t be read are shown as unavailable and left out of the report.",
   "Open it when you need it. Type /bt check or Ctrl-click the minimap button. Drag the title bar to move the window. Under Conveniences > Group check, you can choose when it opens automatically or enable Open on ready check for party leaders, raid leaders, and raid assists. The window is available while grouped and closes when combat starts.",
   "Thanks to Ollv3 and Fastpoke for helping shape the replacement for the old party coverage window."}},
- {version="1.32.15",title="Poisons while stealthed",items={
-  "Applying a poison does not break Rogue Stealth, so BuffTap now offers missing or expiring poisons while you are stealthed. Other protections still apply: oils, stones, buffs and consumables stay paused in Stealth, and nothing is offered in combat.",
-  "Thanks to mexyn, whose request to see poison reminders in Stealth led us to check whether poisons could be applied there."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

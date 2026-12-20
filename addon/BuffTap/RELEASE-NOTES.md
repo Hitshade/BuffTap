@@ -1,3 +1,7 @@
+# BuffTap 1.34.7
+
+Open **Consumables → Utility → Choose** and expand **Scrolls** to pick a stat scroll. Turn off **In bags only** to browse ranks you don't currently carry. You can choose one rank per stat. Scroll reminders wait for recognized competing buffs to expire, and each choice works with your existing Utility reminder mode.
+
 # BuffTap 1.34.6
 
 The Sleeping Bag XP reminder now hides while your Cozy Sleeping Bag is in the bank and can return when you take it out. Camp Benefits has its own reminder.

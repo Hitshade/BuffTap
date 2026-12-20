@@ -1,9 +1,26 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** `v1.34.5` (`dbeae45`) | **Target:** stable `1.34.6`
-- **Current goal:** Stable release published on GitHub and approved on CurseForge. Replied to the original commenter. Forever 1.60.2 PTR review remains paused.
-- **Latest artifact:** stable `_releases/BuffTap-1.34.6.zip` (8340310 bytes, SHA-256 `f2ba825bba71d791e28451cf2d5acbe6f3e798466a4ef5776c5f446727b9adae`). Installed beta `_releases/betas/BuffTap-1.34.6-beta1.zip`.
+- **Active owner:** Codex | **Base:** `v1.34.6` (`d0f6a0a`) | **Target:** stable `1.34.7`
+- **Current goal:** Owner approved publication after the full suite passes. Forever 1.60.2 PTR review remains paused.
+- **Latest artifact:** stable `_releases/BuffTap-1.34.7.zip` (8,342,378 bytes, SHA-256 `9fe04e6cadf503af01b300f1ca8212162bf541638408b984957e2b4ea2a3f3fc`). Local game still has `1.34.7-beta1`.
 - **Follow-ups:** future raid-leader requirements window (see Deferred); watch for antarek's follow-up with `/bt checkup` lines; resume PTR review only when owner requests.
 - **Do NOT touch:** weapon enhancement checks, whisper reports, addon-message sharing, keeping the window visible in combat. Unrelated `CLAUDE.md` edit stays out of commits.
+
+## 1.34.7 stable release (Codex)
+
+- The owner checked the scroll beta in game and approved full validation, stable packaging, publication on GitHub and CurseForge, and a reply to the original CurseForge commenter. Confirmed all 169 beta ZIP contents matched the source before promotion. Stable edits touch only the five version and release-note files. Full release suite (mocked Lua 5.1): **4,962 PASS / 0 FAIL** (`docs/reviews/1.34.7-full-suite.txt`). GitHub preflight found no open issues. Reviewed closed issues #16, #15, #13, and #9 and their previous release replies. No blockers for this release.
+
+- Stable ZIP: **169 files**, **8,342,378 bytes**, SHA-256 `9fe04e6cadf503af01b300f1ca8212162bf541638408b984957e2b4ea2a3f3fc`. Canonical preflight compiled 66 Lua modules, audited 11 client locales and checked all 10 patch-note entries. Build receipt `_releases/receipts/BuffTap-1.34.7-build.json`.
+
+## 1.34.7-beta1 Stat scrolls (Codex)
+
+- CurseForge request for Scroll of Strength, Scroll of Spirit, and similar items. Added ranks I–IV of Agility, Intellect, Protection, Spirit, Stamina, and Strength. Compared the [Forever scroll catalog](https://www.60.tools/items/consumables/scrolls) against archived Forever 1.60.1.71091 ItemXItemEffect, ItemEffect, SpellEffect and spell durations. All 24 on-use spell IDs apply a 30-minute targeted aura. Excluded Mage weapon imbues, offensive scrolls, and special group/event scrolls from personal stat reminders.
+- [Icy Veins Forever stacking guide](https://www.icy-veins.com/wow-forever/fury-warrior-melee-dps-consumables-consumables), [Wowhead Forever consumables guide](https://www.wowhead.com/forever/guide/consumables-elixirs-stacking-overview-guide), and [ONN Forever consumables guide](https://www.oraclenewsnetwork.com/guides/consumables-and-buffs) support same-stat overlap. Suppress scrolls for recognized competing elixirs, the matching Juju effects for Strength/Intellect, and the single/group Intellect, Spirit, and Fortitude buffs. Preserve readable stronger scroll ranks until expiry. Food and direct maximum-health effects are separate. Server stacking with totems, camp bonuses, and other special buffs still awaits live verification.
+- Utility picker has a collapsible Scrolls heading, rank order within each stat, item and category search, and a localized Settings Search link to the Utility Choose button. One tick per stat in the existing setup/spec scope. Existing legacy Utility Auto does not tick scrolls; both reminder modes use the exact selected scroll on the player.
+- GitHub triage found no open issues. Latest issue #16 is closed with a previous-release reply. Focused mocked Lua 5.1 regressions: **423 PASS / 0 FAIL** (`_releases/betas/BuffTap-1.34.7-beta1-focused.txt`). Includes exact item selection, competing aura checks in Click and Keybind, localized search, layout, and setup tests. Full release suite and live consumption/stacking checks are pending. No external reply or publication for this beta.
+
+- Preflight compiled 66 Lua modules and passed the audit for 11 client locales. Packaged **169 files**, **8,342,350 bytes**, SHA-256 `37bad3be8f2fb20fc5eafb5b8ee4ea21283331056e5d141362442df8ac0e2721`. Receipt `_releases/betas/BuffTap-1.34.7-beta1-receipt.json`.
+
+- Installed over stable `1.34.6` in `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. All 169 files verified byte for byte and TOC confirms `1.34.7-beta1`. Backup `_releases/betas/installed-before-1.34.7-beta1-20261220-105721.zip`; receipt `_releases/betas/BuffTap-1.34.7-beta1-installed.json`. WTF and SavedVariables untouched. Source, locales, release notes, and focused regression tests remain local and uncommitted.
 
 ## 1.34.6 stable release (Codex)
 
@@ -12,6 +29,8 @@
 - Pushed `main` and `v1.34.6` at `d0f6a0abe8d980473cfd059cdcbe2a73730b26f4`, excluding `CLAUDE.md`. [GitHub release](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.6) ID `489274777`, asset `906873688`. [CurseForge file 10446619](https://www.curseforge.com/wow/addons/bufftap/files/10446619) submitted as Release for `1.60.1` with Embedded `LibDBIcon-1.0` and automatic publication. CurseForge progressed from Under Review to Processing to Approved. Both downloads matched the local ZIP by SHA-256. Receipts `_releases/receipts/BuffTap-1.34.6-github.json` and `_releases/receipts/BuffTap-1.34.6-curseforge.json`.
 
 - Replied as Hitshade to `user_2ah7snz09jll7yv5` on the [BuffTap CurseForge comments page](https://www.curseforge.com/wow/addons/bufftap/comments), verified under their original food/flask/camping comment. Explained Hide when out of stock for Click, existing Keybind behavior, and thanked them for inspiring automatic Sleeping Bag XP hiding. Archived as `_curseforge/archive-replies/reply-user_2ah7snz09jll7yv5-1.34.6.txt`.
+
+- Installed the published stable ZIP over `1.34.6-beta1` in `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. Verified all 169 files byte for byte and confirmed TOC version `1.34.6`. Backup `_releases/betas/installed-before-1.34.6-20261219-120901.zip`, receipt `_releases/receipts/BuffTap-1.34.6-installed.json`. `WTF` and SavedVariables untouched.
 
 ## 1.34.6-beta1 Sleeping Bag XP inventory gate (Codex)
 

@@ -4,6 +4,8 @@
 local _,B=...
 local function load()
 B.Locales["ruRU"]={
+  ["Scrolls"]="Свитки",
+  ["Overlapping buff active"]="Действует несовместимый эффект",
   ["On me"]="На меня",
   ["Follow my role"]="По моей роли",
   ["Always include me"]="Всегда включать меня",

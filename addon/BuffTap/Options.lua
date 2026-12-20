@@ -2357,6 +2357,8 @@ function B:UpdateConsumablePicker()
   local selected=self:ConsumableChoiceID(family,settings)
   local typed=self:ConsumableAutoTypeApplies(family)
   local elixirs=family.children==B.ElixirFamilies
+  local utility=family.key=="utility"
+  local scrollsMatch=query=="scrolls" or query==L("Scrolls"):lower()
   if typed then
     f.categoryChoices=self:ConsumableAutoTypeChoices(family)
     f.category:SetText(L("Auto type: %s",self:ConsumableAutoTypeName(self:ConsumableAutoType(family,settings))))
@@ -2385,21 +2387,39 @@ function B:UpdateConsumablePicker()
         categoryMatch=f.categoryKey=="all"
         for _,key in ipairs(item.displayCategories or {}) do if key==f.categoryKey then categoryMatch=true end end
       end
-      if categoryMatch and (query=="" or name:lower():find(query,1,true) or item.name:lower():find(query,1,true) or tostring(item.id):find(query,1,true)) then
-        list[#list+1]={id=item.id,name=name,count=count,note=item.note,benefitShort=item.benefitShort,icon=item.icon,equippedSlot=item.equippedSlot,categories=item.displayCategories}
+      if categoryMatch and (query=="" or (item.scrollRank and scrollsMatch) or name:lower():find(query,1,true)
+        or item.name:lower():find(query,1,true) or tostring(item.id):find(query,1,true)) then
+        list[#list+1]={id=item.id,name=name,count=count,note=item.note,benefitShort=item.benefitShort,icon=item.icon,
+          equippedSlot=item.equippedSlot,categories=item.displayCategories,scrollGroup=item.scrollGroup,scrollRank=item.scrollRank}
       end
     end
   end
   table.sort(list,function(a,b)
+    if a.scrollGroup~=b.scrollGroup then return (a.scrollGroup or math.huge)<(b.scrollGroup or math.huge) end
+    if a.scrollGroup then return a.scrollRank<b.scrollRank end
     if not typed and not elixirs and (a.count>0)~=(b.count>0) then return a.count>0 end
     if a.name==b.name then return a.id<b.id end
     return a.name:lower()<b.name:lower()
   end)
   local matchingCount=#list
-  if (typed or elixirs) and query=="" then
+  if (typed or elixirs or utility) and query=="" then
     f.collapsedTypes=f.collapsedTypes or {}
     local collapsed=f.collapsedTypes[family.key] or {}
     f.collapsedTypes[family.key]=collapsed
+    if utility and collapsed.scrolls==nil then collapsed.scrolls=true end
+  end
+  if utility and query=="" and list[1] and list[1].scrollGroup then
+    local count=0
+    for _,item in ipairs(list) do
+      if not item.scrollGroup then break end
+      count=count+1
+    end
+    local closed=f.collapsedTypes[family.key].scrolls
+    local grouped={{key="scrolls",caption=(closed and "+  " or "-  ")..L("Scrolls").." ("..count..")"}}
+    for i=closed and count+1 or 1,#list do grouped[#grouped+1]=list[i] end
+    list=grouped
+  elseif (typed or elixirs) and query=="" then
+    local collapsed=f.collapsedTypes[family.key]
     local activeType=typed and (not selected and self:ConsumableAutoType(family,settings) or "all") or f.categoryKey
     local categories={}
     for _,choice in ipairs(f.categoryChoices) do

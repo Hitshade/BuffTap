@@ -4,6 +4,8 @@
 local _,B=...
 local function load()
 B.Locales["deDE"]={
+  ["Scrolls"]="Schriftrollen",
+  ["Overlapping buff active"]="Konkurrierender Stärkungseffekt aktiv",
   ["On me"]="Für mich",
   ["Follow my role"]="Meiner Rolle folgen",
   ["Always include me"]="Mich immer einbeziehen",

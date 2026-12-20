@@ -4,6 +4,8 @@
 local _,B=...
 local function load()
 B.Locales["koKR"]={
+  ["Scrolls"]="두루마리",
+  ["Overlapping buff active"]="중복되는 강화 효과 적용 중",
   ["On me"]="나에게",
   ["Follow my role"]="내 역할 따르기",
   ["Always include me"]="항상 나 포함",
