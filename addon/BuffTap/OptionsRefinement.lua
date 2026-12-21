@@ -276,6 +276,51 @@ function B:BuildReminderEditor(parent,kind,ui)
   end
   self.optionsPreviews[kind]=self:CreateOptionsPreview(parent,kind,ui)
 end
+local MAIN_MACRO={name="BuffTap",alternate="BuffTap Bar",icon=136078,body="/click BuffTapActionButton LeftButton 1"}
+local NEARBY_MACRO={name="BuffTap Nearby",alternate="BT Nearby",icon=136065,body="/click BuffTapNearbyActionButton LeftButton 1"}
+
+local function createActionBarMacro(macro)
+  if A.Combat() then B.Print(B:Text("Settings are available after combat.")); return end
+  local unavailable=B:Text("Could not create the action-bar macro.")
+  if type(GetNumMacros)~="function" or type(GetMacroInfo)~="function" then B.Print(unavailable); return end
+  local limit=Constants and Constants.MacroConsts and Constants.MacroConsts.MAX_ACCOUNT_MACROS or 120
+  local ok,accountCount,characterCount=pcall(GetNumMacros)
+  if not ok or not A.Number(accountCount) or not A.Number(characterCount) then B.Print(unavailable); return end
+
+  local names={}
+  local function scan(first,last,accountWide)
+    for i=first,last do
+      local ok,name,_,body=pcall(GetMacroInfo,i)
+      if not ok or not A.Text(name) or not A.Public(body) then return false end
+      names[name:lower()]=true
+      if accountWide and type(body)=="string" and body:match("^%s*(.-)%s*$")==macro.body then
+        return true,name
+      end
+    end
+    return true
+  end
+
+  local read,name=scan(1,accountCount,true)
+  if not read then B.Print(unavailable); return end
+  if name then B.Print(B:Text("Find %s under General Macros (/macro) and drag it to your action bar.",name)); return true end
+  if accountCount>=limit then B.Print(B:Text("General Macros is full. Free a slot to create the BuffTap macro.")); return end
+  if not scan(limit+1,limit+characterCount,false) then B.Print(unavailable); return end
+
+  name=macro.name
+  if names[name:lower()] then
+    name=macro.alternate
+    local suffix=2
+    while names[name:lower()] do
+      name=macro.alternate.." "..suffix
+      suffix=suffix+1
+    end
+  end
+  local id=A.Call(CreateMacro,name,macro.icon,macro.body)
+  if not A.Number(id) or id<=0 then B.Print(unavailable); return end
+  B.Print(B:Text("Find %s under General Macros (/macro) and drag it to your action bar.",name))
+  return true
+end
+
 function B:BuildRefinedOptions(ui,tabs)
   local f=self.options; self.refinedUI=ui; f.refinedSliders={}; self.optionsPreviews={}
   -- Hide the old appearance composition, then reuse its existing controls and callbacks.
@@ -342,7 +387,26 @@ function B:BuildRefinedOptions(ui,tabs)
   f.soundCheck:Hide()
   ui.label(binding,"Default sounds for each category. Per-buff switches control whether they play.",26,-460,"GameFontDisableSmall",650)
   -- Quick access and the buff reminder position share one card: icons and reset on the first row, coordinates on the second.
-  section(ui,binding,"Quick access",12,-504,692,118); place(f.minimapCheck,binding,26,-544); place(f.brokerCheck,binding,200,-544)
+  section(ui,binding,"Quick access",12,-504,692,151); place(f.minimapCheck,binding,26,-544); place(f.brokerCheck,binding,200,-544)
+  f.nearbySeparateSlot=ui.check(binding,"Separate Nearby slot",26,-615,function(c)
+    if A.Combat() then c:SetChecked(B.db.nearbySeparateMacro==true); return end
+    B.db.nearbySeparateMacro=c:GetChecked()==true
+    B:RequestRefresh("Nearby action-bar slot",0); B:Options()
+  end)
+  ui.help(f.nearbySeparateSlot,"Separate Nearby slot","Use a second action-bar slot for Nearby. Turn this off to use your main binding for Nearby again if you have no Nearby key.")
+  f.actionBarMacroButton=ui.button(binding,"Create action-bar macro",278,-614,200,function() createActionBarMacro(MAIN_MACRO) end)
+  f.nearbyMacroButton=ui.button(binding,"Create Nearby macro",488,-614,200,function()
+    if A.Combat() then B.Print(B:Text("Settings are available after combat.")); return end
+    if not B:CreateNearbyMacroButton() then B.Print(B:Text("Could not create the action-bar macro.")); return end
+    if createActionBarMacro(NEARBY_MACRO) then
+      B.db.nearbySeparateMacro=true
+      B:RequestRefresh("Nearby action-bar slot",0); B:Options()
+    end
+  end)
+  T.PlaceCentered(f.actionBarMacroButton,278,-627)
+  T.PlaceCentered(f.nearbyMacroButton,488,-627)
+  ui.help(f.actionBarMacroButton,"Create action-bar macro","Adds your main BuffTap action to General Macros (/macro).")
+  ui.help(f.nearbyMacroButton,"Create Nearby macro","Only needed if you want a second button for Nearby on your action bar. This turns on Separate Nearby slot.")
   local interface=f.appearancePanes.interface
   section(ui,interface,"Interface",12,-12,692,516)
   ui.label(interface,"Accent colour",26,-62,"GameFontHighlightSmall",180)
@@ -964,6 +1028,7 @@ function B:UpdateRefinedOptions()
   self:UpdateNavStatus()
   local f=self.options; if not f or not f.appearancePanes then return end
   self:NormalizeVisualOptions()
+  f.nearbySeparateSlot:SetChecked(self.db.nearbySeparateMacro==true)
   local width,height=A.Call(UIParent.GetWidth,UIParent),A.Call(UIParent.GetHeight,UIParent)
   if A.Number(width) and A.Number(height) then f:SetScale(math.min(self.db.optionsScale,(width-32)/932,(height-32)/936)) end
   for _,s in ipairs(f.refinedSliders) do

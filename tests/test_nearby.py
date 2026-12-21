@@ -242,3 +242,45 @@ test('Nearby wheel clamps at both ends with the normal wheel binding',setup+"for
 test('Nearby wheel refuses combat changes',setup+"BuffTap.db.nearbyInCombat=false; for i=2,12 do BuffTap:TrackNearby('nameplate'..i) end; refresh(); combat=true; BuffTap.nearbyFrame.scripts.OnMouseWheel(BuffTap.nearbyFrame,-1); assert(BuffTap.nearbyOffset==0)")
 test('Scaled Nearby window stays where it is dropped',setup+"local f=BuffTap.nearbyFrame; local px,py; f.SetPoint=function(_,_,_,_,x,y) px,py=x,y end; f.GetEffectiveScale=function() return 2 end; f.GetCenter=function() return 400,300 end; f.dragHandle.scripts.OnDragStart(f.dragHandle); f.dragHandle.scripts.OnDragStop(f.dragHandle); assert(BuffTap.db.nearbyX==300 and BuffTap.db.nearbyY==100,'saved '..tostring(BuffTap.db.nearbyX)); assert(px==150 and py==50,'placed '..tostring(px))")
 test('Nearby sits under interface windows unless kept on top',setup+"local f=BuffTap.nearbyFrame; assert(f.strata=='LOW','default '..tostring(f.strata)); BuffTap.db.nearbyOnTop=true; BuffTap:UpdateNearbyWindow(); assert(f.strata=='DIALOG'); BuffTap.db.nearbyOnTop=false; BuffTap:UpdateNearbyWindow(); assert(f.strata=='LOW')")
+
+separate_macro = setup + """
+local B=BuffTap
+B.db.nearbySeparateMacro=true
+refresh()
+local btn=BuffTapNearbyActionButton
+assert(btn==B.nearbyMacroButton and btn.clicks[1]=='LeftButtonDown')
+assert(not B.action and not btn.attrs.type1)
+"""
+test('Nearby macro selects the same ready row as a dedicated binding and clears after clicking', separate_macro + """
+B.db.nearbyKeys={'PAD2'}
+B:UpdateNearbyWindow()
+local row=B:NearbyBindingRow()
+assert(row and bindings.PAD2==row:GetName()..':LeftButton')
+btn.scripts.PreClick(btn,'LeftButton',true)
+assert(btn.attrs.type1=='macro' and btn.attrs.macrotext==row.action.macroText)
+assert(B.nearbyCastAttempt.guid==row.action.targetGUID)
+btn.scripts.PostClick(btn,'LeftButton',true)
+assert(not btn.attrs.type1 and not btn.attrs.macrotext)
+""")
+
+test('Nearby macro fails closed for stale identity, disabled slot, or hidden rows', separate_macro + """
+local row=B:NearbyBindingRow(); local old=UnitGUID
+UnitGUID=function(u) return u==row.action.target and 'Player-Recycled' or old(u) end
+btn.scripts.PreClick(btn,'LeftButton',true); assert(not btn.attrs.type1)
+UnitGUID=old
+B.db.nearbySeparateMacro=false
+btn.scripts.PreClick(btn,'LeftButton',true); assert(not btn.attrs.type1)
+B.db.nearbySeparateMacro=true
+B.nearbyFrame:Hide()
+btn.scripts.PreClick(btn,'LeftButton',true); assert(not btn.attrs.type1)
+""")
+
+test('Nearby macro secure driver clears a prepared payload when it blocks', separate_macro + """
+btn.scripts.PreClick(btn,'LeftButton',true); assert(btn.attrs.type1=='macro')
+local clear=assert(loadstring('local self,newstate=...; '..btn.attrs['_onstate-nearbysafety']))
+btn.attrs['state-nearbysafety']='blocked'
+clear(btn,'blocked')
+assert(not btn.attrs.type1 and not btn.attrs.macrotext and not btn.attrs.spell and not btn.attrs.unit)
+btn.scripts.PreClick(btn,'LeftButton',true)
+assert(not btn.attrs.type1)
+""")

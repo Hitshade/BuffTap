@@ -1,3 +1,13 @@
+# BuffTap 1.34.9
+
+**Put BuffTap on the action bar.** Open **Customization → Binding & sound → Quick access** and choose **Create action-bar macro**. Open /macro and drag the macro named in chat from **General Macros** to the slot you want. It follows your regular BuffTap queue, including consumables set to **Keybind**.
+
+**Use two slots if you prefer.** Choose **Create Nearby macro** only if you want a second action-bar button for Nearby buffs and cleanses. Creating it turns on **Separate Nearby slot**, so your main macro and binding leave Nearby to the second input. Turn that option off to bring Nearby back into the main queue when you have no dedicated Nearby key. One macro is enough if you want everything on the main queue.
+
+**Bind a controller directly.** Use **Set binding**, then press and release the controller button you want. **Set Nearby key** still lets you give Nearby a dedicated keyboard or controller button.
+
+Thanks to **Trickerie** for asking for an action-bar macro for the Gamepad UI!
+
 # BuffTap 1.34.8
 
 Open **Consumables → Utility → Choose → Alcohol** to select Rumsey Rum Light, Dark, or Black Label. Turn off **In bags only** to see every option. Utility choices are grouped into collapsible sections. Choose one drink and one Blasted Lands buff for each setup. The reminder stays quiet while another recognized effect in that group is active.

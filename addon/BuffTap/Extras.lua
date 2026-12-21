@@ -607,10 +607,7 @@ function B:ApplyNearbyBinding()
     return
   end
   local keys=self.db and self.db.nearbyKeys or {}
-  local f=self.nearbyFrame; local target
-  if #keys>0 and f and f:IsShown() then
-    for _,row in ipairs(f.rows or {}) do if row:IsShown() and row.entry and row.action and row.action.ready~=false then target=row; break end end
-  end
+  local target=#keys>0 and self:NearbyBindingRow() or nil
   local signature=target and (target:GetName() or "").."|"..table.concat(keys,",") or ""
   if signature==(self.nearbyBindingSignature or "") then return end
   self.nearbyBindingSignature=signature; self.nearbyBoundRow=target
@@ -622,6 +619,7 @@ end
 local updateNearby=B.UpdateNearbyWindow
 function B:UpdateNearbyWindow(...)
   local a,b,c=updateNearby(self,...)
+  if self.db.nearbySeparateMacro==true and not self.nearbyMacroButton then self:CreateNearbyMacroButton() end
   self:ApplyNearbyBinding()
   return a,b,c
 end

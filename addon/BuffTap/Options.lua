@@ -1397,13 +1397,17 @@ function B:CaptureBinding(target)
     local bg=f:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.01,0.02,0.04,0.90)
     local logo=f:CreateTexture(nil,"ARTWORK"); logo:SetSize(88,88); logo:SetPoint("CENTER",0,78); logo:SetTexture(ICON_PATH)
     local hint=f:CreateFontString(nil,"OVERLAY",T.FontName("GameFontNormalLarge")); hint:SetPoint("CENTER",0,-8); hint:SetJustifyH("CENTER")
-    hint:SetText(L("Set BuffTap binding").."\n\n"..L("Press a key, middle/side mouse button, or scroll wheel").."\n"..L("Left/right click requires Shift, Ctrl, or Alt").."\n|cff8aa5b8"..L("Escape cancels").."|r")
+    local gamepadHint=f.EnableGamePadButton and ("\n"..L("Or press and release a controller button")) or ""
+    hint:SetText(L("Set BuffTap binding").."\n\n"..L("Press a key, middle/side mouse button, or scroll wheel")..gamepadHint.."\n"..L("Left/right click requires Shift, Ctrl, or Alt").."\n|cff8aa5b8"..L("Escape cancels").."|r")
     f.hint=hint; f.hintRest=(hint:GetText() or ""):match("^[^\n]*(.*)$") or ""
-    local function bind(key)
-      if A.Combat() then f:Hide(); return end
+    local function withModifiers(key)
       if IsShiftKeyDown() then key="SHIFT-"..key end
       if IsControlKeyDown() then key="CTRL-"..key end
       if IsAltKeyDown() then key="ALT-"..key end
+      return key
+    end
+    local function bind(key)
+      if A.Combat() then f:Hide(); return end
       local keys=B:NormalizeBindings({key})
       if #keys==0 then return end
       -- One key cannot drive both buttons: the newest choice wins and is removed from the other list.
@@ -1420,16 +1424,33 @@ function B:CaptureBinding(target)
     f:SetScript("OnKeyDown",function(_,key)
       if key=="ESCAPE" then f:Hide(); return end
       if key:find("SHIFT") or key:find("CTRL") or key:find("ALT") or key:find("META") then return end
-      bind(key)
+      bind(withModifiers(key))
     end)
     f:SetScript("OnMouseDown",function(_,btn)
       if (btn=="LeftButton" or btn=="RightButton") and not (IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()) then return end
-      if btn=="LeftButton" then bind("BUTTON1")
-      elseif btn=="RightButton" then bind("BUTTON2")
-      elseif btn=="MiddleButton" then bind("BUTTON3")
-      elseif type(btn)=="string" and btn:match("^Button%d+$") then bind(btn:upper()) end
+      if btn=="LeftButton" then bind(withModifiers("BUTTON1"))
+      elseif btn=="RightButton" then bind(withModifiers("BUTTON2"))
+      elseif btn=="MiddleButton" then bind(withModifiers("BUTTON3"))
+      elseif type(btn)=="string" and btn:match("^Button%d+$") then bind(withModifiers(btn:upper())) end
     end)
-    f:SetScript("OnMouseWheel",function(_,delta) bind(delta>0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN") end)
+    f:SetScript("OnMouseWheel",function(_,delta) bind(withModifiers(delta>0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")) end)
+    if f.EnableGamePadButton then
+      f:SetScript("OnShow",function(frame) frame:EnableGamePadButton(true) end)
+      f:SetScript("OnHide",function(frame)
+        frame:EnableGamePadButton(false)
+        frame.padButton,frame.padChord=nil,nil
+      end)
+      f:SetScript("OnGamePadButtonDown",function(frame,button)
+        if not frame:IsShown() or A.Combat() or type(button)~="string" or not button:match("^PAD[%w]+$") then return end
+        if IsKeyPressIgnoredForBinding and IsKeyPressIgnoredForBinding(button) then return end
+        frame.padButton=button
+        frame.padChord=CreateKeyChordStringUsingMetaKeyState and CreateKeyChordStringUsingMetaKeyState(button) or withModifiers(button)
+      end)
+      f:SetScript("OnGamePadButtonUp",function(frame,button)
+        -- Wait for release so choosing a button cannot fire a newly bound item action.
+        if frame:IsShown() and frame.padChord and button==frame.padButton then bind(frame.padChord) end
+      end)
+    end
     f:RegisterEvent("PLAYER_REGEN_DISABLED"); f:SetScript("OnEvent",function() f:Hide() end)
   end
   self.capture.target=target
@@ -3991,7 +4012,12 @@ function B:Options()
   for _,v in ipairs(self:TextOutlineChoices()) do if v.key==self.db.labelOutline then f.labelOutlineButton:SetText(L(v.name)) end end
   f.labelGap.silent=true; f.labelGap:SetValue(self.db.labelGap); f.labelGap.silent=false
   f.bindingText:SetText(L("Current: %s",#self.db.keys>0 and table.concat(self.db.keys,", ") or L("none")))
-  if f.nearbyBindingText then f.nearbyBindingText:SetText(#(self.db.nearbyKeys or {})>0 and L("Nearby key: %s",table.concat(self.db.nearbyKeys,", ")) or L("Nearby key: none, Nearby uses your main binding")) end
+  if f.nearbyBindingText then
+    local keys=self.db.nearbyKeys or {}
+    if #keys>0 then f.nearbyBindingText:SetText(L("Nearby key: %s",table.concat(keys,", ")))
+    elseif self.db.nearbySeparateMacro==true then f.nearbyBindingText:SetText(L("Nearby uses its own action-bar slot."))
+    else f.nearbyBindingText:SetText(L("Nearby key: none, Nearby uses your main binding")) end
+  end
   for _,pair in ipairs({{f.sizeEdit,self.db.size},{f.opacityEdit,math.floor(self.db.opacity*100+0.5)},{f.xEdit,math.floor(self.db.x+0.5)},{f.yEdit,math.floor(self.db.y+0.5)}}) do
     if not pair[1].unsaved and pair[1]:HasFocus()~=true then pair[1]:SetText(tostring(pair[2])) end
   end

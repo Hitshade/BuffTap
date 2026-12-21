@@ -2,6 +2,11 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.9",title="Controller bindings and action-bar macros",items={
+  "Press and release a controller button in Customization > Binding & sound > Set binding. Use Set Nearby key if you want a separate keyboard or controller button for nearby players.",
+  "To put BuffTap on your action bar, choose Create action-bar macro under Quick access. Open /macro and drag the macro from General Macros to your bar. It follows your main buff queue, including consumables set to Keybind.",
+  "If you want a second action-bar slot just for Nearby, choose Create Nearby macro. This separates Nearby from the main queue. Turn off Separate Nearby slot to put Nearby back on your main binding if you have no Nearby key.",
+  "Thanks, Trickerie, for asking for a BuffTap macro for the Gamepad UI!"}},
  {version="1.34.8",title="Rumsey Rum and Utility categories",items={
   "Find Rumsey Rum Light, Dark, and Black Label under Consumables > Utility > Choose > Alcohol. Thanks, Drakamas, for the suggestion!",
   "Expand the new Utility categories to browse. Choose one Alcohol buff and one Blasted Lands buff per setup."}},
@@ -45,9 +50,6 @@ B.PatchNotes={
   "Reset position on the Group check card now moves both the bar and the window back to their default places.",
   "Nearby now takes a break in dungeons and raids, where the players around you are your own group anyway, and comes back when you leave. It stays if you ask your group for buffs through Nearby. Want it there anyway? Turn on Show in dungeons and raids on the Nearby page, or open the window yourself.",
   "Thanks to Ollv3 for asking for Group check to stay out of the way when nothing is missing."}},
- {version="1.33.1",title="Blank settings page fix",items={
-  "Fixed the settings window sometimes opening to an empty page. If you last viewed Conveniences, entering combat could leave that page blank the next time you opened BuffTap, until you clicked another page."}},
-
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

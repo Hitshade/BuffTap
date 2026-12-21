@@ -1,3 +1,12 @@
+# BuffTap 1.34.9
+
+- Add opt-in general macros for the main queue and a separate Nearby action-bar slot. Creation reuses matching macro bodies and uses an available name across general and current-character slots.
+- A separate Nearby slot removes Nearby from the main queue without requiring a physical Nearby binding. The dedicated macro selects the same ready visible row as the direct Nearby key, uses the shared click validation, and clears its protected payload after the click and whenever the safety driver blocks it.
+- Keep direct gamepad capture for the main and Nearby bindings. Preserve the selected chord and save it on release. Add translated setup text, macro feedback, and settings search entries.
+- Thanks to Trickerie for suggesting action-bar access for Gamepad UI.
+
+- Full release suite (mocked Lua 5.1) passed 4,977 checks with zero failures.
+
 # BuffTap 1.34.8
 
 - Register Rumsey Rum Light, Dark, and Black Label as opt-in Utility items with verified use and aura spells.

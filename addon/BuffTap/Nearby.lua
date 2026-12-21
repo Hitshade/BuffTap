@@ -1253,6 +1253,70 @@ function B:SetNearbyRowPayload(row,action)
   row:SetAttribute("type1",nil); row:SetAttribute("macrotext",macro); row:SetAttribute("spell",spell); row:SetAttribute("unit",unit)
   if kind then row:SetAttribute("type1",kind) end
 end
+local CLEAR_NEARBY_ACTION=[[
+  self:SetAttribute("type1",nil); self:SetAttribute("macrotext",nil)
+  self:SetAttribute("spell",nil); self:SetAttribute("unit",nil)
+]]
+
+local function prepareNearbyClick(self,button,action,down)
+  self:SetNearbyRowPayload(button,nil)
+  if not button.nearbySafetyReady then return end
+  if self:NearbyClickWaiting(action) then return end
+  local failed=self.nearbyResult
+  if action and failed and failed.state=="fail" and failed.action==action then
+    self:ClearCastRetry(action); self.nearbyNeedCache={}; self.nearbySnapshot=nil
+  elseif action and action.deferred and A.Text(action.targetGUID)
+    and self.nearbyUnits[action.target]==action.targetGUID and A.Call(UnitGUID,action.target)==action.targetGUID then
+    self:ClearCastRetry(action); self.nearbyNeedCache={}; self.nearbySnapshot=nil
+  end
+  if self:SyncSituation() then self:NoteNearbyClick(nil); self:RequestRefresh("setup changed before nearby click",0); return end
+  local ok,valid=pcall(self.ValidateNearby,self,action)
+  if ok and valid then
+    if not action.nearbyGroup and not self:PrepareNearbyCast(action) then self:NoteNearbyClick(nil); return end
+    action.ready=true; action.deferred=nil -- just revalidated for this click
+    self:NoteNearbyClick(action); self:SetNearbyRowPayload(button,action)
+    if down~=false then self:BeginHelperAttempt(action) end
+  else self:NoteNearbyClick(nil); self:RequestRefresh("nearby click changed",0) end
+end
+
+function B:NearbyBindingRow()
+  local f=self.nearbyFrame
+  if not f or not f:IsShown() then return end
+  for _,row in ipairs(f.rows or {}) do
+    if row:IsShown() and row.entry and row.action and row.action.ready~=false then return row end
+  end
+end
+
+function B:CreateNearbyMacroButton()
+  if A.Combat() then return end
+  if self.nearbyMacroButton then return self.nearbyMacroButton end
+  local button=_G.BuffTapNearbyActionButton
+  if not button then
+    if type(RegisterStateDriver)~="function" then return end
+    button=A.Call(CreateFrame,"Button","BuffTapNearbyActionButton",UIParent,"SecureActionButtonTemplate,SecureHandlerStateTemplate")
+    if not button then return end
+    button:Hide()
+    button:RegisterForClicks("LeftButtonDown"); button:SetAttribute("useOnKeyDown",true)
+    button:SetAttribute("_onstate-nearbysafety",'if newstate=="blocked" then '..CLEAR_NEARBY_ACTION..' end')
+  end
+  local ok,result=pcall(RegisterStateDriver,button,"nearbysafety","[combat][@player,dead][mounted][vehicleui][petbattle] blocked; ready")
+  if not ok or result==false then return end
+  button:SetScript("PreClick",function(frame,mouse,down)
+    if A.Combat() or mouse~="LeftButton" or down~=true then return end
+    frame.nearbySafetyReady=frame:GetAttribute("state-nearbysafety")=="ready"
+    local row=self.db.nearbySeparateMacro==true and self:NearbyBindingRow()
+    if row and row.nearbySafetyReady then prepareNearbyClick(self,frame,row.action,down)
+    else self:SetNearbyRowPayload(frame,nil) end
+  end)
+  button:SetScript("PostClick",function(frame,mouse,down)
+    if A.Combat() or mouse~="LeftButton" or down~=true then return end
+    if not frame:GetAttribute("type1") then return end
+    self:SetNearbyRowPayload(frame,nil)
+    self:InvalidateAura(); self:RequestRefresh("nearby cast",.15)
+  end)
+  self.nearbyMacroButton=button
+  return button
+end
 -- Nearby is scaled, so its GetCenter and SetPoint offsets are in its own units while
 -- UIParent's centre is in UI units. Save the offset in UI units and convert when anchoring,
 -- otherwise a scaled window jumps away from where it was dropped.
@@ -1379,7 +1443,7 @@ function B:CreateNearbyWindow()
     row:RegisterForClicks("AnyDown","AnyUp"); row:SetAttribute("useOnKeyDown",true)
     -- Combat safety: clear the row's cast the moment combat starts, so the Nearby key (an
     -- override binding that can click a hidden button) can never cast a stale buff in combat.
-    row:SetAttribute("_onstate-nearbysafety",[[if newstate=="blocked" then self:SetAttribute("type1",nil); self:SetAttribute("macrotext",nil); self:SetAttribute("spell",nil); self:SetAttribute("unit",nil) end]])
+    row:SetAttribute("_onstate-nearbysafety",'if newstate=="blocked" then '..CLEAR_NEARBY_ACTION..' end')
     local stateOK,stateResult=pcall(RegisterStateDriver,row,"nearbysafety","[combat] blocked; ready")
     row.nearbySafetyReady=stateOK and stateResult~=false
     if not row.nearbySafetyReady then self.nearbySetupError="Secure Nearby row safety unavailable" end
@@ -1460,24 +1524,7 @@ function B:CreateNearbyWindow()
       if A.Combat() or mouse~="LeftButton" then return end
       if down==false and button.nearbyPressed then button.nearbyPressed=nil; return end
       button.nearbyPressed=down==true or nil
-      local action=button.action; self:SetNearbyRowPayload(button,nil)
-      if not button.nearbySafetyReady then return end
-      if self:NearbyClickWaiting(action) then return end
-      local failed=self.nearbyResult
-      if action and failed and failed.state=="fail" and failed.action==action then
-        self:ClearCastRetry(action); self.nearbyNeedCache={}; self.nearbySnapshot=nil
-      elseif action and action.deferred and mouse=="LeftButton" and A.Text(action.targetGUID)
-        and self.nearbyUnits[action.target]==action.targetGUID and A.Call(UnitGUID,action.target)==action.targetGUID then
-        self:ClearCastRetry(action); self.nearbyNeedCache={}; self.nearbySnapshot=nil
-      end
-      if self:SyncSituation() then self:NoteNearbyClick(nil); self:RequestRefresh("setup changed before nearby click",0); return end
-      local ok,valid=pcall(self.ValidateNearby,self,action)
-      if ok and valid and mouse=="LeftButton" then
-        if not action.nearbyGroup and not self:PrepareNearbyCast(action) then self:NoteNearbyClick(nil); return end
-        action.ready=true; action.deferred=nil -- just revalidated for this click
-        self:NoteNearbyClick(action); self:SetNearbyRowPayload(button,action)
-        if down~=false then self:BeginHelperAttempt(action) end
-      else self:NoteNearbyClick(nil); self:RequestRefresh("nearby click changed",0) end
+      prepareNearbyClick(self,button,button.action,down)
     end)
     row:SetScript("PostClick",function(_,mouse,down)
       if not A.Combat() and mouse=="LeftButton" and down~=false then self:InvalidateAura(); self:RequestRefresh("nearby cast",.15) end

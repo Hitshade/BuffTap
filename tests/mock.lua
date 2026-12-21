@@ -63,6 +63,7 @@ function methods:Hide() assert(not combat or not self.protected or self.secure,'
 function methods:Show() assert(not combat or not self.protected or self.secure,'protected show in combat'); self.shown=true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
 function methods:SetShown(v) if v then self:Show() else self:Hide() end end
 function methods:IsShown() return self.shown end
+function methods:EnableGamePadButton(enabled) self.gamepadInput=enabled end
 function methods:SetScript(k,v) self.scripts[k]=v end
 function methods:HookScript(k,v)
  local previous=self.scripts[k]
