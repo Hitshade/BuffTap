@@ -1,8 +1,7 @@
 ## Active Baton
 - **Active owner:** Codex | **Base:** stable 1.34.8 at `94f160e` | **Target:** stable 1.34.9
-- **Current goal:** Owner approved stable publication and the reply to Trickerie. Full suite in progress.
-- **Beta scope:** Offer an optional dedicated Nearby macro beside the main macro, retain direct controller and keyboard bindings, and package for the laptop. Owner confirmed beta2 macro appeared in game.
-- **Latest artifact:** _releases/betas/BuffTap-1.34.9-beta3.zip and hash-matched OneDrive copy. Awaiting laptop install and live verification.
+- **Current goal:** Stable 1.34.9 is live on GitHub. CurseForge upload is processing with automatic publication enabled. Reply to Trickerie verified.
+- **Latest artifact:** _releases/BuffTap-1.34.9.zip. No stable install requested.
 - **Do NOT touch:** Custom consumables, or unrelated local edits. PTR review remains paused.
 
 ## 1.34.9 stable release (Codex)
@@ -10,6 +9,10 @@
 - Owner approved publication and a reply to Trickerie. All 169 beta3 manifest entries matched source before stable promotion. Full mocked Lua 5.1 release suite passed **4,977 PASS / 0 FAIL**, docs/reviews/1.34.9-full-suite.txt. GitHub issue preflight found no relevant recent reports.
 
 - Stable ZIP _releases/BuffTap-1.34.9.zip, 169 files, 8,349,124 bytes, SHA-256 28be4619e83ce06b79a1cf9655ffb2f185b1de5d74889f66656a82f3da60eaab. Receipt _releases/receipts/BuffTap-1.34.9-build.json. Lua 5.1 compiled all 66 modules and locale audit passed all 11 client locales.
+
+- Published [GitHub release 1.34.9](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.9), commit a343185a5ae843e0ee0247d868c89830eb7c1426, release 491893604, asset 918003614. Public download SHA-256 verified. Receipt _releases/receipts/BuffTap-1.34.9-github.json.
+- Submitted [CurseForge file 10511174](https://www.curseforge.com/wow/addons/bufftap/files/10511174) as Release for 1.60.1 with Embedded LibDBIcon-1.0 and automatic publication. Last observed Processing File. CDN SHA-256 verified. Receipt _releases/receipts/BuffTap-1.34.9-curseforge.json.
+- Posted and verified the reply to Trickerie on the original CurseForge Gamepad UI thread. Archived at _curseforge/archive-replies/reply-Trickerie-1.34.9.txt.
 
 ## 1.34.9-beta3 separate Nearby macro (Codex)
 
