@@ -1,7 +1,7 @@
 ## Active Baton
 - **Active owner:** Codex | **Base:** stable 1.34.9 | **Target:** stable 1.34.10
-- **Current goal:** Run the full suite and publish stable 1.34.10 if it passes. Thank justme_39365 on CurseForge.
-- **Latest artifact:** _releases/betas/BuffTap-1.34.10-beta1.zip. Hash-matched OneDrive copy staged. Laptop install and live verification pending.
+- **Current goal:** 1.34.10 live on GitHub and under review on CurseForge. Reply to justme_39365 verified. Biome and boss-specific reminders deferred.
+- **Latest artifact:** _releases/BuffTap-1.34.10.zip.
 - **Do NOT touch:** Biome or encounter reminders, custom consumables, or unrelated edits.
 
 ## 1.34.10 stable release (Codex)
@@ -9,6 +9,9 @@
 - Owner accepted the beta in game and approved publishing conditional on the full suite, plus a reply to justme_39365. All 169 beta manifest entries matched before promotion. Biome and boss-specific reminders remain on the future backlog. Full mocked Lua 5.1 suite passed 4,978 checks with zero failures, docs/reviews/1.34.10-full-suite.txt.
 
 - Stable ZIP _releases/BuffTap-1.34.10.zip, 169 files, 8,349,069 bytes, SHA-256 9caa9ecd47544690fc28c4fbf2fdf2db936a7516e5fba7590960e79f0dc742f7. Build receipt _releases/receipts/BuffTap-1.34.10-build.json. Locale audit and compilation passed.
+
+- [GitHub](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.10) tag v1.34.10, commit a66bd87bbf08a6ee46efa6d83aada7090fe53d9d, release 493146027, asset 922593196. [CurseForge file 10528556](https://www.curseforge.com/wow/addons/bufftap/files/10528556) is Under Review and set to publish automatically, Release for 1.60.1 with embedded LibDBIcon-1.0. Both hosted ZIP hashes verified. Receipts in _releases/receipts/.
+- Posted and verified the thank-you to justme_39365 on the original CurseForge comment. Archive _curseforge/archive-replies/reply-justme_39365-1.34.10.txt. The reply explains where to find Click icon size and keeps the encounter idea deferred.
 
 ## 1.34.10-beta1 Click-mode consumable icon sizing (Codex)
 
