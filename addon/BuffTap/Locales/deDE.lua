@@ -813,6 +813,7 @@ B.Locales["deDE"]={
   ["Icon"]="Symbol",
   ["Icon effect"]="Symboleffekt",
   ["Icon hidden. Your binding stays active."]="Symbol ausgeblendet. Deine Tastenbelegung bleibt aktiv.",
+  ["Click icon size"]="Klicksymbolgröße",
   ["Icon size"]="Symbolgröße",
   ["Icon size (px)"]="Symbolgröße (px)",
   ["Icon style, size, glow, labels and countdown."]="Symbolstil, Größe, Leuchten, Beschriftungen und Countdown.",

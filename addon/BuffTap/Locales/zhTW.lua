@@ -813,6 +813,7 @@ B.Locales["zhTW"]={
   ["Icon"]="圖示",
   ["Icon effect"]="圖示特效",
   ["Icon hidden. Your binding stays active."]="圖示已隱藏。你的按鍵依然生效。",
+  ["Click icon size"]="點擊圖示大小",
   ["Icon size"]="圖示大小",
   ["Icon size (px)"]="圖示大小（像素）",
   ["Icon style, size, glow, labels and countdown."]="圖示樣式、大小、光效、標籤和倒數計時。",

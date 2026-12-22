@@ -813,6 +813,7 @@ B.Locales["itIT"]={
   ["Icon"]="Icona",
   ["Icon effect"]="Effetto icona",
   ["Icon hidden. Your binding stays active."]="Icona nascosta. Il tuo tasto resta attivo.",
+  ["Click icon size"]="Dimensione icone Clic",
   ["Icon size"]="Dimensione icona",
   ["Icon size (px)"]="Dimensione icona (px)",
   ["Icon style, size, glow, labels and countdown."]="Stile icona, dimensione, bagliore, etichette e conto alla rovescia.",

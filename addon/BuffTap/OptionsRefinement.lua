@@ -131,14 +131,16 @@ function B:UpdateOptionsPreviews()
         local top=upper>0 and upper*size+gap+(upper-1)*2 or 0
         local bottom=lower>0 and lower*size+gap+(lower-1)*2 or 0
         -- Center the entire display below the heading, including the smaller strip.
-        local available=preview:GetHeight()-54; local strip=50
+        local sampleSize=self:ManualConsumableIconSize()
+        local available=preview:GetHeight()-54; local strip=28+sampleSize
         shown=math.min(shown,math.max(24,available-strip-top-bottom)); icon:SetSize(shown,shown)
         local block=top+shown+bottom
         local start=42+math.max(0,(available-block-strip)/2)
         icon:ClearAllPoints(); icon:SetPoint("TOP",preview,"TOP",0,-start-top)
         for i,sample in ipairs(preview.manualSamples or {}) do
           self:ApplyIconStyle(sample,sample.icon,d.iconStyle)
-          sample:ClearAllPoints(); sample:SetPoint("TOPLEFT",preview,"TOPLEFT",93+(i-1)*26,-start-block-28); sample:SetAlpha(d.opacity)
+          sample:SetSize(sampleSize,sampleSize); sample:ClearAllPoints()
+          sample:SetPoint("TOP",preview,"TOP",(i-2)*(sampleSize+4),-start-block-28); sample:SetAlpha(d.opacity)
         end
         if preview.manualCaption then
           preview.manualCaption:ClearAllPoints(); preview.manualCaption:SetPoint("TOP",preview,"TOP",0,-start-block-10)
@@ -187,7 +189,7 @@ function B:BuildReminderEditor(parent,kind,ui)
   end
   local camp=kind=="camp" or sup
   local function K(campKey) return sup and (campKey:gsub("^camp","supply")) or campKey end
-  section(ui,parent,"Layout",12,-12,416,102)
+  section(ui,parent,"Layout",12,-12,416,camp and 102 or 114)
   local textShift=camp and 88 or 158
   section(ui,parent,"Text",12,-130-textShift,416,camp and 246 or 234)
   -- Buff reminder: Icon card (with Show icon as its first row), Preview, then Effect.
@@ -203,9 +205,12 @@ function B:BuildReminderEditor(parent,kind,ui)
     s:SetPoint("TOPLEFT",x+126,y); s.visualKey=key; s.visualMultiplier=multiplier; if unit then s:SetUnit(unit) end
     f.refinedSliders[#f.refinedSliders+1]=s; f.finderVisual=f.finderVisual or {}; f.finderVisual[key]=s; return s
   end
-  local size=slider(camp and K("campSize") or "size","Icon size (px)",26,-48,24,camp and 96 or 160,1,228)
-  local opacity=slider(camp and K("campOpacity") or "opacity","Opacity (%)",26,-84,camp and 25 or 0,100,1,228,100)
-  if not camp then f.sizeEdit=size.valueEdit; f.opacityEdit=opacity.valueEdit end
+  local size=slider(camp and K("campSize") or "size","Icon size (px)",26,camp and -48 or -40,24,camp and 96 or 160,1,228)
+  local opacity=slider(camp and K("campOpacity") or "opacity","Opacity (%)",26,camp and -84 or -68,camp and 25 or 0,100,1,228,100)
+  if not camp then
+    f.sizeEdit=size.valueEdit; f.opacityEdit=opacity.valueEdit
+    slider("manualConsumableSize","Click icon size (px)",26,-96,16,44,1,228)
+  end
   local font=sup and f.supplyTextFont or camp and f.campingTextFont or f.fontButton
   ui.label(parent,"Font",26,-171-textShift,"GameFontHighlightSmall",110); place(font,parent,152,-164-textShift,228,26)
   slider(camp and K("campTextSize") or "labelSize","Text size (px)",26,camp and -300 or -208-textShift,8,20,1,228)

@@ -2,7 +2,8 @@
 -- Independent explicit-click consumables. Never install a binding or use B.action.
 local _,B=...
 local A=B.API
-local LIMIT,SIZE,GAP=8,22,4
+local LIMIT,DEFAULT_SIZE,GAP=8,22,4
+function B:ManualConsumableIconSize() return self.db.manualConsumableSize or DEFAULT_SIZE end
 B.ManualConsumableLimit=LIMIT
 -- Anchor is the center of the first icon row, independent of row count.
 function B:ManualConsumableAnchor()
@@ -11,7 +12,7 @@ function B:ManualConsumableAnchor()
   local labels=d.labelPosition=="above" and 0 or (d.showTargetName and 1 or 0)
   if d.labelPosition=="below" and d.showBuffName then labels=labels+1 end
   local height=labels>0 and labels*math.max(10,d.labelSize or 10)+(d.labelGap or 5)+(labels-1)*2 or 0
-  return d.x,d.y-d.size/2-height-35-(self.BuffQueueOffset and self:BuffQueueOffset() or 0)
+  return d.x,d.y-d.size/2-height-35-(self:ManualConsumableIconSize()-DEFAULT_SIZE)/2-(self.BuffQueueOffset and self:BuffQueueOffset() or 0)
 end
 function B:SetManualConsumablesDetached(detached)
   if A.Combat() then return false end
@@ -25,10 +26,11 @@ function B:SetManualConsumablesDetached(detached)
   return true
 end
 function B:ManualConsumableOffset(index,total)
+  local pitch=self:ManualConsumableIconSize()+GAP
   local row=math.floor((index-1)/4)
   local columns=math.min(4,total)
   local inRow=math.min(4,total-row*4)
-  return (columns-inRow)*(SIZE+GAP)/2+((index-1)%4)*(SIZE+GAP),-row*(SIZE+GAP)
+  return (columns-inRow)*pitch/2+((index-1)%4)*pitch,-row*pitch
 end
 local safety=[[
   if newstate == "blocked" then
@@ -132,7 +134,7 @@ end
 
 local function newButton(index,holder)
   local button=CreateFrame("Button","BuffTapManualItem"..index,holder,"SecureActionButtonTemplate,SecureHandlerStateTemplate")
-  button:Hide(); button:SetSize(SIZE,SIZE); button:SetClampedToScreen(true)
+  button:Hide(); button:SetClampedToScreen(true)
   button:RegisterForClicks("LeftButtonUp"); button:SetAttribute("useOnKeyDown",false)
   for _,key in ipairs({"checkselfcast","checkfocuscast","checkmouseovercast"}) do button:SetAttribute(key,false) end
   button:SetAttribute("_onstate-safety",safety)
@@ -216,10 +218,11 @@ function B:UpdateManualConsumables()
   end
   local holder=self.manualConsumableHolder
   local shown=math.min(#entries,LIMIT); local total=shown+(#entries>LIMIT and 1 or 0)
-  holder:SetSize(math.min(4,total)*(SIZE+GAP)-GAP,math.ceil(total/4)*(SIZE+GAP)-GAP)
+  local size=self:ManualConsumableIconSize()
+  holder:SetSize(math.min(4,total)*(size+GAP)-GAP,math.ceil(total/4)*(size+GAP)-GAP)
   holder:ClearAllPoints()
   local anchorX,anchorY=self:ManualConsumableAnchor()
-  holder:SetPoint("TOP",UIParent,"CENTER",anchorX,anchorY+SIZE/2)
+  holder:SetPoint("TOP",UIParent,"CENTER",anchorX,anchorY+size/2)
   holder:SetAlpha(self.db.opacity); holder:Show()
   local caption=self.manualConsumableCaption
   caption:SetShown(not caption.driverFailed and caption:GetAttribute("state-safety")=="ready")
@@ -228,6 +231,7 @@ function B:UpdateManualConsumables()
     if not button and i<=total then button=newButton(i,holder); self.manualConsumableButtons[i]=button end
     if button then
       self:DisarmManualButton(button); button.entry=nil; button.overflow=nil
+      if button:GetWidth()~=size then button:SetSize(size,size) end
       self:ApplyIconStyle(button,button.icon,self.db.iconStyle)
       local entry=entries[i]
       if i<=shown and entry and not button.driverFailed then

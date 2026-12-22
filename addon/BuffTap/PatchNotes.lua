@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.10",title="Resize Click-mode consumable icons",items={
+  "Open Customization > Buff reminder > Layout and adjust Click icon size. The preview and your Click-mode icons resize, even if you have detached them.",
+  "Thanks, justme_39365, for suggesting this!"}},
  {version="1.34.9",title="Controller bindings and action-bar macros",items={
   "Press and release a controller button in Customization > Binding & sound > Set binding. Use Set Nearby key if you want a separate keyboard or controller button for nearby players.",
   "To put BuffTap on your action bar, choose Create action-bar macro under Quick access. Open /macro and drag the macro from General Macros to your bar. It follows your main buff queue, including consumables set to Keybind.",
@@ -39,17 +42,6 @@ B.PatchNotes={
   "Buffs set to go to Tanks or Healers on the Groups page, such as Thorns for your tank, now treat you like everyone else in your party or raid. You get the buff only while you are marked as a tank or healer yourself, and it skips you when you are not.",
   "Also on me now only matters when a buff goes out by class, so it is hidden while Tanks or Healers is chosen. When you are solo you still always get the buff.",
   "Thanks to Nangz for reporting that Thorns kept landing on them, or never did, no matter how Also on me was set."}},
- {version="1.34.0",title="Group check, quieter and smarter",items={
-  "Group check now stays out of the way until it has something to tell you. Instead of opening the full window by itself, a small bar appears only when someone in your group is missing a buff or consumable, such as Fortitude 3 or Food 5. Hover an entry to see who needs it, listed by raid group in raids.",
-  "When the last buff is handed out, the bar says Everyone covered and fades away. If nothing is missing, you never see it. If a buff wears off later, it comes back by itself. Drag it anywhere you like and it stays there.",
-  "Use Report on the bar to post the list to party or raid chat, or Details to open the full Group check window. Right-click Food, Flask or Elixir to stop checking it for the night, handy for practice pulls.",
-  "Group check never claims everyone is ready when it could not see someone. Players who are out of range, offline, dead or unreadable are named as Not checked, both on the bar and in the window, which shows a clear green Everyone is covered only when everyone was actually checked.",
-  "Blessings are checked properly for each class. Only blessings that suit a class count, so Might on a mage does not, and you see exactly which ones are missing, for example Wisdom and Kings.",
-  "Class buffs, blessings and party auras are always checked now. Only Food, Flask and Elixirs can be switched off. Groups no longer show a No paladin aura warning, just the auras they have.",
-  "Leaders who turn on Open on ready check get the bar when something is missing, or one line in chat when the whole group is covered.",
-  "Reset position on the Group check card now moves both the bar and the window back to their default places.",
-  "Nearby now takes a break in dungeons and raids, where the players around you are your own group anyway, and comes back when you leave. It stays if you ask your group for buffs through Nearby. Want it there anyway? Turn on Show in dungeons and raids on the Nearby page, or open the window yourself.",
-  "Thanks to Ollv3 for asking for Group check to stay out of the way when nothing is missing."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

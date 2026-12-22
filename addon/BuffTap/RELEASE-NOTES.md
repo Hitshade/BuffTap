@@ -1,3 +1,7 @@
+# BuffTap 1.34.10
+
+Open **Customization → Buff reminder → Layout** and use **Click icon size** to resize your consumable buttons. The setting works with both attached and detached icons, and the preview updates as you adjust it. The default is 22 px. Thanks to **justme_39365** for suggesting this!
+
 # BuffTap 1.34.9
 
 **Put BuffTap on the action bar.** Open **Customization → Binding & sound → Quick access** and choose **Create action-bar macro**. Open /macro and drag the macro named in chat from **General Macros** to the slot you want. It follows your regular BuffTap queue, including consumables set to **Keybind**.

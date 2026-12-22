@@ -3,6 +3,8 @@ local _,B=...
 local A=B.API
 function B:NormalizeVisualOptions()
   local d=self.db
+  local iconSize=d.manualConsumableSize
+  d.manualConsumableSize=A.Number(iconSize) and math.max(16,math.min(44,math.floor(iconSize+.5))) or 22
   if type(d.manualConsumablesDetached)~="boolean" then d.manualConsumablesDetached=false end
   for _,key in ipairs({"manualConsumablesX","manualConsumablesY"}) do
     if not A.Number(d[key]) then d[key]=0 end

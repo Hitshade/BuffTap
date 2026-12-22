@@ -813,6 +813,7 @@ B.Locales["koKR"]={
   ["Icon"]="아이콘",
   ["Icon effect"]="아이콘 효과",
   ["Icon hidden. Your binding stays active."]="아이콘이 숨겨졌습니다. 단축키는 계속 활성화되어 있습니다.",
+  ["Click icon size"]="클릭 아이콘 크기",
   ["Icon size"]="아이콘 크기",
   ["Icon size (px)"]="아이콘 크기 (px)",
   ["Icon style, size, glow, labels and countdown."]="아이콘 스타일, 크기, 발광, 라벨 및 카운트다운입니다.",

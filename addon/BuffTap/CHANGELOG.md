@@ -1,3 +1,9 @@
+# BuffTap 1.34.10
+
+- Add a profile-backed 16–44 px size setting for manual consumable buttons and apply it to the preview, row spacing, overflow and detached holder. Default to 22 px for existing profiles. Keep the main icon size independent and preserve exact search ranking when a query includes bare numbers.
+- Full mocked Lua 5.1 release suite passed 4,978 checks with zero failures.
+- Thanks to justme_39365 for reporting the sizing gap.
+
 # BuffTap 1.34.9
 
 - Add opt-in general macros for the main queue and a separate Nearby action-bar slot. Creation reuses matching macro bodies and uses an available name across general and current-character slots.

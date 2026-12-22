@@ -1,8 +1,28 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** stable 1.34.8 at `94f160e` | **Target:** stable 1.34.9
-- **Current goal:** Stable 1.34.9 is live on GitHub. CurseForge upload is processing with automatic publication enabled. Reply to Trickerie verified.
-- **Latest artifact:** _releases/BuffTap-1.34.9.zip. No stable install requested.
-- **Do NOT touch:** Custom consumables, or unrelated local edits. PTR review remains paused.
+- **Active owner:** Codex | **Base:** stable 1.34.9 | **Target:** stable 1.34.10
+- **Current goal:** Run the full suite and publish stable 1.34.10 if it passes. Thank justme_39365 on CurseForge.
+- **Latest artifact:** _releases/betas/BuffTap-1.34.10-beta1.zip. Hash-matched OneDrive copy staged. Laptop install and live verification pending.
+- **Do NOT touch:** Biome or encounter reminders, custom consumables, or unrelated edits.
+
+## 1.34.10 stable release (Codex)
+
+- Owner accepted the beta in game and approved publishing conditional on the full suite, plus a reply to justme_39365. All 169 beta manifest entries matched before promotion. Biome and boss-specific reminders remain on the future backlog. Full mocked Lua 5.1 suite passed 4,978 checks with zero failures, docs/reviews/1.34.10-full-suite.txt.
+
+- Stable ZIP _releases/BuffTap-1.34.10.zip, 169 files, 8,349,069 bytes, SHA-256 9caa9ecd47544690fc28c4fbf2fdf2db936a7516e5fba7590960e79f0dc742f7. Build receipt _releases/receipts/BuffTap-1.34.10-build.json. Locale audit and compilation passed.
+
+## 1.34.10-beta1 Click-mode consumable icon sizing (Codex)
+
+- Added Click icon size under Customization > Buff reminder > Layout. The slider sets 16 to 44 px with a 22 px default and updates the preview, attached and detached Click icons, and overflow layout. Main reminder size remains independent. The appearance reset restores the default. The control is searchable and localized.
+- Deferred biome and encounter reminders at the owner's direction. Stable 1.34.9 remains the shipped build. The owner requested a beta ZIP in OneDrive for laptop testing and asked to hold publication and replies.
+
+- Focused mocked Lua 5.1 checks passed 266/266 (_releases/betas/click-mode-icon-size-focused.txt), including existing button resize, detached anchor stability, layout, and finder. The new result exposed a search ranking issue with bare numbers, fixed by excluding them from exact-match ranking as well as token matching. Locale audit passed all 11 client locales and Lua compilation passed. GitHub showed no open issues or related recent reports. No in-game layout check performed.
+
+- Beta ZIP _releases/betas/BuffTap-1.34.10-beta1.zip, 169 files, 8,349,102 bytes, SHA-256 955544d25c158d1342ada229d5ce06f20d28545b66884bb24ff3e379bea33e20. Receipt _releases/betas/BuffTap-1.34.10-beta1-receipt.json. Canonical build compiled 66 Lua modules and passed the 11-client locale audit. The OneDrive copy matched SHA-256 on the desktop. No install, publication, or reply.
+
+## CurseForge consumable suggestions (Codex)
+
+- justme_39365 asks for consumable icon sizing and encounter-specific reminders. Reviewed stable 1.34.9. Click-mode consumables are fixed at 22 px in ManualConsumables.lua whether attached or detached. Keybind reminders use the main adjustable buff icon.
+- Candidate follow-ups: separate Click-mode icon size setting. Explore opt-in pre-pull reminders for verified targets or encounters, starting with the reported example after confirming the item, aura and encounter in Forever. No implementation or reply authorized in this turn.
 
 ## 1.34.9 stable release (Codex)
 

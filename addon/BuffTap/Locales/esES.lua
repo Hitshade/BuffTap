@@ -813,6 +813,7 @@ B.Locales["esES"]={
   ["Icon"]="Icono",
   ["Icon effect"]="Efecto del icono",
   ["Icon hidden. Your binding stays active."]="Icono oculto. Tu tecla asignada sigue activa.",
+  ["Click icon size"]="Tamaño iconos Clic",
   ["Icon size"]="Tamaño del icono",
   ["Icon size (px)"]="Tamaño del icono (px)",
   ["Icon style, size, glow, labels and countdown."]="Estilo de icono, tamaño, brillo, etiquetas y cuenta atrás.",

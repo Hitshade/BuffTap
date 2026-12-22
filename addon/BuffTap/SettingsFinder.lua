@@ -215,6 +215,7 @@ add("cons.setup",5,nil,"Item setups","consumablesSetup","solo group dungeon raid
 add("weap.setup-reset",7,nil,"Follow broader setups","weaponsSetupReset","reset inherit weapon setup",nil,nil)
 add("cons.setup-reset",5,nil,"Follow broader setups","consumablesSetupReset","reset inherit consumable setup",nil,nil)
 add("look.buff.layout",8,"buff","Layout","finderVisual.size","buff reminder size opacity icon style")
+add("look.buff.clickIconSize",8,"buff","Click icon size","finderVisual.manualConsumableSize","resize small consumable icons click mode detached size")
 add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing")
 add("look.buff.effect",8,"buff","Effect","effectButton","buff reminder glow pulse color speed")
 add("look.buff.position",8,"buff","Move reminders",nil,"buff reminder move position strata top reset")
@@ -543,11 +544,12 @@ function B:FindSettings(query)
  local needle=normalized(query):match("^[ \t\r\n]*(.-)[ \t\r\n]*$")
  if #needle<2 then return {} end
  local tokens,strictOnly=queryTokens(needle)
+ local exactNeedle=(" "..needle.." "):gsub("%f[%S]%d+%f[%s]",""):gsub("%s+"," "):match("^%s*(.-)%s*$")
  local results={}
  for order,row in ipairs(self.settingsIndex) do
   if applicable(row.entry) then
    local score,ok=0,true
-   local exact=row.exact==needle or row.localized==needle
+   local exact=row.exact==exactNeedle or row.localized==exactNeedle
    for _,token in ipairs(exact and {} or tokens) do
     local label=hit(row.label,token)
     local terms=hit(row.terms,token)

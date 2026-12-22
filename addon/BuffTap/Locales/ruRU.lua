@@ -813,6 +813,7 @@ B.Locales["ruRU"]={
   ["Icon"]="Значок",
   ["Icon effect"]="Эффект значка",
   ["Icon hidden. Your binding stays active."]="Значок скрыт. Ваша клавиша остается активной.",
+  ["Click icon size"]="Размер значков клика",
   ["Icon size"]="Размер значка",
   ["Icon size (px)"]="Размер значка (пикс.)",
   ["Icon style, size, glow, labels and countdown."]="Стиль значка, размер, свечение, подписи и отсчет.",
