@@ -1,94 +1,117 @@
-![BuffTap: Less buff management. More adventure. For all classes in WoW Forever.](https://media.forgecdn.net/attachments/2016/472/bufftap-banner-png.png)
+![BuffTap: Less buff management. More adventure. For all classes in WoW Forever.](https://media.forgecdn.net/attachments/2195/466/bufftap-banner-cropped-png.png)
 
-**Smart buff reminder and one-click rebuff for all classes in WoW Forever: missing buffs, cleansing, weapon buffs and consumables, with effortless mouse-wheel buffing.**
+[![GitHub — BuffTap source code](<https://img.shields.io/badge/GitHub-Source code-181717?style=for-the-badge&logo=github&logoColor=white>)](https://github.com/Hitshade/BuffTap) [![Buy me a coffee on Ko-fi](<https://img.shields.io/badge/Ko--fi-Buy me a coffee-FF6433?style=for-the-badge&logo=kofi&logoColor=white>)](https://ko-fi.com/hitshade)
 
-BuffTap detects missing or expiring buffs, follows your priorities, and prepares the next spell or item. **Scroll to buff, then keep adventuring.** Prefer a different control? Use a custom keybind, mouse button, or the clickable reminder.
+**Never hunt for a missing buff again. Scroll once, you're buffed. Check your raid in one glance.**
 
-A short first-run setup gets you going with plain switches and starting defaults chosen for your class, and nothing changes until you finish it. Configure your class abilities before learning them, ready for later. BuffTap detects what needs doing and prepares the action; every cast or item use requires your input. The normal binding handles maintenance outside combat; optional prepared mouse clicks handle combat cleansing.
+BuffTap watches your buffs, your group's buffs, weapon enhancements and consumables, then lines up the exact spell or item you need. Roll the mouse wheel, press your keybind or click the reminder. Every cast still needs your input, so nothing runs on its own.
 
-## 🛡️ Buff yourself, your party, or your raid
+- **One input to rebuff:** yourself, your target, your party or the whole raid, in your priority order.
+- **Buff your way.** Use the mouse wheel, a keybind, a controller button, or an action-bar macro. Find the binding and macro options under **Customization → Binding & sound**.
+- **Check readiness before the pull.** See missing buffs, low ranks, and consumable gaps at a glance. Open **Details** to see who needs what, or click **Report to party** or **Report to raid** to share it.
+- **Cleanse from the grid:** click a party or raid frame in combat to remove the debuff your class can cure.
+- **Share buffs with strangers:** Nearby shows players around you who could use one of your buffs.
 
-Choose what to maintain, who receives it, and when to refresh it.
+**Made for…**
 
-- **Personal and friendly-target buffing** with independent settings and class-aware Paladin target choices.
-- **Per-buff class, role and raid-group filters:** give Thorns to the tank or Wisdom to healers, with priorities and refresh thresholds. Groups lists who gets each buff, with shared settings in one **All buffs** card and an **Own group threshold** link when a single buff needs its own number.
-- **Smart group spells** that check who still needs the buff before spending reagents.
-- **Paladin blessing plans** with separate party/raid choices, priorities that adapt as spells are learned, subgroup overrides and remembered player exceptions. Fixed manual choices stay fixed.
-- **SmartShift for Druids and Shamans:** optionally offer your previous form after a BuffTap buff or cleanse shifts you out. Returning takes another click or binding press and is always silent.
+- **Solo levellers:** buffs, weapon oils, poisons and food handled while you quest.
+- **Healers and buffers:** group buffs, blessings, cleanses and resurrections without frame-hunting.
+- **Raid leaders:** a readiness bar that only speaks up when someone's missing something.
 
-## 💧 Cleansing, in combat and out
+Install BuffTap, finish the short first-run setup, and choose what you want to maintain. Open `/bt` whenever you want to adjust it.
 
-Cleansing and resurrection are included in the recommended setup for classes that can use them. Enable or adjust cleansing on the **Cleanse** page to remove poisons, curses, diseases and magic from you, your group, your target and, if you like, nearby players.
+![BuffTap settings alongside the buff reminder, camping reminder and Nearby player window.](https://media.forgecdn.net/attachments/2368/453/01-in-game-png.png)
 
-- **Smart spell choice:** uses Abolish Poison or Abolish Disease when learned, otherwise the plain cure, and lets an active Abolish keep working.
-- **Its own sound and a border in the debuff's colour,** so a cleanse is easy to tell from a buff.
-- **Never cleanse list,** shared by all your characters, with dangerous debuffs such as Mutating Injection already on it. Right-click a cleanse reminder to add its debuff.
-- **Resurrection:** Druids, Priests, Paladins and Shamans get their normal resurrection spell offered for dead group members or a dead player they target. Druids can optionally allow Rebirth too.
+_Your next buff at a glance, with a compact Nearby window for sharing buffs and inviting players._
 
-Optional combat cleansing and decursing: open **Cleanse > Combat cleansing** and choose Yourself (main icon), Party and raid, or both. Both start off. Directly left- or right-click the indicated frame during combat; hover for its spell guide. Combat displays stay silent and your usual buff binding stays unchanged.
+## 🛡️ Your buffs, your priorities
 
-The group grid has 18–64 px icons, configurable spacing, growth, subgroup layout and colors. Move frames shows all 40 positions at actual size, even solo; only current members appear during play. Layout changes wait until combat ends.
+- **Personal buffs and friendly targets:** independent choices, refresh timings and priorities.
+- **Party and raid buffing:** class, role and subgroup filters, group-spell preferences and ready-check top-ups. Group spells can also be used while solo.
+- **Paladin blessings:** separate party/raid plans, class priorities and remembered player exceptions.
+- **Different settings per spec:** your buffs, weapon buffs and consumables follow your active spec. Prepare Spec 2 before you even learn dual spec.
+- **One setup for all your alts:** share settings across characters, or keep each one separate.
 
-The personal combat option retains an invisible click area throughout combat, even without a warning. Never cleanse exclusions cannot be guaranteed in combat, so decide whether removing the debuff is safe before clicking. Direct combat clicks follow current unit slots and do not apply BuffTap's blacklist or PvP protection. Ordinary out-of-combat cleansing keeps its existing safeguards. Resurrection reminders remain outside combat.
+![Party buffing settings with shared controls and per-buff recipient filters.](https://media.forgecdn.net/attachments/2368/455/03-groups-party-png.png)
 
-## 👥 Nearby buffing & quick party invites
+_Set shared party preferences, then refine who receives each buff._
 
-Share buffs with nearby players from a **compact, movable window**, with class-coloured names and missing-buff icons. **Players needing an eligible buff appear first.** Click a player or use your normal mouse-wheel or key binding to apply the next buff.
+## 📋 Group check: ready before the pull
 
-- **Configurable list** with 2–40 visible rows (five by default), a scrollbar and support for up to 40 detected players.
-- **Optional all-players view** keeps nearby strangers listed after buffing, with a small header icon to switch views.
-- **One-click social buttons** beside player names: invite, suggest an invite to your leader, or ask to join their group, whichever the game offers.
-- **Ask for a buff you are missing** with a polite whisper to a nearby Mage, Priest, Druid or Paladin.
-- **See whether each cast worked:** after you buff or cleanse a nearby player, their row briefly turns green, or red with the reason, such as out of range.
-- **Friend and guildmate alert (optional):** a friendly sound and a brief row highlight when a friend or guild member shows up nearby, so you never walk past them unnoticed.
-- **Independent controls** for nearby buffing, the player list and invitation buttons on the **Nearby** page. **Shift-left-click the minimap icon** to toggle the window.
-- **Your existing preferences apply:** Target settings for strangers and Groups settings for current party or raid members. Group members leave the list when no eligible buff is queued.
-- **Quiet buffing,** with no extra reminder icon or notification ding.
+A small bar appears **only when someone is missing something**, like **Fortitude 3 · Food 5**, and fades away once everyone is covered. Hover an entry to see who needs it, or click **Details** for the full breakdown.
 
-**Friendly player names must be enabled,** normally with **Shift+V**; full health-bar nameplates are not required. Nearby is included in the recommended setup, and a short guide explains how it works. Every cast and invitation requires your input, and Nearby can stay open during combat for social controls; buff casting waits until combat ends. PvP and recipient-combat checks continue to protect buff casting.
+![Group check: the missing-buffs bar and the Details view, showing who is missing what by raid group.](https://media.forgecdn.net/attachments/2414/33/bufftap-group-check-raid-png.png)
 
-## ⚔️ Keep your weapons ready
+_The bar shows what's missing; Details shows who._
 
-Maintain **Rogue poisons, Shaman imbues, supported Mage imbue scrolls, Warlock Firestones and Spellstones, oils, sharpening stones, and weightstones** through the same convenient binding.
+- **Who needs what:** in raids, one row per buff or consumable with every missing player and their raid group, plus each group's auras at a glance. In parties, every member with what they're missing and what they already have.
+- **Smart, not noisy:** only buffs someone in your group can actually cast are checked, and blessings are judged per class, so nobody is flagged for Might on a mage.
+- **Nobody slips through:** out-of-range or unreadable players are named as **Not checked**, never counted as ready.
+- **Practice pulls:** class buffs and blessings are always checked. Food, flasks and elixirs are optional; right-click one on the bar to stop checking it.
+- **Report to party or raid** posts a short "who's missing what" list.
 
-Choose poisons and compatible oils/stones independently for each hand; Shaman imbues, Mage scrolls and Warlock stones use the main hand. Set your refresh timing and decide whether different existing effects may be replaced. Preferences remain saved when supplies run out.
+Turn the bar on under **Conveniences > Group check**. Open the full view any time with `/bt check` or **Ctrl-click** on the minimap button, and as a leader or assist you can have it check on every ready check. It never shows in combat: this is a pre-fight check.
 
-New characters start with weapon buffs set to remind and apply, with empty hands skipped. Characters you already set up keep what they have.
+## 👥 Nearby buffs, requests and quick invites
 
-## 🧪 Consumables without the bag search
+See who nearby could use a buff you can cast. Players who need one appear first in the compact, movable window. Click their row or use your normal BuffTap binding to cast.
 
-Choose supported **food, flasks, elixirs and utility buffs** with search and an in-bags filter. Use Auto reminders through your normal BuffTap binding, or Manual mode for separate click-only item icons that stay off the binding. Food Auto means the first usable supported item, not the best stats. Weapons and each consumable can remind **Everywhere**, in **Dungeons and raids**, in any group or in **Raids only**, so flask and oil reminders stay quiet while you quest.
+Switch to the all-players view to spot friends and guildmates, invite someone, ask to join their group, or whisper a nearby player for a buff you're missing.
 
-The **Supplies** page tracks stock for your selected consumables and weapon items, plus custom carried items, with optional warnings, private alerts, sounds and ready-check summaries. Consumable reminders and stock warnings start off.
+![How Nearby works, with callouts for invites, buff requests, and player icons](https://media.forgecdn.net/attachments/2396/606/bufftap-how-nearby-works-current-png.png)
 
-## 🔥 Camping & sleeping bag
+_Buff strangers, ask for a buff, or invite someone, all from one small window._
 
-Keep Camp Benefits and your sleeping bag's Well-Rested bonus in view with an optional, separately movable reminder. Check stacks and timers, snooze reminders, and open a compact tray for carried camp items and profession recipes. Customize its icon and text independently. Every craft or placement requires your click; food stays under Consumables.
+Enable friendly player names in WoW, normally with **Shift+V**, so Nearby can see players around you. The window can stay open in combat for social controls, and it takes a break in dungeons and raids, where your group buffs already cover everyone (turn on **Show in dungeons and raids** to keep it). Nearby uses your Target preferences for strangers and Groups preferences for group members.
 
-## ✨ Helpful extras, when you want them
+## 💧 Cleanse and revive
 
-Enable Hunter/Warlock pet readiness, personal Healthstone creation, Soulstone upkeep for yourself, a healer or an assigned player, class and gathering tracking reminders, or party buff-coverage information. Dismiss unwanted reminders, reduce repeated stronger-effect errors, or optionally thank players who buff you while questing solo. These live on **Conveniences** and **My buffs > Class helpers**, and each can be enabled individually.
+Offer the cures your class can cast for yourself, your group, your target or nearby players. A shared **Never cleanse** list helps avoid dangerous removals outside combat. Resurrection reminders are included for supported classes.
 
-## 🎨 Make it your own
+**Combat cleansing is optional:** enable it under **Cleanse > Combat cleansing** for your main icon, a party/raid grid, or both. Left- or right-click the indicated frame directly; combat displays stay silent. Resize and position the grid, with a full 40-player preview available before combat.
 
-Open **Customization** for live previews of your reminders, with separate Buff reminder, Camping, Supplies, Nearby window, Binding & sound and Interface sections. Use arrows to arrange buff priorities. Pick a Classic or Modern square icon, move and resize the reminder, and adjust opacity, label fonts/colors, timers, glow style, color and speed. Choose a gold, class or custom interface accent and window scale. Blizzard Edit Mode can also move Nearby, Camp, Supplies and detached Manual consumables. Every page follows the same layout, with a switch per row and its current value on the right, and explanations in tooltips. Times read the way you say them: 5 min, or type `5m` or `90s`.
+Combat clicks skip your Never cleanse list and PvP checks, so make sure a removal is safe.
 
-Optional Buff Queue icons can show upcoming buffs, while Combat Expiry can warn when one of your own buffs is expected to run out during a fight.
+## 🧪 Consumables, weapons and supplies
 
-The main, Camp and Supplies reminders have independent text font, size, color, outline and spacing controls. Choose reminder, low-stock and camp sounds from BuffTap's own set, game sounds or installed SharedMedia packs, preview them, and control alert frequency. Reminders pause while mounted; optionally pause them in cities and inns too.
+- **Food, flasks, elixirs and utility buffs:** choose supported items, search your bags, and use your regular binding or separate click-only reminders. **Food and Flask Auto** can filter by effect type, then choose among usable items by list order, lowest stock, or lowest required level.
+- **Weapon buffs:** maintain poisons, imbues, oils, sharpening stones, weightstones and supported class items, with per-hand choices where applicable.
+- **Weapons and Consumables** have separate setups for **Solo**, **Group**, **Dungeons and raids**, and **Raids only**, with optional per-spec choices.
+- **Supplies:** track reagents, ammunition and other carried items, with your own low-stock thresholds and optional alerts.
 
-Run the setup again any time from **Diagnostics > Run initial setup** (or `/bt setup`), and right-click the minimap icon for quick controls or a temporary pause. Open settings from the draggable minimap button or enable an optional LibDataBroker display alongside, or in place of, the standard reminder. Native game icons and automatic Spanish, German, French, and Brazilian Portuguese localization keep the interface familiar; untranslated text falls back to English.
+![Consumable choices with food, flask, elixir and utility reminders and individual location settings.](https://media.forgecdn.net/attachments/2368/466/08-consumables-png.png)
 
-Can't find a setting? Type in the search box at the top of the sidebar, or use `/bt find` followed by a few words such as food hover or oil dungeon. If no reminder is showing, **Diagnostics > Why nothing shows** checks the usual reasons line by line without changing anything. **Reset all settings** on the same page starts over.
+_Choose your items, how to use them, and where each reminder belongs._
 
-## Get started
+## 🔥 Useful extras, on your terms
 
-Install **BuffTap** in your client's `Interface/AddOns` folder, log in and finish the one-page setup, or open **`/bt`** to choose your buffs. Then start scrolling.
+Track Camp Benefits and sleeping bag bonuses with a separate reminder and camp-item tray. Optional class helpers cover pets, Healthstones, Soulstones and tracking.
 
-[Download on CurseForge](https://www.curseforge.com/wow/addons/bufftap) · [Source code and support](https://github.com/Hitshade/BuffTap)
+**SmartShift** puts Druids and Shamans back in their previous form with a click after buffing. An optional **combat expiry warning** estimates when your own buffs run out mid-fight, since WoW Forever hides buff timers from addons in combat.
 
-Found a problem? Include your class and level, addon version, game build, relevant feature, expected behavior and steps to reproduce it.
+**Thank players who buff you.** BuffTap can trigger a WoW thank-you emote when someone buffs you while you're solo, with an optional manual whisper as a backup.
 
----
+Customize reminder size, position, labels, colors, effects and sounds. Set separate looks for Nearby, Camping and Supplies, and pause ordinary reminders in cities and inns if you prefer. Resize click-only consumable icons separately from the main reminder. Put the reminder text above, below, or beside the icon and see the layout in the live preview.
 
-**MPL 2.0.** See bundled license notices. Game data and artwork belong to their respective owners. Developed with AI-assisted coding and review.
+## 💡 Good to know
+
+- WoW Forever hides buff information from addons during combat, which is why BuffTap does most of its work between fights.
+- **Combat cleansing:** BuffTap can't check your Never cleanse list or PvP status during combat, so make sure a removal is safe before you click.
+- Nearby needs friendly player names enabled in WoW, normally with **Shift+V**.
+- **Can't find a setting?** Use the sidebar search or type `/bt find` followed by a few words. **Diagnostics > Why nothing shows** explains common reasons a reminder is absent without changing your settings.
+
+## 🌐 Languages and community translations
+
+English · Deutsch · Español · Français · Português · Русский · 简体中文 · 繁體中文 · 한국어 · Italiano
+
+BuffTap follows your game language by default. Under **Customization → Interface**, you can choose the menu language, then reload to apply it. Set **Outgoing message language** separately for buff requests and thank-you whispers. For example, you can keep the menus in French and send whispers in English. In-game patch notes remain in English.
+
+Native-speaker corrections are welcome on the [community localization page](https://legacy.curseforge.com/wow/addons/bufftap/localization), in the comments, or on [GitHub](https://github.com/Hitshade/BuffTap/issues). Include your language, the original wording and your suggestion. Corrections are reviewed before inclusion in an addon release.
+
+[Source code and support](https://github.com/Hitshade/BuffTap) · [More screenshots](https://www.curseforge.com/wow/addons/bufftap/gallery)
+
+Reporting a problem? Please include your class, BuffTap version and a full diagnostic report, plus what happened and what you expected.
+
+***
+
+**MPL 2.0.** See bundled license notices. Game data and artwork belong to their respective owners. Developed with AI-assisted coding and review. If BuffTap has made your game a little easier, you can support it on Ko-fi. Thanks for using BuffTap!
