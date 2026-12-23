@@ -37,3 +37,38 @@ assert(f.patchScroll and f.patchNote)
 local point,relative,anchor,_,gap=f.patchScroll:GetPoint(2)
 assert(point=='BOTTOMRIGHT' and relative==f.patchNote and anchor=='TOPRIGHT' and gap>=12)
 """)
+test('Reminder side placement anchors visible labels and clears the space below', """local B=BuffTap
+local b=B.button
+b.nameLabel.SetPoint=function(_,...) b.namePoint={...} end
+b.label.SetPoint=function(_,...) b.recipientPoint={...} end
+B.db.showBuffName=true; B.db.showTargetName=true
+for _,position in ipairs({'left','right'}) do
+  B.db.labelPosition=position; B:ApplyReminderStyle(b)
+  local point=position=='left' and 'RIGHT' or 'LEFT'
+  local edge=position=='left' and 'LEFT' or 'RIGHT'
+  assert(b.namePoint[1]=='BOTTOM'..point and b.namePoint[3]==edge and b.namePoint[5]==2)
+  assert(b.recipientPoint[1]=='TOP'..point and b.recipientPoint[3]==edge and b.recipientPoint[5]==-2)
+  assert(B:ReminderLabelsBelow()==0)
+end
+B.db.labelPosition='right'; B.db.showBuffName=false; B:ApplyReminderStyle(b)
+assert(b.recipientPoint[1]=='LEFT' and b.recipientPoint[3]=='RIGHT' and b.recipientPoint[5]==0)
+B.db.labelPosition='split'; B:ApplyReminderStyle(b)
+assert(b.recipientPoint[1]=='TOP' and B:ReminderLabelsBelow()>0)
+""")
+test('Recipient-only side previews mirror equal gaps and fit the visible text',RECORD+"""local B=BuffTap; B:Options()
+B.options.activeTab=8; B.options.appearanceView='buff'; B.options:Show()
+B.db.showBuffName=false; B.db.showTargetName=true; B.db.labelGap=5
+local preview=B.optionsPreviews.buff
+local icon=preview.icon
+for _,position in ipairs({'left','right'}) do
+  B.db.labelPosition=position; B:UpdateOptionsPreviews()
+  local width=icon.recipient.__draw.w
+  local _,_,_,x=icon:GetPoint(1)
+  local _,relative,edge,gap,y=icon.recipient:GetPoint(1)
+  assert(width==math.ceil(icon.recipient:GetStringWidth())+2)
+  assert(relative==icon and y==0)
+  local left=position=='left'
+  assert(edge==(left and 'LEFT' or 'RIGHT') and gap==(left and -5 or 5))
+  assert(x==(width+5)/2*(left and 1 or -1))
+end
+""")

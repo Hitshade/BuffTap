@@ -182,6 +182,7 @@ end
 -- Height of the reminder labels below the main icon (same rule as the manual consumables row).
 function B:ReminderLabelsBelow()
   local d=self.db
+  if d.labelPosition=="left" or d.labelPosition=="right" then return 0 end
   local labels=d.labelPosition=="above" and 0 or (d.showTargetName and 1 or 0)
   if d.labelPosition=="below" and d.showBuffName then labels=labels+1 end
   return labels>0 and labels*math.max(10,d.labelSize or 10)+(d.labelGap or 5)+(labels-1)*2 or 0

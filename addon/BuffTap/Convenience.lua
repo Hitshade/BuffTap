@@ -84,7 +84,7 @@ function B:NormalizeConvenience()
   if type(d.welcomeSeen)~="boolean" then d.welcomeSeen=false end
   if d.iconStyle~="modern" then d.iconStyle="classic" end
   if d.campIconStyle~="modern" then d.campIconStyle="classic" end
-  if d.labelPosition~="above" and d.labelPosition~="below" then d.labelPosition="split" end
+  if d.labelPosition~="above" and d.labelPosition~="below" and d.labelPosition~="left" and d.labelPosition~="right" then d.labelPosition="split" end
   for _,key in ipairs({"showSwipe","showOutOfRange","helperThanksResting","helperThanksOutsiders","nearbyRequests"}) do if type(d[key])~="boolean" then d[key]=false end end
   if d.nearbyButtonSide~="right" then d.nearbyButtonSide="left" end
   -- Players who already use Nearby have seen what it does; the introduction is for first-time use.
@@ -162,7 +162,17 @@ function B:ApplyReminderStyle(frame)
   local gap=d.labelGap or 5
   local name=frame.nameLabel; local recipient=frame.label or frame.recipient
   -- Split: buff name above, recipient below. Above / below stack both labels on one side, name first.
-  if d.labelPosition=="above" and name and recipient then
+  local side=d.labelPosition=="left" or d.labelPosition=="right"
+  local isLeft=d.labelPosition=="left"
+  if side then
+    local point=isLeft and "RIGHT" or "LEFT"
+    local edge=isLeft and "LEFT" or "RIGHT"
+    local x=isLeft and -gap or gap
+    local stacked=name and recipient and d.showBuffName and d.showTargetName
+    -- Anchor the near edges of the text, so font metrics cannot collapse the gap.
+    if name then name:ClearAllPoints(); name:SetPoint(stacked and "BOTTOM"..point or point,frame,edge,x,stacked and 2 or 0) end
+    if recipient then recipient:ClearAllPoints(); recipient:SetPoint(stacked and "TOP"..point or point,frame,edge,x,stacked and -2 or 0) end
+  elseif d.labelPosition=="above" and name and recipient then
     recipient:ClearAllPoints(); recipient:SetPoint("BOTTOM",frame,"TOP",0,gap)
     name:ClearAllPoints(); name:SetPoint("BOTTOM",recipient,"TOP",0,2)
   elseif d.labelPosition=="below" and name and recipient then
@@ -172,6 +182,8 @@ function B:ApplyReminderStyle(frame)
     if name then name:ClearAllPoints(); name:SetPoint("BOTTOM",frame,"TOP",0,gap) end
     if recipient then recipient:ClearAllPoints(); recipient:SetPoint("TOP",frame,"BOTTOM",0,-gap) end
   end
+  if name then name:SetJustifyH(side and (isLeft and "RIGHT" or "LEFT") or "CENTER") end
+  if recipient then recipient:SetJustifyH(side and (isLeft and "RIGHT" or "LEFT") or "CENTER") end
   self:ApplyIconStyle(frame,frame.icon,d.iconStyle)
 end
 -- Session-only pause: one expiry timer, no saved timestamps or polling.

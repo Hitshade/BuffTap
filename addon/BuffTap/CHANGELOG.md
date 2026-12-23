@@ -1,3 +1,10 @@
+# BuffTap 1.34.12
+
+- Add an opt-in Paladin Righteous Fury condition. Require a party instance and a readable native Tank assignment at selection and click time.
+- Add left and right reminder label anchors in the live icon and preview. Size and center side previews using the visible label widths. Anchor stacked labels by their edges with a fixed vertical gap. Reserve space below the icon only for labels placed there. Thanks to Jonexe for both suggestions.
+
+- Full mocked Lua 5.1 release suite passed 4,984 checks with zero failures.
+
 # BuffTap 1.34.11
 
 - Add opt-in Mage readiness support for the highest learned mana gem. Recheck bag stock at click time.

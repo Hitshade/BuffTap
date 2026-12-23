@@ -123,11 +123,14 @@ function B:UpdateOptionsPreviews()
     elseif not active then self:StopIconEffect(icon) else
       local d=self.db; local camp=kind=="camp"
       local shown=math.min(camp and 96 or 64,camp and d.campSize or d.size); icon:SetSize(shown,shown); icon:SetAlpha(camp and d.campOpacity or d.opacity)
+      local previewIconY
       if not camp then
         local size=math.max(10,d.labelSize or 10); local gap=d.labelGap or 5
         local names=(d.showBuffName and 1 or 0); local recipients=(d.showTargetName and 1 or 0)
         local upper=d.labelPosition=="below" and 0 or d.labelPosition=="above" and names+recipients or names
         local lower=d.labelPosition=="above" and 0 or d.labelPosition=="below" and names+recipients or recipients
+        local side=d.labelPosition=="left" or d.labelPosition=="right"
+        if side then upper,lower=0,0 end
         local top=upper>0 and upper*size+gap+(upper-1)*2 or 0
         local bottom=lower>0 and lower*size+gap+(lower-1)*2 or 0
         -- Center the entire display below the heading, including the smaller strip.
@@ -136,7 +139,7 @@ function B:UpdateOptionsPreviews()
         shown=math.min(shown,math.max(24,available-strip-top-bottom)); icon:SetSize(shown,shown)
         local block=top+shown+bottom
         local start=42+math.max(0,(available-block-strip)/2)
-        icon:ClearAllPoints(); icon:SetPoint("TOP",preview,"TOP",0,-start-top)
+        previewIconY=-start-top
         for i,sample in ipairs(preview.manualSamples or {}) do
           self:ApplyIconStyle(sample,sample.icon,d.iconStyle)
           sample:SetSize(sampleSize,sampleSize); sample:ClearAllPoints()
@@ -159,7 +162,28 @@ function B:UpdateOptionsPreviews()
         icon.time:Show(); self:StyleCampLabel(icon)
         icon.time:SetText(self:CampLabelText({active=true,remaining=1800,bagStacks=2,bagRemaining=7199,bagActive=true},true))
         self:ApplyIconStyle(icon,icon.icon,d.campIconStyle)
-      else icon.time:Hide(); self:ApplyReminderStyle(icon) end
+      else
+        icon.time:Hide()
+        self:ApplyReminderStyle(icon)
+        local side=d.labelPosition=="left" or d.labelPosition=="right"
+        local gap=d.labelGap or 5
+        local maxWidth=math.max(1,preview:GetWidth()-shown-gap-24)
+        local widest=0
+        for _,label in ipairs({icon.nameLabel,icon.recipient}) do
+          label:SetWordWrap(not side)
+          if side then
+            label:SetWidth(0)
+            local width=math.min(maxWidth,math.ceil(label:GetStringWidth())+2)
+            label:SetWidth(width)
+            if label:IsShown() then widest=math.max(widest,width) end
+          else
+            label:SetWidth(240)
+          end
+        end
+        local x=widest>0 and (widest+gap)/2 or 0
+        if d.labelPosition=="right" then x=-x end
+        icon:ClearAllPoints(); icon:SetPoint("TOP",preview,"TOP",x,previewIconY)
+      end
       local effect=camp and {effectStyle=d.campEffectStyle,effectColor=d.campEffectColor,effectSpeed=d.campEffectSpeed} or d
       self:ApplyIconEffect(icon,true,effect)
       local hidden=not camp and d.showReminder==false
@@ -271,7 +295,7 @@ function B:BuildReminderEditor(parent,kind,ui)
   if sup then f.supplyIconStyleButton=style elseif camp then f.campIconStyleButton=style else
     f.iconStyleButton=style
     ui.label(parent,"Position",26,-234,"GameFontHighlightSmall",110)
-    f.labelPositionButton=ui.selector(parent,"",152,-228,228,function() return {{key="split",name="Split"},{key="above",name="Above icon"},{key="below",name="Below icon"}} end,function(v) change("labelPosition",v) end)
+    f.labelPositionButton=ui.selector(parent,"",152,-228,228,function() return {{key="split",name="Split"},{key="above",name="Above icon"},{key="below",name="Below icon"},{key="left",name="Left of icon"},{key="right",name="Right of icon"}} end,function(v) change("labelPosition",v) end)
     f.swipeCheck=ui.check(parent,"Rebuff countdown sweep",458,-108,function(c) change("showSwipe",c:GetChecked()==true) end)
     f.rangeCheck=ui.check(parent,"Grey out-of-range buffs",458,-138,function(c) change("showOutOfRange",c:GetChecked()==true) end)
     f.queueCheck=ui.check(parent,"Show next buffs below",458,-168,function(c) change("buffQueue",c:GetChecked()==true) end)
@@ -1056,7 +1080,7 @@ function B:UpdateRefinedOptions()
     if custom then f.accentSwatchText:SetPoint("TOPLEFT",576,-98); f.accentSwatchText:SetText(self:Text("Active accent").."\n"..hex)
     else f.accentSwatchText:SetPoint("TOPLEFT",276,-106); f.accentSwatchText:SetText(hex) end
   end
-  local styles={classic="Classic",modern="Modern square"}; local positions={split="Split",above="Above icon",below="Below icon"}
+  local styles={classic="Classic",modern="Modern square"}; local positions={split="Split",above="Above icon",below="Below icon",left="Left of icon",right="Right of icon"}
   if f.iconStyleButton then f.iconStyleButton:SetText(self:Text(styles[self.db.iconStyle] or "Classic")) end
   if f.campIconStyleButton then f.campIconStyleButton:SetText(self:Text(styles[self.db.campIconStyle] or "Classic")) end
   if f.supplyIconStyleButton then

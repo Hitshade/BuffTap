@@ -1,14 +1,50 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** stable 1.34.10 | **Target:** stable 1.34.11
-- **Current goal:** Owner approved 1.34.11 publication and reply to Bendo14, pending release checks.
-- **Latest artifact:** _releases/BuffTap-1.34.11.zip.
+- **Active owner:** Codex | **Base:** stable 1.34.11 | **Target:** stable 1.34.12
+- **Current goal:** Owner approved 1.34.12 release and reply to Jonexe pending the full suite.
+- **Latest artifact:** _releases/BuffTap-1.34.12.zip.
 - **Do NOT touch:** Biome or encounter reminders, custom consumables, or unrelated edits.
+
+## 1.34.12 stable (Codex)
+
+- Promote Righteous Fury dungeon tank and side label placement with the beta3 spacing corrections. Leave backgrounds under consideration. All 169 beta archive entries checked against stable sources; only the version and release notes differ. Full mocked Lua 5.1 suite passed 4,984 checks with zero failures, docs/reviews/1.34.12-full-suite.txt. No relevant GitHub issues found.
+
+- Stable ZIP _releases/BuffTap-1.34.12.zip, 169 files, 8,352,625 bytes, SHA-256 d0a2394da17bb8bb7882076c781036d8ce0c9c8fa329574077d02c88cb3db11a. Receipt _releases/receipts/BuffTap-1.34.12-build.json. Lua compilation and the 11-client-locale audit passed.
+
+## 1.34.12-beta3 stacked labels (Codex)
+
+- The owner's beta2 screenshot showed the buff and recipient names overlapping when both were visible. Anchor the bottom of the upper label and top of the lower label around the icon's midpoint with a fixed gap in the shared live and preview style. Keep single labels centered vertically.
+
+- The owner confirmed the intended order by asking for buff name on top and recipient name below. Both side positions use that order.
+- Focused mocked Lua 5.1 suite passed 132/132 (_releases/betas/1.34.12-beta3-focused.txt), including both stacked anchor directions and single-label centering. Preflight compiled 66 modules and passed the audit for all 11 client locales.
+- Built _releases/betas/BuffTap-1.34.12-beta3.zip, 169 files, 8,352,646 bytes, SHA-256 99599fc0ecc276b06da884deaf815dc4792e6b1a8795aecaec0c28773fc08de6. Receipt _releases/betas/BuffTap-1.34.12-beta3-receipt.json. Copied to C:/OneDrive/Documents/ChatGPT/BUFFTAP - WoW Forever/BuffTap-1.34.12-beta3.zip and verified hash and ZIP integrity. Laptop sync and live rendering remain unverified. No install, publication or reply.
+
+## 1.34.12-beta2 preview spacing (Codex)
+
+- Live beta1 screenshots showed a wide gap to the right with only the recipient label enabled. Side previews now size each label to its rendered text and center the icon and visible labels as a block. Keep the same label spacing on both sides. Existing publication and reply hold applies.
+
+- Focused mocked Lua 5.1 suite passed 132/132 (_releases/betas/1.34.12-beta2-focused.txt), including the recipient-only mirrored preview. Preflight compiled 66 modules and passed the audit for all 11 client locales.
+- Built _releases/betas/BuffTap-1.34.12-beta2.zip, 169 files, 8,352,569 bytes, SHA-256 1321a9bea5e65251ae4e802a48865a300d014665189412f0094bd4b7b5e76c4a. Receipt _releases/betas/BuffTap-1.34.12-beta2-receipt.json. Copied to C:/OneDrive/Documents/ChatGPT/BUFFTAP - WoW Forever/BuffTap-1.34.12-beta2.zip and verified hash and ZIP integrity. Laptop sync and live rendering remain unverified. No install, publication or reply.
+
+## 1.34.12-beta1 Jonexe beta (Codex)
+
+- Add optional Righteous Fury dungeon tank gating and left/right reminder text. Defer the background. Owner requested a OneDrive beta and a hold on publication and replies.
+
+- Focused mocked Lua 5.1 suite passed 486/486 (_releases/betas/1.34.12-beta1-focused.txt), including role loss at click, dungeon-only gating, side anchors, preview layout, and attached rows. Preflight compiled 66 Lua modules and audited all 11 client locales. Recent GitHub issues reviewed with none related.
+- Built _releases/betas/BuffTap-1.34.12-beta1.zip, 169 files, 8,352,405 bytes, SHA-256 c4b5c1d443b498333dfe2684c681c8be1d819b5b6eb18618290f330027fed153. Receipt _releases/betas/BuffTap-1.34.12-beta1-receipt.json. Copied to C:/OneDrive/Documents/ChatGPT/BUFFTAP - WoW Forever/BuffTap-1.34.12-beta1.zip and verified the same SHA-256 and ZIP integrity. Laptop sync, live role availability and in-game layout remain unverified. No installation, publication or reply.
+
+## Jonexe suggestions triage (Codex)
+
+- Reviewed the 1.34.11 working tree. Righteous Fury is an opt-in Paladin self buff. A dungeon tank condition fits on its row. Read explicit role assignment rather than the existing role guess, which can infer tank from Righteous Fury itself. Verify queued and premade dungeon role availability and recheck eligibility before use.
+- Left/right text fits the existing Buff reminder > Visible labels > Position selector. Shared anchoring already serves live and preview. Check attached Click icons, upcoming buffs and single-label layouts. An optional background belongs in Layout and needs dynamic bounds for visible labels and icon. No code change or public reply.
 
 ## 1.34.11 stable (Codex)
 
 - Promoting the Mage mana gem reminder and the dedicated Familiar scrolls section with one-at-a-time protection. Full mocked Lua 5.1 suite passed 4,981 checks with zero failures, docs/reviews/1.34.11-full-suite.txt. GitHub issue preflight found no related reports.
 
 - Stable ZIP _releases/BuffTap-1.34.11.zip, 169 files, 8,351,152 bytes, SHA-256 619f45717dd5d1b463304945213c795a838a6fa3b1336d635666bc9507f0ef8c. Receipt _releases/receipts/BuffTap-1.34.11-build.json. Lua compilation and 11-client-locale audit passed.
+
+- Published [GitHub release 1.34.11](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.11), commit c57f8d4b52517f5b0e279699749ec182c50cf008, release 493991186, asset 925664790. Verified public download SHA-256. Receipt _releases/receipts/BuffTap-1.34.11-github.json.
+- Submitted [CurseForge file 10541082](https://www.curseforge.com/wow/addons/bufftap/files/10541082), Release for 1.60.1 with Embedded LibDBIcon-1.0 and automatic publication. Last observed Under Review. Receipt _releases/receipts/BuffTap-1.34.11-curseforge.json. Posted and verified the threaded reply to Bendo14 with both settings paths. Archive _curseforge/archive-replies/reply-Bendo14-1.34.11.txt.
 
 ## 1.34.11-beta1 Mage beta (Codex)
 

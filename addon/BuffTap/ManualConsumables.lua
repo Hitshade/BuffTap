@@ -9,9 +9,7 @@ B.ManualConsumableLimit=LIMIT
 function B:ManualConsumableAnchor()
   local d=self.db
   if d.manualConsumablesDetached then return d.manualConsumablesX or 0,d.manualConsumablesY or 0 end
-  local labels=d.labelPosition=="above" and 0 or (d.showTargetName and 1 or 0)
-  if d.labelPosition=="below" and d.showBuffName then labels=labels+1 end
-  local height=labels>0 and labels*math.max(10,d.labelSize or 10)+(d.labelGap or 5)+(labels-1)*2 or 0
+  local height=self:ReminderLabelsBelow()
   return d.x,d.y-d.size/2-height-35-(self:ManualConsumableIconSize()-DEFAULT_SIZE)/2-(self.BuffQueueOffset and self:BuffQueueOffset() or 0)
 end
 function B:SetManualConsumablesDetached(detached)

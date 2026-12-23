@@ -130,3 +130,20 @@ assert(not B.action and not B.button.attrs.type1)
 B:Options(); B:OpenClassHelpers()
 assert(B.helperWindow.manaGemCheck:IsShown() and not B.helperWindow.petCheck:IsShown())
 """)
+test('Righteous Fury dungeon tank gate preserves opt-out and rechecks a stale click', """local B=BuffTap
+playerClass='PALADIN'; spells={}; book={}
+spell(25780,'Righteous Fury',10)
+B.db.buffs['righteous-fury']=true
+local kind,role='none','NONE'
+IsInInstance=function() return kind~='none',kind end
+UnitGroupRolesAssigned=function() return role end
+refresh(); assert(B.action and B.action.key=='righteous-fury')
+B.db.righteousFuryDungeonTank=true
+refresh(); assert(not B.action)
+kind='party'; refresh(); assert(not B.action)
+role='TANK'; refresh(); assert(B.action and B.action.key=='righteous-fury')
+role='DAMAGER'
+B.button.scripts.PreClick(B.button,'LeftButton',true)
+assert(B.button.attrs.type1~='spell')
+role='TANK'; kind='raid'; refresh(); assert(not B.action)
+""")

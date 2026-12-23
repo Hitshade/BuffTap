@@ -4252,6 +4252,12 @@ function B:Options()
           B:RequestRefresh("shield charge preference",0)
         end
       end)
+      row.dungeonTank=check(row,L("Only as dungeon tank"),90,-52,function(control)
+        if not A.Combat() then
+          B.db.righteousFuryDungeonTank=control:GetChecked()==true
+          B:RequestRefresh("dungeon tank preference",0)
+        end
+      end)
       addHelp(row.charges,"Refresh at charges","Optional extra refresh trigger for this shield, outside combat. Off keeps time-based behavior. Unreadable or zero stack values are never assumed to mean low charges. Solo, Party and Raid can differ.")
       for _,direction in ipairs({-1,1}) do
         local delta=direction
@@ -4277,8 +4283,12 @@ function B:Options()
       f.buffRows[visible]=row
     end
     local shield=b.key=="lightning-shield" or b.key=="water-shield"
-    row.def=b; row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-buffRowY); row:SetHeight(shield and 86 or 54)
-    buffRowY=buffRowY+(shield and 92 or 60)
+    local righteousFury=b.key=="righteous-fury"
+    local expanded=shield or righteousFury
+    row.def=b; row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-buffRowY); row:SetHeight(expanded and 86 or 54)
+    buffRowY=buffRowY+(expanded and 92 or 60)
+    row.dungeonTank:SetShown(righteousFury)
+    row.dungeonTank:SetChecked(self.db.righteousFuryDungeonTank==true)
     row:Show(); row.check:SetChecked(self:Enabled(b,self:EditorSettings("buffs"))); row.name:SetText(spellLabel(b)..self:SpecTag("buffs",b)); row.icon:SetTexture(buffIcon(b))
     row.chargeLabel:SetShown(shield); row.charges:SetShown(shield)
     local chargeLimit=self:ShieldChargeLimit(b,self:EditorSettings("buffs"))

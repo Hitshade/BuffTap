@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.34.11"
+B.version = "1.34.12"
 B.API = {}
 local A = B.API
 
@@ -168,7 +168,7 @@ function B:InitDB()
   local defaults = {enabled=true, showReminder=true, size=64, manualConsumableSize=22, opacity=1, x=0, y=-180,
     seconds=45, rebuffVersion=1, sound=false, combatExpiry=false, bgSelfRecovery=false, buffQueue=false, reminderSound="cleanse", alertSoundVersion=0, supplySound="glass", campAlertSound="harp", cleanseSound="bell", socialSound="hello", nearbySocialAlert=false, nearbySocialFriends=true, nearbySocialGuild=true, cleanseEnabled=false, combatCleanse=false, combatCleanseGroup=false, combatGrid={}, cleanseTypes={Magic=true,Curse=true,Poison=true,Disease=true}, cleanseSelf=true, cleanseGroup=true, cleanseTarget=true, cleanseNearby=false, cleansePreferAbolish=true, cleanseBorder=true, reviveEnabled=false, reviveGroup=true, reviveTarget=true, reviveRebirth=false, cleanseFirst=false, smartShift=false, soundChannel="Master", soundInterval=5, glow=true, pulse=false, group=self:DefaultGroupEnabled(), smartGroup=self:HasGroupSpellPairs(),
     nearbyRankUpgrades=false,
-    groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={},
+    groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={}, righteousFuryDungeonTank=false,
     pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
     pickerBagsOnly=true, consumableHideEmpty=false, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={}, consumableAutoTypes={},
     suppliesEnabled=false, suppliesChat=false, suppliesSound=false, suppliesReadyCheck=false, supplySettings={},
@@ -1110,7 +1110,15 @@ local function recipientMinimum(self,b,c)
   return c.level
 end
 
+function B:RighteousFuryAllowed(key)
+  if key~="righteous-fury" or self.db.righteousFuryDungeonTank~=true then return true end
+  local ok,inside,kind=pcall(IsInInstance)
+  return ok and A.Public(inside) and A.Text(kind) and inside==true and kind=="party"
+    and A.Call(UnitGroupRolesAssigned,"player")=="TANK"
+end
+
 function B:Resolve(b, unit)
+  if not self:RighteousFuryAllowed(b.key) then return nil,"requires an assigned dungeon tank role" end
   local candidates,reason=self:Candidates(b)
   if not candidates or #candidates==0 then return nil,reason end
   self.rankChoiceCache=self.rankChoiceCache or {}
@@ -1678,6 +1686,7 @@ function B:Validate(action)
     return self:ValidateConsumable(action,false)
   end
   if not action then return false,"no action" end
+  if not self:RighteousFuryAllowed(action.key) then return false,"requires an assigned dungeon tank role" end
   if action.quickTarget and not action.blessingAssigned then
     local def=self:FindBuff(action.key)
     if def and def.kind~="blessing" and (not self:TargetBuffEnabled(def)

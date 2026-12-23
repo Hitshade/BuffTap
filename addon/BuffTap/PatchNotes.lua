@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.12",title="Dungeon tank reminders and side labels",items={
+  "Paladins can turn on Only as dungeon tank on the Righteous Fury row in My buffs. BuffTap checks for the assigned Tank role in a dungeon.",
+  "Place reminder text to either side of the icon under Customization > Buff reminder > Visible labels > Position.",
+  "Thanks, Jonexe, for the suggestions!"}},
  {version="1.34.11",title="Mage mana gems and familiars",items={
   "Open My buffs > Class helpers and turn on Conjure a mana gem for a reminder when you are missing your highest learned gem.",
   "Choose Rat, Frog, or Cat Familiar under Consumables > Utility > Choose > Familiar scrolls. The reminder waits while any familiar buff is active.",
@@ -39,9 +43,6 @@ B.PatchNotes={
   "Queued buffs now check the recipient's role when you click. Find On me through settings search when setting up buffs for tanks or healers.",
   "Group check respects your outgoing message language for blessings and stays closed after you dismiss it. Nearby can reopen with one minimap click inside a dungeon or raid.",
   "Thanks to F_O_R_K_S for the suggestions."}},
- {version="1.34.2",title="Personal buffs in parties and raids",items={
-  "When group buffing is off, your own buffs follow the saved Also on me choice.",
-  "For buffs set to Tanks or Healers, use On me to follow your role, always include yourself, or skip yourself. Party and Raid can use different choices."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

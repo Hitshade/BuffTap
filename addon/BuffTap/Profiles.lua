@@ -13,7 +13,7 @@ local shared={nearbyAnimateRule=true,nearbyRestingRule=true,quietStatusText=true
   supplySize=true,supplyOpacity=true,supplyX=true,supplyY=true,supplyShowName=true,supplyShowCount=true,supplyTextFont=true,
   supplyTextColor=true,supplyTextOutline=true,supplyTextSize=true,supplyTextGap=true,supplyIconStyle=true,
   supplyEffectStyle=true,supplyEffectColor=true,supplyEffectSpeed=true}
-local classKeys={"groupContextSettings","situationSettings","seconds","rebuffVersion","buffs","priorities","buffSeconds","buffCharges","buffAlerts","group","smartGroup","groupNeed","blessingNeed",
+local classKeys={"groupContextSettings","situationSettings","seconds","rebuffVersion","buffs","priorities","buffSeconds","buffCharges","righteousFuryDungeonTank","buffAlerts","group","smartGroup","groupNeed","blessingNeed",
   "salvationVersion","salvationMigration","friendlyTarget","targetSeconds","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities",
   "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","buffRoleSelf","blessingRoleChoices","blessingRolePriorities","roleMarks","roleGuess","targetBuffs","targetBuffSeconds","targetClasses","raidGroups",
   "blessingSelf","blessingSaved","consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableAutoOrder","consumableAutoTypes","soloGroupVersion","supplyCustom","supplyReminder","supplyAnywhere","pickerBagsOnly","consumableHideEmpty","suppliesEnabled","suppliesChat","suppliesSound","suppliesReadyCheck","supplySettings",
@@ -318,7 +318,7 @@ function B:ExportSettings(private)
   return "BuffTap1:"..tostring(token() or "NONE")..":"..table.concat(out)
 end
 -- Settings tied to one class's spells. Everything else in the class setup applies to any class.
-local classSpellKeys={soloGroupVersion=true,blessingSelf=true,blessingSaved=true,buffs=true,priorities=true,buffSeconds=true,buffCharges=true,buffAlerts=true,salvationVersion=true,salvationMigration=true,targetClassBlessings=true,
+local classSpellKeys={soloGroupVersion=true,blessingSelf=true,blessingSaved=true,buffs=true,priorities=true,buffSeconds=true,buffCharges=true,righteousFuryDungeonTank=true,buffAlerts=true,salvationVersion=true,salvationMigration=true,targetClassBlessings=true,
   targetBlessingFallback=true,targetBlessingClasses=true,targetBlessingPriorities=true,blessingGroupOverrides=true,blessingRaidDefaults=true,
   blessingPartyMode=true,blessingPartyUniform=true,blessingPartyExcluded=true,groupBlessingPriorities=true,blessingAssignments=true,
   blessingClasses=true,buffGroups=true,buffClasses=true,buffGroupNeed=true,buffRoles=true,buffSelf=true,buffRoleSelf=true,blessingRoleChoices=true,blessingRolePriorities=true,targetBuffs=true,

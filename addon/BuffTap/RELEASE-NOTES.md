@@ -1,3 +1,9 @@
+# BuffTap 1.34.12
+
+On a Paladin, open **My buffs**, enable **Righteous Fury**, and select **Only as dungeon tank** if you only want the reminder when the game has assigned you the Tank role in a dungeon.
+
+Open **Customization → Buff reminder → Visible labels → Position** and choose **Left of icon** or **Right of icon**. The preview updates as you make your choice. Thanks, **Jonexe**, for both ideas!
+
 # BuffTap 1.34.11
 
 Mages can turn on **Conjure a mana gem** in **My buffs → Class helpers** to get a reminder for their highest learned gem when it is missing from their bags.
