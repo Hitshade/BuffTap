@@ -334,8 +334,8 @@ function B.MakeChecklist(parent,prefix,lines,sharedLines)
       for _,id in ipairs(lines[item.line]) do if id~=item.id and byID[id] then sources[#sources+1]=byID[id] end end
     end
     local child={key=prefix..item.id,name=item.name,hidden=true,parent=parent,thresholdKey=parent.key,
-      defaultSeconds=parent.defaultSeconds,pendingSeconds=2,auraSpellIDs=covers,items=sources,line=item.line,
-      blockedAuraIDs=item.blockedAuraIDs}
+      defaultSeconds=parent.defaultSeconds,pendingSeconds=item.pendingSeconds or 2,auraSpellIDs=covers,items=sources,line=item.line,
+      blockedAuraIDs=item.blockedAuraIDs,protectPresent=item.protectPresent}
     parent.children[#parent.children+1]=child
     B.ChecklistChildren[#B.ChecklistChildren+1]=child
     B.ConsumableFamilies[#B.ConsumableFamilies+1]=child
@@ -363,7 +363,7 @@ do
   if utility and utility.key=="utility" then
     utility.name="Utility"; utility.multi=true; utility.protectPresent=nil
     utility.pickerGroups={
-      {"scrolls","Scrolls"},{"alcohol","Alcohol"},{"juju","Juju"},{"blasted","Blasted Lands"},
+      {"familiars","Familiar scrolls"},{"scrolls","Scrolls"},{"alcohol","Alcohol"},{"juju","Juju"},{"blasted","Blasted Lands"},
       {"zanza","Zanza"},{"equipment","Equipment"},{"other","Other"},
     }
     -- Special buffs (Forever 1.60.1 item On Use spells). The buff is expected to match the use spell;
@@ -472,6 +472,21 @@ do
           scrollGroup=group,scrollRank=rank,pickerGroup="scrolls",blockedAuraIDs=blockers}
         line[#line+1]=id
       end
+    end
+    -- Forever item use spells also apply the matching one-hour familiar auras.
+    local familiars={{275069,1296202,"Rat",2},{277483,1302285,"Frog",6},{277493,1302303,"Cat",12}}
+    utilityLines.familiar={}
+    for rank,data in ipairs(familiars) do
+      local id,spellID,animal,intellect=unpack(data)
+      local blockers={}
+      for _,other in ipairs(familiars) do
+        if other[2]~=spellID then blockers[other[2]]=true end
+      end
+      utility.items[#utility.items+1]={id=id,useSpell=spellID,auraIDs={spellID},
+        name="Scroll of "..animal.." Familiar",note=("+%d Intellect for 1 hour."):format(intellect),
+        pickerGroup="familiars",scrollGroup=#scrolls+1,scrollRank=rank,requiredClass="MAGE",
+        blockedAuraIDs=blockers,protectPresent=true,pendingSeconds=5}
+      utilityLines.familiar[#utilityLines.familiar+1]=id
     end
     for _,item in ipairs(utility.items) do displayMetadata(item,"utility") end
     B.UtilityFamilies=B.MakeChecklist(utility,"utility:",utilityLines,{magical_awareness=true})

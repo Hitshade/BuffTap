@@ -1,8 +1,36 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** stable 1.34.9 | **Target:** stable 1.34.10
-- **Current goal:** 1.34.10 live on GitHub and under review on CurseForge. Reply to justme_39365 verified. Biome and boss-specific reminders deferred.
-- **Latest artifact:** _releases/BuffTap-1.34.10.zip.
+- **Active owner:** Codex | **Base:** stable 1.34.10 | **Target:** stable 1.34.11
+- **Current goal:** Owner approved 1.34.11 publication and reply to Bendo14, pending release checks.
+- **Latest artifact:** _releases/BuffTap-1.34.11.zip.
 - **Do NOT touch:** Biome or encounter reminders, custom consumables, or unrelated edits.
+
+## 1.34.11 stable (Codex)
+
+- Promoting the Mage mana gem reminder and the dedicated Familiar scrolls section with one-at-a-time protection. Full mocked Lua 5.1 suite passed 4,981 checks with zero failures, docs/reviews/1.34.11-full-suite.txt. GitHub issue preflight found no related reports.
+
+- Stable ZIP _releases/BuffTap-1.34.11.zip, 169 files, 8,351,152 bytes, SHA-256 619f45717dd5d1b463304945213c795a838a6fa3b1336d635666bc9507f0ef8c. Receipt _releases/receipts/BuffTap-1.34.11-build.json. Lua compilation and 11-client-locale audit passed.
+
+## 1.34.11-beta1 Mage beta (Codex)
+
+- Requested a OneDrive beta containing the mana gem creation reminder and all three familiar scrolls. Hold publication and replies. Focused mocked Lua 5.1 suite passed 240/240 (_releases/betas/1.34.11-beta1-focused.txt).
+
+- Built _releases/betas/BuffTap-1.34.11-beta1.zip (169 files, 8,351,005 bytes, SHA-256 b2ae2ea67eabeec40c2a2c7c90288b891b5c41d230e24f93817e095aaca3f3f6). Receipt _releases/betas/BuffTap-1.34.11-beta1-receipt.json. Copied to C:/OneDrive/Documents/ChatGPT/BUFFTAP - WoW Forever/BuffTap-1.34.11-beta1.zip and verified matching SHA-256. Preflight compiled 66 Lua modules and passed the locale audit for 11 client locales. Laptop sync and live behavior remain unverified. No installation, publishing, or reply.
+
+- Owner reported missing Mage scrolls on the laptop. Inspected the OneDrive ZIP directly and confirmed its TOC version, all three familiar records and the picker class gate. Source defaults to In bags only; the shared Scrolls heading starts collapsed and familiar entries follow the stat scrolls. Searching for Familiar with the bag filter off bypasses that layout. The laptop client state is unverified. No code changes in this triage.
+
+- After confirming the owner could find the scrolls, added a localized collapsible Familiar scrolls heading at the top of Utility for Mages. The three choices retain one shared selection per setup. Existing aura checks wait for an active familiar and ignore Arcane Intellect as a blocker. Player reports suggest journal pets can replace familiars and their effects, but cross-familiar stat stacking and coexistence with other Intellect buffs remain unverified in the live client. Focused mocked Elixirs/Utility tests and canonical 66-module, 11-client-locale preflight passed. The category change is local and is pending the next package.
+
+## Mage familiar scrolls (Codex)
+
+- Added Rat (275069/1296202), Frog (277483/1302285), and Cat (277493/1302303) to Consumables > Utility > Scrolls on Mages. Forever spell records show the item spell summons the familiar and applies the named one-hour Intellect aura. The three entries share one opt-in selection and preserve any active familiar, including the selected familiar until it expires. No Arcane Intellect relationship inferred. Allowed a five-second confirmation window for the three-second cast.
+- WUBBA WUBBA, UPDOG, and similar scrolls are undeciphered Comprehend Scroll inputs with random decoded results by tier. Raw scrolls are outside reminder coverage. The existing 15 supported decoded weapon imbues remain in Weapons.
+- Working tree based on stable 1.34.10 with existing Mage gem changes. GitHub open and recent issues checked, none in scope. Focused mocked Lua 5.1 elixir and Utility checks passed, including familiar selection, aura protection, class gating and search. Canonical preflight passed compilation and all 11 locales. Live familiar use and aura removal still need verification. No package, install, publication, or public reply.
+
+## Mage mana gems and scroll review (Codex)
+
+- Bendo14 requested a Mage creation reminder and asked about Scroll of Cat Familiar. Implemented the opt-in Conjure a mana gem control under My buffs > Class helpers. It maintains the strongest learned gem, rechecks bag contents before casting and uses the existing readiness safeguards. No beta package, install, publication, or reply.
+- [ForeverDB](https://foreverdb.net/item/277493-scroll-of-cat-familiar) records Scroll of Cat Familiar (277493) as Mage-only at level 25, summoning a familiar for one hour that gives +12 Intellect. [Mage scroll reference](https://www.method.gg/wow-forever/mage-comprehension-and-study-guide-in-wow-forever-how-scrolls-work-and-all-scroll-effects) lists Rat and Frog familiars and other effects. BuffTap already supports 15 Mage weapon imbue scrolls. Cat, Frog and Rat are candidates for opt-in reminders after verifying familiar aura identity, coexistence and expiration in game. Utility such as attacks, teleports, unlocks and crafting transformations remain outside this pass. No scroll data changed.
+- GitHub showed no open issues. Canonical preflight passed 66 Lua modules and 11 client locales. Focused mocked suite passed 368/368 (log _releases/betas/mage-mana-gem-final.txt). Native Mage check pending.
 
 ## 1.34.10 stable release (Codex)
 
@@ -45,66 +73,6 @@
 - Mocked Lua 5.1 focused coverage: **523 PASS / 0 FAIL**, _releases/betas/BuffTap-1.34.9-beta3-focused.txt, including layout and finder audits. Reran the binding, macro, and Nearby tests after tightening the empty-click guard: **401 PASS / 0 FAIL**, _releases/betas/BuffTap-1.34.9-beta3-routing-final.txt. Native activation of the new Nearby macro is pending.
 - ZIP _releases/betas/BuffTap-1.34.9-beta3.zip, **169 files, 8,349,137 bytes**, SHA-256 351843b62c4bac4356e7f1f4fd204e25dd3e0215b13da9700750b17b9a62d4ad. Receipt _releases/betas/BuffTap-1.34.9-beta3-receipt.json. Compiled 66 Lua files and passed the 11-client-locale audit. OneDrive copy verified on desktop HITSHADE-X3D. No beta3 installation, publication or reply. Source changes remain uncommitted.
 
-## 1.34.9-beta2 action-bar macro creation (Codex)
-
-- Added an on-demand Create action-bar macro control under Customization > Binding & sound > Quick access. Reuses equivalent general macros, avoids names already used by general and current-character macros, and instructs the player where to drag the macro. Direct controller and Nearby capture from beta1 retained. Added search and translated button, help and feedback.
-- Expanded all three note audiences with where to find each option, what the main queue includes, and credit to Trickerie. GitHub preflight found no open issues or relevant recent closed issues. Live macro creation and laptop verification pending. No publication or reply.
-
-- Focused mocked Lua 5.1 checks: **348 PASS / 0 FAIL**, _releases/betas/BuffTap-1.34.9-beta2-focused.txt. Covered macro creation/reuse, general and character name conflicts, a full tab, refused API and combat, plus input, layout and finder regressions. Initial run had four fixture failures because the mock does not implicitly show newly created child buttons. Corrected the assertion to check the visible pane and the button's parent, then reran all focused tests.
-- Canonical build compiled 66 Lua files and passed the 11-client-locale audit. ZIP **169 files, 8,346,484 bytes**, SHA-256 e2c7d97b85e8d060ea0dc6b4071bef576e3bc938a1f51d3662fb240f3707870e. Receipt _releases/betas/BuffTap-1.34.9-beta2-receipt.json. The OneDrive copy matches this hash on desktop HITSHADE-X3D. No local or laptop install for beta2. Source edits remain uncommitted.
-
-## Action-bar macro prototype (Codex)
-
-- The owner reports that the action-bar macro works in game and asked how to make it available to everyone. The report did not specify individual action paths or whether a native controller was used. Proposed an opt-in Create action-bar macro button under Customization > Binding & sound, reusing an identical macro and avoiding existing names or action-bar slots. Awaiting implementation direction.
-
-- Tested against the installed 1.34.9-beta1 working tree based on `94f160e`. Candidate `/click BuffTapActionButton LeftButton 1` uses the existing main queue and explicitly sends the press phase expected by its secure action frame. No runtime change or new package. The direct controller binding remains installed.
-- Eight mocked Lua 5.1 checks passed, zero failed. Log `_releases/betas/BuffTap-1.34.9-beta1-action-bar-probe.txt`. Once a click reaches the frame, the mock observes the exact normal spell, verified Nearby cast-and-restore payload, and exact consumable. Also checked stale aura/recipient/item rejection, idle, combat, and release-phase mismatch. The probe does not execute client spells or macros.
-- [Forever's click handler](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua) can reject scripted clicks. Nearby uses a secure inner macro, with [documented macro-chaining restrictions](https://warcraft.wiki.gg/wiki/Click). Live behavior remains unverified. The owner can use a keyboard or mouse on a normal action-bar slot. Nearby must be on the main binding for this test and consumables must be in Keybind mode. The installed client did not expose a targetable window when opened, and the owner offered to test in game. No publication or reply.
-
-- Staged a SHA-256 verified copy of the beta ZIP in the shared OneDrive BuffTap folder for the laptop. The available host was the desktop HITSHADE-X3D. OneDrive arrival and laptop installation are unverified.
-
-## 1.34.9-beta1 direct controller binding (Codex)
-
-- The binding dialog listens for gamepad input only while shown, reads the client chord at button down, and saves on matching release. Main and Nearby retain the current conflict handling, saved settings, and secure override. Added translated capture help and regression checks. GitHub preflight found no open issues or relevant recent closed issues.
-- Focused mocked Lua 5.1 tests: **222 PASS / 0 FAIL**, log `_releases/betas/BuffTap-1.34.9-beta1-focused.txt`. Canonical packaging compiled 66 Lua files and passed the 11-client-locale audit.
-- ZIP `_releases/betas/BuffTap-1.34.9-beta1.zip`, **169 files, 8,343,253 bytes**, SHA-256 `5c19b49c9e64807c6005058d178ca6a0777513f588270e96c39e27e3970aaf03`. Build receipt `_releases/betas/BuffTap-1.34.9-beta1-receipt.json`.
-- Installed into `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap` and byte-verified all 169 files. Backup `_releases/betas/installed-before-1.34.9-beta1-20261221-155105.zip`. Install receipt `_releases/betas/BuffTap-1.34.9-beta1-installed.json`. WTF/SavedVariables untouched. Changes are local and uncommitted.
-- Live checks pending: native Gamepad UI plain button and trigger chords, a spell and an item, existing action with no BuffTap reminder, menus and combat. No hardware validation yet. Hold Trickerie's reply until verified.
-- Posted and verified the thank-you as Hitshade under Benanarama’s original [CurseForge comment](https://www.curseforge.com/wow/addons/bufftap/comments). Included the optional personal rebuff after BG deaths. Reply archived at _curseforge/archive-replies/reply-Benanarama-2026-12-21.txt. Trickerie has no reply. Beta unpublished.
-
-## CurseForge controller request (Codex)
-
-- Trickerie asks for an action-bar macro that behaves like the BuffTap keybind for Gamepad UI. Benanarama praised Nearby buffing and mentioned battleground restrictions. Reviewed stable `1.34.8` at `94f160e`. [CurseForge comments](https://www.curseforge.com/wow/addons/bufftap/comments). No reply sent or addon changes made.
-- `Options.lua:1392` captures keyboard and mouse only. `Engine.lua:115` already accepts gamepad-shaped binding names. A Lua 5.1 mock probe passed for `PAD1` and `CTRL-SHIFT-PAD3` reaching the existing `BuffTapActionButton` and clearing at idle. This tests BuffTap routing only. [Forever API notes](https://github.com/matejkadlec/forever-addons/blob/master/docs/forever-api-notes.md#gamepad-and-keybindings) describe separate native gamepad input and binding contexts. [Forever slash handler](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua) restricts scripted inputs. Macro parity is unverified, especially for Nearby and other paths that use different buttons or click phases.
-- Candidate: native gamepad capture on the current binding page, then feed the existing secure route. Live-smoke a spare button and a trigger chord with native Gamepad UI, test menu and combat transitions and restoration of native actions, and verify an item on release plus a buff on press. Test ConsolePort separately. No controller hardware test yet. Existing My buffs option Rebuff after BG deaths covers opted-in personal buffs after death outside combat. No broader PvP changes.
-
-## 1.34.8 stable release (Codex)
-
-- Owner approved full validation, stable publication on GitHub and CurseForge, and a reply to Drakamas. All 169 beta2 ZIP entries matched source before promotion. Stable promotion changed the five version and notes files. Full release suite reran from the start and passed **4,965 PASS / 0 FAIL** (mocked Lua 5.1, `docs/reviews/1.34.8-full-suite.txt`). GitHub preflight found no open issues and reviewed the most recent closed issues and replies. The first run found a picker test that expected Equipment rows before expanding the new category. Updated the test to expand Equipment and verify both item labels. Focused Equipment checks passed 26/26. Initial attempt saved as `_releases/betas/1.34.8-first-suite-attempt.txt`.
-
-- Canonical stable build compiled 66 Lua modules and audited 11 client locales. ZIP: **169 files**, **8,343,568 bytes**, SHA-256 `7b3c7086a2576af41c0f8b858639c53bb2825cc76ed153fb3b31aeaaccd9a451`. Receipt `_releases/receipts/BuffTap-1.34.8-build.json`.
-
-- Pushed `main` and `v1.34.8` at `ec6b554a0b1da5b144d9e1177e1fd90e320a645d`. [GitHub release](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.8) ID `490422523`, asset `912627248`. [CurseForge file 10480633](https://www.curseforge.com/wow/addons/bufftap/files/10480633), Release for `1.60.1` with Embedded `LibDBIcon-1.0` and automatic publication. Latest observed status Under Review. Both hosted ZIPs matched the stable package by SHA-256. Receipts `_releases/receipts/BuffTap-1.34.8-github.json` and `_releases/receipts/BuffTap-1.34.8-curseforge.json`.
-
-- Posted and verified the reply to `Drakamas` under the original [CurseForge comment](https://www.curseforge.com/wow/addons/bufftap/comments). Thanked them and gave the path to Alcohol, with the In bags only tip. Archived as `_curseforge/archive-replies/reply-Drakamas-1.34.8.txt`.
-
-## 1.34.8-beta2 Rumsey Rum Light and Dark (Codex)
-
-- Added opt-in Light (`20709`/`25037`, +5 Stamina) and Dark (`287972`/`25722`, +10) to the five-item Alcohol group. Verified Forever item-to-aura mappings. The one-choice and active-drink protections apply to all variants. Bogling Root, Crystal Spire, and custom items remain deferred. GitHub showed no open issues. No publication requested.
-
-- Focused mocked Lua 5.1 checks: **271 PASS / 0 FAIL** (`_releases/betas/BuffTap-1.34.8-beta2-focused.txt`). Covers exact item selection, active buffs, picker search, and setup scope.
-
-- Canonical build compiled 66 Lua modules and passed the 11-client-locale audit. ZIP: 169 files, 8,343,596 bytes, SHA-256 `70aa3fa013a099ca19a4b09570717c3eafb9ee0ea4672cf10fcde469cbcd5b73`. Installed over beta1 and verified all 169 files and TOC version. Backup `_releases/betas/installed-before-1.34.8-beta2-20261220-161322.zip`. Receipts `_releases/betas/BuffTap-1.34.8-beta2-receipt.json` and `_releases/betas/BuffTap-1.34.8-beta2-installed.json`. WTF/SavedVariables untouched. Local edits remain uncommitted. Full release suite and live checks pending.
-
-## 1.34.8-beta1 Utility grouping and Rumsey (Codex)
-
-- Audited Forever 1.60.1 (Interface 16001, Lua 5.1) with the WoW Forever review guidance. Confirmed Rumsey Rum Black Label item `21151` and self aura `25804` in the Forever 1.60.1.71091 tables (+15 Stamina, 15 min). Added as opt-in, with normal protected item clicks. The [Forever raid guide](https://www.wowhead.com/forever/guide/consumables-elixirs-stacking-overview-guide) reports only one active alcohol buff and one active Blasted Lands buff. These are separate selection lines. Known active competing effects suppress each other's reminders through expiration. Stronger class buffs such as Fortitude and Well Fed stay independent. Existing saved choices are preserved until the player edits that line. No live pairing or use test was performed.
-- Utility has separate collapsible categories for Scrolls, Alcohol, Juju, Blasted Lands, Zanza, Equipment and Other. Locale labels and item/category search are included. GitHub reported no open issues. Custom items stay deferred.
-- Catalog audit follow-ups: Rumsey Rum Light (`20709`/`25037`, +5 Stamina) and Forever Rumsey Rum Dark (`287972`/`25722`, +10) are useful cheaper options if requested. Their auras already suppress competing alcohol reminders. `5206`/`5665` Bogling Root (+1 physical damage for 10 minutes) is a lower-priority alternative to the supported Elixir of Minor Force. Verify their overlap before adding it. Crystal Spire is a 10-minute candidate for an explicit self-only choice after a live target/stack check. The Endless scrolls affect nearby allies, and short-use Jujus and potions serve encounter timing. Keep those out of upkeep reminders. Recheck Juju Might versus Firewater before combining their existing lines.
-- Focused mocked Lua 5.1 tests: **375 PASS / 0 FAIL** (`_releases/betas/BuffTap-1.34.8-beta1-focused.txt`). Verified precise item selection, competing and independent auras, manual actions, collapsed categories, search, settings scope and layout. Full suite pending release. No publication or public reply.
-
-- Build passed 66 Lua compilations and the audit for 11 client locales. ZIP: 169 files, 8,343,526 bytes, SHA-256 `b41e0eabc0471dc70c67657a89b00a3bdccbe9ed2094ba4a1f1758d460ae7d61`. Build/install receipts `_releases/betas/BuffTap-1.34.8-beta1-receipt.json` and `_releases/betas/BuffTap-1.34.8-beta1-installed.json`. Installed over stable 1.34.7, all 169 files byte-verified, version confirmed. Backup `_releases/betas/installed-before-1.34.8-beta1-20261220-160915.zip`. WTF and SavedVariables untouched. Source, locales, tests and notes are local and uncommitted.
-
 ## Forever 1.60.2 PTR review (Codex)
 - Reviewed BuffTap 1.34.4 at `3bdeb6e`. [API notes](https://warcraft.wiki.gg/wiki/Patch_1.60.2/API_changes) list Interface 16002 and tighter unit-name rules. AceDB uses the player's own name. Check profile load and unreadable names in Nearby, thanks, Oath and Group check. Verify combat cleanse and controller modifier bindings.
 - [Build 71567 report](https://www.reddit.com/r/wowaddons/comments/1yobesj/rip_positions_in_forever_dungeons_a_lot_of_api/) lists navigation APIs BuffTap does not call. Test the existing group-cast range fallback with a visible ally outside the spell radius in instances. No new group-range API change verified. Compare build-matched API dumps when available, then smoke-test a PTR-only build before updating live metadata. Host build manifest showed only Forever 1.60.1. No in-game PTR test.
@@ -133,6 +101,7 @@
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3–5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- docs/archive/handoffs/HANDOFF-1.34.8-to-1.34.9-controller.md
 - `docs/archive/handoffs/HANDOFF-1.34.6-to-1.34.8-utility.md`
 - `docs/archive/handoffs/HANDOFF-1.34.5-stable.md`
 - `docs/archive/handoffs/HANDOFF-1.34.5-beta2-to-beta8.md`

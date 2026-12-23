@@ -291,7 +291,7 @@ function B:BuildButtonVisuals(b)
       return
     end
     if action.source=="readiness" then
-      if action.key=="healthstone" or action.key=="soulstone" or action.key=="weaponstone" then B.readinessInventory=nil end -- explicit click: recheck carried stock/capacity
+      if action.key=="healthstone" or action.key=="soulstone" or action.key=="weaponstone" or action.key=="manaGem" then B.readinessInventory=nil end -- explicit click: recheck carried stock/capacity
       if action.key=="soulstone" or action.key=="oath" then B:InvalidateAura() end -- fresh assigned-buff coverage
       if not B:Validate(action) then B:Commit(nil,"readiness changed before click") end
       return

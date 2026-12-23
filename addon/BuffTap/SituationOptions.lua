@@ -154,7 +154,7 @@ end
 -- The tab's name says what is inside for this class.
 function B:ClassHelpersLabel()
   local class=self.ReadinessClass and self:ReadinessClass()
-  if class=="WARLOCK" or class=="PALADIN" then return "Class helpers" end
+  if class=="WARLOCK" or class=="PALADIN" or class=="MAGE" then return "Class helpers" end
   if class=="HUNTER" then return "Pet and tracking" end
   return "Tracking"
 end
@@ -170,6 +170,7 @@ function B:ClassHelpersSummary()
   if class=="WARLOCK" then return "Pet, Healthstone, Soulstone and tracking. These apply in every setup." end
   if class=="PALADIN" then return "Oath and tracking. These apply in every setup." end
   if class=="HUNTER" then return "Pet and tracking. These apply in every setup." end
+  if class=="MAGE" then return "Mana gem creation and tracking." end
   return "Tracking reminders. These apply in every setup."
 end
 

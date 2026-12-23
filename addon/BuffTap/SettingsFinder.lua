@@ -19,6 +19,7 @@ add("diag.setup",11,nil,"Run initial setup","classSetup","review class setup onb
 add("helpers.tracking",1,"helpers","Tracking","helpers.trackerPick","tracking minimap herbs mining pet and tracking class helpers","Class helpers are shared by this character's setups.",nil)
 add("helpers.treasure",1,"helpers","Keep Find Treasure active","helpers.treasure","dwarf treasure racial",nil,"treasure")
 add("helpers.pet",1,"helpers","Keep my pet ready","helpers.petCheck","hunter warlock demon pet class readiness",nil,"pet")
+add("helpers.manaGem",1,"helpers","Conjure a mana gem","helpers.manaGemCheck","mage conjure mana ruby citrine jade agate class helpers",nil,"MAGE")
 add("helpers.healthstone",1,"helpers","Prepare a personal Healthstone","helpers.stoneCheck","warlock healthstone class readiness",nil,"WARLOCK")
 add("helpers.soulstone",1,"helpers","Keep a Soulstone up","helpers.soulCheck","warlock soulstone healer assigned target class readiness",nil,"WARLOCK")
 add("helpers.oath",1,"helpers","Maintain assigned Oath","helpers.oathCheck","paladin oath class readiness",nil,"PALADIN")

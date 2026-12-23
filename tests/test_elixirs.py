@@ -235,3 +235,34 @@ for _,result in ipairs(B:FindSettings('rumsey rum black label')) do
 end
 assert(found)
 """)
+from test_bufftap import test
+test('Mage familiars are opt-in, mutually exclusive, and never replace a live familiar', """local B=BuffTap
+playerClass='MAGE'; spells={}; book={}
+consumables('utility'); stock(275069,1296202); stock(277483,1302285); stock(277493,1302303)
+refresh(); assert(not B.action)
+for _,id in ipairs({275069,277483,277493}) do
+  B:ToggleElixir(id); refresh()
+  assert(B.action and B.action.itemID==id and B.action.pendingSeconds==5)
+end
+assert(not B:ElixirTicked(B:ElixirFamilyFor(275069)) and not B:ElixirTicked(B:ElixirFamilyFor(277483)))
+for _,spellID in ipairs({1296202,1302285,1302303}) do
+  auras.player=nil; aura('player',spellID,'Localized familiar',5,3600); refresh()
+  assert(not B.action)
+end
+auras.player=nil; aura('player',1459,'Arcane Intellect',700,1800); refresh()
+assert(B.action and B.action.itemID==277493)
+playerClass='DRUID'; refresh(); assert(not B.action)
+""")
+
+test('Familiar scrolls appear in the Utility picker only for Mages', """local B=BuffTap
+B.db.pickerBagsOnly=false
+B:Options(); B:ChooseConsumable(B:ConsumableFamily('utility'))
+local f=B.itemPicker
+f.search:SetText('familiar'); f.search:GetScript('OnTextChanged')(f.search)
+assert(not f.rows[1].itemID)
+playerClass='MAGE'; f.search:GetScript('OnTextChanged')(f.search)
+assert(f.rows[1].itemID==275069 and f.rows[2].itemID==277483 and f.rows[3].itemID==277493)
+f.search:SetText(''); f.search:GetScript('OnTextChanged')(f.search)
+assert(f.rows[1].categoryHeader:GetText()=='+  Familiar scrolls (3)')
+assert(f.rows[2].categoryHeader:GetText()=='+  Scrolls (24)')
+""")

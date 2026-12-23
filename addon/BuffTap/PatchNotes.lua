@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.11",title="Mage mana gems and familiars",items={
+  "Open My buffs > Class helpers and turn on Conjure a mana gem for a reminder when you are missing your highest learned gem.",
+  "Choose Rat, Frog, or Cat Familiar under Consumables > Utility > Choose > Familiar scrolls. The reminder waits while any familiar buff is active.",
+  "Thanks, Bendo14, for suggesting mana gem and familiar support!"}},
  {version="1.34.10",title="Resize Click-mode consumable icons",items={
   "Open Customization > Buff reminder > Layout and adjust Click icon size. The preview and your Click-mode icons resize, even if you have detached them.",
   "Thanks, justme_39365, for suggesting this!"}},
@@ -38,10 +42,6 @@ B.PatchNotes={
  {version="1.34.2",title="Personal buffs in parties and raids",items={
   "When group buffing is off, your own buffs follow the saved Also on me choice.",
   "For buffs set to Tanks or Healers, use On me to follow your role, always include yourself, or skip yourself. Party and Raid can use different choices."}},
- {version="1.34.1",title="Tank-only buffs and you",items={
-  "Buffs set to go to Tanks or Healers on the Groups page, such as Thorns for your tank, now treat you like everyone else in your party or raid. You get the buff only while you are marked as a tank or healer yourself, and it skips you when you are not.",
-  "Also on me now only matters when a buff goes out by class, so it is hidden while Tanks or Healers is chosen. When you are solo you still always get the buff.",
-  "Thanks to Nangz for reporting that Thorns kept landing on them, or never did, no matter how Also on me was set."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

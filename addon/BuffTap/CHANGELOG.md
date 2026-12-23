@@ -1,3 +1,9 @@
+# BuffTap 1.34.11
+
+- Add opt-in Mage readiness support for the highest learned mana gem. Recheck bag stock at click time.
+- Register three Mage-only familiar scrolls as a mutually exclusive Utility choice. Preserve active familiar auras and allow time for the summon to finish before confirming the effect.
+- The full mocked Lua 5.1 release suite passed 4,981 checks with zero failures. Live testing is pending. Thanks to Bendo14 for the requests.
+
 # BuffTap 1.34.10
 
 - Add a profile-backed 16–44 px size setting for manual consumable buttons and apply it to the preview, row spacing, overflow and detached holder. Default to 22 px for existing profiles. Keep the main icon size independent and preserve exact search ranking when a query includes bare numbers.

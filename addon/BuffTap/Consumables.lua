@@ -96,6 +96,7 @@ function B:ElixirTicked(child,settings)
   local values=settings and settings.consumableFamilies or self:Preference("consumableFamilies") or {}
   local any=false
   local parent=child.parent
+  if not self:ConsumableItemClassEligible(child.items[1]) then return false end
   for _,other in ipairs(parent.children or {}) do if values[other.key]~=nil then any=true; break end end
   if any then return values[child.key]==true end
   local chosen=self:ConsumableChoiceID(parent,settings)
@@ -103,10 +104,14 @@ function B:ElixirTicked(child,settings)
     -- Old "Auto" choice: the first supported item carried counts until something is ticked.
     for _,item in ipairs(parent.items or {}) do
       -- New opt-in Utility items must stay off in older profiles.
-      if not item.equippedSlot and not item.scrollRank and not item.explicitChoice and self:ConsumableCount(item.id)>0 then chosen=item.id; break end
+      if not item.equippedSlot and not item.scrollRank and not item.explicitChoice and self:ConsumableItemClassEligible(item) and self:ConsumableCount(item.id)>0 then chosen=item.id; break end
     end
   end
   return child.items[1].id==chosen
+end
+
+function B:ConsumableItemClassEligible(item)
+  return not item.requiredClass or A.Class("player")==item.requiredClass
 end
 
 function B:ElixirFamilyFor(itemID)
@@ -127,7 +132,7 @@ end
 
 function B:ToggleElixir(itemID)
   local child=self:ElixirFamilyFor(itemID)
-  if not child or A.Combat() then return end
+  if not child or A.Combat() or not self:ConsumableItemClassEligible(child.items[1]) then return end
   local settings=self:EditorSettings("consumables")
   local values=settings.consumableFamilies
   local on=not self:ElixirTicked(child,settings)

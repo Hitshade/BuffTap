@@ -1720,6 +1720,12 @@ function B:BuildHelperPage(parent)
     B.db.helperPet=c:GetChecked()==true; B:SyncReadiness(); B:RequestRefresh("pet helper",0); B:Options()
   end)
   f.petDescription=label(r,"",22,-440,"GameFontDisableSmall",326)
+  f.manaGemCheck=check(r,L("Conjure a mana gem"),18,-414,function(c)
+    if A.Combat() then return end
+    B.db.helperManaGem=c:GetChecked()==true
+    B:SyncReadiness(); B:RequestRefresh("mana gem helper",0); B:Options()
+  end)
+  f.manaGemDescription=label(r,L("Reminds you to conjure your best learned mana gem when it is missing from your bags."),22,-440,"GameFontDisableSmall",630)
   f.stoneCheck=check(r,L("Prepare a personal Healthstone"),364,-414,function(c)
     if A.Combat() then return end
     B.db.helperHealthstone=c:GetChecked()==true; B:SyncReadiness(); B:RequestRefresh("Healthstone helper",0); B:Options()
@@ -1980,16 +1986,17 @@ end
 function B:UpdateHelperOptions()
   local f=self.helperWindow; if not f then return end
   local class=self:ReadinessClass(); local warlock=class=="WARLOCK"; local paladin=class=="PALADIN"
-  f.readiness:SetShown(warlock or class=="HUNTER" or paladin); f.demonMenu:Hide()
+  local mage=class=="MAGE"
+  f.readiness:SetShown(warlock or class=="HUNTER" or paladin or mage); f.demonMenu:Hide()
   -- Class readiness and tracking are drawn on the My buffs Class helpers tab: readiness on top, tracking beneath it.
-  local readyHeight=class=="HUNTER" and 100 or (warlock and 188 or 144)
+  local readyHeight=(class=="HUNTER" or mage) and 100 or (warlock and 188 or 144)
   if f.stonePointer then f.stonePointer:SetShown(warlock==true); f.stonePointerButton:SetShown(warlock==true) end
   f.readinessCard:SetHeight(readyHeight)
   local pane=self.options and self.options.helpersPane
   if pane then
     local top=self.MyBuffsCompact and self:MyBuffsCompact() and -8 or -62 -- no tab strip above the pane when My buffs is compact
     f.readiness:ClearAllPoints(); f.readiness:SetPoint("TOPLEFT",pane,"TOPLEFT",0,top+374)
-    local trackTop=(warlock or class=="HUNTER" or paladin) and (top-readyHeight-8) or top
+    local trackTop=(warlock or class=="HUNTER" or paladin or mage) and (top-readyHeight-8) or top
     f.helperSections.tracking:ClearAllPoints(); f.helperSections.tracking:SetPoint("TOPLEFT",pane,"TOPLEFT",0,trackTop+458)
   end
   if f.classHelpersTitle then
@@ -2026,7 +2033,8 @@ function B:UpdateHelperOptions()
   local classCoords=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
     or (warlock and {.75,1,.25,.5} or paladin and {0,.25,.5,.75} or class=="HUNTER" and {0,.25,.25,.5})
   if classCoords then f.readinessIcon:SetTexCoord(unpack(classCoords)) end
-  f.petCheck:SetShown(not paladin); f.petDescription:SetShown(not paladin)
+  f.petCheck:SetShown(not paladin and not mage); f.petDescription:SetShown(not paladin and not mage)
+  f.manaGemCheck:SetShown(mage); f.manaGemDescription:SetShown(mage); f.manaGemCheck:SetChecked(self.db.helperManaGem==true)
   for _,control in ipairs({f.oathCheck,f.oathDescription,f.oathAssigned,f.oathSelf,f.oathAssign,f.oathClear,f.oathFeedback}) do control:SetShown(paladin) end
   f.oathCheck:SetChecked(self.db.helperOath==true)
   local oath=self.db.oathAssigned
@@ -2404,7 +2412,7 @@ function B:UpdateConsumablePicker()
   f.category:SetShown(typed or family.children==B.ElixirFamilies)
   for _,item in ipairs(family.items or {}) do
     local count=self:ConsumableCount(item.id)
-    if not f.bags:GetChecked() or count>0 then
+    if self:ConsumableItemClassEligible(item) and (not f.bags:GetChecked() or count>0) then
       local info=self.ConsumableItemInfo and self:ConsumableItemInfo(item.id,item)
       local name=(info and info.name) or item.name
       local categoryMatch

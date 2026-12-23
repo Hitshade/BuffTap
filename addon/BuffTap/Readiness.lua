@@ -62,6 +62,8 @@ function B:ReadinessEnabled(key)
     if db.helperPet~=true then return false end
     local class=self:ReadinessClass()
     return class=="HUNTER" or class=="WARLOCK"
+  elseif key=="manaGem" then
+    return db.helperManaGem==true and self:ReadinessClass()=="MAGE"
   elseif key=="healthstone" then
     if db.helperHealthstone~=true then return false end
     return self:ReadinessClass()=="WARLOCK"
@@ -80,7 +82,7 @@ function B:ReadinessEnabled(key)
   return false
 end
 function B:AnyReadinessEnabled()
-  return self:ReadinessEnabled("pet") or self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone") or self:ReadinessEnabled("oath")
+  return self:ReadinessEnabled("pet") or self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone") or self:ReadinessEnabled("oath") or self:ReadinessEnabled("manaGem")
 end
 -- List every class demon so Warlocks can configure ahead; mark unlearned ones clearly.
 function B:ReadinessDemons(knownOnly)
@@ -129,11 +131,12 @@ end
 function B:SyncReadiness()
   local pets=self:ReadinessEnabled("pet"); local hs=self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone")
   local state=tostring(pets)..":"..tostring(self:ReadinessEnabled("healthstone"))..":"..tostring(self:ReadinessEnabled("soulstone"))..":"..tostring(self:ReadinessEnabled("weaponstone"))
-  local oath=self:ReadinessEnabled("oath"); state=state..":"..tostring(oath)
+  local oath=self:ReadinessEnabled("oath"); local manaGem=self:ReadinessEnabled("manaGem")
+  state=state..":"..tostring(oath)..":"..tostring(manaGem)
   if state==self.readinessRegistration then return end
   self.readinessRegistration=state
   local wanted={}
-  if pets or hs or oath then for _,e in ipairs(commonEvents) do wanted[e]=true end end
+  if pets or hs or oath or manaGem then for _,e in ipairs(commonEvents) do wanted[e]=true end end
   if pets then for _,e in ipairs(petEvents) do wanted[e]=true end end
   self.readinessEvents=self.readinessEvents or {}
   for e in pairs(extraEvents) do
@@ -301,6 +304,26 @@ function B:WeaponStoneInventory(choice)
   for _,pair in ipairs(choice.items) do set[pair[1]]=pair[2]; order[#order+1]=pair[1] end
   return stoneInventory(self,choice.key,set,order,choice.name)
 end
+-- Highest learned conjuration first. Maintain only that gem.
+local manaGems={
+  {spell=10054,item=8008}, -- Ruby
+  {spell=10053,item=8007}, -- Citrine
+  {spell=3552,item=5513}, -- Jade
+  {spell=759,item=5514}, -- Agate
+}
+function B:ManaGemCandidate()
+  for _,gem in ipairs(manaGems) do
+    if A.Known(gem.spell) then
+      local inventory=stoneInventory(self,"manaGem:"..gem.item,{[gem.item]=true},{gem.item},"mana gem")
+      if inventory.hasStone~=false or inventory.capacity~=true then
+        return nil,inventory.hasStone and "mana gem already carried" or inventory.reason
+      end
+      return self:ReadinessSpell("manaGem",gem.spell,"Conjure a mana gem")
+    end
+  end
+  return nil,"no mana gem spell learned"
+end
+
 function B:HealthstoneCandidate()
   if not self:ReadinessEnabled("healthstone") then return nil,"Healthstone helper off" end
   local inventory=self:HealthstoneInventory()
@@ -643,6 +666,7 @@ function B:ReadinessCandidate(key)
   if key=="oath" then return self:OathCandidate() end
   if key=="pet" then return self:PetReadinessCandidate() end
   if key=="healthstone" then return self:HealthstoneCandidate() end
+  if key=="manaGem" then return self:ManaGemCandidate() end
   if key=="soulstone" then return self:SoulstoneCandidate() end
   if key=="weaponstone" then
     if self:BGSelfMode() then
@@ -671,7 +695,7 @@ function B:ReadinessStillNeeded(previous)
   end
   return true
 end
-local readinessOrder={"pet","healthstone","soulstone","weaponstone","oath"}
+local readinessOrder={"pet","healthstone","soulstone","weaponstone","oath","manaGem"}
 function B:SelectReadiness(onlyKey)
   local manual
   for _,key in ipairs(onlyKey and {onlyKey} or readinessOrder) do
@@ -706,7 +730,7 @@ function B:AfterReadinessClick(action,down)
 end
 function B:ReadinessEvent(event,unit,castGUID,spellID)
   local pets=self:ReadinessEnabled("pet"); local hs=self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone")
-  if not pets and not hs and not self:ReadinessEnabled("oath") then return extraEvents[event] end
+  if not pets and not hs and not self:ReadinessEnabled("oath") and not self:ReadinessEnabled("manaGem") then return extraEvents[event] end
   if event=="PLAYER_REGEN_DISABLED" then self.readinessPending=nil; self:CancelReadinessWake(); return end
   if event=="PLAYER_REGEN_ENABLED" then self:ExpireReadiness() end
   if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then

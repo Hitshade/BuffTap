@@ -1,3 +1,9 @@
+# BuffTap 1.34.11
+
+Mages can turn on **Conjure a mana gem** in **My buffs → Class helpers** to get a reminder for their highest learned gem when it is missing from their bags.
+
+Pick a Rat, Frog, or Cat familiar in **Consumables → Utility → Choose → Familiar scrolls**. Your choice is saved with your setup, and the reminder waits until your current familiar buff ends. Thanks, **Bendo14**, for the suggestions!
+
 # BuffTap 1.34.10
 
 Open **Customization → Buff reminder → Layout** and use **Click icon size** to resize your consumable buttons. The setting works with both attached and detached icons, and the preview updates as you adjust it. The default is 22 px. Thanks to **justme_39365** for suggesting this!

@@ -113,3 +113,20 @@ test('1.24.7 manual pet notice outranks a manual weapon notice',ready+stub+"B.Se
 test('1.24.7 manual weapon notice shows when the pet notice is gone',ready+stub+"B.SelectReadiness=function() return nil end; B.SelectWeaponReminder=function() return man('weapon') end; local a=B:Select(); assert(a and a.source=='weapon')")
 test('1.24.7 castable weapon action beats a manual pet notice',ready+stub+"B.SelectReadiness=function() return man('pet') end; B.SelectWeaponReminder=function() return cast('weapon') end; local a=B:Select(); assert(a and a.source=='weapon' and not a.manual)")
 test('1.24.7 castable readiness beats a manual weapon notice',ready+stub+"B.SelectReadiness=function() return cast('ready') end; B.SelectWeaponReminder=function() return man('weapon') end; local a=B:Select(); assert(a and a.source=='ready' and not a.manual)")
+
+test('Mage conjures the highest learned missing mana gem and rechecks bags at click', stone+"""
+local B=BuffTap
+B.db.helperHealthstone=false
+playerClass='MAGE'; B.readinessClassToken=nil
+spells={}; book={}; B.bookDirty=true
+spell(759,'Conjure Mana Agate'); spell(10054,'Conjure Mana Ruby')
+B.db.helperManaGem=true
+B:SyncReadiness(); refresh()
+assert(B:ClassHelpersLabel()=='Class helpers')
+assert(B.action and B.action.key=='manaGem' and B.action.id==10054 and B.button.attrs.type1=='spell')
+bags[8008]=1
+B.button.scripts.PreClick(B.button,'LeftButton',true)
+assert(not B.action and not B.button.attrs.type1)
+B:Options(); B:OpenClassHelpers()
+assert(B.helperWindow.manaGemCheck:IsShown() and not B.helperWindow.petCheck:IsShown())
+""")
