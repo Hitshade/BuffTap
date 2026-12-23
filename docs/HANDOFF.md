@@ -1,14 +1,25 @@
 ## Active Baton
 - **Active owner:** Codex | **Base:** stable 1.34.11 | **Target:** stable 1.34.12
-- **Current goal:** Owner approved 1.34.12 release and reply to Jonexe pending the full suite.
+- **Current goal:** 1.34.12 published on GitHub and submitted to CurseForge. Jonexe reply verified. No runtime changes in the documentation cleanup.
 - **Latest artifact:** _releases/BuffTap-1.34.12.zip.
 - **Do NOT touch:** Biome or encounter reminders, custom consumables, or unrelated edits.
+
+## Documentation refresh (Codex)
+
+- Archived the old development log and 0.9.5 GitHub baseline. Updated both READMEs and contributor setup against stable 1.34.12. Dated reviews and the changelog remain historical records.
+
+## GitHub branch audit (Codex)
+
+- Verified live heads against GitHub. Besides main (4ca4474), only work/manual-consumables-1260 (233266b) exists. Its tip is an ancestor of main, with zero unique commits and no open PRs. origin/pr-14 is a stale local reference only. Main is the only local branch and checked-out worktree. Owner subsequently approved cleanup. Deleted work/manual-consumables-1260 on GitHub after rechecking ancestry, pruned stale origin/pr-14 locally, and verified that local and remote main remained at 4ca4474. GitHub now lists only main.
 
 ## 1.34.12 stable (Codex)
 
 - Promote Righteous Fury dungeon tank and side label placement with the beta3 spacing corrections. Leave backgrounds under consideration. All 169 beta archive entries checked against stable sources; only the version and release notes differ. Full mocked Lua 5.1 suite passed 4,984 checks with zero failures, docs/reviews/1.34.12-full-suite.txt. No relevant GitHub issues found.
 
 - Stable ZIP _releases/BuffTap-1.34.12.zip, 169 files, 8,352,625 bytes, SHA-256 d0a2394da17bb8bb7882076c781036d8ce0c9c8fa329574077d02c88cb3db11a. Receipt _releases/receipts/BuffTap-1.34.12-build.json. Lua compilation and the 11-client-locale audit passed.
+
+- Published [GitHub release 1.34.12](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.12), commit 4ca4474a4c2783c18010a63ca339e97bf34cde85, release 495087491, asset 929877233. Verified the public download SHA-256. Receipt _releases/receipts/BuffTap-1.34.12-github.json.
+- Submitted [CurseForge file 10557630](https://www.curseforge.com/wow/addons/bufftap/files/10557630), Release for 1.60.1 with Embedded LibDBIcon-1.0 and automatic publication. Last observed Under Review. CDN SHA-256 verified. Receipt _releases/receipts/BuffTap-1.34.12-curseforge.json. Posted and verified the threaded reply to Jonexe with both settings paths, and left backgrounds as an idea for consideration. Archive _curseforge/archive-replies/reply-Jonexe-1.34.12.txt.
 
 ## 1.34.12-beta3 stacked labels (Codex)
 

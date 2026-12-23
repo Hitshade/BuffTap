@@ -2,7 +2,7 @@
 
 **Smart buff reminder and one-click rebuff for all classes in WoW Forever: missing buffs, cleansing, weapon buffs and consumables, with effortless mouse-wheel buffing.**
 
-BuffTap detects missing or expiring buffs, follows your priorities, and prepares the next spell or item. **Scroll to buff, then keep adventuring.** Prefer a different control? Use a custom keybind, mouse button, or the clickable reminder.
+BuffTap detects missing or expiring buffs, follows your priorities, and prepares the next spell or item. **Scroll to buff, then keep adventuring.** Prefer a different control? Use a keyboard, mouse, or controller binding, the clickable reminder, or an action-bar macro. In **Customization → Binding & sound**, create a main macro and, if you want a separate Nearby slot, a Nearby macro.
 
 A short first-run setup gets you going with plain switches and starting defaults chosen for your class, and nothing changes until you finish it. Configure your class abilities before learning them, ready for later. BuffTap detects what needs doing and prepares the action; every cast or item use requires your input. The normal binding handles maintenance outside combat; optional prepared mouse clicks handle combat cleansing.
 
@@ -13,6 +13,7 @@ Choose what to maintain, who receives it, and when to refresh it.
 - **Personal and friendly-target buffing** with independent settings and class-aware Paladin target choices.
 - **Per-buff class, role and raid-group filters:** give Thorns to the tank or Wisdom to healers, with priorities and refresh thresholds. Groups lists who gets each buff, with shared settings in one **All buffs** card and an **Own group threshold** link when a single buff needs its own number.
 - **Smart group spells** that check who still needs the buff before spending reagents.
+- **Group check** shows missing or low-rank buffs and missing consumables before a pull. Open it from **Conveniences → Group check** or with `/bt check`. Use the compact strip for a quick look or open Details for player-by-player coverage and a party or raid report.
 - **Paladin blessing plans** with separate party/raid choices, priorities that adapt as spells are learned, subgroup overrides and remembered player exceptions. Fixed manual choices stay fixed.
 - **SmartShift for Druids and Shamans:** optionally offer your previous form after a BuffTap buff or cleanse shifts you out. Returning takes another click or binding press and is always silent.
 
@@ -57,7 +58,7 @@ New characters start with weapon buffs set to remind and apply, with missing oil
 
 ## 🧪 Consumables without the bag search
 
-Choose supported **food, flasks, elixirs and utility buffs** with search and an in-bags filter. Use Auto reminders through your normal BuffTap binding, or Manual mode for separate click-only item icons that stay off the binding. Food Auto means the first usable supported item, not the best stats. Weapons and each consumable can remind **Everywhere**, in **Dungeons and raids**, in any group or in **Raids only**, so flask and oil reminders stay quiet while you quest.
+Choose supported **food, flasks, elixirs and utility buffs** with search and an in-bags filter. Pick **Keybind** to use your regular BuffTap binding or **Click** for separate consumable icons. Food and Flask Auto can filter by effect type, then pick a usable item by list order, lowest stock, or lowest level. Weapons and Consumables have separate setups for **Solo**, **Group**, **Dungeons and raids**, and **Raids only**, with optional per-spec settings.
 
 The **Supplies** page tracks stock for your selected consumables and weapon items, plus custom carried items, with optional warnings, private alerts, sounds and ready-check summaries. Consumable reminders and stock warnings start off.
 
@@ -67,17 +68,17 @@ Keep Camp Benefits and your sleeping bag's Well-Rested bonus in view with an opt
 
 ## ✨ Helpful extras, when you want them
 
-Enable Hunter/Warlock pet readiness, personal Healthstone creation, Soulstone upkeep for yourself, a healer or an assigned player, Paladin Oath of Light upkeep, class and gathering tracking reminders, or party buff-coverage information. Dismiss unwanted reminders, reduce repeated stronger-effect errors, or optionally thank players who buff you while questing solo. These live on **Conveniences** and **My buffs > Class helpers**, and each can be enabled individually.
+Enable Hunter/Warlock pet readiness, personal Healthstone creation, Soulstone upkeep for yourself, a healer or an assigned player, Paladin Oath of Light upkeep, Mage mana gem creation, or class and gathering tracking reminders. Dismiss unwanted reminders, reduce repeated stronger-effect errors, or optionally thank players who buff you while questing solo. These live on **Conveniences** and **My buffs > Class helpers**, and each can be enabled individually.
 
 ## 🎨 Make it your own
 
-Open **Customization** for live previews of your reminders, with separate Buff reminder, Camping, Supplies, Nearby window, Binding & sound and Interface sections. Use arrows to arrange buff priorities. Pick a Classic or Modern square icon, move and resize the reminder, and adjust opacity, label fonts/colors, timers, glow style, color and speed. Choose a gold, class or custom interface accent and window scale. Blizzard Edit Mode can also move Nearby, Camp, Supplies and detached Manual consumables. Every page follows the same layout, with a switch per row and its current value on the right, and explanations in tooltips. Times read the way you say them: 5 min, or type `5m` or `90s`.
+Open **Customization** for live previews of your reminders, with separate Buff reminder, Camping, Supplies, Nearby window, Binding & sound and Interface sections. Use arrows to arrange buff priorities. Pick a Classic or Modern square icon, move and resize the reminder, and adjust opacity, label fonts and colors, timers, and glow. Place reminder text above, below, or beside the icon, and resize the Click-mode consumable icons independently. Choose a gold, class or custom interface accent and window scale. Blizzard Edit Mode can also move Nearby, Camp, Supplies and detached Manual consumables. Every page follows the same layout, with a switch per row and its current value on the right, and explanations in tooltips. Times read the way you say them: 5 min, or type `5m` or `90s`.
 
 Optional Buff Queue icons can show upcoming buffs, while Combat Expiry can warn when one of your own buffs is expected to run out during a fight.
 
 The main, Camp and Supplies reminders have independent text font, size, color, outline and spacing controls. Choose reminder, low-stock and camp sounds from BuffTap's own set, game sounds or installed SharedMedia packs, preview them, and control alert frequency. Reminders pause while mounted; optionally pause them in cities and inns too.
 
-Run the setup again any time from **Diagnostics > Run initial setup** (or `/bt setup`), and right-click the minimap icon for quick controls or a temporary pause. Open settings from the draggable minimap button or enable an optional LibDataBroker display alongside, or in place of, the standard reminder. Native game icons and automatic Spanish, German, French, and Brazilian Portuguese localization keep the interface familiar; untranslated text falls back to English.
+Run the setup again any time from **Diagnostics > Run initial setup** (or `/bt setup`), and right-click the minimap icon for quick controls or a temporary pause. Open settings from the draggable minimap button or enable an optional LibDataBroker display alongside, or in place of, the standard reminder. BuffTap supports all 11 WoW client locales. In **Customization → Interface**, choose the menu language and set **Outgoing message language** separately for buff requests and thank-you whispers.
 
 Can't find a setting? Type in the search box at the top of the sidebar, or use `/bt find` followed by a few words such as food hover or oil dungeon. If no reminder is showing, **Diagnostics > Why nothing shows** checks the usual reasons line by line without changing anything. **Reset all settings** on the same page starts over.
 
