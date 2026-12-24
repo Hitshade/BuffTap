@@ -1308,8 +1308,25 @@ function B:BuildSupplyOptions(parent)
     end
     addHelp(row.minimum,"Warn below","Alert when usable stock falls below this number. Zero stock always warns.")
     addHelp(row.target,"Want","Desired stock. Always at least Warn below.")
-    row.remove=button(row,L("Remove"),604,-9,62,function(b) local entry=b:GetParent().entry; if entry and entry.itemID and not A.Combat() then B:RemoveSupplyItem(entry.itemID); B:UpdateSupplyOptions() end end)
-    row.remove:SetSize(62,24); addHelp(row.remove,"Stop tracking","Remove this item from Supplies.")
+    row.remove=button(row,L("Remove"),604,-9,62,function(b)
+      local entry=b:GetParent().entry
+      if entry and entry.kind=="custom" and entry.itemID and not A.Combat() then
+        B:RemoveSupplyItem(entry.itemID); B:UpdateSupplyOptions()
+      end
+    end)
+    row.remove:SetSize(62,24); row.remove:Show(); addHelp(row.remove,"Stop tracking","Remove this item from Supplies.")
+    -- The disabled button needs a separate hover target to explain the source.
+    row.removeHelp=CreateFrame("Frame",nil,row)
+    row.removeHelp:SetAllPoints(row.remove); row.removeHelp:SetFrameLevel(row.remove:GetFrameLevel()+1)
+    row.removeHelp:EnableMouse(true); row.removeHelp:Hide()
+    row.removeHelp:SetScript("OnEnter",function(hover)
+      local entry=row.entry
+      if not entry then return end
+      local body=entry.kind=="consumable" and L("Change your Consumables selection to remove this row.")
+        or L("Change your Weapons selection to remove this row.")
+      T.Tooltip(hover,L("Remove"),body)
+    end)
+    row.removeHelp:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     addHelp(row.target,L("Desired stock"),"Your personal target quantity. Missing shows how many more usable items would reach it. BuffTap does not buy them. Press Enter to save.")
     f.supplyRows[i]=row
   end
@@ -1360,7 +1377,9 @@ function B:UpdateSupplyOptions()
     row.entry=entry; row:SetShown(entry~=nil)
     if entry then
       row.enable:SetChecked(entry.settings.enabled); row.icon:SetTexture(entry.icon or B.QuestionIcon); row.name:SetText(entry.kind=="consumable" and entry.family and entry.name==entry.family.name and L(entry.name) or entry.name)
-      row.remove:SetShown(entry.kind=="custom")
+      local removable=entry.kind=="custom"
+      row.remove:SetEnabled(removable)
+      row.removeHelp:SetShown(not removable)
       local states={loading="Inventory settling",unknown="Stock or item data unavailable",empty=L("Out of stock"),unusable="Carried, none usable",low="Low stock",ok="Stock ready"}
       row.state:SetText(L(states[entry.state] or "Unknown"))
       local good,warn=entry.state=="ok",(entry.state=="empty" or entry.state=="low" or entry.state=="unusable")

@@ -1,3 +1,9 @@
+# BuffTap 1.34.13
+
+**Supplies** now shows a **Remove** button on every row. Use it for items you added directly. If the button is dimmed, hover it to find the **Consumables** or **Weapons** selection that controls the row.
+
+Thanks, **techwolf**, for suggesting this!
+
 # BuffTap 1.34.12
 
 On a Paladin, open **My buffs**, enable **Righteous Fury**, and select **Only as dungeon tank** if you only want the reminder when the game has assigned you the Tank role in a dungeon.

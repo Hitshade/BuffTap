@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.13",title="Clearer Supplies removal",items={
+  "Supplies now shows Remove on every item. Hover a disabled button to see where to change the selection that added it.",
+  "Thanks, techwolf, for suggesting this!"}},
  {version="1.34.12",title="Dungeon tank reminders and side labels",items={
   "Paladins can turn on Only as dungeon tank on the Righteous Fury row in My buffs. BuffTap checks for the assigned Tank role in a dungeon.",
   "Place reminder text to either side of the icon under Customization > Buff reminder > Visible labels > Position.",
@@ -37,12 +40,6 @@ B.PatchNotes={
   "Fixed duplicate or stuck Combat Expiry armor warnings, non-English Combat Expiry duration resets, Nearby Cleanse pauses and main-key conflicts, Paladin Greater Blessings with pets out, and repeated item-data retries.",
   "Improved Options and language support: first-time Enable nearby window keeps its intro visible, sound and font search match translated names, accented sidebar headers stay intact, section icons no longer collide, and missing translations were added.",
   "Thanks to antarek for reporting the missing thank-you and return-buff icons."}},
- {version="1.34.3",title="Oath of Light and Nearby shortcuts",items={
-  "Paladins can choose Assign to myself under My buffs > Class helpers to keep Oath of Light on themselves without switching targets.",
-  "Open Target buff settings from Nearby to choose buffs and recipients. Paladins can use this shortcut to skip blessing other Paladins.",
-  "Queued buffs now check the recipient's role when you click. Find On me through settings search when setting up buffs for tanks or healers.",
-  "Group check respects your outgoing message language for blessings and stays closed after you dismiss it. Nearby can reopen with one minimap click inside a dungeon or raid.",
-  "Thanks to F_O_R_K_S for the suggestions."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

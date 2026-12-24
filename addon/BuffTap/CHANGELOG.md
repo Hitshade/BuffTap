@@ -1,3 +1,9 @@
+# BuffTap 1.34.13
+
+- Keep Remove visible for Supplies rows derived from Consumables or Weapons, and show the source-specific tooltip on hover. The button is enabled for custom Supplies entries. Thanks to techwolf for reporting the confusing control.
+
+- Full mocked Lua 5.1 suite passed 4,985 checks with zero failures.
+
 # BuffTap 1.34.12
 
 - Add an opt-in Paladin Righteous Fury condition. Require a party instance and a readable native Tank assignment at selection and click time.

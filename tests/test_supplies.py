@@ -378,3 +378,18 @@ B.db.consumablesEnabled=false; B.db.suppliesEnabled=true; assert(B:NavStatus(5)=
 assert(f.supplyEnable:GetParent()~=f.pages[5],'supply switch not on Consumables')""")
 test('Supplies page Customize look opens the Supplies look',"""local B=BuffTap; B:Options(); local f=B.options; local b=f.pages[15].customizeLook
 assert(b,'button'); b.scripts.OnClick(b); assert(f.activeTab==8 and f.appearanceView=='supply',tostring(f.appearanceView))""")
+test('Supplies explain disabled removal for selections and keep custom removal enabled', flask+'''
+local B=BuffTap
+stock(99991,123); assert(B:AddSupplyItem(99991))
+B:Options(); B:UpdateSupplyOptions()
+local custom=B.options.supplyRows[1]
+local selected=B.options.supplyRows[2]
+assert(custom.entry.kind=='custom' and custom.remove.enabled and not custom.removeHelp:IsShown())
+assert(selected.entry.kind=='consumable' and selected.remove:IsShown() and not selected.remove.enabled and selected.removeHelp:IsShown())
+local tip
+local originalTooltip=B.OptionsTheme.Tooltip
+B.OptionsTheme.Tooltip=function(_,_,body) tip=body end
+selected.removeHelp.scripts.OnEnter(selected.removeHelp)
+B.OptionsTheme.Tooltip=originalTooltip
+assert(tip=='Change your Consumables selection to remove this row.')
+''')
