@@ -1,3 +1,10 @@
+# BuffTap 1.34.14
+
+- Use catalog rank order and explicitly paired spell tiers to defer weaker party and raid buff reminders through the stronger aura's expiration. The normal aura update path rechecks early removals. Evaluate the actual group spell rank separately for expiring stronger coverage, so a suitable group refresh still qualifies while the weaker single-target action waits.
+- Route matching stronger-aura rejections on party and raid recipients into the existing ten-second recipient/spell retry when a fresh aura read cannot verify the stronger rank. Reagent group casts with a fallback scope use their existing singles fallback. Manual dismissals and saved preferences retain their behavior.
+- Thanks to Lufia_TM for the report.
+- Full mocked Lua 5.1 suite: 4,990 checks passed with zero failures.
+
 # BuffTap 1.34.13
 
 - Keep Remove visible for Supplies rows derived from Consumables or Weapons, and show the source-specific tooltip on hover. The button is enabled for custom Supplies entries. Thanks to techwolf for reporting the confusing control.

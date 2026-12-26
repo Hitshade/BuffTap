@@ -1,3 +1,9 @@
+# BuffTap 1.34.14
+
+A stronger effect on a party or raid member can block a weaker cast even when the stronger buff is about to expire. BuffTap now waits until it wears off when it can read the rank. If the game reports a stronger buff that BuffTap cannot verify, it skips that player for that spell briefly and checks again automatically.
+
+Thanks, **Lufia_TM**, for pointing out the repeat reminders!
+
 # BuffTap 1.34.13
 
 **Supplies** now shows a **Remove** button on every row. Use it for items you added directly. If the button is dimmed, hover it to find the **Consumables** or **Weapons** selection that controls the row.

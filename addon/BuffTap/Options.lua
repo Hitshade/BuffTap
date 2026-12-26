@@ -1560,7 +1560,7 @@ function B:BuildHelperPage(parent)
   f.helperSections={thanks=th,grid=gr,tracking=tr,requests=q}
   local settings={
     {"helperDismiss",L("Right-click to dismiss a reminder"),L("Right-click a buff or item reminder to skip it for the chosen duration, or until a zone change. Restore reminders brings it back sooner.")},
-    {"helperBounce",L("Stop repeated stronger-buff errors"),L("If your BuffTap click fails because a stronger buff is active, hide that reminder until a zone change or manual restore.")},
+    {"helperBounce",L("Stop repeated stronger-buff errors"),L("Party and raid buff reminders retry automatically. For other reminders, hide a rejected cast until a zone change or Restore reminders.")},
     {"helperQuick",L("Choose consumables from the icon"),L("Hover the main consumable reminder or a separate Click food, flask or elixir icon to choose another supported item in your bags. Use that reminder to apply your choice.")},
     {"helperCoverage",L("Show missing buffs in"),L("A small bar lists missing buffs and consumables when someone in the chosen kind of group is missing something, and hides once everyone is covered. It closes in combat. Open the full Group check from this card.")},
     {"helperDiscovery",L("Find unrecognized consumables"),L("Lists bag consumables missing from BuffTap's supported list for review. It does not add or use them. View the report in Diagnostics.")},

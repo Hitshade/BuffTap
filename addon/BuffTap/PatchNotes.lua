@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.14",title="Group reminders respect stronger buffs",items={
+  "BuffTap waits for a known stronger buff on a party or raid member to wear off before offering a weaker rank.",
+  "If the game rejects the cast and BuffTap cannot identify the stronger buff, it checks again after a short delay. Thanks, Lufia_TM, for reporting this!"}},
  {version="1.34.13",title="Clearer Supplies removal",items={
   "Supplies now shows Remove on every item. Hover a disabled button to see where to change the selection that added it.",
   "Thanks, techwolf, for suggesting this!"}},
@@ -33,13 +36,6 @@ B.PatchNotes={
   "BuffTap reminds you when you can upgrade a lower-rank buff on yourself or an eligible ally in a dungeon or raid.",
   "Group check and its chat reports distinguish low-rank buffs from missing buffs.",
   "The quick strip stays on one row and switches to icons and counts when space is tight. Close Details to bring it back if gaps remain."}},
- {version="1.34.4",title="Thank-you, favor, combat and UI fixes",items={
-  "Return the favor in Nearby now spots who buffed you far more reliably, including passing players and buffs that arrive right after you log in or reload. It also clears properly once you buff them back.",
-  "Manual thank-you prompts and automatic thanks no longer stall behind an unrelated unreadable aura on you, and now offer a THANK whisper prompt if a passing buffer leaves before a delayed thank-you sends.",
-  "Moving frames or entering combat now closes and hides the Move bar, Settings, and Camping reminders cleanly instead of reopening or leaving them visible during combat. Exiting Stealth rearms manual consumable buttons right away.",
-  "Fixed duplicate or stuck Combat Expiry armor warnings, non-English Combat Expiry duration resets, Nearby Cleanse pauses and main-key conflicts, Paladin Greater Blessings with pets out, and repeated item-data retries.",
-  "Improved Options and language support: first-time Enable nearby window keeps its intro visible, sound and font search match translated names, accented sidebar headers stay intact, section icons no longer collide, and missing translations were added.",
-  "Thanks to antarek for reporting the missing thank-you and return-buff icons."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

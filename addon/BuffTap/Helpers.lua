@@ -42,7 +42,10 @@ function B:CheckCastRetry()
   if not attempt or A.Combat() or GetTime()-attempt.at>1 then self.castRetryAttempt=nil; return end
   if not attempt.failed or not attempt.reason then return end
   self.castRetryAttempt=nil
-  if A.Call(UnitGUID,attempt.action.target)~=attempt.action.targetGUID then return end
+  self:DeferRecipientCast(attempt.action,attempt.key,attempt.reason)
+end
+function B:DeferRecipientCast(action,key,reason)
+  if not key or A.Call(UnitGUID,action.target)~=action.targetGUID then return end
   self.castRetry=self.castRetry or {}
   local count,oldest,expiry=0
   for key,entry in pairs(self.castRetry) do
@@ -53,7 +56,7 @@ function B:CheckCastRetry()
     end
   end
   if count>=200 then self.castRetry[oldest]=nil end
-  self.castRetry[attempt.key]={untilTime=GetTime()+10,reason=attempt.reason}
+  self.castRetry[key]={untilTime=GetTime()+10,reason=reason}
   self:RequestRefresh("recipient cast retry delay",0)
 end
 function B:CastRetryError(message)
@@ -162,6 +165,12 @@ function B:SelfBuffAwaitingAura(action)
   return true
 end
 
+local function partyBuffRetry(self,action)
+  local def=action.key and self:FindBuff(action.key)
+  return def and (def.kind=="single" or def.kind=="blessing")
+    and self:IsPartyBuffRecipient(action.target) and retryKey(action)
+end
+
 function B:BeginHelperAttempt(action)
   if self.BeginGroupAttempt then self:BeginGroupAttempt(action) end
   if action and not action.manual and (not action.source or action.source=='spell') then self.buffQueueQuietUntil=GetTime()+4 end
@@ -175,26 +184,43 @@ function B:BeginHelperAttempt(action)
     self.buffAuraFresh={unit=action.target,guid=action.targetGUID,untilTime=GetTime()+3}
   end
   self.helperAttempt=nil
-  if not action or action.manual or (not action.nearby and not self:HelperEnabled("helperBounce")) then return end
+  if not action or action.manual or (action.groupFallbackScope and not action.soloVersion) then return end
+  local partyRetry=partyBuffRetry(self,action)
+  if not partyRetry and not action.nearby and not self:HelperEnabled("helperBounce") then return end
   local id=action.id
   if action.itemID then
     local info=self.itemMeta and self.itemMeta[action.itemID]
     id=info and info.spellID
   end
-  if A.Number(id) and id>0 then self.helperAttempt={action=action,spellID=id,at=GetTime()} end
+  if A.Number(id) and id>0 then self.helperAttempt={action=action,spellID=id,at=GetTime(),partyRetry=partyRetry} end
 end
 function B:CheckHelperBounce()
   local attempt=self.helperAttempt
   -- The game's rejection comes back from the server, so allow for a slow reply: about one global cooldown.
   -- A later click starts its own attempt, so a stale one is never reused.
-  if A.Combat() or not attempt or (not attempt.action.nearby and not self:HelperEnabled("helperBounce")) or GetTime()-attempt.at>1.5 then
+  if A.Combat() or not attempt or (not attempt.partyRetry and not attempt.action.nearby and not self:HelperEnabled("helperBounce")) or GetTime()-attempt.at>1.5 then
     self.helperAttempt=nil; return
   end
   -- FAILED supplies the spell identity; UI_ERROR_MESSAGE supplies the reason.
   -- Neither event alone is enough. Accept either order, without polling.
   if attempt.failed and attempt.bounced then
     self.helperAttempt=nil
-    self:DismissHelper(attempt.action,"stronger effect rejected this action")
+    local action=attempt.action
+    if attempt.partyRetry then
+      if A.Call(UnitGUID,action.target)~=action.targetGUID then return end
+      local auras=self:GetAuras(action.target,true,true)
+      local def=self:FindBuff(action.key)
+      if auras and def then
+        local _,state=self:Missing(def,action,auras)
+        if state=="present (stronger rank)" then
+          self:RequestRefresh("stronger party buff observed",0)
+          return
+        end
+      end
+      self:DeferRecipientCast(action,attempt.partyRetry,"stronger effect rejected this action")
+    else
+      self:DismissHelper(action,"stronger effect rejected this action")
+    end
   end
 end
 function B:HandleHelperError(message)

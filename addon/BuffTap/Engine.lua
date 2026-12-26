@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.34.13"
+B.version = "1.34.14"
 B.API = {}
 local A = B.API
 
@@ -1472,6 +1472,30 @@ local function rankUpgrade(self,b,action,auras,ids,names)
   return self:HasLowerBuffRank(b,action,auras,ids,names,paired)
 end
 
+-- Rank order is authoritative within one spell. Compare training tiers only
+-- between the catalog's explicitly paired single and group versions.
+local function strongerBuffRank(self,b,castID,auraID)
+  if auraID==castID then return false end
+  local selected,observed
+  for index,id in ipairs(b.ranks or {}) do
+    if id==castID then selected=index end
+    if id==auraID then observed=index end
+  end
+  if not selected then return false end
+  if observed then return observed<selected end
+  local pairKey=b.groupKey or b.singleKey
+  local pair=pairKey and self:FindBuff(pairKey)
+  if not pair then return false end
+  local castLevel,auraLevel=self.RankLevel[castID],self.RankLevel[auraID]
+  if not A.Number(castLevel) or not A.Number(auraLevel) or auraLevel<=castLevel then return false end
+  for _,id in ipairs(pair.ranks) do if id==auraID then return true end end
+  return false
+end
+
+function B:IsPartyBuffRecipient(unit)
+  return A.Text(unit) and (unit:match("^party%d+$") or unit:match("^raid%d+$"))~=nil
+end
+
 function B:Missing(b,action,auras,rebuffSeconds)
   -- Breath buffs and Aquatic Form are only worth a reminder while the breath timer runs.
   -- A friendly player you target yourself can still get one any time, for fun or before a swim.
@@ -1486,6 +1510,8 @@ function B:Missing(b,action,auras,rebuffSeconds)
   local bestRemaining=nil
   local shownThreshold=0
   local chargeLimit=action.target=="player" and self:ShieldChargeLimit(b) or 0
+  local protectRank=self:IsPartyBuffRecipient(action.target)
+  local strongerUntil
   local lowCharges=false
   for _,a in ipairs(auras) do
     if ids[a.spellId] or (A.Text(a.name) and names[fold(a.name)]) then
@@ -1519,6 +1545,9 @@ function B:Missing(b,action,auras,rebuffSeconds)
       local ownShield=false
       if chargeLimit>0 then for _,id in ipairs(b.ranks or {}) do if id==a.spellId then ownShield=true; break end end end
       local chargeLow=ownShield and A.Number(a.applications) and a.applications>0 and a.applications<=chargeLimit
+      if protectRank and remaining>0 and strongerBuffRank(self,b,action.id,a.spellId) then
+        strongerUntil=math.max(strongerUntil or 0,remaining)
+      end
       if chargeLow then lowCharges=true
       elseif remaining>threshold then
         anySafe=true
@@ -1527,6 +1556,11 @@ function B:Missing(b,action,auras,rebuffSeconds)
         latestCrossing=math.max(latestCrossing or 0,crossing)
       end
     end
+  end
+  if strongerUntil then
+    -- An expiring aura may still qualify for an equal or stronger group spell.
+    local groupOnly=not anySafe and not auras.incomplete
+    return false,"present (stronger rank)",shownThreshold,strongerUntil,math.max(strongerUntil,latestCrossing or 0),groupOnly
   end
   if anySafe then return false,"present",shownThreshold,bestRemaining,latestCrossing end
   if auras.incomplete then return false,"aura scan incomplete",0,nil,nil end
@@ -2481,7 +2515,7 @@ function B:QueueExcluded(b,unit)
   if not A.Text(guid) then return true end
   return self.queueExclude~=nil and self.queueExclude[root..":"..guid]==true
 end
-function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds)
+function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds,includeGroupRefresh)
   local missing={}
   for _,entry in ipairs(entries) do
     if self:RecipientAllowed(b,entry) and not self:QueueExcluded(b,entry.unit) then
@@ -2495,11 +2529,12 @@ function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds)
             scans[entry.unit],scanErrors[entry.unit]=self:GetAuras(entry.unit,false,true)
           end
           if scans[entry.unit] then
-            local isMissing,source,threshold,remaining,wake=self:Missing(b,action,scans[entry.unit],rebuffSeconds)
+            local isMissing,source,threshold,remaining,wake,groupOnly=self:Missing(b,action,scans[entry.unit],rebuffSeconds)
             self:ConsiderWake(wake)
-            if isMissing and not (self.HelperSuppressed and self:HelperSuppressed(action)) then
-              action.needState=source; action.remaining=remaining; action.threshold=threshold
-              missing[#missing+1]={entry=entry,action=action,reason=source,threshold=threshold,remaining=remaining}
+            if (isMissing or (includeGroupRefresh and groupOnly)) and not (self.HelperSuppressed and self:HelperSuppressed(action)) then
+              local reason=groupOnly and "expiring" or source
+              action.needState=reason; action.remaining=remaining; action.threshold=threshold
+              missing[#missing+1]={entry=entry,action=action,reason=reason,threshold=threshold,remaining=remaining,groupOnly=groupOnly}
             elseif not isMissing and self.captureDiagnostics and entry.unit~="player" and not entry.quickTarget then
               local detail=source=="present" and "matching buff already active" or source=="aura scan incomplete" and "buff information incomplete" or source
               self:AddDiag(b.key.." skipped "..entry.unit..": "..tostring(detail))
@@ -2749,13 +2784,15 @@ function B:Select()
           candidates[#candidates+1]=entry
         end
       end
-      local missing=self:ScanMissing(b,candidates,scans,scanErrors)
       -- Count only verified, in-range group-rank recipients. Restrict Greater
       -- Blessings to a class whose assigned members all belong to this family.
       local groupDef=b.groupKey and self:FindBuff(b.groupKey)
       -- Personal solo policy (SoloPolicy.lua): only while genuinely ungrouped and only for this player.
       -- When it applies, Party enable/coverage/threshold are not consulted; otherwise nothing changes.
       local soloMode=groupDef and self.SoloVersionFor and self:SoloVersionFor(b) or nil
+      local smartGroup=not soloMode and not self.queuePass and self:GroupPreference("group")
+        and self:GroupPreference("smartGroup") and groupDef and (self:Enabled(groupDef) or (blessingPlan and b.kind=="blessing"))
+      local missing=self:ScanMissing(b,candidates,scans,scanErrors,nil,smartGroup)
       if soloMode then
         self:AddDiag("solo version: policy="..soloMode.." buff="..b.key)
         if soloMode=="group" and not self.queuePass and self:Enabled(groupDef) then
@@ -2766,7 +2803,7 @@ function B:Select()
         end
       end
       local groupWhy,groupWhyByKey=nil,{}
-      if not soloMode and not self.queuePass and self:GroupPreference("group") and self:GroupPreference("smartGroup") and groupDef and (self:Enabled(groupDef) or (blessingPlan and b.kind=="blessing")) then
+      if smartGroup then
         self:AddDiag(groupDef.key.." candidates="..#missing.." threshold="..self:BlessingGroupNeed(groupDef).." scope="..tostring(self:GroupCastScope(groupDef)))
         local buckets={}
         for _,need in ipairs(missing) do
@@ -2776,7 +2813,8 @@ function B:Select()
           -- Rank upgrades should not help trigger an automatic reagent cast.
           if assigned and need.reason~="rank upgrade" then
             local ga,rankWhy=self:Resolve(groupDef,entry.unit)
-            if ga then
+            local groupNeedsRefresh=not need.groupOnly or (ga and self:Missing(groupDef,ga,scans[entry.unit]))
+            if ga and groupNeedsRefresh then
               local reach=true
               if self:GroupCastScope(groupDef)=="raid" then
                 reach,ga.areaRangeSource=self:GroupCastRecipientReach(entry.unit)
@@ -2794,7 +2832,7 @@ function B:Select()
                 end
               elseif why=="target out of range" or why=="target range unknown" then self:AddRangeBlocked(ga)
               elseif not reach then self:AddDiag(groupDef.key.." -> "..entry.unit..": outside area radius") end
-            else self:AddDiag(groupDef.key.." -> "..entry.unit..": "..tostring(rankWhy)) end
+            elseif not ga then self:AddDiag(groupDef.key.." -> "..entry.unit..": "..tostring(rankWhy)) end
           end
         end
         if next(buckets)==nil then groupWhy="no eligible recipients for the group spell" end
@@ -2875,7 +2913,7 @@ function B:Select()
       end
       for _,need in ipairs(missing) do
         local group=b.kind=="blessing" and ("blessing:" .. need.entry.unit) or nil
-        if not group or not exclusive[group] then
+        if not need.groupOnly and (not group or not exclusive[group]) then
           if group then exclusive[group]=true end
           local action=need.action
           action.blessingAssigned=blessingPlan and b.kind=="blessing" or nil

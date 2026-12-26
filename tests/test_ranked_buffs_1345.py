@@ -487,3 +487,85 @@ auras.player={}; aura('player',10937,'Power Word: Fortitude')
 refresh()
 assert(BuffTap.action and BuffTap.action.id==21564 and BuffTap.action.soloVersion and BuffTap.action.needState=='rank upgrade')
 """)
+
+STRONGER_PARTY = """
+local B=BuffTap
+playerClass='PRIEST'; spells={}; book={}
+UnitLevel=function() return 60 end
+IsInInstance=function() return true,'party' end
+B.db.group=true; B.db.smartGroup=false; B.db.buffs={fort=true}
+spell(10937,'Power Word: Fortitude',48)
+for _,unit in ipairs({'player','party1','party2'}) do
+  aura(unit,10938,'Power Word: Fortitude',900,1800)
+end
+"""
+
+test('Stronger party aura defers a weaker reminder until expiration', STRONGER_PARTY + """
+auras.party1={}
+aura('party1',10938,'Power Word: Fortitude',10,1800)
+refresh(); assert(not B.action)
+advance(10.3)
+assert(B.action and B.action.target=='party1' and B.action.id==10937)
+""")
+
+test('Paired stronger Prayer can be removed early and equal rank keeps its refresh', STRONGER_PARTY + """
+auras.party1={}
+aura('party1',21564,'Prayer of Fortitude',10,3600)
+refresh(); assert(not B.action)
+auras.party1={}
+B.events.scripts.OnEvent(nil,'UNIT_AURA','party1')
+advance(.3)
+assert(B.action and B.action.target=='party1')
+aura('party1',10937,'Power Word: Fortitude',10,1800)
+refresh(); assert(B.action and B.action.target=='party1' and B.action.needState=='expiring')
+""")
+
+test('Unreadable stronger party rejection retries that spell without the optional helper', STRONGER_PARTY + """
+assert(not B.db.helperBounce)
+refresh()
+auras.party1={}; auras.party2={}
+refresh(); assert(B.action and B.action.target=='party1')
+local action=B.action
+B.button.scripts.PreClick(nil,'LeftButton',true)
+assert(B.button.attrs.spell==action.id)
+local event=B.events.scripts.OnEvent
+SPELL_FAILED_AURA_BOUNCED='Stronger effect'
+event(nil,'UI_ERROR_MESSAGE',1,SPELL_FAILED_AURA_BOUNCED)
+assert(not B:CastRetryBlocked(action))
+event(nil,'UNIT_SPELLCAST_FAILED','player','cast',action.id)
+advance(.3)
+assert(B:CastRetryBlocked(action) and B.action and B.action.target=='party2')
+assert(not B:CastRetryBlocked({id=1243,target='party1',targetGUID=action.targetGUID}))
+advance(10.3)
+assert(not B:CastRetryBlocked(action) and B.action and B.action.target=='party1')
+""")
+
+test('Stronger aura discovered after a party rejection resumes as soon as it disappears', STRONGER_PARTY + """
+auras.party1={}
+refresh(); assert(B.action and B.action.target=='party1')
+local action=B.action
+B.button.scripts.PreClick(nil,'LeftButton',true)
+aura('party1',10938,'Power Word: Fortitude',90,1800)
+local event=B.events.scripts.OnEvent
+SPELL_FAILED_AURA_BOUNCED='Stronger effect'
+event(nil,'UNIT_SPELLCAST_FAILED','player','cast',action.id)
+event(nil,'UI_ERROR_MESSAGE',1,SPELL_FAILED_AURA_BOUNCED)
+advance(.3)
+assert(not B.action and not B:CastRetryBlocked(action))
+auras.party1={}
+event(nil,'UNIT_AURA','party1')
+advance(.3)
+assert(B.action and B.action.target=='party1')
+""")
+
+test('An expiring stronger party buff can count only for a group spell that matches it', STRONGER_PARTY + """
+B.db.smartGroup=true; B.db.groupNeed=2; B.db.buffs.pof=true
+spell(21562,'Prayer of Fortitude',48); bags[17028]=20
+auras.party1={}; auras.party2={}
+aura('party1',10938,'Power Word: Fortitude',20,1800)
+aura('party2',10938,'Power Word: Fortitude',20,1800)
+refresh(); assert(not B.action,'Weaker Prayer and weaker singles both wait')
+spell(21564,'Prayer of Fortitude',60)
+refresh()
+assert(B.action and B.action.groupCast and B.action.id==21564 and B.action.groupCount==2,'Matching Prayer can refresh both')
+""")
