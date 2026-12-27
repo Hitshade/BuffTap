@@ -9,6 +9,10 @@ local function place(control,parent,x,y,width,height)
     -- SetParent drops the menu back to the page's strata; keep it above every control on the page.
     local menu=control.menu; menu:SetParent(parent); menu:SetFrameStrata("TOOLTIP"); menu:SetToplevel(true)
     if parent.GetFrameLevel then menu:SetFrameLevel(parent:GetFrameLevel()+60) end
+    if parent.HookScript and not menu.reparentHideHooked then
+      menu.reparentHideHooked=true
+      parent:HookScript("OnHide",function() menu:Hide() end)
+    end
   end
   if control:GetObjectType()=="CheckButton" then
     control:SetSize(24,24)
@@ -134,20 +138,25 @@ function B:UpdateOptionsPreviews()
         local top=upper>0 and upper*size+gap+(upper-1)*2 or 0
         local bottom=lower>0 and lower*size+gap+(lower-1)*2 or 0
         -- Center the entire display below the heading, including the smaller strip.
-        local sampleSize=self:ManualConsumableIconSize()
-        local available=preview:GetHeight()-54; local strip=28+sampleSize
+        local rawSampleSize=self:ManualConsumableIconSize()
+        local available=preview:GetHeight()-54
+        local sampleSize=math.min(rawSampleSize,math.max(16,available-top-bottom-52))
+        local strip=28+sampleSize
         shown=math.min(shown,math.max(24,available-strip-top-bottom)); icon:SetSize(shown,shown)
         local block=top+shown+bottom
         local start=42+math.max(0,(available-block-strip)/2)
         previewIconY=-start-top
+        local hideSamples=d.showReminder==false
         for i,sample in ipairs(preview.manualSamples or {}) do
           self:ApplyIconStyle(sample,sample.icon,d.iconStyle)
           sample:SetSize(sampleSize,sampleSize); sample:ClearAllPoints()
           sample:SetPoint("TOP",preview,"TOP",(i-2)*(sampleSize+4),-start-block-28); sample:SetAlpha(d.opacity)
+          sample:SetShown(not hideSamples)
         end
         if preview.manualCaption then
           preview.manualCaption:ClearAllPoints(); preview.manualCaption:SetPoint("TOP",preview,"TOP",0,-start-block-10)
           preview.manualCaption:SetAlpha(d.opacity)
+          preview.manualCaption:SetShown(not hideSamples)
         end
       end
       local sample
@@ -188,6 +197,7 @@ function B:UpdateOptionsPreviews()
       self:ApplyIconEffect(icon,true,effect)
       local hidden=not camp and d.showReminder==false
       preview.hint:SetText(self:Text(camp and "Camp timer and rest stacks" or hidden and "Icon hidden. Your binding stays active." or "Sample only. No buffs are cast."))
+      preview.hint:SetShown(camp or hidden)
       icon.icon:SetAlpha(hidden and .18 or 1); if hidden then self:StopIconEffect(icon) end
     end
   end
@@ -422,6 +432,7 @@ function B:BuildRefinedOptions(ui,tabs)
     B.db.nearbySeparateMacro=c:GetChecked()==true
     B:RequestRefresh("Nearby action-bar slot",0); B:Options()
   end)
+  if f.nearbySeparateSlot.Text then f.nearbySeparateSlot.Text:SetWidth(206) end
   ui.help(f.nearbySeparateSlot,"Separate Nearby slot","Use a second action-bar slot for Nearby. Turn this off to use your main binding for Nearby again if you have no Nearby key.")
   f.actionBarMacroButton=ui.button(binding,"Create action-bar macro",278,-614,200,function() createActionBarMacro(MAIN_MACRO) end)
   f.nearbyMacroButton=ui.button(binding,"Create Nearby macro",488,-614,200,function()
@@ -486,7 +497,9 @@ function B:BuildRefinedOptions(ui,tabs)
   self:SetAppearanceView("buff")
 end
 function B:SetAppearanceView(view)
-  local f=self.options; self:StopOptionsPreviews(); f.appearanceView=view
+  if A.Combat() then return end
+  local f=self.options; if f.activeSelector then f.activeSelector:Hide() end
+  self:StopOptionsPreviews(); f.appearanceView=view
   for key,pane in pairs(f.appearancePanes) do pane:SetShown(key==view); T.Navigation(f.appearanceTabs[key],key==view) end
   self:UpdateRefinedOptions(); self:UpdateOptionsPreviews()
   if self.UpdateSupplyBadge then self:UpdateSupplyBadge() end

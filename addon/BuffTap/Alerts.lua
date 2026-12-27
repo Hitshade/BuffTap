@@ -245,16 +245,18 @@ function B:PlayAlert(kind,preview,previewSound,alertAction)
   if kind=="reminder" and not preview and not self:BuffAlertAllowed(alertAction or self.action) then return false end
   local soundAction=alertAction or self.action
   local social=kind=="social"
+  local supply=kind=="supply"
   local independent=kind=="reminder" and soundAction and (soundAction.source=="consumable" or soundAction.source=="weapon-reminder")
   if not preview and not social then
     local reason
     if independent then reason=self:ActionPauseReason(soundAction)
     elseif self.ReminderPauseReason then reason=self:ReminderPauseReason() end
+    if supply and reason=="resting" then reason=nil end
     if reason then return false end
   end
   -- A temporarily unavailable resting read must not let an automatic sound
-  -- escape an enabled pause. Explicit previews and opt-in social alerts differ.
-  local restPause=self.db.pauseResting
+  -- escape an enabled pause. Explicit previews, supply warnings and opt-in social alerts differ.
+  local restPause=not supply and self.db.pauseResting
   if independent then restPause=self:Preference(soundAction.source=="consumable" and "consumablesPauseResting" or "weaponsPauseResting") end
   if not preview and not social and restPause and A.Call(IsResting)~=false then return false end
   if not preview and not self:AlertCategoryEnabled(kind) then return false end

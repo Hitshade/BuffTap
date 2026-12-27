@@ -160,7 +160,7 @@ function B:SyncReadiness()
   self.readinessInventory=nil
   if not pets then self.readinessSettleUntil=nil end
   if self.readinessPending and not self:ReadinessEnabled(self.readinessPending.key) then self.readinessPending=nil end
-  if not pets and not hs and not oath then
+  if not pets and not hs and not oath and not manaGem then
     self.readinessStatus=nil; self.readinessPending=nil; self.readinessMounted=nil
     self:CancelReadinessWake()
   else

@@ -243,15 +243,15 @@ function B:ShowCombatGridEditPreview()
   local g=self:CombatGridSettings(); local layout=self:CombatGridLayout(40,g)
   self:RenderCombatGridPreview(f,g,layout); place(f,g,layout); f:Show()
 end
-function B:HideCombatGridEditPreview()
+function B:HideCombatGridEditPreview(enteringCombat)
   local f=self.editCombatGrid
-  if f then if f.dragging and not A.Combat() then f.savePosition(f) end; f:StopMovingOrSizing(); f.dragging=false; f:Hide() end
+  if f then if f.dragging and not enteringCombat and not A.Combat() then f.savePosition(f) end; f:StopMovingOrSizing(); f.dragging=false; f:Hide() end
 end
 
 local showMovers=B.ShowEditMovers
 function B:ShowEditMovers(...) showMovers(self,...); if self:CanCleanseAnything() then self:ShowCombatGridEditPreview() end end
 local hideMovers=B.HideEditMovers
-function B:HideEditMovers(...) self:HideCombatGridEditPreview(); hideMovers(self,...) end
+function B:HideEditMovers(enteringCombat,...) self:HideCombatGridEditPreview(enteringCombat); hideMovers(self,enteringCombat,...) end
 B:RegisterRefreshHook("after",function(self)
   if not A.Combat() then self:SyncCombatGrid() end
 end)

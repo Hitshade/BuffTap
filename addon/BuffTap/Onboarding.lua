@@ -16,95 +16,31 @@ local function configured(value)
   for _,v in pairs(value) do if configured(v) then return true end end
   return false
 end
-local function describe(value)
-  if type(value)~="table" then return value==nil and B:Text("Default") or type(value)=="boolean" and B:Text(value and "On" or "Off") or tostring(value) end
-  local keys={}; for key in pairs(value) do keys[#keys+1]=key end; table.sort(keys,function(a,b) return tostring(a)<tostring(b) end)
-  local parts={}; for _,key in ipairs(keys) do parts[#parts+1]=tostring(key)..": "..describe(value[key]) end
-  return #parts>0 and table.concat(parts,", ") or B:Text("Default")
-end
-
--- Each recommendation knows the old default, so a value still at its default counts as untouched
--- and is pre-selected. A value the player changed is listed but left unselected.
+-- Fresh-install class presets for Druids (Thorns on tanks) and Paladins (adaptive blessing plan),
+-- applied only when the player has not already customized those group settings.
 local function recommendations(self)
   local d=self.db; local list={}
-  local fields={sounds={"sound","campSound"},chime={"reminderSound","supplySound","campAlertSound"},modern={"iconStyle"},glow={"glow"},thanks={"helperThanks"},resting={"pauseResting"},party={"group"},dismiss={"helperDismiss","helperDismissMinutes"},pvp={"pvpProtection"},bounce={"helperBounce"},accent={"optionsAccentMode"},shamanCaster={"weaponChoices","weaponApply"},shamanHealer={"weaponChoices","weaponApply","buffs"}}
-  local function add(spec)
-    if spec.current==spec.target then return end
-    local previous={}
-    for _,key in ipairs(fields[spec.key] or {spec.key}) do
-      local value=d[key]
-      if key=="weaponChoices" then value=value and value.main elseif key=="buffs" then value=value and value["water-shield"] end
-      previous[#previous+1]=describe(value)
-    end
-    spec.previous=table.concat(previous,"; ")
-    if spec.group then
-      local old={}
+  local class=A.Class("player")
+  if class=="DRUID" then
+    local def=self:FindBuff("thorns"); local root=def and self:RootKey(def)
+    if root then
+      local untouched=true
       for _,context in ipairs({"Party","Raid"}) do
         local settings=self:GroupSettings(context)
-        old[#old+1]=context..": "..describe(spec.key=="blessings" and {classes=settings.blessingClasses,roles=d.blessingRoleChoices and d.blessingRoleChoices[context],priorities=settings.groupBlessingPriorities} or settings.buffRoles)
+        local map=settings and settings.buffRoles
+        if type(map)=="table" and map[root]~=nil then untouched=false end
       end
-      spec.previous=table.concat(old,"\n")
+      if untouched or (self.onboarding and self.onboarding.reviewMode) then
+        list[#list+1]={key="thorns",untouched=untouched,apply=function()
+          for _,context in ipairs({"Party","Raid"}) do
+            local settings=self:GroupSettings(context,true)
+            settings.buffRoles=settings.buffRoles or {}
+            settings.buffRoles[root]="tank"
+          end
+        end}
+      end
     end
-    list[#list+1]=spec
-  end
-  local soundsOn=d.sound==true and d.campSound==true
-  add({key="sounds",label="Alert sounds for reminders and camp",current=soundsOn,target=true,untouched=d.sound==false and d.campSound==false,
-    apply=function() d.sound=true; d.campSound=true end})
-  add({key="modern",label="Modern square reminder icon instead of Classic",current=false,target=true,untouched=false,optional=true,
-    apply=function() d.iconStyle="modern" end})
-  if d.iconStyle=="modern" then list[#list]=nil end
-  add({key="glow",label="Glow on the reminder icon",current=d.glow==true,target=true,untouched=false,apply=function() d.glow=true end})
-  add({key="thanks",label="Solo thanks: thank players who buff you",current=d.helperThanks==true,target=true,untouched=d.helperThanks==false,
-    apply=function() d.helperThanks=true end})
-  add({key="resting",label="Pause reminders while resting",current=d.pauseResting==true,target=true,untouched=d.pauseResting==false,
-    apply=function() d.pauseResting=true end})
-  if self:DefaultGroupEnabled() then add({key="party",label="Buff my party and raid",current=d.group==true and not d.blessingPartyExcluded,target=true,untouched=false,apply=function()
-    d.group=true; d.blessingPartyExcluded=false; local root=d.groupContextSettings
-    if type(root)=="table" then for _,c in ipairs({"Party","Raid"}) do if type(root[c])=="table" then root[c].group=true end end end
-  end}) end
-  add({key="dismiss",label="Right-click a reminder to dismiss it for 10 minutes",current=d.helperDismiss==true,target=true,untouched=false,
-    apply=function() d.helperDismiss=true; if (tonumber(d.helperDismissMinutes) or 0)==0 then d.helperDismissMinutes=10 end end})
-  add({key="pvp",label="Prevent accidental PvP flagging",current=d.pvpProtection==true,target=true,untouched=false,apply=function() d.pvpProtection=true end})
-  add({key="bounce",label="Stop repeated stronger-buff errors",current=d.helperBounce==true,target=true,untouched=d.helperBounce==false,
-    apply=function() d.helperBounce=true end})
-  add({key="accent",label="Highlight colour: your class colour",current=d.optionsAccentMode=="class",target=true,untouched=d.optionsAccentMode=="gold",
-    apply=function() d.optionsAccentMode="class" end})
-  -- Class setups for party and raid. Only offered while the buff has no group preference yet.
-  local class=A.Class("player")
-  local function groupPreset(spec)
-    local def=self:FindBuff(spec.buff); local root=def and self:RootKey(def)
-    if not root then return end
-    local untouched=true
-    for _,context in ipairs({"Party","Raid"}) do
-      local settings=self:GroupSettings(context)
-      local map=settings and settings[spec.field]
-      if type(map)=="table" and map[root]~=nil then untouched=false end
-    end
-    if untouched or (self.onboarding and self.onboarding.reviewMode) then
-      add({key=spec.buff,label=spec.label,current=false,target=true,untouched=untouched,group=true,apply=function()
-        for _,context in ipairs({"Party","Raid"}) do
-          local settings=self:GroupSettings(context,true)
-          settings[spec.field]=settings[spec.field] or {}
-          settings[spec.field][root]=spec.value()
-        end
-      end})
-    end
-  end
-  -- Class setups follow claude/BUFF-BASELINE.md. Each is offered only when the player has not set it up.
-  local function known(key) local def=self:FindBuff(key); return def and self:Resolve(def,"player") and true or false end
-  local function unset(key) return d.buffs[key]==nil end
-  local tank=function() return "tank" end
-  local before=#list
-  if class=="DRUID" then groupPreset({buff="thorns",field="buffRoles",value=tank,label="Thorns on tanks in party and raid"}) end
-  if class=="PRIEST" then
-    -- Forever grants Fear Ward to every Priest at level 20; setup may be chosen before it is learned.
-    if unset("fear-ward") then
-      groupPreset({buff="fear-ward",field="buffRoles",value=tank,label="Fear Ward on tanks in party and raid"})
-      -- Situational (fear-heavy fights), so it is listed but not preselected.
-      local last=list[#list]; if last and last.key=="fear-ward" then local apply=last.apply; last.untouched=false; last.optional=true; last.apply=function() d.buffs["fear-ward"]=true; apply() end end
-    end
-  end
-  if class=="PALADIN" then
+  elseif class=="PALADIN" then
     local untouched=not self:GroupPreference("blessingAssignments","Party") and not self:GroupPreference("blessingAssignments","Raid") and next(d.blessingClasses or {})==nil
     if configured(d.groupBlessingPriorities) or configured(d.blessingRoleChoices)
       or configured(d.blessingRolePriorities) or configured(d.blessingGroupOverrides)
@@ -116,63 +52,23 @@ local function recommendations(self)
         MAGE={"bok","bow"},WARLOCK={"bok","bow"},PRIEST={"bok","bow"},DRUID={"bok","bow"},SHAMAN={"bok","bow"},
         PALADIN={"bok","bom","bow"},
       }
-      add({key="blessings",untouched=untouched,current=false,target=true,group=true,
-        label="Adaptive blessing plan: Kings first when learned, with Might or Wisdom fallbacks",
-        apply=function()
-          for _,key in ipairs({"bok","bom","bow"}) do if d.buffs[key]==nil then d.buffs[key]=true end end
-          d.smartPreset=d.smartPreset or {version=1,managed={}}
-          for _,context in ipairs({"Party","Raid"}) do
-            self:SetBlessingPlanMode(context,0,"class")
-            for cls,order in pairs(plan) do
-              self:SetGroupBlessingSettings(cls,nil,"priority",nil,false,context)
-              self:SetGroupBlessingSettings(cls,nil,nil,order,true,context)
-              d.smartPreset.managed[context..":blessing:"..cls]=true
-            end
-            for _,cls in ipairs({"WARRIOR","PALADIN","DRUID"}) do self:SetBlessingRolePriority("TANK",cls,{"bok","bom"},context) end
-            for _,cls in ipairs({"PRIEST","PALADIN","DRUID","SHAMAN"}) do self:SetBlessingRolePriority("HEALER",cls,{"bow","bok"},context) end
+      list[#list+1]={key="blessings",untouched=untouched,apply=function()
+        for _,key in ipairs({"bok","bom","bow"}) do if d.buffs[key]==nil then d.buffs[key]=true end end
+        d.smartPreset=d.smartPreset or {version=1,managed={}}
+        for _,context in ipairs({"Party","Raid"}) do
+          self:SetBlessingPlanMode(context,0,"class")
+          for cls,order in pairs(plan) do
+            self:SetGroupBlessingSettings(cls,nil,"priority",nil,false,context)
+            self:SetGroupBlessingSettings(cls,nil,nil,order,true,context)
+            d.smartPreset.managed[context..":blessing:"..cls]=true
           end
-        end})
+          for _,cls in ipairs({"WARRIOR","PALADIN","DRUID"}) do self:SetBlessingRolePriority("TANK",cls,{"bok","bom"},context) end
+          for _,cls in ipairs({"PRIEST","PALADIN","DRUID","SHAMAN"}) do self:SetBlessingRolePriority("HEALER",cls,{"bow","bok"},context) end
+        end
+      end}
     end
   end
-  -- Class readiness (Helpers page) for the classes that can use it.
-  local function readiness(field,label) add({key=field,label=label,current=d[field]==true,target=true,untouched=d[field]~=true,apply=function() d[field]=true end}) end
-  if class=="HUNTER" or class=="WARLOCK" then readiness("helperPet","Class readiness: keep my pet ready") end
-  if class=="WARLOCK" then
-    readiness("helperHealthstone","Class readiness: prepare a personal Healthstone")
-    readiness("helperSoulstone","Class readiness: keep a Soulstone up")
-  end
-  if class=="PALADIN" then readiness("helperOath","Class readiness: maintain your assigned Oath") end
-  if class=="SHAMAN" then
-    -- Spec can't be read, so casters and healers pick here; melee keeps Windfury and Lightning Shield.
-    add({key="shamanCaster",exclusive="shaman",optional=true,untouched=false,current=false,target=true,label="I play a caster Shaman: Flametongue Weapon",
-      apply=function() d.weaponChoices.main="flametongue"; d.smartPreset=d.smartPreset or {version=1,managed={}}; d.smartPreset.managed["weapon:main"]=true end})
-    add({key="shamanHealer",exclusive="shaman",optional=true,untouched=false,current=false,target=true,label="I play a healing Shaman: Flametongue Weapon and Water Shield",
-      apply=function() d.weaponChoices.main="flametongue"; d.buffs["water-shield"]=true; d.smartPreset=d.smartPreset or {version=1,managed={}}; d.smartPreset.managed["weapon:main"]=true end})
-  end
-  -- New-character recommendations, never gated on learning or player level.
-  -- Existing characters can opt in explicitly without replacing their choices.
-  local fresh=d.welcomeSeen~=true
-  local function classReminder(field,label)
-    add({key=field,label=label,current=d[field]==true,target=true,untouched=fresh,optional=not fresh,classReminder=true,
-      apply=function() d[field]=true end})
-  end
-  local cleanse=self:CanCleanseAnything()
-  local revive=self:CanConfigureRevive()
-  if cleanse then classReminder("cleanseEnabled","Cleanse reminders (outside combat)") end
-  if revive then classReminder("reviveEnabled","Resurrection reminders") end
-  if cleanse and revive then classReminder("cleanseFirst","Cleanse before resurrection") end
-  if class=="DRUID" or class=="SHAMAN" then classReminder("smartShift","SmartShift: offer my previous form") end
-  list.classCovered=#list==before
-  -- Put the class choices on the first review page, before appearance extras.
-  local ordered={}
-  local function classChoice(spec)
-    return spec.classReminder or spec.group or spec.exclusive=="shaman"
-      or spec.key=="helperPet" or spec.key=="helperHealthstone" or spec.key=="helperSoulstone" or spec.key=="helperOath"
-  end
-  for _,spec in ipairs(list) do if classChoice(spec) then ordered[#ordered+1]=spec end end
-  for _,spec in ipairs(list) do if not classChoice(spec) then ordered[#ordered+1]=spec end end
-  ordered.classCovered=list.classCovered
-  return ordered
+  return list
 end
 
 -- Page regions are reused by kind and owner. Clear the cursors when rebuilding
@@ -804,7 +700,8 @@ function B:ShowNearbyIntro(enableOnApply)
     f.apply=button(f,"Turn on Nearby",24,-706,330,"primary",function() B:ApplyNearbyIntro() end)
     f.later=button(f,"Not now",366,-706,330,nil,function() B.db.nearbyIntroSeen=true; f:Hide() end)
     f:RegisterEvent("PLAYER_REGEN_DISABLED")
-    f:SetScript("OnEvent",function(frame) frame:Hide() end)
+    f:SetScript("OnEvent",function(frame) frame:StopMovingOrSizing(); frame:Hide() end)
+    if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="BuffTapNearbyIntro" end
     self.nearbyIntro=f
   end
   local f=self.nearbyIntro

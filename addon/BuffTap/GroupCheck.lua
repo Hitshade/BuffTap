@@ -1123,7 +1123,7 @@ function B:BuildGroupCheck()
     control:SetScript("OnClick",function(selfCheck)
       if A.Combat() then selfCheck:SetChecked(B:GroupCheckChecks()[key]==true); return end
       B:SetGroupCheckCheck(key,selfCheck:GetChecked()==true)
-      if B.helperWindow and B.helperWindow:IsShown() then B:Options() end
+      if B.options and B.options:IsShown() and B.helperWindow and B.helperWindow:IsShown() then B:Options() end
     end)
     if T.Check then T.Check(control) end
     local w=control.Text:GetStringWidth() or (#toggleNames[key]*6)
@@ -1615,19 +1615,25 @@ function B:ScheduleGroupCheckAvailability()
   end)
 end
 
+-- Losing the last observed talent buff can change which checks apply to everyone.
+local function readDirtyPlayer(self,entry,ctx)
+  if A.Call(UnitGUID,entry.unit)~=entry.guid or availability(entry)~=entry.baseState then return false end
+  local hadSpirit,hadKings=entry.spiritSeen,entry.kingsSeen
+  self:ReadGroupCheckPlayer(entry,ctx,ctx.providers)
+  return hadSpirit==entry.spiritSeen and hadKings==entry.kingsSeen
+end
+
 -- Re-reads only the players whose auras changed; anything structural falls back to a full read.
 function B:RefreshGroupCheckDirty()
   local f=self.coverageFrame
   if not f or not f:IsShown() then return end
   if A.Combat() then f:Hide(); return end
-  local mode=self:GroupCheckRosterMode()
+  local mode,count=self:GroupCheckRosterMode()
   local ctx=f.context
-  if f.full or f.preview or mode~=f.mode or not ctx or not ctx.providers then return self:RefreshGroupCheck() end
+  if f.full or f.preview or mode~=f.mode or not ctx or not ctx.providers or count~=#f.players then return self:RefreshGroupCheck() end
   for _,entry in ipairs(f.players) do
     if entry.unit and f.dirty[entry.unit] then
-      if A.Call(UnitGUID,entry.unit)~=entry.guid or availability(entry)~=entry.baseState then return self:RefreshGroupCheck() end
-      self:ReadGroupCheckPlayer(entry,ctx,ctx.providers)
-      if (entry.spiritSeen and not ctx.providers.spiritSeen) or (entry.kingsSeen and not ctx.providers.kingsSeen) then return self:RefreshGroupCheck() end
+      if not readDirtyPlayer(self,entry,ctx) then return self:RefreshGroupCheck() end
     end
   end
   f.dirty={}
@@ -1687,8 +1693,8 @@ local STRIP_HEIGHT,STRIP_MAX_WIDTH=32,840
 local STRIP_REPORT_WIDTH,STRIP_DETAILS_WIDTH,STRIP_CLOSE_WIDTH=120,70,24
 
 -- Raids: one line per subgroup ("G1  Alder, Mira (Light), Voss"), class-coloured names. Parties: one name per line.
-local function tooltipPlayers(entries,raid,suffix)
-  local names=displayNames(entries)
+local function tooltipPlayers(entries,raid,suffix,allPlayers)
+  local names=displayNames(allPlayers or entries)
   local function label(entry) return (names[entry] or entry.name or L("Unknown player"))..(suffix(entry) or "") end
   if not raid then
     for _,entry in ipairs(entries) do GameTooltip:AddLine(label(entry),classColor(entry)) end
@@ -1726,7 +1732,7 @@ local function stripTooltip(chip)
     local missingText=gapDetail(entry,gap.column.key)
     if rankGap and not missingText then missingText=L("Missing") end
     return missingText and " ("..missingText..")" or nil
-  end)
+  end,B.groupCheckStrip and B.groupCheckStrip.players)
   if gap.column.check then
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L("Right-click to stop checking %s."):format(gap.column.name),.6,.65,.74,true)
@@ -1769,7 +1775,7 @@ function B:BuildGroupCheckStrip()
         if GameTooltip then GameTooltip:Hide() end
         B:SetGroupCheckCheck(control.gap.column.check,false)
         localPrint(L("Group check: stopped checking %s. Tick it again in the Group check window."):format(name))
-        if B.helperWindow and B.helperWindow:IsShown() then B:Options() end
+        if B.options and B.options:IsShown() and B.helperWindow and B.helperWindow:IsShown() then B:Options() end
       end
     end)
     chip:Hide(); s.chips[i]=chip
@@ -1794,13 +1800,14 @@ function B:BuildGroupCheckStrip()
   s:SetScript("OnHide",function()
     stopDrag(); s:UnregisterEvent("UNIT_AURA")
     B:CancelTimer("group-check-strip-poll"); B:CancelTimer("group-check-strip-aura"); B:CancelTimer("group-check-strip-covered")
-    s.preview,s.forced,s.coveredShown=nil,nil,nil
+    s.preview,s.forced,s.coveredShown,s.dirty=nil,nil,nil,nil
     if GameTooltip then GameTooltip:Hide() end
   end)
   s:SetScript("OnEvent",function(_,_,unit,update)
     if not A.Text(unit) or not s.watched or not s.watched[unit] or A.EmptyAuraUpdate(update) then return end
+    s.dirty=s.dirty or {}; s.dirty[unit]=true
     if not (B.timers and B.timers["group-check-strip-aura"]) then
-      B:StartTimer("group-check-strip-aura",.5,function() if s:IsShown() then B:UpdateGroupCheckStrip() end end)
+      B:StartTimer("group-check-strip-aura",.5,function() if s:IsShown() then B:RefreshGroupCheckStripDirty() end end)
     end
   end)
   return s
@@ -1833,9 +1840,10 @@ end
 
 function B:DrawGroupCheckStrip(mode,players,ctx,gaps)
   local s=self.groupCheckStrip or self:BuildGroupCheckStrip()
-  s.mode,s.players,s.context=mode,players,ctx
+  s.mode,s.players,s.context,s.dirty=mode,players,ctx,{}
   local watched={}
   for _,entry in ipairs(players) do if entry.unit then watched[entry.unit]=true end end
+  if mode=="raid" then watched.player=true end
   s.watched=watched
   if not s:IsShown() then placeStrip(s) end
   s:CancelCovered()
@@ -1901,7 +1909,9 @@ function B:DrawGroupCheckStrip(mode,players,ctx,gaps)
   s:Show()
   if not s.preview then
     s:RegisterEvent("UNIT_AURA")
-    self:StartTimer("group-check-strip-poll",STRIP_POLL,function() if s:IsShown() then B:UpdateGroupCheckStrip() end end)
+    if not (self.timers and self.timers["group-check-strip-poll"]) then
+      self:StartTimer("group-check-strip-poll",STRIP_POLL,function() if s:IsShown() then B:UpdateGroupCheckStrip() end end)
+    end
   end
 end
 
@@ -1945,6 +1955,29 @@ function B:UpdateGroupCheckStrip(force,confirmedOnly)
   s.forced=force and true or nil
   self:DrawGroupCheckStrip(mode,players,ctx,gaps)
   return true,players
+end
+
+function B:RefreshGroupCheckStripDirty()
+  local s=self.groupCheckStrip
+  if not s or not s:IsShown() or s.preview then return end
+  if A.Combat() or not self.db or not self.db.enabled then s:Hide(); return end
+  local mode,count=self:GroupCheckRosterMode()
+  local ctx=s.context
+  if mode~=s.mode or not ctx or not ctx.providers or not s.players or count~=#s.players or not s.dirty then return self:UpdateGroupCheckStrip() end
+  local playerGUID=mode=="raid" and s.dirty.player and A.Call(UnitGUID,"player")
+  if mode=="raid" and s.dirty.player and not A.Text(playerGUID) then return self:UpdateGroupCheckStrip() end
+  for _,entry in ipairs(s.players) do
+    if entry.unit and (s.dirty[entry.unit] or (playerGUID and entry.guid==playerGUID)) then
+      if not readDirtyPlayer(self,entry,ctx) then return self:UpdateGroupCheckStrip() end
+    end
+  end
+  s.dirty={}
+  checkGroupRanks(self,s.players,ctx)
+  local gaps=self:GroupCheckGaps(s.players,ctx)
+  local unchecked=uncheckedGap(s.players)
+  if unchecked then gaps[#gaps+1]=unchecked end
+  if #gaps==0 then return self:UpdateGroupCheckStrip() end
+  self:DrawGroupCheckStrip(mode,s.players,ctx,gaps)
 end
 
 function B:ScheduleGroupCheckStrip(delay)

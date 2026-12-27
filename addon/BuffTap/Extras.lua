@@ -16,7 +16,17 @@ local function lower(text) return type(text)=="string" and text:match("^%s*(.-)%
 -- Full name (on Forever: first name and surname), so one "Bob" is never mistaken for another.
 function B:UnitFullName(unit)
   local name=type(GetUnitName)=="function" and A.Call(GetUnitName,unit,true) or nil
-  if not A.Text(name) or name=="" then name=A.Call(UnitName,unit) end
+  if not A.Text(name) or name=="" then
+    local ok,first,second=pcall(UnitName,unit)
+    if ok and A.Text(first) and first~="" then
+      if A.Public(second) and A.Text(second) and second~="" and (not self.IsForever or self:IsForever()) then
+        local sep=(Constants and Constants.CharacterNameSeparatorConsts and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR) or " "
+        name=first..(A.Text(sep) and sep or " ")..second
+      else
+        name=first
+      end
+    end
+  end
   if A.Text(name) and name~="" then return name end
 end
 -- List scope is independent of profile-specific blacklist rules and settings copies.
@@ -707,7 +717,7 @@ end
 -- Who the Block buttons would act on: the player you have targeted now.
 function B:UpdateBlacklistTarget()
   local f=self.options; if not f or not f.blackTargetLabel then return end
-  local name=A.Call(UnitName,"target")
+  local name=self:UnitFullName("target") or A.Call(UnitName,"target")
   local player=A.Call(UnitIsPlayer,"target")==true and A.Text(name)
   local guild=player and A.Call(GetGuildInfo,"target") or nil
   guild=A.Text(guild) and guild~="" and guild or nil

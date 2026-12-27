@@ -334,7 +334,7 @@ function B.MakeChecklist(parent,prefix,lines,sharedLines)
       for _,id in ipairs(lines[item.line]) do if id~=item.id and byID[id] then sources[#sources+1]=byID[id] end end
     end
     local child={key=prefix..item.id,name=item.name,hidden=true,parent=parent,thresholdKey=parent.key,
-      defaultSeconds=parent.defaultSeconds,pendingSeconds=item.pendingSeconds or 2,auraSpellIDs=covers,items=sources,line=item.line,
+      defaultSeconds=parent.defaultSeconds,pendingSeconds=item.pendingSeconds or 2,confirmSeconds=item.confirmSeconds,auraSpellIDs=covers,items=sources,line=item.line,
       blockedAuraIDs=item.blockedAuraIDs,protectPresent=item.protectPresent}
     parent.children[#parent.children+1]=child
     B.ChecklistChildren[#B.ChecklistChildren+1]=child
@@ -408,9 +408,11 @@ do
     local exclusiveAuras={
       alcohol={22789,22790,25804,20875,25037,25722},
       blasted={10667,10668,10669,10692,10693},
+      zanza={24382,24417,24383},
     }
     B.EquipmentBuffItems={}
     for _,item in ipairs(extra) do
+      if not item.equippedSlot then item.explicitChoice=true end
       item.auraIDs={item.useSpell}; utility.items[#utility.items+1]=item
       item.pickerGroup=item.equippedSlot and "equipment" or pickerGroupByID[item.id]
       local conflicts=exclusiveAuras[item.pickerGroup]
@@ -485,7 +487,7 @@ do
       utility.items[#utility.items+1]={id=id,useSpell=spellID,auraIDs={spellID},
         name="Scroll of "..animal.." Familiar",note=("+%d Intellect for 1 hour."):format(intellect),
         pickerGroup="familiars",scrollGroup=#scrolls+1,scrollRank=rank,requiredClass="MAGE",
-        blockedAuraIDs=blockers,protectPresent=true,pendingSeconds=5}
+        blockedAuraIDs=blockers,protectPresent=true,pendingSeconds=5,confirmSeconds=5}
       utilityLines.familiar[#utilityLines.familiar+1]=id
     end
     for _,item in ipairs(utility.items) do displayMetadata(item,"utility") end

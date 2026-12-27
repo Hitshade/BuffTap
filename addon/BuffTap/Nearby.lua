@@ -205,10 +205,20 @@ function B:NearbyResultSpell(spellID,allowFailed)
     or GetTime()-r.at>2 or not r.action or not A.Text(r.guid) or A.Call(UnitGUID,r.action.target)~=r.guid then return false end
   return spellID==r.id
 end
+local function safeSetFont(fs,path,size,flags)
+  local ok,applied=pcall(fs.SetFont,fs,path,size,flags or "")
+  if not ok or applied==false then
+    local fb=B:GameplayFontPath()
+    local ok2,applied2=pcall(fs.SetFont,fs,fb,size,flags or "")
+    if (not ok2 or applied2==false) and STANDARD_TEXT_FONT and fb~=STANDARD_TEXT_FONT then
+      pcall(fs.SetFont,fs,STANDARD_TEXT_FONT,size,flags or "")
+    end
+  end
+end
 -- Fit the result text to the row: full text, shorter text, a smaller size, then a trailing "...".
 local function fitText(fs,avail,list,path,size,flags)
   for _,s in ipairs({size,math.max(8,size-1),math.max(8,size-2)}) do
-    fs:SetFont(path,s,flags)
+    safeSetFont(fs,path,s,flags)
     for _,t in ipairs(list) do
       fs:SetText(t); local w=fs:GetStringWidth()
       if not A.Number(w) or w<=avail then return t end
@@ -311,7 +321,7 @@ function B:ShowNearbyPauseRow(f,reason,browsing)
     f.pauseRow=o
   end
   local path,size,flags=row.name:GetFont()
-  if path then o.text:SetFont(path,size or 11,flags or "") end
+  if path then safeSetFont(o.text,path,size or 11,flags or "") end
   o:SetFrameLevel((row:GetFrameLevel() or 1)+6)
   local hidden=self.db.quietStatusText==true
   o.bg:SetShown(not hidden); o.bar:SetShown(not hidden); o.text:SetShown(not hidden)
@@ -608,20 +618,25 @@ function B:NearbyGroupActions(unit)
     if not def.singleKey and (def.kind=="single" or def.kind=="blessing")
       and (self:Enabled(def) or (plan and def.kind=="blessing")) and self:Supported(def)
       and ((plan and def.kind=="blessing" and self:BlessingGroupAllowed(entry)) or self:GroupSelected(def,entry.group))
+      and self:RecipientAllowed(def,entry)
       and not (def.kind=="blessing" and self.db.blessingPartyExcluded and self:BlessingContext()=="Party")
       and not (def.kind=="blessing" and blessingOwned) then
       local missing=self:ScanMissing(def,{entry},scans,errors)
       if missing[1] then
         local need=missing[1]; local action=need.action
         action.blessingAssigned=plan and def.kind=="blessing" or nil
-        local valid,why=self:Validate(action)
-        if why=="not enough mana" then self.nearbyManaBlocked=true end
-        action.ready=valid==true; action.waiting=why=="cooldown / global cooldown"
-        if valid or action.waiting then
-          action.nearbyGroup=true; action.needState=need.reason; action.remaining=need.remaining; action.threshold=need.threshold
-          actions[#actions+1]=action
+        if not (self.HelperSuppressed and self:HelperSuppressed(action)) then
+          local valid,why=self:Validate(action)
+          if why=="not enough mana" then self.nearbyManaBlocked=true end
+          action.ready=valid==true; action.waiting=why=="cooldown / global cooldown"
+          if valid or action.waiting then
+            action.nearbyGroup=true; action.needState=need.reason; action.remaining=need.remaining; action.threshold=need.threshold
+            actions[#actions+1]=action
+            if def.kind=="blessing" then blessingOwned=true end
+          end
+        elseif def.kind=="blessing" then
+          blessingOwned=true
         end
-        if def.kind=="blessing" then blessingOwned=true end
       elseif def.kind=="blessing" and scans[entry.unit] then
         local current=self:Resolve(def,entry.unit)
         if current and not self:Missing(def,current,scans[entry.unit]) then blessingOwned=true end
@@ -636,7 +651,7 @@ end
 -- would flag you). An unreadable flag only matters while PvP protection is on.
 function B:NearbyMarker(unit)
   if self.BlockReason and self:BlockReason(unit) then return "blocked" end
-  if A.Call(UnitIsPVP,"player")==true then return nil end
+  if A.Call(UnitIsPVP,"player")==true and A.Call(IsPVPTimerRunning)==false then return nil end
   local pvp,ffa=A.Call(UnitIsPVP,unit),A.Call(UnitIsPVPFreeForAll,unit)
   if pvp==true or ffa==true then return "pvp" end
   if self.db.pvpProtection==true and (pvp==nil or ffa==nil) then return "pvp-unknown" end
@@ -678,6 +693,9 @@ function B:PruneNearbyHistory()
       if not A.Number(at) or now-at>=window then self[field][guid]=nil end
     end
   end
+  for guid,untilTime in pairs(self.socialPulse or {}) do
+    if not A.Number(untilTime) or now>=untilTime then self.socialPulse[guid]=nil end
+  end
 end
 function B:FavorActive(guid)
   if not self.db or self.db.nearbyReturnFavor==false or not A.Text(guid) then return false end
@@ -696,7 +714,7 @@ function B:NoteFavor(guid)
 end
 -- Watches your own buffs (out of combat) for new or refreshed ones cast by another player.
 function B:ScanFavors()
-  if not self.db or not self:NearbyCapabilities().buffs or self.db.nearbyReturnFavor==false or not self.db.nearbyEnabled or A.Combat() then return end
+  if not self.db or not self.db.nearbyEnabled or self.db.nearbyReturnFavor==false or A.Combat() or not self:NearbyCapabilities().buffs then return end
   if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return end
   if not (C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function") then return end
   self.favorAuras=self.favorAuras or {}
@@ -857,7 +875,10 @@ function B:FireNearbySocial(entry)
 end
 function B:NearbySocialPulse(entry)
   local untilTime=entry and self.socialPulse and self.socialPulse[entry.guid]
-  if untilTime and GetTime()<untilTime then return SOCIAL_COLORS[entry.socialKind or entry.social],untilTime end
+  if untilTime then
+    if GetTime()<untilTime then return SOCIAL_COLORS[entry.socialKind or entry.social],untilTime end
+    self.socialPulse[entry.guid]=nil
+  end
 end
 -- A gentle breathing glow that fades out, drawn at full row brightness.
 local function socialGlow(row,color,untilTime)
@@ -1117,7 +1138,11 @@ function B:ValidateNearby(action)
     if not unit or not self:NearbyGroupMember(unit) then return false end
     self:InvalidateAura(action.target)
     local fresh=nextAction({actions=self:NearbyGroupActions(unit)},true)
-    return fresh and fresh.id==action.id and fresh.targetGUID==action.targetGUID and self:Validate(action)==true
+    local def=self:FindBuff(action.key)
+    return fresh and fresh.id==action.id and fresh.targetGUID==action.targetGUID
+      and not (self.HelperSuppressed and self:HelperSuppressed(action))
+      and (not def or self:ClickRoleAllowed(action,def))
+      and self:Validate(action)==true
   end
   if not action or A.Combat() or not self.db.enabled or not self.db.nearbyEnabled
     or not platesOn() or self:NearbyPauseReason() then return false end
@@ -1781,7 +1806,7 @@ function B:UpdateNearbyWindow()
     -- The title and counter share the list's font and outline; their size stops at 13 px to fit the header.
     for _,text in ipairs({f.title,f.count}) do
       local size=math.min(fontSize,13)
-      if not text:SetFont(fontPath,size,fontFlags) then text:SetFont(B:GameplayFontPath(),size,fontFlags) end
+      safeSetFont(text,fontPath,size,fontFlags)
     end
     f.line:SetWidth(WIDTH); f.dragHandle:SetWidth(WIDTH-43)
     f.lock:ClearAllPoints(); f.lock:SetPoint("TOPLEFT",WIDTH-34,-3)

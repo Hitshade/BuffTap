@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.34.15",title="General upkeep and fixes",items={
+  "Group check updates coverage more reliably, and group spell reminders account for the ranks they can refresh.",
+  "Cleanse and resurrection reminders return after cooldowns. Supplies can still warn you while you rest in cities and inns.",
+  "Fixed several class reminders, settings layouts and search results, and reduced repeated aura checks."}},
  {version="1.34.14",title="Group reminders respect stronger buffs",items={
   "BuffTap waits for a known stronger buff on a party or raid member to wear off before offering a weaker rank.",
   "If the game rejects the cast and BuffTap cannot identify the stronger buff, it checks again after a short delay. Thanks, Lufia_TM, for reporting this!"}},
@@ -32,10 +36,6 @@ B.PatchNotes={
   "Scroll reminders wait while a stronger scroll or a known overlapping buff is active."}},
  {version="1.34.6",title="Sleeping bag reminders follow your bags",items={
   "The Sleeping Bag XP reminder hides when you leave your Cozy Sleeping Bag in the bank. It can return as soon as you carry the bag again."}},
- {version="1.34.5",title="Buff rank upgrades and a compact Group check",items={
-  "BuffTap reminds you when you can upgrade a lower-rank buff on yourself or an eligible ally in a dungeon or raid.",
-  "Group check and its chat reports distinguish low-rank buffs from missing buffs.",
-  "The quick strip stays on one row and switches to icons and counts when space is tight. Close Details to bring it back if gaps remain."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

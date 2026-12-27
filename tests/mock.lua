@@ -64,6 +64,7 @@ function methods:Show() assert(not combat or not self.protected or self.secure,'
 function methods:SetShown(v) if v then self:Show() else self:Hide() end end
 function methods:IsShown() return self.shown end
 function methods:EnableGamePadButton(enabled) self.gamepadInput=enabled end
+function methods:SetPropagateKeyboardInput(v) assert(not combat,'protected keyboard propagation in combat'); self.propagateKeyboard=v end
 function methods:SetScript(k,v) self.scripts[k]=v end
 function methods:HookScript(k,v)
  local previous=self.scripts[k]
@@ -72,7 +73,7 @@ end
 function methods:GetName() return self._frameName end
 function methods:RegisterEvent(e) self.registered[e]=true end
 function methods:CreateTexture() local v=visual(); v.GetParent=function() return self end; v.GetVertexColor=function() return 1,1,1 end; return v end
-function methods:CreateFontString() return visual() end
+function methods:CreateFontString() local v=visual(); v.kind='FontString'; v.GetParent=function() return self end; return v end
 function methods:ClearBindings() bindings={} end
 -- Like the client: a Button gets a FontString only once it is given non-empty text
 -- (or one is attached with SetFontString). SetText("") on a fresh Button leaves none.
@@ -112,7 +113,6 @@ function seed()
 end
 seed()
 
-function methods:GetParent() return self.parent end
 function methods:SetValue(v) self.value=v; if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self,v) end end
 function methods:GetValue() return self.value end
 function methods:Enable() self.enabled=true end
@@ -193,7 +193,7 @@ function UnitNameUnmodified(u) return UnitName(u) end
 function GetRealmName() return 'Test Realm' end
 function GetCurrentRegionName() return 'US' end
 function GetCurrentRegion() return 1 end
-function strlenutf8(s) return #s end
+function strlenutf8(s) s=tostring(s or ""); local _,c=s:gsub("[^\128-\191]",""); return c end
 function GetLocale() return 'enUS' end
 
 function UnitIsPVP() return false end

@@ -51,20 +51,20 @@ function B:CollectBuffQueue(main)
   self.queueExclude={}; self.queueExcludeFamily={}; self.queueBlessingGUIDs={}; self.queueNoBlessings=nil
   if main and main.key and self:FindBuff(main.key) and (main.source==nil or main.source=="spell") then exclude(self,main) end
   self.queuePass=true; self.captureDiagnostics=false
-  local families={}; local passes=0
+  local families={}; local passes=0; local lastRoot
   local ok,err=pcall(function()
     for _=1,MAX_PASSES do
       passes=passes+1
       local action=self.EngineSelect(self)
-      if not isBuffSpell(action) or not exclude(self,action) then break end
+      if not isBuffSpell(action) or not exclude(self,action) then lastRoot=nil; break end
       local def=self:FindBuff(action.key); local root=self:RootKey(def)
       local entry=families[root]
-      if entry then entry.count=entry.count+1
-      elseif #out<MAX_ICONS then entry={action=action,count=1}; families[root]=entry; out[#out+1]=entry
-      else break end
+      if entry then entry.count=entry.count+1; lastRoot=root
+      elseif #out<MAX_ICONS then entry={action=action,count=1}; families[root]=entry; out[#out+1]=entry; lastRoot=root
+      else lastRoot=nil; break end
     end
   end)
-  if passes>=MAX_PASSES then for _,entry in ipairs(out) do entry.atLeast=true end end
+  if passes>=MAX_PASSES and lastRoot and families[lastRoot] then families[lastRoot].atLeast=true end
   self.queuePass=nil; self.queueExclude=nil; self.queueExcludeFamily=nil; self.queueBlessingGUIDs=nil; self.queueNoBlessings=nil
   for _,k in ipairs(SAVED) do self[k]=saved[k] end
   if not ok then self.buffQueueError=tostring(err); return {} end
@@ -97,7 +97,7 @@ end
 function B:ValidateQueueClick(button)
   local action=button and button.action
   if A.Combat() or not action or not self:BuffQueueEnabled() then return false,"no queued action" end
-  if self:SyncSituation() then return false,"setup changed before click" end
+  if self:SyncSituation() or not self:SituationActionCurrent(action) then return false,"setup changed before click" end
   local paused=self:ActionPauseReason(action); if paused then return false,paused end
   if self.HelperSuppressed and self:HelperSuppressed(action) then return false,"dismissed" end
   if button:GetAttribute("spell")~=action.id or button:GetAttribute("unit")~=action.target or button:GetAttribute("type1")~="spell" then return false,"secure payload changed" end
@@ -209,6 +209,7 @@ function B:UpdateBuffQueue(main)
       clear(b)
       if entry and b:GetAttribute("state-safety")=="ready" then
         local action=entry.action
+        action.situationRevision=self.situationRevision or 0
         b:SetAttribute("spell",action.id); b:SetAttribute("unit",action.target); b:SetAttribute("type1","spell")
         if b:GetAttribute("spell")==action.id and b:GetAttribute("unit")==action.target and b:GetAttribute("type1")=="spell" then
           b.action=action; b.queueCount=entry.count; b.queueAtLeast=entry.atLeast

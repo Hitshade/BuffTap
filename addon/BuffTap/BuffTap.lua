@@ -96,7 +96,14 @@ function B:UpdateOverlay()
     return
   end
   if b.nameLabel then b.nameLabel:SetText(self.db.showBuffName and action.name or "") end
-  if b.label then b.label:SetText(self.db.showTargetName and action.targetName or "") end
+  local targetText=self.db.showTargetName and action.targetName or ""
+  local prevHasRecipient=b.hasRecipientText
+  local hasRecipient=targetText~=""
+  if b.label then b.label:SetText(targetText) end
+  if prevHasRecipient~=hasRecipient then
+    b.hasRecipientText=hasRecipient
+    if (self.db.labelPosition=="left" or self.db.labelPosition=="right") and self.ApplyReminderStyle then self:ApplyReminderStyle(b) end
+  end
   if b.groupLabel then
     if action.manual then b.groupLabel:SetText("!")
     else b.groupLabel:SetText(self.db.showGroupBadge and action.groupCast and (action.groupCount and not action.soloVersion and ("×"..tostring(action.groupCount)) or "G") or "") end
@@ -205,6 +212,7 @@ function B:BuildButtonVisuals(b)
   b.timerLabel:SetPoint("BOTTOM",b,"BOTTOM",0,3); b.timerLabel:SetJustifyH("CENTER")
   b.groupLabel=b:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
   b.groupLabel:SetPoint("TOPRIGHT",b,"TOPRIGHT",-3,-3); b.groupLabel:SetJustifyH("RIGHT"); b.groupLabel:SetTextColor(1,0.82,0.1)
+  b.isLiveReminder=true
   b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
 
   -- Pulse is a native UI animation when available: no Lua OnUpdate work.
@@ -437,7 +445,7 @@ function B:Commit(action,reason)
   local appearance=table.concat({tostring(self.db.showReminder),tostring(self.nearbyQuietAction),self.db.size,self.db.opacity,self.db.x,self.db.y,tostring(self.db.glow),tostring(self.db.pulse),
     tostring(self.db.showBuffName),tostring(self.db.showTargetName),tostring(self.db.showTimer),tostring(self.db.showGroupBadge),table.concat(self.db.keys,",")},"|")
   local secureMatches=false
-  if action and previous and action.id==previous.id and action.source==previous.source and action.target==previous.target and action.targetGUID==previous.targetGUID and action.slot==previous.slot then
+  if action and previous and action.id==previous.id and action.source==previous.source and action.target==previous.target and action.targetGUID==previous.targetGUID and action.slot==previous.slot and action.icon==previous.icon then
     if action.manual then
       secureMatches=action.key==previous.key and action.slot==previous.slot
         and b:GetAttribute("type1")==nil and b:GetAttribute("spell")==nil
@@ -454,7 +462,7 @@ function B:Commit(action,reason)
     end
   end
   if action and action.source=="weapon-reminder" and not action.manual then secureMatches=secureMatches and b:GetAttribute("target-slot")==action.slot end
-  if secureMatches and self.appearance==appearance and b:GetAttribute("state-safety")=="ready" then
+  if secureMatches and self.appearance==appearance and b:GetAttribute("state-safety")=="ready" and (self.db.showReminder==false or b:IsShown()) then
     self.action=action; self.reason=reason
     self:UpdateOverlay(); self:UpdatePulse()
     return
@@ -1011,7 +1019,7 @@ local events={"ADDON_LOADED","PLAYER_LOGIN","PLAYER_ENTERING_WORLD","PLAYER_REGE
   "UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED","UNIT_SPELLCAST_SENT","SPELL_UPDATE_COOLDOWN","UNIT_POWER_UPDATE",
   "PLAYER_EQUIPMENT_CHANGED","WEAPON_ENCHANT_CHANGED","WEAPON_SLOT_CHANGED","PLAYER_MOUNT_DISPLAY_CHANGED","PLAYER_UPDATE_RESTING","UPDATE_STEALTH","UPDATE_SHAPESHIFT_FORM","UPDATE_BINDINGS",
   "BAG_UPDATE_DELAYED","ITEM_DATA_LOAD_RESULT","UI_ERROR_MESSAGE","MINIMAP_UPDATE_TRACKING","UNIT_CONNECTION",
-  "UNIT_FLAGS","UNIT_HEALTH","PVP_TIMER_UPDATE","ADDON_RESTRICTION_STATE_CHANGED","UNIT_AURA_BLOCKED","UNIT_AURA_BLOCK_LIST_CLEARED"}
+  "UNIT_FLAGS","UNIT_HEALTH","INCOMING_RESURRECT_CHANGED","PVP_TIMER_UPDATE","ADDON_RESTRICTION_STATE_CHANGED","UNIT_AURA_BLOCKED","UNIT_AURA_BLOCK_LIST_CLEARED"}
 local playerOnlyEvents={UNIT_POWER_UPDATE=true,UNIT_SPELLCAST_SUCCEEDED=true,UNIT_SPELLCAST_FAILED=true,UNIT_SPELLCAST_INTERRUPTED=true,UNIT_SPELLCAST_SENT=true}
 for _,event in ipairs(events) do
   local registered=false
@@ -1087,31 +1095,37 @@ local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
     end
     B:RequestRefresh(event,.05)
   end
+  if event=="UNIT_AURA" and A.Combat() then B.dirty=true; return end
   if event=="UNIT_AURA" and A.EmptyAuraUpdate(castGUID) then return end
+  if event=="INCOMING_RESURRECT_CHANGED" then
+    local d=B.db
+    if not A.Combat() and d.enabled and d.reviveEnabled==true and B.CanRevive and B:CanRevive() then B:RequestRefresh("incoming resurrection changed",.05) end
+    return
+  end
   if event=="UNIT_HEALTH" then
     -- Standalone resurrection: only a change of dead/alive for a group member or the target wakes a refresh.
     -- Resurrection is offered out of combat only and combat end rescans everyone, so
     -- in-combat health storms do no work at all.
     local d=B.db
-    if A.Combat() or not d.enabled or d.reviveEnabled==false then return end
+    if A.Combat() or not d.enabled or d.reviveEnabled~=true then return end
     if type(arg)~="string" or not A.Public(arg) then return end
     local groupUnit=arg:match("^party[1-4]$") or arg:match("^raid%d+$")
     if not groupUnit and arg~="target" then return end
     if groupUnit and d.reviveGroup==false then return end
     if arg=="target" and d.reviveTarget==false then return end
     if A.Call(UnitExists,arg)~=true then return end
-    local guid,dead=A.Call(UnitGUID,arg),A.Call(UnitIsDead,arg)
+    local guid,dead,ghost=A.Call(UnitGUID,arg),A.Call(UnitIsDead,arg),A.Call(UnitIsGhost,arg)
     if not A.Text(guid) or type(dead)~="boolean" then return end
     B.reviveDeathStates=B.reviveDeathStates or {}
     local old=B.reviveDeathStates[arg]
-    if old and old.guid==guid and old.dead==dead then return end
-    if old then old.guid=guid; old.dead=dead else B.reviveDeathStates[arg]={guid=guid,dead=dead} end
+    if old and old.guid==guid and old.dead==dead and old.ghost==ghost then return end
+    if old then old.guid=guid; old.dead=dead; old.ghost=ghost else B.reviveDeathStates[arg]={guid=guid,dead=dead,ghost=ghost} end
     -- The spellbook check runs only on an actual change.
     if B.CanRevive and B:CanRevive() then B:RequestRefresh("resurrection state changed",.05) end
     return
   end
   if event=="UNIT_FLAGS" or event=="PVP_TIMER_UPDATE" then
-    if B.db.pvpProtection and (A.Text(arg) and (arg=="player" or arg:match("^party%d+$") or arg:match("^raid%d+$")) or B:IsWatchedUnit(arg)) and B:PvPStateChanged(event,arg) then B:InvalidateRoster(); B:RequestRefresh("PvP flags changed",0) end
+    if B.db.pvpProtection and (event=="PVP_TIMER_UPDATE" or (A.Text(arg) and (arg=="player" or arg:match("^party%d+$") or arg:match("^raid%d+$"))) or B:IsWatchedUnit(arg)) and B:PvPStateChanged(event,arg) then B:InvalidateRoster(); B:RequestRefresh("PvP flags changed",0) end
     if A.Text(arg) and arg=="pet" and B.ReadinessEnabled and B:ReadinessEnabled("pet") then B:RequestRefresh("pet flags changed",.05) end
     -- A nearby player flagging or unflagging changes their PvP marker in the Nearby window.
     if B.db.pvpProtection and A.Text(arg) and arg:match("^nameplate%d+$") and B.nearbyUnits and B.nearbyUnits[arg] then
@@ -1188,7 +1202,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     B:InvalidateRoster(); B:InvalidateAura()
     if B.UpdateGroupRosterOptions then B:UpdateGroupRosterOptions() end
   elseif event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
-    B.reviveDeathStates=nil; B.pvpStates=nil
+    B.reviveDeathStates=nil; B.pvpStates=nil; B.favorAuras=nil; B.favorAurasPrimed=nil
     B:InvalidateRoster(); B:InvalidateAura(); if B.InvalidateConsumables then B:InvalidateConsumables() end
 
   elseif event=="PLAYER_REGEN_ENABLED" then
@@ -1232,6 +1246,8 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     B:CancelRefreshTimer(); B:CancelWakeTimer(); B:CancelRangeTimer(); B:CancelOverlayTimer(); B.targetSettleToken=(B.targetSettleToken or 0)+1
     for _,slot in ipairs({"target0.18","target0.65","targetLate","effect-once","effect-urgency"}) do B:CancelTimer(slot) end
     B.nearbyBindingSignature=nil; B.nearbyBoundRow=nil
+    B.buffQueue=nil; B.buffQueueShown=0
+    for _,qb in ipairs(B.queueButtons or {}) do qb.action=nil end
     B.action=nil; B.reason="combat: suspended"
     if B.UpdateBroker then B:UpdateBroker() end
     if GameTooltip then GameTooltip:Hide() end

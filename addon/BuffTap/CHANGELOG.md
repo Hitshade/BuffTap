@@ -1,3 +1,14 @@
+# BuffTap 1.34.15
+
+General reliability and upkeep for WoW Forever.
+
+- **Group buffs and maintenance.** Use the selected group spell's rank when counting eligible refreshes and maintain equal-rank refresh timing. Refresh Group check when evidence for Divine Spirit or Kings changes. Keep cleanse and resurrection cooldown wakes through reminder selection and respect dismissal.
+- **Class and item reminders.** Track Battle Shout in Combat expiry, allow more time to confirm Mage familiar scrolls, and retain pending mana gem creation. Retry incomplete item metadata with backoff and keep PvE item setups out of battlegrounds.
+- **Supplies and settings.** Check level requirements for tracked consumables and coatings. Keep enabled stock alerts available while resting. Correct profile import and per-spec reset behavior, with no new settings required. Improve picker labels, search, preview layout and font fallbacks.
+- **Performance and tooling.** Reduce repeated aura and item setup reads. Preserve extra files on install and verify the installation destination. Keep cooldown estimates based on last readable data where combat hides auras.
+
+- Full mocked Lua 5.1 release suite passed 5,014 checks with zero failures.
+
 # BuffTap 1.34.14
 
 - Use catalog rank order and explicitly paired spell tiers to defer weaker party and raid buff reminders through the stronger aura's expiration. The normal aura update path rechecks early removals. Evaluate the actual group spell rank separately for expiring stronger coverage, so a suitable group refresh still qualifies while the weaker single-target action waits.

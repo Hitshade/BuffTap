@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.34.14"
+B.version = "1.34.15"
 B.API = {}
 local A = B.API
 
@@ -18,9 +18,10 @@ function A.Call(fn, ...)
   return value
 end
 -- Only a fully public, explicitly incremental empty update can be ignored.
+local EMPTY_AURA_KEYS={"addedAuras","removedAuraInstanceIDs","updatedAuraInstanceIDs"}
 function A.EmptyAuraUpdate(info)
   if not A.Public(info) or type(info)~="table" or not A.Public(info.isFullUpdate) or info.isFullUpdate~=false then return false end
-  for _,key in ipairs({"addedAuras","removedAuraInstanceIDs","updatedAuraInstanceIDs"}) do
+  for _,key in ipairs(EMPTY_AURA_KEYS) do
     local value=info[key]
     if not A.Public(value) then return false end
     if value~=nil then
@@ -185,7 +186,7 @@ function B:InitDB()
   local existingDismiss=type(self.db.helperDismiss)=="boolean" and self.db.helperDismissMinutes==nil
   -- 1.22.5: Nearby's "Buff while resting" works on its own. Existing characters that buffed in
   -- towns (Helpers resting pause off) keep doing so; new characters start paused in towns.
-  local existingResting=self.db.enabled~=nil and self.db.nearbyRestingRule==nil
+  local existingResting=type(self.db.pauseResting)=="boolean" and self.db.nearbyRestingRule==nil
   for k,v in pairs(defaults) do
     if type(self.db[k]) ~= type(v) then self.db[k] = v end
   end
@@ -406,8 +407,13 @@ function B:ClassList(settings)
   if not settings and self.classListPassActive then self.refreshClassList=list end
   return list
 end
+local buffByKey,buffByKeySource
 function B:FindBuff(key)
-  for _,v in ipairs(self.Buffs) do if v.key==key then return v end end
+  if buffByKeySource~=self.Buffs then
+    buffByKey={}; buffByKeySource=self.Buffs
+    for _,v in ipairs(self.Buffs or {}) do if v.key then buffByKey[v.key]=v end end
+  end
+  return key and buffByKey[key] or nil
 end
 function B:RebuffSeconds(b,settings)
   local key=b and (b.singleKey or b.key)
@@ -1298,7 +1304,8 @@ function B:BGSelfAuras(b)
   if (type(lookup)~="function" and type(unitLookup)~="function") or type(predicate)~="function" then return nil,"spell-specific aura API unavailable" end
   local ids={}
   for _,other in ipairs(self.Buffs) do
-    if other.key==b.key or (b.covers and other.covers==b.covers)
+    local sameCover=b.covers and other.covers==b.covers and (b.kind~="aspect" or other.key==b.key or self:Enabled(other))
+    if other.key==b.key or sameCover
       or (b.kind=="blessing" and other.kind=="blessing") then
       for _,id in ipairs(other.ranks or {}) do ids[id]=true end
       for _,id in ipairs(other.auraIDs or {}) do ids[id]=true end
@@ -1315,11 +1322,12 @@ function B:BGSelfAuras(b)
       elseif type(aura)=="table" then
         local state=self.bgSelfRecovery
         if state and state.db==self.db and state.guid==A.Call(UnitGUID,"player") then state.covered[bgFamily(b)]=true end
+        local apps=A.Public(aura.applications) and A.Number(aura.applications) and aura.applications or nil
         -- Use public timing when supplied; hidden fields must never become zero-time gaps.
         if A.Number(aura.duration) and aura.duration>0 and A.Number(aura.expirationTime) and aura.expirationTime>GetTime() then
-          return {{spellId=id,name=b.name,duration=aura.duration,expirationTime=aura.expirationTime}},nil,false
+          return {{spellId=id,name=b.name,duration=aura.duration,expirationTime=aura.expirationTime,applications=apps}},nil,false
         end
-        return {{spellId=id,name=b.name,duration=0,expirationTime=0}},nil,true
+        return {{spellId=id,name=b.name,duration=0,expirationTime=0,applications=apps}},nil,true
       elseif aura~=nil then unknown=true end
     end
   end
@@ -1486,6 +1494,7 @@ local function strongerBuffRank(self,b,castID,auraID)
   local pairKey=b.groupKey or b.singleKey
   local pair=pairKey and self:FindBuff(pairKey)
   if not pair then return false end
+  if #(b.ranks or {})<2 and #(pair.ranks or {})<2 then return false end
   local castLevel,auraLevel=self.RankLevel[castID],self.RankLevel[auraID]
   if not A.Number(castLevel) or not A.Number(auraLevel) or auraLevel<=castLevel then return false end
   for _,id in ipairs(pair.ranks) do if id==auraID then return true end end
@@ -1560,7 +1569,7 @@ function B:Missing(b,action,auras,rebuffSeconds)
   if strongerUntil then
     -- An expiring aura may still qualify for an equal or stronger group spell.
     local groupOnly=not anySafe and not auras.incomplete
-    return false,"present (stronger rank)",shownThreshold,strongerUntil,math.max(strongerUntil,latestCrossing or 0),groupOnly
+    return false,"present (stronger rank)",shownThreshold,strongerUntil,anySafe and latestCrossing or strongerUntil,groupOnly
   end
   if anySafe then return false,"present",shownThreshold,bestRemaining,latestCrossing end
   if auras.incomplete then return false,"aura scan incomplete",0,nil,nil end
@@ -2625,6 +2634,15 @@ function B:Select()
     end
     return nil,paused
   end
+  if not self:BGSelfMode() and self:Preference("consumablesEnabled") and self:Preference("consumableFamilies").food and self:ConsumableMode(self:ConsumableFamily("food"))=="auto" then
+    local eatingAuras=self:GetAuras("player",false)
+    for _,aura in ipairs(eatingAuras or {}) do
+      if self.EatingSpellIDs and self.EatingSpellIDs[aura.spellId] then
+        if A.Number(aura.expirationTime) and aura.expirationTime>GetTime() then self:ConsiderWake(aura.expirationTime-GetTime()+0.1) end
+        return nil,"eating"
+      end
+    end
+  end
   if paused=="resting" then
     -- Ordinary class buffs pause while resting; Consumables, Weapons and Nearby honor their own resting switches.
     if self:Preference("consumablesEnabled") and not self:Preference("consumablesPauseResting") and type(self.SelectConsumable)=="function" then
@@ -2675,16 +2693,6 @@ function B:Select()
       if why then self:AddDiag("weapon reminder: "..tostring(why)) end
     end
     return nil,bgReason
-  end
-
-  if self:Preference("consumablesEnabled") and self:Preference("consumableFamilies").food and self:ConsumableMode(self:ConsumableFamily("food"))=="auto" then
-    local eatingAuras=self:GetAuras("player",false)
-    for _,aura in ipairs(eatingAuras or {}) do
-      if self.EatingSpellIDs and self.EatingSpellIDs[aura.spellId] then
-        if A.Number(aura.expirationTime) and aura.expirationTime>GetTime() then self:ConsiderWake(aura.expirationTime-GetTime()+0.1) end
-        return nil,"eating"
-      end
-    end
   end
   local list,err=self:ClassList()
   if err then return nil,err end
@@ -2813,13 +2821,13 @@ function B:Select()
           -- Rank upgrades should not help trigger an automatic reagent cast.
           if assigned and need.reason~="rank upgrade" then
             local ga,rankWhy=self:Resolve(groupDef,entry.unit)
-            local groupNeedsRefresh=not need.groupOnly or (ga and self:Missing(groupDef,ga,scans[entry.unit]))
+            local groupNeedsRefresh=ga and self:Missing(groupDef,ga,scans[entry.unit])
             if ga and groupNeedsRefresh then
               local reach=true
               if self:GroupCastScope(groupDef)=="raid" then
                 reach,ga.areaRangeSource=self:GroupCastRecipientReach(entry.unit)
                 self:AddDiag(groupDef.key.." coverage -> "..entry.unit..": "..ga.areaRangeSource)
-                ga.target="player"; ga.targetGUID=A.Call(UnitGUID,"player"); ga.targetName=A.Call(UnitName,"player")
+                ga.target="player"; ga.targetGUID=A.Call(UnitGUID,"player"); ga.targetName=A.Call(UnitName,"player") or "player"
               end
               local eligible,why=true,nil
               -- Caster-centered casts validate once after counting; do not
@@ -2854,7 +2862,8 @@ function B:Select()
           if blessingPlan and b.kind=="blessing" and not self:BlessingGreaterSafe(b.key,key,roster) then safe=false end
           if b.kind=="blessing" then
             for _,entry in ipairs(roster) do
-              if entry.class==key and (exclusive["blessing:"..entry.unit] or (not blessingPlan and (not self:GroupSelected(b,entry.group) or not self:GroupRecipientAllowed(b,entry)))) then safe=false end
+              if not entry.pet and not entry.class then safe=false
+              elseif entry.class==key and (exclusive["blessing:"..entry.unit] or (not blessingPlan and (not self:GroupSelected(b,entry.group) or not self:GroupRecipientAllowed(b,entry)))) then safe=false end
             end
           end
           if b.kind~="blessing" and not b.classWide then

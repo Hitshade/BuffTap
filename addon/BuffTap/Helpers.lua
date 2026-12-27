@@ -838,8 +838,8 @@ function B:HelperEvent(event,arg,arg2,spellID)
     self:ClearHelperDismissals(); self.helperAttempt=nil; self.castRetry={}; self.castRetryAttempt=nil; self.helperThankSeen=nil; self.helperDiscoverDirty=true
   elseif event=="GROUP_ROSTER_UPDATE" then self.castRetry={}; self.castRetryAttempt=nil; self.helperThankSeen=nil; self.helperThankBaseline=nil; self.helperThankPending=nil; self.helperThankQueue={}; self.helperThankRetries=0; self.helperThankRetryPending=nil; self:CancelTimer("thanks-send"); self:CancelTimer("thanks-settle")
   elseif event=="UI_ERROR_MESSAGE" then self:HandleHelperError(arg2)
-  elseif event=="UNIT_SPELLCAST_FAILED" and arg=="player" then self:HandleHelperFailure(spellID)
-  elseif (event=="UNIT_SPELLCAST_SUCCEEDED" or event=="UNIT_SPELLCAST_INTERRUPTED") and arg=="player" then self.helperAttempt=nil; self.castRetryAttempt=nil
+  elseif event=="UNIT_SPELLCAST_FAILED" and A.Text(arg) and arg=="player" then self:HandleHelperFailure(spellID)
+  elseif (event=="UNIT_SPELLCAST_SUCCEEDED" or event=="UNIT_SPELLCAST_INTERRUPTED") and A.Text(arg) and arg=="player" then self.helperAttempt=nil; self.castRetryAttempt=nil
   elseif event=="BAG_UPDATE_DELAYED" or (event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and self.helperDiscoveryPending and self.helperDiscoveryPending[arg]) then
     if event=="BAG_UPDATE_DELAYED" then self.helperDiscoveryPending={} end
     self.helperDiscoverDirty=true
@@ -875,7 +875,7 @@ end
 function B:BuffCastSucceeded(unit,id,castGUID)
   self:ConfirmSelfBuffCast(unit,id)
   local attempt=self.buffCastAttempt
-  if unit~="player" or not A.Number(id) or not attempt or id~=attempt.id or GetTime()-attempt.at>3 then return end
+  if not A.Text(unit) or unit~="player" or not A.Number(id) or not attempt or id~=attempt.id or GetTime()-attempt.at>3 then return end
   if A.Call(UnitGUID,attempt.unit)~=attempt.guid then return end
   self:RememberNearbyBlessing(attempt,castGUID)
   self.buffCastAttempt=nil

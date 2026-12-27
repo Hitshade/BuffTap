@@ -87,10 +87,12 @@ function B:SendManualThanks(entry)
   local text=self:ManualThanksText(entry); local send=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
   if not text or type(send)~="function" then return false end
   local cooldown=self.helperThankCooldowns or {}; self.helperThankCooldowns=cooldown
-  if GetTime()-(cooldown["guid:"..entry.guid] or -1000)<60 or GetTime()-(cooldown["name:"..entry.name] or -1000)<60 then self:DropManualThanks(entry.guid); return false end
+  local now=GetTime()
+  for k,ts in pairs(cooldown) do if not A.Number(ts) or now-ts>=60 then cooldown[k]=nil end end
+  if now-(cooldown["guid:"..entry.guid] or -1000)<60 or now-(cooldown["name:"..entry.name] or -1000)<60 then self:DropManualThanks(entry.guid); return false end
   local ok,result=pcall(send,text,"WHISPER",nil,entry.name)
   if not ok or result==false then self:ThanksTrace("manual whisper call failed"); return false end
-  cooldown["guid:"..entry.guid]=GetTime(); cooldown["name:"..entry.name]=GetTime()
+  cooldown["guid:"..entry.guid]=now; cooldown["name:"..entry.name]=now
   -- Winning manual action cancels the automatic route for this provider.
   for key,pending in pairs(self.helperThankPending or {}) do if pending.guid==entry.guid then self.helperThankPending[key]=nil end end
   for i=#(self.helperThankQueue or {}),1,-1 do if self.helperThankQueue[i].guid==entry.guid then table.remove(self.helperThankQueue,i) end end

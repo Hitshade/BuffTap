@@ -340,7 +340,7 @@ function B:WeaponChoiceSource(choice)
       local spellOK,spellName,spellID=pcall(spellFn,id)
       if spellOK and A.Public(spellID) and A.Public(spellName) and spellID==nil and spellName==nil then
         self:RequestItemData(id)
-        return nil,"Preferred weapon consumable item data is loading."
+        return nil,"Preferred weapon consumable item data is loading.",nil,"loading"
       end
       if not spellOK or not A.Number(spellID) or spellID~=pair[2] then
         return nil,"Weapon consumable effect differs from the supported catalog."
@@ -349,12 +349,13 @@ function B:WeaponChoiceSource(choice)
       if type(fn)=="function" then
         local ok,name,link,quality,itemLevel,minLevel,itemType,itemSubType,stackCount,equipLoc,icon=pcall(fn,id)
         if ok and A.Text(name) and (A.Text(icon) or A.Number(icon)) and icon~=0 and icon~=134400 then
+          if self.itemRequestState then self.itemRequestState[id]=nil end
           local level=A.Call(UnitLevel,"player")
           if not A.Number(minLevel) or not A.Number(level) then return nil,"Weapon consumable level data is unavailable.",nil,"unknown" end
           if level>=minLevel then return {id=pair[2],itemID=id,itemToken="item:"..id,name=name,icon=icon,count=count,secureType="item"} end
         else
           self:RequestItemData(id)
-          return nil,"Preferred weapon consumable item data is loading."
+          return nil,"Preferred weapon consumable item data is loading.",nil,"loading"
         end
       end
     end
@@ -395,6 +396,7 @@ function B:WeaponActionFor(hand)
   if choice and itemImbueClasses[choice.class] and (hand.slot~=16 or self:CoatingWeaponMatches(hand.slot,choice)~=true) then return nil,(choice.class=="MAGE" and "Mage scroll" or choice.name).." does not match the equipped main-hand weapon." end
   local source,why,empty,sourceState=self:WeaponChoiceSource(choice)
   if sourceState=="unusable" then return nil,why end
+  if sourceState=="loading" then self.dataPending=true; return nil,why end
   if not source and choice and (hand.coating or choice.class=="ROGUE" or itemImbueClasses[choice.class]) then
     local eligible,reason=self:WeaponChoiceLevelEligible(choice)
     if eligible~=true then return nil,reason end
@@ -436,7 +438,7 @@ function B:WeaponActionFor(hand)
         local ok,start,duration,enabled=pcall(fn,source.itemID)
         if not ok or not A.Number(start) or not A.Number(duration) or not A.Public(enabled) or (enabled~=true and enabled~=1) then
           action.manual=true; why="Weapon consumable cooldown unavailable."
-        elseif duration>0 and start+duration>GetTime() then self:ConsiderWake(start+duration-GetTime()+0.03); return nil,"poison cooldown" end
+        elseif duration>0 and start+duration>GetTime() then self.cooldownBlocked=true; self:ConsiderWake(start+duration-GetTime()+0.03); return nil,"poison cooldown" end
       end
     end
   else action.manual=true end

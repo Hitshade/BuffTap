@@ -108,6 +108,7 @@ end
 -- Urgency colour: your colour while plenty of time is left, amber in the last half of the
 -- refresh window, red once the buff is gone.
 local amber,urgentRed={1,.6,.1,1},{1,.22,.18,1}
+local EFFECT_SPEEDS={slow=.5,normal=1,fast=1.5}
 function B:EffectUrgency(frame,d)
   if frame~=self.button or not d.effectUrgency or not self.action then return nil end
   local a=self.action
@@ -115,12 +116,7 @@ function B:EffectUrgency(frame,d)
   if a.needState=="expiring" and type(a.remaining)=="number" and type(a.threshold)=="number" and a.threshold>0 then
     local left=a.remaining-math.max(0,GetTime()-(a.selectedAt or GetTime()))
     if left<=a.threshold*.5 then return "amber" end
-    -- Arm once per reminder; refreshes in between don't need a new timer.
-    local due=GetTime()+math.max(.5,left-a.threshold*.5)
-    if a.urgencyAt==nil or math.abs(a.urgencyAt-due)>1 then
-      a.urgencyAt=due
-      self:StartTimer("effect-urgency",due-GetTime(),function() if not B.API.Combat() then B:UpdatePulse() end end)
-    end
+    return nil,GetTime()+math.max(.5,left-a.threshold*.5)
   end
   return nil
 end
@@ -131,6 +127,24 @@ function B:ApplyIconEffect(frame,enabled,settings)
     frame.buffTapClassicGlowTexture=frame.glow:GetTexture() or "Interface\\Buttons\\CheckButtonHilight-Square"
   end
   local modern=frame.buffTapIconStyle=="modern"
+  local d=settings or self.db or {}; local style=enabled and self:IconEffectStyle(d) or "none"
+  if self.db and self.db.optionsReduceMotion and style~="none" then style="soft" end
+  local color=colors[d.effectColor] or colors.gold
+  local speed=EFFECT_SPEEDS[d.effectSpeed] or 1
+  local urgency,urgencyDue
+  if style~="none" then urgency,urgencyDue=self:EffectUrgency(frame,d) end
+  if urgency=="amber" then color=amber elseif urgency=="red" then color=urgentRed end
+  -- Flash once replays for each new reminder, so the reminder's identity is part of the key.
+  local once=frame==self.button and d.effectOnce==true and style~="none" and style~="soft"
+  local token=once and self.action and (tostring(self.action.id)..":"..tostring(self.action.target)) or ""
+  local key=style..":"..tostring(modern)..":"..tostring(d.effectColor)..":"..tostring(d.effectSpeed)..":"..tostring(urgency)..":"..token..":"..math.floor((frame:GetWidth() or 0)+.5).."x"..math.floor((frame:GetHeight() or 0)+.5)
+  if frame.buffTapEffectKey==key then
+    if urgencyDue and self.action and (self.action.urgencyAt==nil or math.abs(self.action.urgencyAt-urgencyDue)>1 or not (self.timers and self.timers["effect-urgency"])) then
+      self.action.urgencyAt=urgencyDue
+      self:StartTimer("effect-urgency",math.max(.05,urgencyDue-GetTime()),function() if not B.API.Combat() then B:UpdatePulse() end end)
+    end
+    return
+  end
   frame.glow:ClearAllPoints(); frame.glow:SetTexCoord(0,1,0,1)
   if modern then
     -- The texture's square ridge is at 7/8 of its width. Expand so that ridge
@@ -142,19 +156,12 @@ function B:ApplyIconEffect(frame,enabled,settings)
   else
     frame.glow:SetTexture(frame.buffTapClassicGlowTexture); frame.glow:SetAllPoints(frame)
   end
-  local d=settings or self.db or {}; local style=enabled and self:IconEffectStyle(d) or "none"
-  if self.db and self.db.optionsReduceMotion and style~="none" then style="soft" end
-  local color=colors[d.effectColor] or colors.gold
-  local speed=({slow=.5,normal=1,fast=1.5})[d.effectSpeed] or 1
-  local urgency=style~="none" and self:EffectUrgency(frame,d) or nil
-  if urgency=="amber" then color=amber elseif urgency=="red" then color=urgentRed end
-  -- Flash once replays for each new reminder, so the reminder's identity is part of the key.
-  local once=frame==self.button and d.effectOnce==true and style~="none" and style~="soft"
-  local token=once and self.action and (tostring(self.action.id)..":"..tostring(self.action.target)) or ""
-  local key=style..":"..tostring(modern)..":"..tostring(d.effectColor)..":"..tostring(d.effectSpeed)..":"..tostring(urgency)..":"..token..":"..math.floor((frame:GetWidth() or 0)+.5).."x"..math.floor((frame:GetHeight() or 0)+.5)
-  if frame.buffTapEffectKey==key then return end
   self:StopIconEffect(frame)
   frame.buffTapEffectKey=key
+  if urgencyDue and self.action then
+    self.action.urgencyAt=urgencyDue
+    self:StartTimer("effect-urgency",math.max(.05,urgencyDue-GetTime()),function() if not B.API.Combat() then B:UpdatePulse() end end)
+  end
   if once then
     self:StartTimer("effect-once",3/speed,function()
       if B.API.Combat() or not frame:IsShown() or frame.buffTapEffectKey~=key then return end

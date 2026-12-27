@@ -94,10 +94,11 @@ local function selector(parent,text,x,y,width,choices,onSelect,searchable)
   menu:SetBackdropColor(unpack(T.menu)); menu:SetBackdropBorderColor(unpack(T.border)); menu.rows={}; menu:Hide()
   render=function()
     local all=choices(); local entries={}
-    local query=searchable and string.lower(menu.search:GetText() or "") or ""
+    local fold=B.SearchFold and function(s) return B:SearchFold(s) end or function(s) return string.lower(s or "") end
+    local query=searchable and fold(menu.search:GetText() or "") or ""
     for _,entry in ipairs(all) do
       local haystack=entry.name.." "..L(entry.name)..(entry.source and (" "..L(entry.source)) or "")
-      if query=="" or string.find(string.lower(haystack),query,1,true) then entries[#entries+1]=entry end
+      if query=="" or string.find(fold(haystack),query,1,true) then entries[#entries+1]=entry end
     end
     local count=#entries
     local top=searchable and 34 or 4
@@ -116,7 +117,7 @@ local function selector(parent,text,x,y,width,choices,onSelect,searchable)
         local fs=row:GetFontString(); if fs then fs:ClearAllPoints(); fs:SetPoint("LEFT",8,0); fs:SetPoint("RIGHT",-6,0); fs:SetJustifyH("LEFT") end
       end
       row.choice=entry.key; row:SetText((searchable and entry.source and L(entry.source)..": " or "")..L(entry.name))
-      B:PreviewChoiceFont(row,entry.font)
+      B:PreviewChoiceFont(row,B.locale==B.clientLocale and entry.font or nil)
       -- Optional icon per choice; text always left-aligned (styling can re-centre it after SetText).
       if entry.icon and not row.icon then row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(18,18); row.icon:SetPoint("LEFT",6,0) end
       if row.icon then row.icon:SetTexture(entry.icon); row.icon:SetShown(entry.icon~=nil) end
@@ -1473,6 +1474,9 @@ function B:CaptureBinding(target)
     f:RegisterEvent("PLAYER_REGEN_DISABLED"); f:SetScript("OnEvent",function() f:Hide() end)
   end
   self.capture.target=target
+  if self.capture.hint and self.capture.hintRest then
+    self.capture.hint:SetText(L(target=="nearby" and "Set Nearby key" or "Set BuffTap binding")..self.capture.hintRest)
+  end
   self.capture:Show()
 end
 
@@ -1586,7 +1590,7 @@ function B:BuildHelperPage(parent)
     if A.Combat() then return end
     setAndRefresh("pauseResting",c:GetChecked()==true); B:InvalidateSupplies(false); B:Refresh(false); B:Options()
   end)
-  addRestingHelp(parent.pauseResting,"Pause reminders while resting","Pauses ordinary buff reminders and automatic stock alerts in cities and inns. Consumables, Weapons, Nearby and thanks have their own resting choices. Shared by characters using this profile.")
+  addRestingHelp(parent.pauseResting,"Pause reminders while resting","Pauses ordinary buff reminders in cities and inns. Consumables, Weapons, Nearby and thanks have their own resting choices. Shared by characters using this profile.")
   parent.pvpProtection=check(gr,"Prevent accidental PvP flagging",370,-546,function(c)
     if A.Combat() then return end
     setAndRefresh("pvpProtection",c:GetChecked()==true); B:Refresh(false); B:Options()
@@ -1772,12 +1776,14 @@ function B:BuildHelperPage(parent)
   sm:SetFrameStrata("FULLSCREEN_DIALOG"); sm:SetFrameLevel(f:GetFrameLevel()+20); sm:SetClampedToScreen(true); sm:EnableMouse(true)
   sm:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
   sm:SetBackdropColor(unpack(T.menu)); sm:SetBackdropBorderColor(unpack(T.border)); T.Surface(sm,"menu"); sm:Hide()
-  sm:EnableKeyboard(true); sm:SetPropagateKeyboardInput(true)
+  sm:EnableKeyboard(true); if not A.Combat() then sm:SetPropagateKeyboardInput(true) end
   sm:SetScript("OnKeyDown",function(control,key)
-    control:SetPropagateKeyboardInput(key~="ESCAPE")
+    if not A.Combat() then control:SetPropagateKeyboardInput(key~="ESCAPE") end
     if key=="ESCAPE" then control:Hide() end
   end)
-  sm:HookScript("OnShow",function() sm:SetPropagateKeyboardInput(true) end)
+  sm:HookScript("OnShow",function() if not A.Combat() then sm:SetPropagateKeyboardInput(true) end end)
+  sm:HookScript("OnHide",function() if not A.Combat() then sm:SetPropagateKeyboardInput(true) end end)
+  sm:RegisterEvent("PLAYER_REGEN_DISABLED"); sm:SetScript("OnEvent",function(control) control:Hide() end)
   local function setSoul(field,value)
     if A.Combat() then return end
     B.db[field]=value; B.readinessPending=nil; B:RequestRefresh("Soulstone target",0); B:Options()
@@ -2220,7 +2226,7 @@ function B:ChooseConsumable(family,anchor,situation)
   local f=self.itemPicker
   if not f then
     f=CreateFrame("Frame","BuffTapItemPicker",self.options or UIParent,"BackdropTemplate"); self.itemPicker=f
-    f:SetSize(650,550); f:SetFrameStrata("FULLSCREEN_DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
+    f:SetSize(650,586); f:SetFrameStrata("FULLSCREEN_DIALOG"); f:SetClampedToScreen(true); f:EnableMouse(true)
     f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
     f:SetBackdropColor(unpack(T.window)); f:SetBackdropBorderColor(unpack(T.border)); T.Popup(f,self.options or UIParent)
     f.title=label(f,"Choose item",20,-18,"GameFontNormalLarge")
@@ -2299,17 +2305,17 @@ function B:ChooseConsumable(family,anchor,situation)
       f.offset=math.max(0,math.min(f.maxOffset or 0,(f.offset or 0)-delta)); B:UpdateConsumablePicker()
     end)
     f.empty=label(f,L("No matching items. Clear search or turn off In bags only."),40,-245,"GameFontHighlight",520)
-    f.summary=label(f,"",20,-428,"GameFontNormal",590)
-    f.hint=label(f,"",20,-452,"GameFontHighlightSmall",600)
-    f.count=label(f,"",20,-515,"GameFontHighlightSmall",400)
-    f.clear=button(f,L("Clear all"),430,-508,100,function()
+    f.summary=label(f,"",20,-453,"GameFontNormal",590)
+    f.hint=label(f,"",20,-474,"GameFontHighlightSmall",600)
+    f.count=label(f,"",20,-551,"GameFontHighlightSmall",400)
+    f.clear=button(f,L("Clear all"),430,-544,100,function()
       if A.Combat() or not f.family or not f.family.multi then return end
       local values=B:EditorSettings("consumables").consumableFamilies
       for _,child in ipairs(f.family.children or {}) do values[child.key]=false end
       B:InvalidateConsumables(); if B.InvalidateSupplies then B:InvalidateSupplies(false) end
       B:RequestRefresh("elixirs cleared",0); B:Options(); B:UpdateConsumablePicker()
     end)
-    button(f,L("Done"),540,-508,86,function() f:Hide() end)
+    button(f,L("Done"),540,-544,86,function() f:Hide() end)
     f.search:SetScript("OnTextChanged",function() if not f.resettingSearch then f.offset=0; B:UpdateConsumablePicker() end end)
     f.search:SetScript("OnEscapePressed",function(box) box:ClearFocus(); f:Hide() end)
     f:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -2400,7 +2406,8 @@ end
 function B:UpdateConsumablePicker()
   local f=self.itemPicker
   if not f or not f.family or A.Combat() then return end
-  local family=f.family; local list={}; local query=(f.search:GetText() or ""):lower()
+  local fold=self.SearchFold and function(s) return self:SearchFold(s) end or function(s) return string.lower(s or "") end
+  local family=f.family; local list={}; local query=fold(f.search:GetText() or "")
   local settings=self:EditorSettings("consumables")
   local selected=self:ConsumableChoiceID(family,settings)
   local typed=self:ConsumableAutoTypeApplies(family)
@@ -2409,7 +2416,7 @@ function B:UpdateConsumablePicker()
   local matchingGroups={}
   if query~="" then
     for _,group in ipairs(utilityGroups or {}) do
-      if query==group[2]:lower() or query==L(group[2]):lower() then matchingGroups[group[1]]=true end
+      if query==fold(group[2]) or query==fold(L(group[2])) then matchingGroups[group[1]]=true end
     end
   end
   if typed then
@@ -2441,8 +2448,8 @@ function B:UpdateConsumablePicker()
         for _,key in ipairs(item.displayCategories or {}) do if key==f.categoryKey then categoryMatch=true end end
       end
       local pickerGroup=item.pickerGroup or "other"
-      if categoryMatch and (query=="" or matchingGroups[pickerGroup] or name:lower():find(query,1,true)
-        or item.name:lower():find(query,1,true) or tostring(item.id):find(query,1,true)) then
+      if categoryMatch and (query=="" or matchingGroups[pickerGroup] or fold(name):find(query,1,true)
+        or fold(item.name):find(query,1,true) or tostring(item.id):find(query,1,true)) then
         list[#list+1]={id=item.id,name=name,count=count,note=item.note,benefitShort=item.benefitShort,icon=item.icon,
           equippedSlot=item.equippedSlot,categories=item.displayCategories,scrollGroup=item.scrollGroup,scrollRank=item.scrollRank,
           pickerGroup=pickerGroup}
@@ -2520,14 +2527,14 @@ function B:UpdateConsumablePicker()
   local visibleRows=flask and 6 or 8
   local rowStep=flask and 44 or 34
   f.maxOffset=math.max(0,#list-visibleRows); f.offset=math.max(0,math.min(f.offset or 0,f.maxOffset))
-  f.summary:ClearAllPoints(); f.summary:SetPoint("TOPLEFT",20,-445)
-  f.hint:ClearAllPoints(); f.hint:SetPoint("TOPLEFT",20,-466)
+  f.summary:ClearAllPoints(); f.summary:SetPoint("TOPLEFT",20,-453)
+  f.hint:ClearAllPoints(); f.hint:SetPoint("TOPLEFT",20,-474)
   f.scroll.silent=true; f.scroll:SetMinMaxValues(0,math.max(1,f.maxOffset)); f.scroll:SetValue(f.offset); f.scroll.silent=false
   f.scroll:SetShown(f.maxOffset>0); f.empty:SetShown(#list==0)
   local scopeLabel
   if self.ItemEditScope then
     local scope=self:ItemEditScope("consumables")
-    scopeLabel=({solo="Solo",group="Group",instances="Dungeons and raids",raid="Raids only"})[scope]
+    scopeLabel=({everywhere="Solo",groups="Group",instances="Dungeons and raids",raids="Raids only"})[scope]
   end
   if not scopeLabel and f.situation then scopeLabel=({solo="Solo",party="Party",raid="Raid"})[f.situation] end
   f.title:SetText(L("Choose %s",L(family.name))..(scopeLabel and " - "..L(scopeLabel) or ""))
@@ -3326,13 +3333,13 @@ function B:Options()
     f.resetConfirm:EnableMouse(true)
     T.Popup(f.resetConfirm,app)
     f.resetConfirm:EnableKeyboard(true)
-    f.resetConfirm:SetPropagateKeyboardInput(true)
+    if not A.Combat() then f.resetConfirm:SetPropagateKeyboardInput(true) end
     f.resetConfirm:SetScript("OnKeyDown",function(frame,key)
       if A.Combat() then return end
       frame:SetPropagateKeyboardInput(key~="ESCAPE")
       if key=="ESCAPE" then frame:Hide() end
     end)
-    f.resetConfirm:SetScript("OnShow",function(frame) frame:SetPropagateKeyboardInput(true) end)
+    f.resetConfirm:SetScript("OnShow",function(frame) if not A.Combat() then frame:SetPropagateKeyboardInput(true) end end)
     f.resetConfirm:SetFrameLevel(app:GetFrameLevel()+10)
     f.resetConfirm:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
     f.resetConfirm:SetBackdropColor(0.08,0.04,0.04,1); f.resetConfirm:SetBackdropBorderColor(0.65,0.4,0.2,1)
@@ -3364,7 +3371,7 @@ function B:Options()
     addHelp(addGuild,"Add guild","Type the guild name exactly as the game shows it, including spaces, accents and special characters. Capitals do not matter. Block target's guild copies the name for you.")
     f.blackTargetLabel=label(black,"",36,-160,"GameFontHighlightSmall",270)
     f.blackTarget=button(black,L("Block target"),318,-153,176,function()
-      local name=A.Call(UnitName,"target")
+      local name=B:UnitFullName("target") or A.Call(UnitName,"target")
       if A.Call(UnitIsPlayer,"target")==true and A.Text(name) then B:SetBlocked("player",name,true) end
     end)
     f.blackTargetGuild=button(black,L("Block target's guild"),502,-153,180,function()
@@ -4272,11 +4279,11 @@ function B:Options()
         end
       end)
       row.dungeonTank=check(row,L("Only as dungeon tank"),90,-52,function(control)
-        if not A.Combat() then
-          B.db.righteousFuryDungeonTank=control:GetChecked()==true
-          B:RequestRefresh("dungeon tank preference",0)
-        end
+        if A.Combat() then control:SetChecked(B.db.righteousFuryDungeonTank==true); return end
+        B.db.righteousFuryDungeonTank=control:GetChecked()==true
+        B:RequestRefresh("dungeon tank preference",0)
       end)
+      addHelp(row.dungeonTank,"Only as dungeon tank","Remind for Righteous Fury only in a five-player dungeon when your assigned role is Tank.")
       addHelp(row.charges,"Refresh at charges","Optional extra refresh trigger for this shield, outside combat. Off keeps time-based behavior. Unreadable or zero stack values are never assumed to mean low charges. Solo, Party and Raid can differ.")
       for _,direction in ipairs({-1,1}) do
         local delta=direction
@@ -4297,7 +4304,7 @@ function B:Options()
       addHelp(row.order,"Buff priority","Lower numbers are checked first. Use the arrows to move a buff earlier or later.")
       row.applyDim=function(on)
         local alpha=on and 1 or .5
-        for _,part in ipairs({row.icon,row.name,row.detail,row.groupIcon,row.rebuff,row.default,row.up,row.down,row.order,row.chargeLabel,row.charges}) do if part then part:SetAlpha(alpha) end end
+        for _,part in ipairs({row.icon,row.name,row.detail,row.groupIcon,row.rebuff,row.default,row.up,row.down,row.order,row.chargeLabel,row.charges,row.dungeonTank}) do if part then part:SetAlpha(alpha) end end
       end
       f.buffRows[visible]=row
     end

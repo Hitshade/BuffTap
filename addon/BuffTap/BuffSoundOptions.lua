@@ -19,9 +19,10 @@ function B:RenderBuffSoundEditor(focusSelection)
   p.enabled:SetChecked(self:BuffAlertEnabled(p.context,p.key))
   p.summary:SetText(self:Text("Changes save immediately. Muting keeps your chosen sound. Preview does not change settings."))
   local choices={{key=false,name=self:Text("Use default: %s",self:SoundChoiceName(self.db.reminderSound))}}
-  local query=string.lower(p.search:GetText() or "")
+  local fold=self.SearchFold and function(s) return self:SearchFold(s) end or function(s) return string.lower(s or "") end
+  local query=fold(p.search:GetText() or "")
   for _,choice in ipairs(self:SoundChoices()) do
-    if query=="" or string.find(string.lower(self:Text(choice.name).." "..self:Text(choice.source or "")),query,1,true) then choices[#choices+1]=choice end
+    if query=="" or string.find(fold(self:Text(choice.name).." "..self:Text(choice.source or "")),query,1,true) then choices[#choices+1]=choice end
   end
   for _,row in ipairs(p.rows) do row.select:Hide(); row.preview:Hide() end
   local selected=self:BuffAlertSound(p.context,p.key); local selectedIndex=1
@@ -80,7 +81,7 @@ function B:OpenBuffSoundEditor(context,def)
     p.content=CreateFrame("Frame",nil,p.scroll); p.content:SetSize(534,1); p.scroll:SetScrollChild(p.content); T.SmoothWheel(p.scroll,20); T.ScrollBar(p.scroll)
     p.rows={}; p.empty=ui.label(p,"No matching sounds. Default is still available.",18,-398,"GameFontDisableSmall",400); p.empty:Hide()
     p.feedback=ui.label(p,"",18,-428,"GameFontDisableSmall",410)
-    ui.button(p,"Done",454,-416,116,function() p:Hide(); if B.options and B.options:IsShown() then B:Options() end end)
+    ui.button(p,"Done",454,-416,116,function() p:Hide() end)
     p:EnableKeyboard(true); p:SetPropagateKeyboardInput(true)
     p:SetScript("OnKeyDown",function(_,pressed)
       if not A.Combat() then p:SetPropagateKeyboardInput(pressed~="ESCAPE") end

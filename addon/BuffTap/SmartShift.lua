@@ -56,7 +56,7 @@ function B:SmartShiftCastSucceeded(spellID)
   if not intent or not A.Number(spellID) or intent.buffID~=spellID or GetTime()-intent.started>4 then return end
   if not A.Text(intent.playerGUID) or A.Call(UnitGUID,'player')~=intent.playerGUID then return end
   intent.verified=true
-  if not self:CurrentSmartShiftForm() then intent.exited=true end
+  if not self:CurrentSmartShiftForm() and A.Call(GetShapeshiftForm)==0 then intent.exited=true end
 end
 
 function B:ValidateSmartShift(action,click)
@@ -121,7 +121,8 @@ function B:SmartShiftEvent(event,arg,castGUID,spellID)
     else self:SmartShiftCastSucceeded(spellID) end
   elseif event=="UPDATE_SHAPESHIFT_FORM" then
     local active=self:CurrentSmartShiftForm()
-    if not active then intent.exited=true
+    if not active then
+      if A.Call(GetShapeshiftForm)==0 then intent.exited=true end
     elseif active.spellID~=intent.spellID then self:ClearSmartShift("another form chosen")
     elseif intent.exited then self:ClearSmartShift("form already restored") end
   elseif event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA"

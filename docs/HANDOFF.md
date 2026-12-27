@@ -1,14 +1,69 @@
 ## Active Baton
-- **Active owner:** Codex | **Base:** stable 1.34.13 | **Target:** stable 1.34.14
-- **Current goal:** Owner accepted the beta in game and approved stable release and the Lufia_TM reply after the full suite passes.
-- **Latest artifact:** _releases/BuffTap-1.34.14.zip.
-- **Do NOT touch:** Biome or encounter reminders, custom consumables, or unrelated edits.
+- **Active owner:** Codex (review & stable promotion after owner acceptance) | **Base:** stable 1.34.14 (`8424554`) | **Target:** stable `1.34.15`
+- **Current goal:** Owner accepted beta2 in game and authorized stable publication after the full suite passes.
+- **Latest artifact:** `_releases/BuffTap-1.34.15.zip`.
+- **Do NOT touch:** Biome or encounter reminders, custom consumables, or unrelated edits (`CLAUDE.md` left untouched).
+
+## 1.34.15 stable (Codex)
+
+- Owner approved beta2 in game. Promote with concise upkeep notes for each audience. Checked open and recent GitHub reports, no open issues or new blockers. Full mocked Lua 5.1 suite passed 5,014 checks with zero failures. Log docs/reviews/1.34.15-full-suite.txt. Stable promotion changes only version and release notes from the accepted beta.
+
+- Stable ZIP _releases/BuffTap-1.34.15.zip, 169 files, 8,346,026 bytes, SHA-256 7f63b5286ed84eea06207dcd404a065295a2f45a58faf351213218281901fb33. Build receipt _releases/receipts/BuffTap-1.34.15-build.json. Preflight compiled 66 Lua files and passed the 11-client-locale audit. Publication pending.
+
+## 1.34.15-beta2 review fixes (Codex)
+
+- Fix Group check talent evidence and periodic polling, preserve cleanse and resurrection cooldown wakes, constrain the installer to AddOns/BuffTap and preserve extra files, pass the real addon name in mocked TOC loads, and reconcile all three release notes and the translated resting tooltip. Group spell rank claims describe only the recipients counted toward the cast. Preserve CLAUDE.md. No new GitHub issue relevant to the beta.
+- Focused mocked Lua 5.1 run: 1,073 pass, 0 fail, docs/reviews/1.34.15-beta2-focused.txt. Temporary installer fixture verified parent directory rejection before writes, backup integrity, and preservation of extra and sibling files. Locale audit passed for 11 client locales and compiled 66 Lua files.
+- Build: _releases/betas/BuffTap-1.34.15-beta2.zip, 169 files, 8,350,008 bytes, SHA-256 9c35f1f4521b4e1d3fe2b7598c8c65959d2fc1a070ffad3d3d02ee98e0f0afc1. Build receipt _releases/betas/BuffTap-1.34.15-beta2-receipt.json.
+- Installed over beta1 in C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Backup _releases/betas/installed-before-1.34.15-beta2-20261226-221856.zip, install receipt _releases/betas/BuffTap-1.34.15-beta2-installed.json. All 169 files byte-verified. WTF and SavedVariables were not accessed. Live gameplay and the final stable suite remain pending.
+
+## 1.34.15-beta1 pre-release review (Codex)
+
+- Reviewed the uncommitted Desktop tree against v1.34.14 (8424554), following _briefs/016-1.34.15-beta1-codex-review.md. Independently reran the full mocked Lua 5.1 suite: 5,009 pass, 0 fail. The saved beta suite log is docs/reviews/1.34.15-beta1-full-suite.txt. Preflight passed, and all 169 beta ZIP entries matched source bytes. GitHub open and recent Hitshade/BuffTap issues checked, no open issues or new blocker found.
+- Block promotion: GroupCheck.lua:1952 dirty refresh showed three false Divine Spirit gaps after the last aura disappeared, versus zero on the baseline and a full scan. Invalidate expired talent evidence and keep the full poll from being postponed by dirty redraws. Cleanse.lua:609 drops the cooldown wake recorded at line 188 when it falls through to Engine.lua:2600. Verified with a two-second Remove Curse cooldown and no cooldown event.
+- Installer safety: tools/build_and_install.py:410 removes every non-package file in any accepted destination. Validate that the destination is specifically AddOns/BuffTap and preserve user extras or remove only previously managed files. Test fidelity: tests/test_bufftap.py:24-28 passes nil as the addon name; inline probe verified the normal ADDON_LOADED event is ignored. Dedicated cold-load tests use their own loader.
+- Notes: weaker Prayer can still be offered if two allies need it while a third in range has stronger Fortitude (reproduced on beta and baseline). Narrow the note or add a recipient-scope check. Narrow Supplies level claim to supported consumables/coatings and update the contradictory resting tooltip (Options.lua:1593). Remove the automatic maintenance wake claim until fixed and describe reduced scan work without claiming measured live speed.
+- Review only. CLAUDE.md preserved. Hold promotion and publication for fixes and owner in-game confirmation.
+
+## 1.34.15-beta1 audit fixes, Supplies, and raid performance (Antigravity)
+
+- Implemented Batch A, Batch B, and Batch C fixes from the full `1.34.14` review across 28 addon Lua modules, 9 locale files (`1,965` keys each, `0` audit errors, 16 dead keys pruned + 1 new `Only as dungeon tank` tooltip added), 3 independently authored release-note audiences (`PatchNotes.lua`, `CHANGELOG.md`, `RELEASE-NOTES.md`), new `tests/test_audit_fixes_13415.py` (19 checks), hardened `tests/mock.lua` / `tests/test_bufftap.py` / `tests/run_release.py`, and hardened `tools/build_and_install.py` / `tools/audit_locales.py`.
+- Preserved historical owner contracts verified by the full suite: `Supplies` continues tracking the resolved item that `auto-*` coatings use (`test_coating_auto_1325`), `RegisterRefreshHook` keeps `classListPassActive == nil` for `after` hooks (`test_performance_cleanup_13211`), optional `IsInInstance` reads in `Camping.lua` stay `== true` compatible, and `Readiness.lua` Soulstone `Name-Realm` matching stays intact when `RegionalUniqueNamesEnabled` is absent (`test_warlock_stones`). Kept `Options.lua` single-file module structure intact to avoid high-risk refactoring regressions while removing ~85 dead lines in `Onboarding.lua`.
+- **Validation:** Unbroken full mocked Lua 5.1 release suite passed **5,009 checks with zero failures** (`RELEASE_FINAL 5009 PASS 0 FAIL`, `docs/reviews/1.34.15-beta1-full-suite.txt`). Preflight compiled 66 Lua files and passed the 11-client-locale audit. GitHub issues could not be queried from this sandbox (`gh` CLI not installed / no network) — Codex should check `Hitshade/BuffTap` issues before stable publication. Live WoW Forever client gameplay testing pending owner review.
+- **Build & local install:**
+  - Package: `_releases/betas/BuffTap-1.34.15-beta1.zip` (`169` files, `8,354,679` bytes, SHA-256 `6eda2bc5d3896ddd4e71a5d2d6b6a48c335f848ed0c87d9a4a00eb36855712dc`, receipt `_releases/betas/BuffTap-1.34.15-beta1-receipt.json`).
+  - Installed over `1.34.14` in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap` (`169` byte-verified files; pre-install backup `_releases/betas/installed-before-1.34.15-beta1-20261226-220009.zip`; install receipt `_releases/betas/BuffTap-1.34.15-beta1-installed.json`). `WTF` and `SavedVariables` were not accessed or touched.
+  - Cross-agent review brief written to `_briefs/016-1.34.15-beta1-codex-review.md`. Hold publication until Codex reviews and owner approves.
+
+## Full top-to-bottom review of 1.34.14 (Antigravity)
+
+- Read-only audit of `v1.34.14` (`8424554`, dirty `CLAUDE.md` + `docs/HANDOFF.md` untouched) across all 51 addon Lua modules, 9 locale files, 176 test modules, and `tools/`. Preflight (`--check`) and 11-locale audit (`1,980` keys, `0` errors) pass. GitHub issues could not be checked from this sandbox (`gh` CLI not installed / no network); live Forever client verification not performed (static + mocked code audit only).
+- **No P0 crashes or combat-casting exploits found.** Verified **P1 bugs in recent `1.34.11`–`1.34.14` additions:**
+  1. `Engine.lua:2815-2817` (`1.34.14`): `not need.groupOnly` lets weaker group spells (e.g. PoF R1, GotW R1) bypass the stronger-rank check when the single spell matches the active aura.
+  2. `Engine.lua:1477-1493` (`1.34.14`): `strongerBuffRank` falsely treats single-rank `Greater Blessing of Kings` (L60) as stronger than `Blessing of Kings` (L20), blocking BoK refresh until GBoK fully expires.
+  3. `Engine.lua:1560-1564` (`1.34.14`): `math.max(strongerUntil, latestCrossing or 0)` always schedules wake at full expiry, starving matching group-spell refreshes at threshold crossing.
+  4. `ConsumableData.lua:488` / `Consumables.lua:817-825` / `ManualConsumables.lua:127,248` (`1.34.11`): Mage familiar scrolls' `pendingSeconds=5` is a no-op and the hardcoded 3s confirmation window expires before their 3s cast finishes.
+  5. `Readiness.lua:163` (`1.34.11`): `SyncReadiness()` omits `and not manaGem` in its disabled-teardown guard, clearing Mage pending state and wake timers on transitions.
+- **Verified P1 bugs in older/core modules:**
+  6. `Cleanse.lua:541-551` + `BuffTap.lua:288,369`: Right-clicking a Resurrection reminder creates an undismissable, uncastable "zombie" reminder (`tryRevive` never checks `HelperSuppressed`, while `PreClick` does).
+  7. `BuffTap.lua:1113-1114`: `PVP_TIMER_UPDATE` (fires with `arg == nil`) is silently dropped before `PvPStateChanged`.
+  8. `Options.lua:1776-1780, 3335`: Unprotected `SetPropagateKeyboardInput` in combat on `f.soulMenu` and `f.resetConfirm`; `CombatCleanse.lua:259-262` runs `SyncCombatCleanse()` on `PLAYER_REGEN_DISABLED`.
+  9. `Consumables.lua:290-333, 359-364`: `ItemDataResult(id, true)` never clears `itemRequestState`, causing post-combat retry storms for WeaponCoatings/Supplies/Readiness items and permanent stalls when `spellID` loads late.
+  10. `ItemSetups.lua:190-195`: `"raids"` and `"groups"` item setups activate inside Battlegrounds/Arenas (`IsInRaid()` bypasses `DetectSituation() == "pvp"`).
+  11. `Supplies.lua:19, 97-110, 209-216, 273, 471`: Auto coatings collapse to 1 carried member (false low-supply alerts & key flip); over-level items counted as usable stock (`minLevel` unchecked); resting pause suppresses Supplies alerts/Ready Check while icon stays shown.
+  12. `CombatExpiry.lua:11, 48, 58, 120, 186`: Warrior `Battle Shout` (`kind="group"`) completely excluded; stale `planned.expiresAt` on in-combat recast + chain pull; hidden-frame `OnUpdate` deadlock after Stealth/Vanish.
+  13. `Nearby.lua:596-633`, `Cleanse.lua:128-150`, `Extras.lua:708-723`, `GroupCheck.lua:1126,1772`: `NearbyGroupActions` breaks Blessing Assignments & skips class/role/dismissal checks; `activeAbolish` fails open on secret `spellId` and stops at 40 auras; Blacklist "Block target" drops Forever surnames; Group Check toggles pop open closed Settings window (`B.helperWindow:IsShown()`).
+  14. `Engine.lua:188-194`, `BuffQueue.lua:211`, `BuffTap.lua:833, 1071-1267`, `Options.lua:1421,1475, 2530`, `OptionsRefinement.lua:68,86,137`, `Convenience.lua:132-153`: New/reset profile silently flips `nearbyWhileResting=true`; `BuffQueue` omits `situationRevision`; `BuffTap.lua:833` clears per-refresh caches before `refreshAfterHooks` (defeating Nearby caching) + raid-combat `UNIT_AURA` storm runs `ScanFavors`/`ClassList`; Consumable Picker title drops scope label for 3/4 setups; `CaptureBinding("nearby")` still says `"Set BuffTap binding"`; Buff reminder Preview overflows at max Click icon size + `preview.hint` never shown; `ApplyLabelStyle` skips `GameplayFontPath` and `SetFont == false` fallback.
+- **Top P2/P3 & structural suggestions:** Fix `IconEffects` self-cancelled urgency timer, `BGSelfAuras` Aspect/shield charges, `HideEditMovers` `enteringCombat`, `BeforeConsumableClick` stale `down==false`, `Situations.lua` `"default"` reset no-op, `Profiles.lua` import gaps, `GroupCheck` strip dirty-unit caching, `ItemSetups` O(N²) proxy cloning, 80 unused locale keys (~82.6 KiB), missing `SettingsFinder` entries for `1.34.12`, and incremental `Options.lua` / `OptionsRefinement.lua` cleanup + `mock.lua` combat/font fidelity. No addon files modified; build/publish on hold.
 
 ## 1.34.14 stable (Codex)
 
 - Promote 1.34.14-beta1 after owner in-game acceptance. The first full-suite pass exposed eight invalidly blocked group-spell refreshes. Fixed the selection so the actual group spell rank determines whether it can refresh a stronger aura. The affected Supplies cases and the matching-rank regression passed focused checks. No related open or recent GitHub issue found. Final mocked Lua 5.1 suite passed 4,990 checks with zero failures, docs/reviews/1.34.14-full-suite.txt. The final group-refresh correction was verified in the mocked suite.
 
-- Stable ZIP _releases/BuffTap-1.34.14.zip, 169 files, 8,354,191 bytes, SHA-256 3d32365a6dc18763c49c5bf25c677739c7cfac39891a717cc1ae3ea3d8b798eb. Receipt _releases/receipts/BuffTap-1.34.14-build.json. Preflight compiled 66 Lua files and passed the 11-client-locale audit. GitHub and CurseForge publication pending.
+- Stable ZIP _releases/BuffTap-1.34.14.zip, 169 files, 8,354,191 bytes, SHA-256 3d32365a6dc18763c49c5bf25c677739c7cfac39891a717cc1ae3ea3d8b798eb. Receipt _releases/receipts/BuffTap-1.34.14-build.json. Preflight compiled 66 Lua files and passed the 11-client-locale audit. Published [GitHub release 1.34.14](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.14) at 8424554eb79f59e66accecab85e5018f2e4c6eaa, release 498849986, asset 948576218. Public ZIP SHA-256 verified. Receipt _releases/receipts/BuffTap-1.34.14-github.json.
+
+- Submitted [CurseForge file 10633329](https://www.curseforge.com/wow/addons/bufftap/files/10633329) as Release for 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Last observed Under Review. CDN ZIP SHA-256 verified. Receipt _releases/receipts/BuffTap-1.34.14-curseforge.json.
+- Replied as Hitshade in Lufia_TM's original stronger-buff report and verified the reply appeared in that thread. Archive _curseforge/archive-replies/reply-Lufia_TM-1.34.14.txt.
 
 ## 1.34.14-beta1 stronger party buffs (Codex)
 
@@ -22,62 +77,6 @@
 - Reviewed Desktop 1.34.13 at f22287d with existing CLAUDE.md and handoff edits. Lufia_TM reports a group buff suggestion against a stronger active aura. Options.lua and Helpers.lua confirm Conveniences > Everyday helpers > Stop repeated stronger-buff errors suppresses the reminder after the first matched stronger-aura rejection out of combat when enabled. Ranked coverage already has a same-family stronger-buff case in tests/test_ranked_buffs_1345.py.
 - Follow-up on f22287d: helperBounce defaults off in Engine.lua. Recommended onboarding offers it. Mocked Lua 5.1 focused run (test_bufftap, test_helpers, test_ranked_buffs_1345, one inline party probe) passed 171 checks. With rank 7 Fortitude active, rank 6 was suggested for a party member only after entering the refresh window. Simulating the stronger-aura rejection left the reminder queued with protection off. With protection on, suppression persisted after removing rank 7 and Restore reminders made rank 6 available again.
 - Proposed: wait for a verified stronger aura to expire or disappear. After a specific stronger-aura rejection with no verifiable blocker, use a short per-target, per-spell cooldown, then recheck under normal aura rules. Keep manual dismissal separate. Reporter settings and actual spell pair are unknown. No matching GitHub issue in the recent list. No addon edit, live reproduction or reply.
-
-## 1.34.13 stable (Codex)
-
-- Show disabled Remove buttons on Supplies rows created by Consumables and Weapons, with a tooltip pointing to the source selection. Keep custom Supplies removal enabled. Thanks to techwolf. Owner requested no native test and approved publication. No relevant GitHub reports found.
-- Replied directly to chinibop on CurseForge about the existing Nearby keybind and verified the post. Archive _curseforge/archive-replies/reply-chinibop-nearby-key.txt.
-
-- Final mocked Lua 5.1 release suite passed 4,985 checks with zero failures, docs/reviews/1.34.13-full-suite.txt. No native test requested.
-
-- Stable ZIP _releases/BuffTap-1.34.13.zip, 169 files, 8,353,522 bytes, SHA-256 bdf665ee5fd0a4e23b5480759a25d6a0092d5118e6ff13de7e0edb42f8bdb53f. Receipt _releases/receipts/BuffTap-1.34.13-build.json. Lua compilation and all client locale checks passed.
-
-- Published [GitHub release 1.34.13](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.13), commit f22287defff3980ac86b337f37b8a427651f53f8, release 496455627, asset 936013797. Public download SHA-256 verified. Receipt _releases/receipts/BuffTap-1.34.13-github.json.
-- Submitted [CurseForge file 10583292](https://www.curseforge.com/wow/addons/bufftap/files/10583292) as Release for 1.60.1 with Embedded LibDBIcon-1.0 and automatic publication. Last observed Processing. CDN SHA-256 verified. Receipt _releases/receipts/BuffTap-1.34.13-curseforge.json. Thanked techwolf in their original thread and verified the reply.
-
-## Documentation refresh (Codex)
-
-- Archived the old development log and 0.9.5 GitHub baseline. Updated both READMEs and contributor setup against stable 1.34.12. Dated reviews and the changelog remain historical records.
-
-## GitHub branch audit (Codex)
-
-- Verified live heads against GitHub. Besides main (4ca4474), only work/manual-consumables-1260 (233266b) exists. Its tip is an ancestor of main, with zero unique commits and no open PRs. origin/pr-14 is a stale local reference only. Main is the only local branch and checked-out worktree. Owner subsequently approved cleanup. Deleted work/manual-consumables-1260 on GitHub after rechecking ancestry, pruned stale origin/pr-14 locally, and verified that local and remote main remained at 4ca4474. GitHub now lists only main.
-
-## 1.34.12 stable (Codex)
-
-- Promote Righteous Fury dungeon tank and side label placement with the beta3 spacing corrections. Leave backgrounds under consideration. All 169 beta archive entries checked against stable sources; only the version and release notes differ. Full mocked Lua 5.1 suite passed 4,984 checks with zero failures, docs/reviews/1.34.12-full-suite.txt. No relevant GitHub issues found.
-
-- Stable ZIP _releases/BuffTap-1.34.12.zip, 169 files, 8,352,625 bytes, SHA-256 d0a2394da17bb8bb7882076c781036d8ce0c9c8fa329574077d02c88cb3db11a. Receipt _releases/receipts/BuffTap-1.34.12-build.json. Lua compilation and the 11-client-locale audit passed.
-
-- Published [GitHub release 1.34.12](https://github.com/Hitshade/BuffTap/releases/tag/v1.34.12), commit 4ca4474a4c2783c18010a63ca339e97bf34cde85, release 495087491, asset 929877233. Verified the public download SHA-256. Receipt _releases/receipts/BuffTap-1.34.12-github.json.
-- Submitted [CurseForge file 10557630](https://www.curseforge.com/wow/addons/bufftap/files/10557630), Release for 1.60.1 with Embedded LibDBIcon-1.0 and automatic publication. Last observed Under Review. CDN SHA-256 verified. Receipt _releases/receipts/BuffTap-1.34.12-curseforge.json. Posted and verified the threaded reply to Jonexe with both settings paths, and left backgrounds as an idea for consideration. Archive _curseforge/archive-replies/reply-Jonexe-1.34.12.txt.
-
-## 1.34.12-beta3 stacked labels (Codex)
-
-- The owner's beta2 screenshot showed the buff and recipient names overlapping when both were visible. Anchor the bottom of the upper label and top of the lower label around the icon's midpoint with a fixed gap in the shared live and preview style. Keep single labels centered vertically.
-
-- The owner confirmed the intended order by asking for buff name on top and recipient name below. Both side positions use that order.
-- Focused mocked Lua 5.1 suite passed 132/132 (_releases/betas/1.34.12-beta3-focused.txt), including both stacked anchor directions and single-label centering. Preflight compiled 66 modules and passed the audit for all 11 client locales.
-- Built _releases/betas/BuffTap-1.34.12-beta3.zip, 169 files, 8,352,646 bytes, SHA-256 99599fc0ecc276b06da884deaf815dc4792e6b1a8795aecaec0c28773fc08de6. Receipt _releases/betas/BuffTap-1.34.12-beta3-receipt.json. Copied to C:/OneDrive/Documents/ChatGPT/BUFFTAP - WoW Forever/BuffTap-1.34.12-beta3.zip and verified hash and ZIP integrity. Laptop sync and live rendering remain unverified. No install, publication or reply.
-
-## 1.34.12-beta2 preview spacing (Codex)
-
-- Live beta1 screenshots showed a wide gap to the right with only the recipient label enabled. Side previews now size each label to its rendered text and center the icon and visible labels as a block. Keep the same label spacing on both sides. Existing publication and reply hold applies.
-
-- Focused mocked Lua 5.1 suite passed 132/132 (_releases/betas/1.34.12-beta2-focused.txt), including the recipient-only mirrored preview. Preflight compiled 66 modules and passed the audit for all 11 client locales.
-- Built _releases/betas/BuffTap-1.34.12-beta2.zip, 169 files, 8,352,569 bytes, SHA-256 1321a9bea5e65251ae4e802a48865a300d014665189412f0094bd4b7b5e76c4a. Receipt _releases/betas/BuffTap-1.34.12-beta2-receipt.json. Copied to C:/OneDrive/Documents/ChatGPT/BUFFTAP - WoW Forever/BuffTap-1.34.12-beta2.zip and verified hash and ZIP integrity. Laptop sync and live rendering remain unverified. No install, publication or reply.
-
-## 1.34.12-beta1 Jonexe beta (Codex)
-
-- Add optional Righteous Fury dungeon tank gating and left/right reminder text. Defer the background. Owner requested a OneDrive beta and a hold on publication and replies.
-
-- Focused mocked Lua 5.1 suite passed 486/486 (_releases/betas/1.34.12-beta1-focused.txt), including role loss at click, dungeon-only gating, side anchors, preview layout, and attached rows. Preflight compiled 66 Lua modules and audited all 11 client locales. Recent GitHub issues reviewed with none related.
-- Built _releases/betas/BuffTap-1.34.12-beta1.zip, 169 files, 8,352,405 bytes, SHA-256 c4b5c1d443b498333dfe2684c681c8be1d819b5b6eb18618290f330027fed153. Receipt _releases/betas/BuffTap-1.34.12-beta1-receipt.json. Copied to C:/OneDrive/Documents/ChatGPT/BUFFTAP - WoW Forever/BuffTap-1.34.12-beta1.zip and verified the same SHA-256 and ZIP integrity. Laptop sync, live role availability and in-game layout remain unverified. No installation, publication or reply.
-
-## Jonexe suggestions triage (Codex)
-
-- Reviewed the 1.34.11 working tree. Righteous Fury is an opt-in Paladin self buff. A dungeon tank condition fits on its row. Read explicit role assignment rather than the existing role guess, which can infer tank from Righteous Fury itself. Verify queued and premade dungeon role availability and recheck eligibility before use.
-- Left/right text fits the existing Buff reminder > Visible labels > Position selector. Shared anchoring already serves live and preview. Check attached Click icons, upcoming buffs and single-label layouts. An optional background belongs in Layout and needs dynamic bounds for visible labels and icon. No code change or public reply.
 
 ## Standing reference: release & installation workflow
 
@@ -103,6 +102,7 @@
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3–5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.34.12-to-1.34.13.md`
 - docs/archive/handoffs/HANDOFF-1.34.9-to-1.34.11.md
 - docs/archive/handoffs/HANDOFF-1.34.8-to-1.34.9-controller.md
 - `docs/archive/handoffs/HANDOFF-1.34.6-to-1.34.8-utility.md`

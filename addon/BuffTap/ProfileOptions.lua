@@ -94,13 +94,13 @@ function B:BuildProfileOptions(p,h)
   p.exportButton=button(p,L("Export settings"),28,-600,160,function() B:ShowSettingsTransfer("export") end)
   p.importButton=button(p,L("Import settings"),198,-600,160,function() B:ShowSettingsTransfer("import") end)
   p.shareHint=label(p,"Copy your settings as text to another account or a friend.",374,-606,"GameFontDisableSmall",318)
-  p.confirm=CreateFrame("Frame",nil,p,"BackdropTemplate"); p.confirm:SetSize(692,80); p.confirm:SetPoint("TOPLEFT",12,-564)
+  p.confirm=CreateFrame("Frame",nil,p,"BackdropTemplate"); p.confirm:SetSize(692,104); p.confirm:SetPoint("TOPLEFT",12,-564)
   p.confirm:SetFrameLevel(p:GetFrameLevel()+15); p.confirm:EnableMouse(true)
   p.confirm:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
   T.Surface(p.confirm,"menu")
   p.confirmText=label(p.confirm,"",12,-8,"GameFontHighlightSmall",660)
-  p.accept=button(p.confirm,L("Confirm"),458,-44,112,function() local pending=p.pending; p.pending=nil; p.confirm:Hide(); if pending and not A.Combat() then pending() end end)
-  button(p.confirm,L("Cancel"),578,-44,112,function() p.pending=nil; p.confirm:Hide() end)
+  p.accept=button(p.confirm,L("Confirm"),458,-68,112,function() local pending=p.pending; p.pending=nil; p.confirm:Hide(); if pending and not A.Combat() then pending() end end)
+  button(p.confirm,L("Cancel"),578,-68,112,function() p.pending=nil; p.confirm:Hide() end)
   p.confirm:Hide(); p.message=label(p,"",26,-656,"GameFontHighlightSmall",660)
   p:HookScript("OnHide",function() p.pending=nil; p.confirm:Hide(); p.renameDialog:Hide() end)
 end
@@ -125,8 +125,8 @@ function B:UpdateProfileOptions()
   local rows=(p.includeClass:IsShown() and 1 or 0)+(p.character:IsShown() and 1 or 0)
   local hintY=-366-rows*35
   local function at(object,x,y) object:ClearAllPoints(); object:SetPoint("TOPLEFT",x,y) end
-  at(p.classHint,28,hintY); p.copyCard:SetHeight(-hintY-296+30)
-  local top=hintY-30-12
+  at(p.classHint,28,hintY); p.copyCard:SetHeight(-hintY-296+44)
+  local top=hintY-44-12
   at(p.manageCard,12,top); at(p.manageTitle,28,top-14); at(p.reset,28,top-34); at(p.deletePick,190,top-34); at(p.delete,458,top-34)
   at(p.shareCard,12,top-86); at(p.shareTitle,28,top-100); at(p.exportButton,28,top-120); at(p.importButton,198,top-120); at(p.shareHint,374,top-126)
   at(p.confirm,12,top-86); at(p.message,28,top-178)

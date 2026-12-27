@@ -12,7 +12,8 @@ local shared={nearbyAnimateRule=true,nearbyRestingRule=true,quietStatusText=true
   -- Supplies reminder look and position (shared like the camping reminder's).
   supplySize=true,supplyOpacity=true,supplyX=true,supplyY=true,supplyShowName=true,supplyShowCount=true,supplyTextFont=true,
   supplyTextColor=true,supplyTextOutline=true,supplyTextSize=true,supplyTextGap=true,supplyIconStyle=true,
-  supplyEffectStyle=true,supplyEffectColor=true,supplyEffectSpeed=true}
+  supplyEffectStyle=true,supplyEffectColor=true,supplyEffectSpeed=true,
+  groupCheckX=true,groupCheckY=true,groupCheckStripX=true,groupCheckStripY=true}
 local classKeys={"groupContextSettings","situationSettings","seconds","rebuffVersion","buffs","priorities","buffSeconds","buffCharges","righteousFuryDungeonTank","buffAlerts","group","smartGroup","groupNeed","blessingNeed",
   "salvationVersion","salvationMigration","friendlyTarget","targetSeconds","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities",
   "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","buffRoleSelf","blessingRoleChoices","blessingRolePriorities","roleMarks","roleGuess","targetBuffs","targetBuffSeconds","targetClasses","raidGroups",
@@ -323,7 +324,7 @@ local classSpellKeys={soloGroupVersion=true,blessingSelf=true,blessingSaved=true
   blessingPartyMode=true,blessingPartyUniform=true,blessingPartyExcluded=true,groupBlessingPriorities=true,blessingAssignments=true,
   blessingClasses=true,buffGroups=true,buffClasses=true,buffGroupNeed=true,buffRoles=true,buffSelf=true,buffRoleSelf=true,blessingRoleChoices=true,blessingRolePriorities=true,targetBuffs=true,
   targetBuffSeconds=true,targetClasses=true,groupContextSettings=true,situationSettings=true,itemSetups=true,itemLocationsMigrated=true,weaponChoices=true,weaponCoatings=true,helperPet=true,
-  helperHealthstone=true,helperManaGem=true,helperSoulstone=true,helperOath=true,oathAssigned=true,helperDemon=true,soulstoneParty=true,soulstoneRaid=true,soulstoneAssigned=true,soulstoneAssignedGUID=true,
+  helperHealthstone=true,helperManaGem=true,helperSoulstone=true,helperOath=true,oathAssigned=true,helperDemon=true,helperTracker=true,soulstoneParty=true,soulstoneRaid=true,soulstoneAssigned=true,soulstoneAssignedGUID=true,
   cleanseEnabled=true,cleanseTypes=true,cleanseSelf=true,cleanseGroup=true,cleanseTarget=true,cleanseNearby=true,cleansePreferAbolish=true,cleanseBorder=true,cleanseFirst=true,
   reviveEnabled=true,reviveGroup=true,reviveTarget=true,reviveRebirth=true,
   combatCleanse=true,combatCleanseGroup=true,combatGrid=true,smartShift=true,smartPreset=true,buffPets=true}
@@ -337,8 +338,17 @@ function B:ImportSettings(text)
     if PRIVATE[key] and self:BlacklistAccountWide() then self:MergeBlacklist(key=="blockedGuilds" and "guild" or "player",data.shared[key],true)
     else self.db[key]=clone(data.shared[key]) end
   end end
+  if data.shared.effectStyle==nil then self.db.effectStyle=nil end
   local sameClass=class==token()
   if type(data.class)=="table" then
+    if sameClass then
+      for _,optKey in ipairs({"soloGroupVersion","blessingSelf","blessingSaved","smartPreset"}) do
+        if data.class[optKey]==nil then self.db[optKey]=nil end
+      end
+      if data.class.itemLocationsMigrated==nil and data.class.itemSetups==nil then
+        self.db.itemLocationsMigrated=nil; self.db.itemSetups=nil
+      end
+    end
     -- Old group plans had no role-based self choice. Do not inherit the destination's fallback.
     if sameClass and data.class.buffRoleSelf==nil and type(data.class.groupContextSettings)=="table" then self.db.buffRoleSelf={} end
     for _,key in ipairs(classKeys) do

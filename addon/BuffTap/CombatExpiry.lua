@@ -8,7 +8,7 @@ local A=B.API
 local LEAD=10        -- seconds before the estimated expiry
 local MIN_DURATION=60 -- shorter buffs are left to the normal reminder
 local SLOT="combat-expiry"
-local PLANNED_KINDS={self=true,single=true,blessing=true}
+local PLANNED_KINDS={self=true,single=true,blessing=true,group=true}
 
 function B:CombatExpiryEnabled() return self.db and self.db.enabled==true and self.db.combatExpiry==true end
 
@@ -55,7 +55,7 @@ function B:PlanCombatExpiry()
           and (not duration or duration>=MIN_DURATION) then
           -- Only true self buffs can be renewed from a cast in combat: their target is always you.
           local ids
-          if b.kind=="self" and duration then
+          if (b.kind=="self" or (b.kind=="group" and not b.singleKey)) and duration then
             ids={[action.id]=true}
             for _,id in ipairs(b.ranks or {}) do ids[id]=true end
             if b.coverageFamily then addFamilyRanks(b.coverageFamily,ids) end
@@ -183,7 +183,8 @@ function B:CombatExpiryCast(spellID)
     if planned.ids and planned.ids[spellID] and A.Number(planned.duration) then
       local active=self.combatExpiryActive
       for i=#(active or {}),1,-1 do if active[i].key==planned.key then table.remove(active,i) end end
-      self:ScheduleCombatExpiry({key=planned.key,name=planned.name,icon=planned.icon,expiresAt=GetTime()+planned.duration})
+      planned.expiresAt=GetTime()+planned.duration
+      self:ScheduleCombatExpiry({key=planned.key,name=planned.name,icon=planned.icon,expiresAt=planned.expiresAt})
       self:UpdateCombatExpiryFrame()
       return true
     end
@@ -193,11 +194,15 @@ end
 -- Own events, independent of the reminder's event handler and of other toggles.
 local events=CreateFrame("Frame")
 B.combatExpiryEvents=events
-for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_DEAD","PLAYER_ENTERING_WORLD"}) do pcall(events.RegisterEvent,events,event) end
+for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_DEAD","PLAYER_ENTERING_WORLD","UPDATE_STEALTH","PLAYER_UPDATE_RESTING"}) do pcall(events.RegisterEvent,events,event) end
 if events.RegisterUnitEvent then pcall(events.RegisterUnitEvent,events,"UNIT_SPELLCAST_SUCCEEDED","player") else pcall(events.RegisterEvent,events,"UNIT_SPELLCAST_SUCCEEDED") end
 events:SetScript("OnEvent",function(_,event,unit,_,spellID)
   if not B.db then return end
   if event=="UNIT_SPELLCAST_SUCCEEDED" then if unit=="player" then B:CombatExpiryCast(spellID) end; return end
+  if event=="UPDATE_STEALTH" or event=="PLAYER_UPDATE_RESTING" then
+    if A.Combat() and B.combatExpiryActive and #B.combatExpiryActive>0 then B:UpdateCombatExpiryFrame() end
+    return
+  end
   if event=="PLAYER_REGEN_DISABLED" then B:StartCombatExpiry()
   else
     B:CancelCombatExpiry()

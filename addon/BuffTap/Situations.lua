@@ -339,10 +339,15 @@ function B:SituationPreview(context,category,spec)
     local base=self.db[key]; local value=values and values[key]; local layer=patch and patch[key]
     if maps[key] then
       local merged=clone(base) or {}
-      for k,v in pairs(value or {}) do if v=="default" then merged[k]=nil else merged[k]=v end end
-      -- The spec layer sits on top of the situation: "default" falls back to what the situation gave.
-      local below=layer and clone(merged)
-      for k,v in pairs(layer or {}) do if v=="default" then merged[k]=below[k] else merged[k]=v end end
+      local fromSituation={}
+      for k,v in pairs(value or {}) do
+        if v=="default" then merged[k]=nil
+        else merged[k]=v; fromSituation[k]=v end
+      end
+      -- The spec layer sits on top of the situation: "default" falls back to any situation override, or catalog default (nil).
+      for k,v in pairs(layer or {}) do
+        if v=="default" then merged[k]=fromSituation[k] else merged[k]=v end
+      end
       out[key]=merged
     else
       out[key]=value; if value==nil then out[key]=base end

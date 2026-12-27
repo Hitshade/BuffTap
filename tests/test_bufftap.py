@@ -8,6 +8,10 @@ ROOT=Path(__file__).resolve().parents[1]
 ADDON=ROOT/'addon/BuffTap'
 _MOCK_SRC=(ROOT/'tests/mock.lua').read_text(encoding='utf-8')
 _TOC_SOURCES=[(ADDON/line.strip()).read_text(encoding='utf-8-sig') for line in (ADDON/'BuffTap.toc').read_text(encoding='utf-8').splitlines() if line.strip().endswith('.lua')]
+_COMPILE_LUA=LuaRuntime(encoding=None,unpack_returned_tuples=True)
+_DUMP_FN=_COMPILE_LUA.eval(b"function(src, name) return string.dump(assert(loadstring(src, name))) end")
+_MOCK_DUMP=_DUMP_FN(_MOCK_SRC.encode('utf-8'),b'@tests/mock.lua')
+_TOC_DUMPS=[_DUMP_FN(src.encode('utf-8'),b'@BuffTap.toc') for src in _TOC_SOURCES]
 tests=[]
 import os
 KEEP_GOING=os.environ.get('BT_KEEP_GOING')=='1'
@@ -16,11 +20,12 @@ full={}
 def test(name,code,locale=None):
  try:
   lua=LuaRuntime(unpack_returned_tuples=True)
-  lua.execute(_MOCK_SRC)
+  load_dump=lua.eval("function(bc, ...) return assert(loadstring(bc))(...) end")
+  load_dump(_MOCK_DUMP)
   if locale: lua.execute("GetLocale=function() return "+json.dumps(locale)+" end")
   ns=lua.table()
-  for src in _TOC_SOURCES:
-   lua.execute(src,'BuffTap',ns)
+  for bc in _TOC_DUMPS:
+   load_dump(bc,"BuffTap",ns)
   # Older scenarios were written for the pre-1.20.0 defaults (party buffing and dismiss off); test_release_1194 covers the new ones.
   lua.execute("if BuffTapDB==nil then BuffTapDB={group=false,groupDefaultVersion=1,helperDismiss=false,helperDismissMinutes=0,moreOptions={buffs=true,consumables=true,weapons=true}} end") # 1.32: older layout tests see every control; compact-layout tests clear moreOptions
   lua.execute('BuffTap:InitDB(); BuffTap:Refresh()')

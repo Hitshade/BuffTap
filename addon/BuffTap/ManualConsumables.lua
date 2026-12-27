@@ -124,7 +124,7 @@ function B:ValidateManualConsumable(button)
   if button:GetAttribute("type1")~="item" or button:GetAttribute("item")~=action.itemToken or button:GetAttribute("unit")~="player" then return false,"Item changed before click" end
   local pause=self:ActionPauseReason(action); if pause then return false,pause end
   local attempt=self.itemAttempts and self.itemAttempts[action.itemID]
-  if attempt and GetTime()-attempt.at<=3 then return false,"Waiting for item use" end
+  if attempt and GetTime()-attempt.at<=(attempt.window or 3) then return false,"Waiting for item use" end
   -- Explicit clicks request fresh metadata, stock and auras for the stored item only.
   if self.itemMeta then self.itemMeta[action.itemID]=nil end
   return self:ValidateConsumable(action,true,true)
@@ -188,8 +188,8 @@ function B:UpdateManualConsumables()
       if family and not family.hidden and self:ConsumableFamilyEnabled(family) and not self:CategoryRestingPause("consumables",family) then any=true; break end
     end
   end
-  local pause=self:ActionPauseReason({source="consumable"}) or (self:Preference("consumablesPauseResting") and A.Call(IsResting)==true and "paused while resting")
-  if not any or unsafe() or self.editModeActive or pause or (self.SpecUnresolved and self:SpecUnresolved()) then
+  local pause=self:ActionPauseReason({source="consumable"})
+  if not any or unsafe() or self:BGSelfMode() or self.editModeActive or pause or (self.SpecUnresolved and self:SpecUnresolved()) then
     self.manualConsumableEntries={}; self:DisarmManualConsumables(); return
   end
   self:PruneConfirmedConsumables()
@@ -236,17 +236,16 @@ function B:UpdateManualConsumables()
         local family=entry.family; local action,why
         if not entry.unknown then
           local pause=self:ActionPauseReason({source="consumable"}) or self:CategoryRestingPause("consumables",family)
-          if not pause then action,why=self:ResolveConsumable(family,true) else why=pause end
+          if not pause then
+            action,why=self:ResolveConsumable(family,true,true)
+            if action and action.stock~=nil then entry.count=action.stock end
+          else why=pause end
         else why="Buff state unknown" end
         if action then
-          local valid,reason=self:ValidateConsumable(action,false,true)
-          if action.stock~=nil then entry.count=action.stock end
-          if not valid then action=nil; why=reason end
-        end
-        if action then
           local attempt=self.itemAttempts and self.itemAttempts[action.itemID]
-          if attempt and GetTime()-attempt.at<=3 then
-            self:ConsiderWake(attempt.at+3.05-GetTime()); action=nil; why="Waiting for item use"
+          local window=attempt and (attempt.window or 3) or 3
+          if attempt and GetTime()-attempt.at<=window then
+            self:ConsiderWake(attempt.at+window+0.05-GetTime()); action=nil; why="Waiting for item use"
           end
         end
         if action then

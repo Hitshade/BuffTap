@@ -12,6 +12,7 @@ local function add(id,tab,view,title,anchor,terms,note,applies)
  registry[#registry+1]={id=id,tab=tab,view=view,title=title,anchor=anchor,terms=terms or "",note=note,applies=applies}
 end
 add("buffs.list",1,nil,"My buffs","buffScroll","personal self class buff priorities refresh seconds sound use solo settings baseline","Personal buff choices apply in every situation; Different settings per spec can keep separate choices.",nil)
+add("buffs.dungeonTank",1,nil,"Only as dungeon tank","buffScroll","paladin righteous fury dungeon tank role",nil,"PALADIN")
 add("buffs.expiry",1,nil,"Combat expiry warning","combatExpiry","expire combat warning",nil,nil)
 add("buffs.bg",1,nil,"Rebuff after BG deaths","bgRecovery","battleground recovery death personal buffs bg",nil,nil)
 add("buffs.form",1,nil,"SmartShift: restore previous form","smartShift","form ghost wolf",nil,"smartshift")
@@ -217,7 +218,7 @@ add("weap.setup-reset",7,nil,"Follow broader setups","weaponsSetupReset","reset 
 add("cons.setup-reset",5,nil,"Follow broader setups","consumablesSetupReset","reset inherit consumable setup",nil,nil)
 add("look.buff.layout",8,"buff","Layout","finderVisual.size","buff reminder size opacity icon style")
 add("look.buff.clickIconSize",8,"buff","Click icon size","finderVisual.manualConsumableSize","resize small consumable icons click mode detached size")
-add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing")
+add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing visible position split above below left right side")
 add("look.buff.effect",8,"buff","Effect","effectButton","buff reminder glow pulse color speed")
 add("look.buff.position",8,"buff","Move reminders",nil,"buff reminder move position strata top reset")
 add("look.camp.layout",8,"camp","Layout","finderVisual.campSize","camp reminder size opacity icon style")
@@ -318,6 +319,7 @@ local function normalized(s)
  local text=s:gsub("[A-Z]",asciiLower):gsub("[^0-9a-z\128-\255]+"," ")
  return text:match("^ *(.-) *$")
 end
+function B:SearchFold(s) return normalized(s) end
 local vocabularyCache={}
 local function vocabulary()
  -- The English override keeps the client's small task vocabulary available.

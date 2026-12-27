@@ -256,8 +256,11 @@ B:RegisterRefreshHook("after",function(self)
 end)
 local events=CreateFrame("Frame")
 for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","GROUP_ROSTER_UPDATE"}) do events:RegisterEvent(event) end
-events:SetScript("OnEvent",function(_,event)
-  if event=="PLAYER_REGEN_DISABLED" and B.combatCleansePreview then B.combatCleansePreview:StopMovingOrSizing(); B.combatCleansePreview:Hide() end
+  events:SetScript("OnEvent",function(_,event)
+  if event=="PLAYER_REGEN_DISABLED" then
+    if B.combatCleansePreview then B.combatCleansePreview:StopMovingOrSizing(); B.combatCleansePreview:Hide() end
+    return
+  end
   if not A.Combat() then B:SyncCombatCleanse() end
 end)
 B.combatCleanseEvents=events

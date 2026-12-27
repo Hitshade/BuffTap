@@ -188,10 +188,11 @@ function B:NormalizeItemSetups()
 end
 -- Read scope facts each time, including at PreClick: an event cannot leave a stale setup castable.
 local function matches(self,scope)
- if scope=='instances' then return self:InGroupInstance()==true end
- if scope=='raids' then return A.Call(IsInRaid)==true end
  local context=self:DetectSituation()
- return A.Call(IsInRaid)==true or A.Call(IsInGroup)==true or context=='party' or context=='raid'
+ if context=='pvp' or context=='unknown' then return false end
+ if scope=='instances' then return self:InGroupInstance()==true end
+ if scope=='raids' then return context=='raid' or A.Call(IsInRaid)==true end
+ return context=='party' or context=='raid' or A.Call(IsInRaid)==true or A.Call(IsInGroup)==true
 end
 local function activeSpecForPass(self)
  local cache=self.itemSetupPass
@@ -274,11 +275,24 @@ function B:EditorSettings(category)
  self.itemSetupEditors=self.itemSetupEditors or {}
  if self.itemSetupEditors[category] then return self.itemSetupEditors[category] end
  local owner=self; local nested={}
+ local cached,cachedSig
+ local function snapshot()
+  local scope=owner:ItemEditScope(category)
+  if scope=='everywhere' then return editor(owner,category) end
+  local spec=owner:EditSpec()
+  local sig=tostring(scope)..":"..tostring(spec)..":"..tostring(owner.situationRevision or 0)..":"..tostring(owner.itemSetupEditRev or 0)
+  if cachedSig~=sig or not cached then
+   cached=owner:ItemSetupPreview(category,scope,spec)
+   cachedSig=sig
+  end
+  return cached
+ end
  local function read(key)
-  if owner:ItemEditScope(category)=='everywhere' or categoryFor[key]~=category then return editor(owner,category)[key] end
-  return owner:ItemSetupPreview(category,owner:ItemEditScope(category),owner:EditSpec())[key]
+  if categoryFor[key]~=category then return editor(owner,category)[key] end
+  return snapshot()[key]
  end
  local function write(key,value,mapKey)
+  owner.itemSetupEditRev=(owner.itemSetupEditRev or 0)+1; cachedSig=nil
   if scopes[owner:ItemEditScope(category)] and categoryFor[key]==category then return owner:SetItemSetupValue(category,key,value,mapKey) end
   local normal=editor(owner,category)
   if mapKey~=nil then normal[key][mapKey]=value else normal[key]=value end

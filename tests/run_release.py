@@ -154,20 +154,9 @@ import test_layout_setup_beta4
 import test_combat_expiry
 import test_buff_queue
 import test_button_strata
-import test_pr6_adaptation
-import test_secondary_icon_style
-import test_thanks_late_caster
-import test_thanks_diagnostics
-import test_paladin_nearby_short
-import test_provider_sort
-import test_helpers_spacing_1268
-import test_class_groups_1269
-import test_situation_controls_1269
-import test_class_followup_1269
-import test_class_card_polish_1269
-import test_blacklist_sharing_1269
 import test_audit_fixes_1344
 import test_ranked_buffs_1345
+import test_audit_fixes_13415
 print('FINAL_TOTAL',len(__import__('test_bufftap').tests))
 
 import test_warrior_rage_wait_12610

@@ -240,13 +240,19 @@ def compile_toc_lua_files(addon_dir: Path, toc_entries: list[str]) -> int:
     lua = LuaRuntime()
     compile_fn = lua.eval("function(src, name) local f, err = loadstring(src, name); assert(f, err) end")
     compiled = 0
+    toc_lua_set = set()
     for rel in toc_entries:
         p = addon_dir / rel
         if not p.is_file():
             fail(f"BuffTap.toc references missing file: addon/BuffTap/{rel}")
         if rel.lower().endswith(".lua"):
+            toc_lua_set.add(rel)
             compile_fn(p.read_text(encoding="utf-8-sig"), f"@{rel}")
             compiled += 1
+    for p in sorted(addon_dir.rglob("*.lua")):
+        rel = p.relative_to(addon_dir).as_posix()
+        if rel not in toc_lua_set and rel not in EXCLUDED_ADDON_RELPATHS:
+            fail(f"Unlisted .lua file in addon/BuffTap not present in BuffTap.toc: {rel}")
     return compiled
 
 
@@ -366,8 +372,10 @@ def install_package(
         fail(f"Package SHA-256 mismatch ({actual_sha} != {expected_sha})")
 
     resolved_dest = addon_dest.resolve()
-    if "WTF" in resolved_dest.parts or "SavedVariables" in resolved_dest.parts:
+    if any(part.casefold() in {"wtf", "savedvariables"} for part in resolved_dest.parts):
         fail("Refusing path inside WTF or SavedVariables")
+    if (resolved_dest.parent.name.casefold(), resolved_dest.name.casefold()) != ("addons", "bufftap"):
+        fail(f"Target must be the BuffTap directory inside AddOns: {addon_dest}")
     if not resolved_dest.is_dir() or addon_dest.is_symlink():
         fail(f"Target WoW AddOns folder missing or symlink: {addon_dest}")
 
@@ -384,15 +392,17 @@ def install_package(
             posix = PurePosixPath(arcname)
             if posix.parts[0] != "BuffTap" or ".." in posix.parts or posix.is_absolute():
                 fail(f"Unsafe archive entry path: {arcname}")
-            dest_file = resolved_dest.joinpath(*posix.parts[1:]).resolve()
-            if not dest_file.is_relative_to(resolved_dest):
-                fail(f"Archive path escaped target addon directory: {arcname}")
+            dest_file = resolved_dest.joinpath(*posix.parts[1:])
+            if dest_file.resolve() != dest_file:
+                fail(f"Archive path resolves through a link: {arcname}")
             data = zf.read(arcname)
             if sha256(data).hexdigest() != manifest[arcname]:
                 fail(f"Manifest hash mismatch for {arcname}")
             staged.append((arcname, dest_file, data))
 
-    existing_files = sorted(p for p in resolved_dest.rglob("*") if p.is_file())
+    existing_files = sorted(
+        p for p in resolved_dest.rglob("*") if p.resolve() == p and p.is_file()
+    )
     with ZipFile(backup_path, "x", ZIP_DEFLATED, compresslevel=6) as bak_zf:
         for existing in existing_files:
             rel_arc = "BuffTap/" + existing.relative_to(resolved_dest).as_posix()

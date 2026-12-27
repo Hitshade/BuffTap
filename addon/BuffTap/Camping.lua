@@ -117,12 +117,13 @@ function B:CampingEntries()
   if self.campEntries then return self.campEntries end
   local profs=professionMap(); local best={}; local order={}; local learned=self.campLearned or {}; self.campLearned=learned
   local faction=read(UnitFactionGroup,"player")
+  local openProf=currentProfession()
   for _,entry in ipairs(self.CampingItems) do
     if not entry.faction or entry.faction==faction then
       local count=read(C_Item and C_Item.GetItemCount,entry.item,false,false,false,false)
       count=A.Number(count) and count or 0
       local skill=profs[entry.profession]
-      if currentProfession()==entry.profession then
+      if openProf==entry.profession then
         local info=read(C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo,entry.recipe)
         if type(info)=="table" and A.Public(info.learned) and type(info.learned)=="boolean" then learned[entry.recipe]=info.learned end
       end
@@ -159,16 +160,17 @@ function B:CampBagSlot(id)
     end end
   end
 end
-function B:CampItemReady(entry)
+function B:CampItemReady(entry,cachedState,cachedBag,cachedSlot)
   if A.Combat() or read(UnitIsDeadOrGhost,"player")==true or read(IsMounted)==true then return nil end
-  local state=self:CampingState()
+  local state=cachedState or self:CampingState()
   if state.globalUnknown then return nil end
   if entry.family~="sleeping-bag" and (state.campUnknown or state.nearUnknown or (entry.family~="feuer" and not state.near)) then return nil end
   if read(C_Item and C_Item.IsUsableItem,entry.item)~=true then return nil end
   if not C_Item or type(C_Item.GetItemSpell)~="function" then return nil end
   local spellOK,_,spellID=pcall(C_Item.GetItemSpell,entry.item)
   if not spellOK or not A.Number(spellID) or spellID~=entry.use then return nil end
-  local bag,slot=self:CampBagSlot(entry.item)
+  local bag,slot=cachedBag,cachedSlot
+  if not bag then bag,slot=self:CampBagSlot(entry.item) end
   if not bag then return nil end
   local fn=C_Container and C_Container.GetContainerItemCooldown
   if type(fn)~="function" then return nil end
@@ -193,17 +195,20 @@ function B:CraftCampEntry(entry)
   if type(api.CraftRecipe)~="function" then return false end
   return pcall(api.CraftRecipe,entry.recipe,1)
 end
-function B:PrepareCampButton(row)
+function B:PrepareCampButton(row,cachedState,precomputedSlot,hasBag)
   if A.Combat() then return end
   row:SetAttribute("type1",nil); row:SetAttribute("item",nil)
   row.campCraftClick=nil
   local choice=row.choice
   if not choice or not self.db or not self.db.enabled then return end
   local entry=choice.data
-  local bag=self:CampBagSlot(entry.item)
-  if bag then
-    local slot=self:CampItemReady(entry)
-    if slot then row:SetAttribute("item",slot); row:SetAttribute("type1","item") end
+  if hasBag==nil then
+    local bag,bagSlot=self:CampBagSlot(entry.item)
+    hasBag=bag~=nil
+    if hasBag and precomputedSlot==nil then precomputedSlot=self:CampItemReady(entry,cachedState,bag,bagSlot) end
+  end
+  if hasBag then
+    if precomputedSlot then row:SetAttribute("item",precomputedSlot); row:SetAttribute("type1","item") end
   elseif choice.count==0 and read(C_Item and C_Item.GetItemCount,entry.item,false,false,false,false)==0 then row.campCraftClick=true end
 end
 -- The camp tray shares the settings window's theme: Inter type, rounded surfaces and themed buttons.
@@ -358,7 +363,7 @@ function B:CreateCampReminder()
     GameTooltip:AddLine(L("Left-click: camp items and recipes. Right-click: snooze. Drag to move."),1,1,1,true)
     local state=B:CampingState()
     if B.db.campTrackBag then
-      local bagText=(state.globalUnknown or state.bagUnknown) and "?" or state.bagActive and tostring(state.bagStacks).."/3" or L("missing")
+      local bagText=(state.globalUnknown or state.bagUnknown) and "?" or state.bagNotNeeded and L("not needed") or state.bagActive and tostring(state.bagStacks).."/3" or state.bagCount==0 and L("Out of stock") or L("missing")
       GameTooltip:AddLine(L("Sleeping bag:").." "..bagText,1,1,1,true)
     end
     local camp=B:CampState()
@@ -386,7 +391,7 @@ function B:CreateCampTray()
     GameTooltip:SetOwner(s,"ANCHOR_RIGHT"); GameTooltip:SetText(L("Camp Benefits"))
     local state=B:CampingState()
     if B.db.campTrackBag then
-      local bagText=(state.globalUnknown or state.bagUnknown) and "?" or state.bagActive and tostring(state.bagStacks).."/3" or L("missing")
+      local bagText=(state.globalUnknown or state.bagUnknown) and "?" or state.bagNotNeeded and L("not needed") or state.bagActive and tostring(state.bagStacks).."/3" or state.bagCount==0 and L("Out of stock") or L("missing")
       GameTooltip:AddLine(L("Sleeping bag:").." "..bagText,1,1,1,true)
     end
     local camp=B:CampState()
@@ -413,7 +418,7 @@ function B:RenderCampTray(state)
   local entries=self:CampingEntries()
   frame.resume:SetShown(self.campSnoozeSession or (self.campSnoozeUntil and self.campSnoozeUntil>GetTime()) or false)
   local campText=state.campUnknown and "?" or state.active and (state.remaining and clock(state.remaining) or L("active")) or L("missing")
-  local bagText=state.bagUnknown and "?" or state.bagNotNeeded and L("not needed") or state.bagActive and (tostring(state.bagStacks).."/3"..(state.bagRemaining and " "..clock(state.bagRemaining) or "")) or L("missing")
+  local bagText=state.bagUnknown and "?" or state.bagNotNeeded and L("not needed") or state.bagActive and (tostring(state.bagStacks).."/3"..(state.bagRemaining and " "..clock(state.bagRemaining) or "")) or state.bagCount==0 and L("Out of stock") or L("missing")
   local status=state.globalUnknown and L("Camp information unavailable") or state.waiting and (L("Collecting benefits:").." "..clock(state.waiting)) or L("Camp:").." "..campText.."  |  "..L("Sleeping bag:").." "..bagText
   if state.bagResting and not state.waiting then status=status.." ("..L("resting")..")" end
   frame.status:SetText(status); frame.progress:SetShown(state.waiting~=nil)
@@ -458,10 +463,13 @@ function B:RenderCampTray(state)
     end
     row.title:SetText(itemName or entry.name)
     row.icon:SetTexture(read(C_Item and C_Item.GetItemIconByID,entry.item) or read(C_Spell and C_Spell.GetSpellTexture,entry.recipe) or B:IconFor(entry.item,entry.recipe))
-    local slot,cooldown=self:CampItemReady(entry)
+    local bag,bagSlot=nil,nil
+    if choice.count>0 then bag,bagSlot=self:CampBagSlot(entry.item) end
+    local slot,cooldown=nil,nil
+    if bag then slot,cooldown=self:CampItemReady(entry,state,bag,bagSlot) end
     row.detail:SetText(choice.count>0 and (slot and L(entry.family=="sleeping-bag" and "Unroll" or "Place").." ("..choice.count..")" or cooldown and clock(cooldown) or L("Needs camp / unavailable")) or choice.learned and L("Craft one") or L("Open profession"))
     row.icon:SetDesaturated(choice.count>0 and not slot)
-    if row.campSecureReady then self:PrepareCampButton(row) end
+    if row.campSecureReady then self:PrepareCampButton(row,state,slot,bag~=nil) end
     row:Show()
   end
   local footerY=108+math.max(1,math.ceil(#entries/2))*60+8

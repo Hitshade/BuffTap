@@ -12,6 +12,7 @@ LOCALES = ("deDE", "esES", "frFR", "ptBR", "ruRU", "zhCN", "zhTW", "koKR", "itIT
 ASSIGN_RE = re.compile(r'\[("(?:\\.|[^"\\])*")\]\s*=\s*("(?:\\.|[^"\\])*")')
 FMT_RE = re.compile(r'%(?:[-+ #0]*\d*(?:\.\d+)?)?[cdiouxXeEfgGqs%]')
 COLOR_RE = re.compile(r'\|c[0-9a-fA-F]{8}')
+MOJIBAKE_RE = re.compile(r'\ufffd|Ã[\x80-\xbf©£§¡³ºªª«»±¼½¾¿]|Â[\x80-\xbf\xa0]')
 
 
 def load_locale(loc: str):
@@ -69,7 +70,7 @@ def main():
                     errors.append(f"{loc}: escape {code} mismatch on {k!r}")
             if len(COLOR_RE.findall(k)) != len(COLOR_RE.findall(v)):
                 errors.append(f"{loc}: color code mismatch on {k!r}")
-            if "Â" in v or "Ã" in v or "\ufffd" in v:
+            if MOJIBAKE_RE.search(v):
                 errors.append(f"{loc}: mojibake detected on {k!r} => {v!r}")
             if k.endswith(" ") and not v.endswith(" "):
                 errors.append(f"{loc}: missing trailing space on {k!r}")

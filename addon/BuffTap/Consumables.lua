@@ -138,9 +138,9 @@ function B:ToggleElixir(itemID)
   local on=not self:ElixirTicked(child,settings)
   if on then
     for _,other in ipairs(child.parent.children or {}) do
-      if other.line and other.line==child.line then values[other.key]=false end
+      if other~=child and other.line and other.line==child.line and values[other.key]~=false then values[other.key]=false end
     end
-    values[child.parent.key]=true
+    if values[child.parent.key]~=true then values[child.parent.key]=true end
   end
   values[child.key]=on
   self:InvalidateConsumables(); if self.InvalidateSupplies then self:InvalidateSupplies(false) end
@@ -292,7 +292,16 @@ function B:RequestItemData(itemID)
   self.itemRequests=self.itemRequests or {}; self.itemRequestState=self.itemRequestState or {}
   local now=GetTime(); local state=self.itemRequestState[itemID]
   if not state then state={attempts=0,nextAt=0}; self.itemRequestState[itemID]=state end
-  if state.attempts>=3 or now<state.nextAt then return end
+  state.loaded=nil
+  if state.attempts>=3 then return end
+  if now<state.nextAt then
+    if self.StartTimer and not (self.timers and self.timers["item-data:"..itemID]) then
+      self:StartTimer("item-data:"..itemID,math.max(0.05,state.nextAt-now),function()
+        if B.itemRequestState and B.itemRequestState[itemID]==state and not state.loaded and not A.Combat() then B:RequestItemData(itemID) end
+      end)
+    end
+    return
+  end
   state.attempts=state.attempts+1
   state.nextAt=now+({10,30,60})[state.attempts]
   self.itemRequests[itemID]=now
@@ -309,6 +318,7 @@ end
 function B:ItemDataResult(itemID,success)
   if A.Public(success) and success==true then
     if self.itemRequests then self.itemRequests[itemID]=nil end
+    if self.itemRequestState and self.itemRequestState[itemID] then self.itemRequestState[itemID].loaded=true end
     self:CancelTimer("item-data:"..itemID)
   elseif self.itemRequestState and self.itemRequestState[itemID] and self.itemRequestState[itemID].attempts>=3 then
     self:CancelTimer("item-data:"..itemID)
@@ -320,7 +330,7 @@ end
 function B:ResumeItemDataRetries()
   if A.Combat() then return end
   for id,state in pairs(self.itemRequestState or {}) do
-    if state.attempts<3 then
+    if state.attempts<3 and not state.loaded then
       local itemID,pending=id,state
       self:StartTimer("item-data:"..itemID,math.max(0.05,pending.nextAt-GetTime()),function()
         if B.itemRequestState and B.itemRequestState[itemID]==pending and not A.Combat() then
@@ -709,7 +719,7 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
   return true
 end
 
-function B:ResolveConsumableItem(family,item,manual)
+function B:ResolveConsumableItem(family,item,manual,forceInventory)
   local info=self:ConsumableItemInfo(item.id,item)
   if not info or not info.loaded then return nil,"item metadata unavailable" end
   local level=A.Call(UnitLevel,"player")
@@ -717,14 +727,15 @@ function B:ResolveConsumableItem(family,item,manual)
 
   local action={id=item.id,itemID=item.id,itemToken=item.equippedSlot and tostring(item.equippedSlot) or ("item:"..tostring(item.id)),name=info.name,icon=info.texture,
     key="consumable:"..family.key,familyKey=family.key,target="player",targetName=A.Call(UnitName,"player") or "player",
-    targetGUID=A.Call(UnitGUID,"player"),source="consumable",secureType="item",valid=false,pendingSeconds=family.pendingSeconds or 2,
+    targetGUID=A.Call(UnitGUID,"player"),source="consumable",secureType="item",valid=false,pendingSeconds=item.pendingSeconds or family.pendingSeconds or 2,
+    confirmSeconds=item.confirmSeconds or family.confirmSeconds,
     manualConsumable=manual==true,situationRevision=self.situationRevision or 0,equippedSlot=item.equippedSlot}
-  local valid,reason=self:ValidateConsumable(action,false)
+  local valid,reason=self:ValidateConsumable(action,false,forceInventory)
   if not valid then return nil,reason end
   return action
 end
 
-function B:ResolveConsumable(family,manual)
+function B:ResolveConsumable(family,manual,forceInventory)
   local chosen=self:ConsumableChoiceID(family)
   if family.explicitChoice and not chosen then return nil,"choose an item in options" end
   local reason="no supported item in bags"
@@ -733,7 +744,7 @@ function B:ResolveConsumable(family,manual)
     if not chosen or chosen==item.id then
       local count=self:ConsumableCount(item.id)
       if count>0 then
-        local ok,action,why=pcall(self.ResolveConsumableItem,self,family,item,manual)
+        local ok,action,why=pcall(self.ResolveConsumableItem,self,family,item,manual,forceInventory)
         if ok and action and not (self.HelperSuppressed and self:HelperSuppressed(action)) then return action end
         reason=ok and why or "item provider unavailable"
         self:AddDiag("item "..item.id..": "..tostring(reason))
@@ -802,10 +813,12 @@ function B:BeforeConsumableClick(action,down)
   if not count then return end
   self.itemAttempts=self.itemAttempts or {}
   local old=self.itemAttempts[action.itemID]
-  if old and old.id==action.itemID and (down==false or GetTime()-old.at<2) then return end
+  local oldWindow=old and (old.window or 3) or 3
+  local age=old and (GetTime()-old.at)
+  if old and old.id==action.itemID and age and age<=oldWindow and (down==false or age<2) then return end
   local info=self.itemMeta and self.itemMeta[action.itemID]
   self.itemAttempt={id=action.itemID,count=count,at=GetTime(),family=action.familyKey,
-    spellID=info and info.spellID,delay=action.pendingSeconds or 2}
+    spellID=info and info.spellID,delay=action.pendingSeconds or 2,window=action.confirmSeconds or 3}
   self.itemAttempts[action.itemID]=self.itemAttempt
 end
 
@@ -814,11 +827,13 @@ function B:ObserveConsumableUse(spellID)
   if self.itemAttempt then attempts[self.itemAttempt.id]=self.itemAttempt end
   local matches=0
   for _,attempt in pairs(attempts) do
-    if GetTime()-attempt.at<=3 and A.Number(spellID) and spellID==attempt.spellID then matches=matches+1 end
+    local window=attempt.window or 3
+    if GetTime()-attempt.at<=window and A.Number(spellID) and spellID==attempt.spellID then matches=matches+1 end
   end
   for id,attempt in pairs(attempts) do
     local count=safeItemCount(attempt.id)
-    if GetTime()-attempt.at>3 then
+    local window=attempt.window or 3
+    if GetTime()-attempt.at>window then
       attempts[id]=nil; if self.itemAttempt==attempt then self.itemAttempt=nil end
     elseif (count and count<attempt.count) or (matches==1 and spellID==attempt.spellID) then
     self.consumablePending=self.consumablePending or {}

@@ -212,7 +212,10 @@ function B:SupplyEntryState(entry)
         if not info or not info.loaded or not A.Number(info.spellID) then
           unknown=true; self:RequestItemData(itemID)
         elseif info.spellID~=entry.effects[itemID] then entry.mappingMismatch=true
-        elseif usable==true then entry.count=entry.count+count
+        elseif usable==true then
+          local level=A.Call(UnitLevel,"player")
+          if not A.Number(info.minLevel) or not A.Number(level) then unknown=true
+          elseif level>=info.minLevel then entry.count=entry.count+count end
         elseif usable~=false then unknown=true end
         if info and info.texture then entry.icon=info.texture end
         if #entry.ids==1 and info and info.loaded then entry.name=info.name end
@@ -270,7 +273,9 @@ function B:SyncSupplies(silent)
     if entry.settings.enabled and low then
       warnings[#warnings+1]=entry
       retained[entry.key]=self.supplyEpisodes[entry.key] or false
-      if not retained[entry.key] and not self:SupplySnoozed() and not self:ReminderPauseReason() then
+      local supplyPause=self.ReminderPauseReason and self:ReminderPauseReason()
+      if supplyPause=="resting" then supplyPause=nil end
+      if not retained[entry.key] and not self:SupplySnoozed() and not supplyPause then
         newWarnings[#newWarnings+1]=entry
         retained[entry.key]=true
       end
@@ -292,22 +297,27 @@ end
 
 -- Supplies reminder: a companion icon styled like the buff reminder, moved and customized on its own.
 -- By default it only shows while resting (city or inn), where you can restock.
+local SUPPLY_COLORS={gold=true,cyan=true,green=true,red=true,white=true}
+local SUPPLY_OUTLINES={none=true,outline=true,thick=true}
+local SUPPLY_STYLES={none=true,soft=true,pulse=true,pixel=true,autocast=true,proc=true,shine=true,ripple=true,bounce=true,orbit=true}
+local SUPPLY_SPEEDS={slow=true,normal=true,fast=true}
 function B:NormalizeSupplyReminder()
   local d=self.db
   if type(d.supplyReminder)~="boolean" then d.supplyReminder=true end
   if type(d.supplyAnywhere)~="boolean" then d.supplyAnywhere=false end
-  for _,k in ipairs({"supplyShowName","supplyShowCount"}) do if type(d[k])~="boolean" then d[k]=true end end
+  if type(d.supplyShowName)~="boolean" then d.supplyShowName=true end
+  if type(d.supplyShowCount)~="boolean" then d.supplyShowCount=true end
   d.supplySize=A.Number(d.supplySize) and math.max(24,math.min(96,math.floor(d.supplySize))) or 40
   d.supplyOpacity=A.Number(d.supplyOpacity) and math.max(.25,math.min(1,d.supplyOpacity)) or 1
   d.supplyTextSize=A.Number(d.supplyTextSize) and (d.supplyTextSize==0 and 0 or math.max(8,math.min(20,math.floor(d.supplyTextSize)))) or 0
   d.supplyTextGap=A.Number(d.supplyTextGap) and math.max(0,math.min(20,math.floor(d.supplyTextGap))) or 4
   d.supplyTextFont=self.NormalizeTextFontKey and self:NormalizeTextFontKey(d.supplyTextFont) or d.supplyTextFont or "default"
-  if not ({gold=true,cyan=true,green=true,red=true,white=true})[d.supplyTextColor] then d.supplyTextColor="white" end
+  if not SUPPLY_COLORS[d.supplyTextColor] then d.supplyTextColor="white" end
   if d.supplyTextOutline=="default" and self.GameTextOutline then d.supplyTextOutline=self:GameTextOutline() end
-  if not ({none=true,outline=true,thick=true})[d.supplyTextOutline] then d.supplyTextOutline="outline" end
-  if not ({none=true,soft=true,pulse=true,pixel=true,autocast=true,proc=true,shine=true,ripple=true,bounce=true,orbit=true})[d.supplyEffectStyle] then d.supplyEffectStyle="soft" end
-  if not ({gold=true,cyan=true,green=true,red=true,white=true})[d.supplyEffectColor] then d.supplyEffectColor="gold" end
-  if not ({slow=true,normal=true,fast=true})[d.supplyEffectSpeed] then d.supplyEffectSpeed="normal" end
+  if not SUPPLY_OUTLINES[d.supplyTextOutline] then d.supplyTextOutline="outline" end
+  if not SUPPLY_STYLES[d.supplyEffectStyle] then d.supplyEffectStyle="soft" end
+  if not SUPPLY_COLORS[d.supplyEffectColor] then d.supplyEffectColor="gold" end
+  if not SUPPLY_SPEEDS[d.supplyEffectSpeed] then d.supplyEffectSpeed="normal" end
   if d.supplyIconStyle~="modern" then d.supplyIconStyle="classic" end
   if not A.Number(d.supplyX) or not A.Number(d.supplyY) then
     local defaults=self.ReminderDefaultPositions and self:ReminderDefaultPositions()
@@ -468,7 +478,9 @@ end
 
 function B:SuppliesEvent(event,itemID)
   if event=="READY_CHECK" then
-    if enabled(self) and self.db.suppliesReadyCheck and not self:ReminderPauseReason() then self:ReportSupplies() end
+    local supplyPause=self.ReminderPauseReason and self:ReminderPauseReason()
+    if supplyPause=="resting" then supplyPause=nil end
+    if enabled(self) and self.db.suppliesReadyCheck and not supplyPause then self:ReportSupplies() end
     return true
   end
   if not enabled(self) then
@@ -490,7 +502,9 @@ function B:SuppliesEvent(event,itemID)
   elseif event=="PLAYER_REGEN_ENABLED" then
     self:InvalidateSupplies(true)
     local pending=self.supplyReadyCheckAt; self.supplyReadyCheckAt=nil
-    if pending and GetTime()-pending<=30 and not self:ReminderPauseReason() then self:ReportSupplies() else self:SyncSupplies() end
+    local supplyPause=self.ReminderPauseReason and self:ReminderPauseReason()
+    if supplyPause=="resting" then supplyPause=nil end
+    if pending and GetTime()-pending<=30 and not supplyPause then self:ReportSupplies() else self:SyncSupplies() end
     return false
   end
   local inventory=event=="BAG_UPDATE_DELAYED" or event=="ITEM_DATA_LOAD_RESULT"

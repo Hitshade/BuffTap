@@ -1,3 +1,11 @@
+# BuffTap 1.34.15
+
+A maintenance update for group buffs, reminders, and settings.
+
+- **Group play:** Group check updates shared buff coverage more reliably. Cleanse and resurrection reminders can return when their cooldowns finish, and you can right-click to dismiss resurrection reminders.
+- **Items and class reminders:** Enabled **Supplies** alerts work while resting in cities and inns. **Combat expiry warning** now tracks Battle Shout, and Mage familiar scroll reminders allow time for the cast to finish.
+- **Settings and performance:** Fixed a handful of picker titles, search results and preview layouts. BuffTap also does fewer repeat aura checks.
+
 # BuffTap 1.34.14
 
 A stronger effect on a party or raid member can block a weaker cast even when the stronger buff is about to expire. BuffTap now waits until it wears off when it can read the rank. If the game reports a stronger buff that BuffTap cannot verify, it skips that player for that spell briefly and checks again automatically.

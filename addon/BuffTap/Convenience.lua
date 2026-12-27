@@ -133,6 +133,9 @@ function B:ApplyLabelStyle(fs,settings,fontObject,defaultColor)
   if not fs then return end
   fs:SetFontObject(fontObject or "GameFontHighlightSmall")
   local path,size,flags=self:BaseTextFont(fontObject or "GameFontHighlightSmall")
+  if self.locale and self.clientLocale and self.locale~=self.clientLocale and self.GameplayFontPath then
+    path=self:GameplayFontPath() or path
+  end
   if not path then
     local base=fallbackFonts[fs]
     if not base then
@@ -142,11 +145,20 @@ function B:ApplyLabelStyle(fs,settings,fontObject,defaultColor)
     if base then path,size,flags=base[1],base[2],base[3] end
   end
   local chosen=settings.labelFont=="names" and UNIT_NAME_FONT or settings.labelFont=="numbers" and DAMAGE_TEXT_FONT
-  if type(chosen)=="string" then path=chosen end
+  if type(chosen)=="string" and (not self.locale or not self.clientLocale or self.locale==self.clientLocale) then path=chosen end
   if A.Number(settings.labelSize) and settings.labelSize>0 then size=settings.labelSize end
   local outline=outlines[settings.labelOutline]
   if outline~=nil then flags=outline end
-  if type(path)=="string" and A.Number(size) then fs:SetFont(path,size,flags or "") end
+  if type(path)=="string" and A.Number(size) then
+    local ok,applied=pcall(fs.SetFont,fs,path,size,flags or "")
+    if not ok or applied==false then
+      local fb=(self.GameplayFontPath and self:GameplayFontPath()) or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+      local ok2,applied2=pcall(fs.SetFont,fs,fb,size,flags or "")
+      if (not ok2 or applied2==false) and STANDARD_TEXT_FONT and fb~=STANDARD_TEXT_FONT then
+        pcall(fs.SetFont,fs,STANDARD_TEXT_FONT,size,flags or "")
+      end
+    end
+  end
   local col=settings.labelColor=="default" and defaultColor or colors[settings.labelColor]
   col=col or colors.default
   fs:SetTextColor(col[1],col[2],col[3])
@@ -168,7 +180,8 @@ function B:ApplyReminderStyle(frame)
     local point=isLeft and "RIGHT" or "LEFT"
     local edge=isLeft and "LEFT" or "RIGHT"
     local x=isLeft and -gap or gap
-    local stacked=name and recipient and d.showBuffName and d.showTargetName
+    local hasRecipient=not frame.isLiveReminder or (recipient and (recipient:GetText() or "")~="")
+    local stacked=name and recipient and d.showBuffName and d.showTargetName and hasRecipient
     -- Anchor the near edges of the text, so font metrics cannot collapse the gap.
     if name then name:ClearAllPoints(); name:SetPoint(stacked and "BOTTOM"..point or point,frame,edge,x,stacked and 2 or 0) end
     if recipient then recipient:ClearAllPoints(); recipient:SetPoint(stacked and "TOP"..point or point,frame,edge,x,stacked and -2 or 0) end
@@ -369,7 +382,8 @@ function B:ShowEditMovers()
   if d.manualConsumablesDetached then
     self.editManualConsumables=self.editManualConsumables or editMover("manual","Consumables: drag to move")
     local f=self.editManualConsumables; local x,y=self:ManualConsumableAnchor()
-    f:SetSize(100,22); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",x,y); f:Show()
+    local mcSize=self.ManualConsumableIconSize and self:ManualConsumableIconSize() or 22
+    f:SetSize(math.max(100,4*mcSize+12),math.max(22,mcSize)); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",x,y); f:Show()
   elseif self.editManualConsumables then self.editManualConsumables:Hide() end
   do -- Edit placeholders are configurable even while their feature is disabled.
     self.editNearby=self.editNearby or editMover("nearby","BuffTap Nearby: drag to move")
@@ -391,17 +405,20 @@ function B:ShowEditMovers()
     f:SetSize(size,size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",d.supplyX or 0,d.supplyY or 0); f:Show()
   end
 end
-function B:HideEditMovers()
+function B:HideEditMovers(enteringCombat)
+  local blocked=enteringCombat or A.Combat()
   for _,f in pairs({self.editNearby,self.editCamp,self.editSupply,self.editManualConsumables}) do
     if f then
-      if f.dragging and not A.Combat() then f.savePosition(f) end
+      if f.dragging and not blocked then f.savePosition(f) end
       f:StopMovingOrSizing(); f.dragging=nil; f.dragging=false; f:Hide()
     end
   end
-  if not A.Combat() then
+  if not blocked then
     if self.nearbyFrame and self.UpdateNearbyWindow then self:UpdateNearbyWindow() end
     if self.UpdateCamping then self:UpdateCamping() end
     if self.UpdateSupplyBadge then self:UpdateSupplyBadge() end
+  elseif self.UpdateCamping then
+    self:UpdateCamping(true)
   end
 end
 -- Only an unprotected preview participates in editing. No Blizzard system registration,
@@ -436,7 +453,7 @@ function B:SetEditModeActive(active,enteringCombat)
     if self.editAnchor.dragging and not enteringCombat and not A.Combat() then self.editAnchor.savePosition(self.editAnchor) end
     self.editAnchor:StopMovingOrSizing(); self.editAnchor.dragging=false; self.editAnchor:Hide()
   end
-  if not active then self:HideEditMovers() end
+  if not active then self:HideEditMovers(enteringCombat) end
   if not enteringCombat and not A.Combat() then self:Refresh(false) else self.dirty=true end
 end
 function B:SyncEditMode()

@@ -20,12 +20,17 @@ function B:GroupCastRecipientReach(unit)
   end
   return true,"visible roster; exact area distance unavailable"
 end
+local capCache=setmetatable({},{__mode="k"})
 function B:BuffGroupCapabilities(b)
   if type(b)~="table" then return {} end
+  local cached=capCache[b]
+  if cached then return cached end
   local key=b.singleKey or b.key
   local assignable=(b.kind=="single" or b.kind=="blessing" or b.singleKey~=nil) and not broadcasts[key]
-  return {assignable=assignable, pair=assignable and (b.groupKey~=nil or b.singleKey~=nil),
+  cached={assignable=assignable, pair=assignable and (b.groupKey~=nil or b.singleKey~=nil),
     broadcast=broadcasts[key]==true,pet=pets[key],roles=roles[key],utility=utility[key]==true}
+  capCache[b]=cached
+  return cached
 end
 function B:IsBroadcastBuff(b) return self:BuffGroupCapabilities(b).broadcast end
 function B:BuffSupportsRole(b,role)

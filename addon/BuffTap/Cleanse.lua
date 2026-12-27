@@ -128,19 +128,20 @@ end
 local function activeAbolish(unit)
   if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return nil end
   local active={}
-  for i=1,40 do
+  for i=1,255 do
     if C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function" then
       local ok,data=pcall(C_UnitAuras.GetAuraDataByIndex,unit,i,"HELPFUL")
       if not ok then return nil end
       if not A.Public(data) then return nil end
       if data==nil then break end
       if type(data)~="table" then return nil end
+      if not A.Public(data.spellId) then return nil end
       local kind=A.Number(data.spellId) and ABOLISH_AURAS[data.spellId]
       if kind then active[kind]=true end
     elseif type(UnitBuff)=="function" then
       local ok,n,_,_,_,_,_,_,_,_,id=pcall(UnitBuff,unit,i)
       if not ok then return nil end
-      if not A.Public(n) then return nil end
+      if not A.Public(n) or not A.Public(id) then return nil end
       if n==nil then break end
       local kind=A.Number(id) and ABOLISH_AURAS[id]
       if kind then active[kind]=true end
@@ -182,7 +183,11 @@ local function usable(id)
     or not A.Public(cd.isActive) or not A.Public(cd.isOnGCD) then return false end
   local active=cd.isActive==true or cd.duration>0 and cd.startTime+cd.duration>GetTime()
   -- Do not mistake a short ability cooldown for the GCD. Maintenance waits until it ends.
-  if active then return false end
+  if active then
+    B.cooldownBlocked=true
+    if cd.duration>0 and cd.startTime+cd.duration>GetTime() then B:ConsiderWake(cd.startTime+cd.duration-GetTime()+.03) end
+    return false
+  end
   return cd.isActive==nil or cd.isActive==false
 end
 
@@ -297,6 +302,7 @@ local function tryUnit(self,unit,abilities,nearby,scope)
   local action=self:BuildCleanseAction(unit,debuff,id,abolish,nearby)
   if not action then return nil end
   action.scope=scope
+  if self.HelperSuppressed and self:HelperSuppressed(action) then return nil end
   local inRange=self:SpellRange(action)
   if inRange==false then
     if not nearby then
@@ -332,7 +338,7 @@ function B:SelectCleanse()
     and not pvpUnsafe(self,"target") and not (self.BlockReason and d.blacklistTargets~=false and self:BlockReason("target")) then
     action=tryUnit(self,"target",abilities,nil,"target")
   end
-  if not action and d.cleanseNearby==true and d.nearbyEnabled and (not self.NearbyOnMainKey or self:NearbyOnMainKey()) and (not self.NearbyRunning or self:NearbyRunning()) and not self:NearbyPauseReason() and self.nearbyUnits then
+  if not action and d.cleanseNearby==true and d.nearbyEnabled and d.nearbyBuffing~=false and (not self.NearbyOnMainKey or self:NearbyOnMainKey()) and (not self.NearbyRunning or self:NearbyRunning()) and not self:NearbyPauseReason() and self.nearbyUnits then
     for unit in pairs(self.nearbyUnits) do
       if self:NearbyCleanseAllowed(unit) then action=tryUnit(self,unit,abilities,true,"nearby"); if action then break end end
     end
@@ -421,8 +427,8 @@ local function maintenancePick(self,selector,source)
   if not action then return nil end
   if source=="revive" then action.selectedAt=GetTime() end
   self.rangeBlocked=false; self.rangeBlockedActions={}; self.rangeBlockedKeys={}
-  self.powerBlocked=false; self.manaFloorBlocked=nil; self.manaBlocked=false; self.cooldownBlocked=false
-  self.dataPending=false; self.targetDataPending=false; self.pvpBlocked=false; self.nextWakeDelay=nil
+  self.powerBlocked=false; self.manaFloorBlocked=nil; self.manaBlocked=false
+  self.dataPending=false; self.targetDataPending=false; self.pvpBlocked=false
   return action,source
 end
 -- A Nearby player's cleanse comes before their buffs in the row (rows show up to four).
@@ -516,7 +522,7 @@ local function incomingResurrection(unit)
   if incoming==false or incoming==nil then return false end
   return nil
 end
-local function reviveTargetOk(self,unit)
+local function reviveTargetOk(self,unit,scope)
   if A.Call(UnitExists,unit)~=true or A.Call(UnitIsPlayer,unit)~=true then return false end
   -- An enemy or unreadable relationship never occupies the reminder, even when range is unknown.
   if A.Call(UnitCanAssist,"player",unit)~=true then return false end
@@ -524,7 +530,8 @@ local function reviveTargetOk(self,unit)
   if A.Call(UnitIsConnected,unit)~=true then return false end
   if type(UnitIsVisible)=="function" and A.Call(UnitIsVisible,unit)~=true then return false end
   if incomingResurrection(unit)~=false then return false end
-  if self.BlockReason and self:BlockReason(unit) then return false end
+  local checkBlock=scope~="target" or (self.db and self.db.blacklistTargets~=false)
+  if checkBlock and self.BlockReason and self:BlockReason(unit) then return false end
   return not pvpUnsafe(self,unit)
 end
 function B:BuildReviveAction(unit,id,scope)
@@ -539,9 +546,10 @@ function B:BuildReviveAction(unit,id,scope)
   return action
 end
 local function tryRevive(self,unit,id,scope)
-  if not reviveTargetOk(self,unit) or not usable(id) then return nil end
+  if not reviveTargetOk(self,unit,scope) or not usable(id) then return nil end
   local action=self:BuildReviveAction(unit,id,scope)
   if not action then return nil end
+  if self.HelperSuppressed and self:HelperSuppressed(action) then return nil end
   if self:SpellRange(action)==false then
     self.reviveRangeBlocked=self.reviveRangeBlocked or {}
     if #self.reviveRangeBlocked<48 then self.reviveRangeBlocked[#self.reviveRangeBlocked+1]=action end
@@ -551,7 +559,7 @@ local function tryRevive(self,unit,id,scope)
 end
 function B:SelectRevive()
   local d=self.db
-  if not d or not d.enabled or d.reviveEnabled==false or A.Combat() then return nil end
+  if not d or not d.enabled or d.reviveEnabled~=true or A.Combat() then return nil end
   if A.Call(UnitIsDeadOrGhost,"player")~=false or self:ReminderPauseReason() then return nil end
   local casting,castErr=A.Call(UnitCastingInfo,"player")
   local channeling,chanErr=A.Call(UnitChannelInfo,"player")
@@ -572,7 +580,8 @@ function B:SelectRevive()
 end
 function B:ValidateRevive(action)
   local d=self.db
-  if not action or not d or not d.enabled or A.Combat() or d.reviveEnabled==false or self:ReminderPauseReason() then return false end
+  if not action or not d or not d.enabled or A.Combat() or d.reviveEnabled~=true or self:ReminderPauseReason() then return false end
+  if self.HelperSuppressed and self:HelperSuppressed(action) then return false end
   if not A.Text(action.targetGUID) or type(action.target)~="string" or A.Call(UnitGUID,action.target)~=action.targetGUID then return false end
   if action.scope=="group" then
     if d.reviveGroup==false or not (action.target:match("^party[1-4]$") or action.target:match("^raid%d+$")) then return false end
@@ -583,12 +592,13 @@ function B:ValidateRevive(action)
   local normal=self:ReviveSpell(false)
   local rebirth=(d.reviveRebirth==true and A.Class("player")=="DRUID") and self:ReviveSpell(true) or nil
   if not A.Number(action.id) or (action.id~=normal and action.id~=rebirth) then return false end
-  if not reviveTargetOk(self,action.target) or not usable(action.id) then return false end
+  if not reviveTargetOk(self,action.target,action.scope) or not usable(action.id) then return false end
   return self:SpellRange(action)~=false
 end
 -- Revive first by default; "Cleanse before resurrection" swaps the two. Both come before ordinary buffs.
 function B:Select()
   self.reviveRangeBlocked=nil; self.cleanseRangeBlocked=nil
+  self.nextWakeDelay=nil; self.cooldownBlocked=false
   local cleanseFirst=self.db and self.db.cleanseFirst==true
   local firstSelector,firstSource,secondSelector,secondSource
   if cleanseFirst then firstSelector,firstSource,secondSelector,secondSource=self.SelectCleanse,"cleanse",self.SelectRevive,"revive"
@@ -597,7 +607,10 @@ function B:Select()
   if action then return action,source end
   action,source=maintenancePick(self,secondSelector,secondSource)
   if action then return action,source end
+  local maintenanceWake,maintenanceBlocked=self.nextWakeDelay,self.cooldownBlocked
   local ordinary,why=baseSelect(self)
+  self:ConsiderWake(maintenanceWake)
+  self.cooldownBlocked=self.cooldownBlocked or maintenanceBlocked
   for _,candidate in ipairs(self.reviveRangeBlocked or {}) do self:AddRangeBlocked(candidate) end
   for _,candidate in ipairs(self.cleanseRangeBlocked or {}) do self:AddRangeBlocked(candidate) end
   return ordinary,why

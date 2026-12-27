@@ -34,7 +34,8 @@ function B:GroupRequestProviders()
   for i=1,math.min(count,raid and 40 or 4) do
     local unit=(raid and "raid" or "party")..i
     local guid,name,class=A.Call(UnitGUID,unit),A.Call(UnitName,unit),A.Class(unit)
-    if A.Text(guid) and A.Text(name) and A.Text(class) and A.Call(UnitIsUnit,unit,"player")==false then
+    if A.Text(guid) and A.Text(name) and A.Text(class) and A.Call(UnitIsUnit,unit,"player")==false
+      and not (self.BlockReason and self:BlockReason(unit)) then
       local entry={unit=unit,guid=guid,name=name,surname=self:NearbySurname(unit),class=class,actions={},order=0,roster=true,groupRequest=true}
       local list=self:RequestableBuffs(entry,"group")
       if list then out[#out+1]={entry=entry,buffs=list} end
