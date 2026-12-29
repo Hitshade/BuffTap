@@ -1,3 +1,25 @@
+# BuffTap 1.35.1
+
+BuffTap can now keep an eye on the reagents your class needs. Open **Supplies**, turn on **Track class reagents**, and make sure **Enable supply warnings** is on too. It’s off by default.
+
+- **Mages:** Arcane Powder, plus teleport and portal runes and Light Feathers
+- **Priests:** candles for your group Prayers, plus Light Feathers
+- **Druids:** Gift of the Wild reagents and Rebirth seeds
+- **Paladins:** Symbols of Kings and Symbols of Divinity
+- **Shamans:** Ankhs, plus Shiny Fish Scales and Fish Oil
+- **Warlocks:** Infernal Stones and Demonic Figurines, next to the existing Soul Shard switch
+- **Rogues:** Flash Powder and Blinding Powder
+
+You’ll see the reagents for spells you’ve learned. When BuffTap can use a lower group buff rank with a different reagent, you can track both items. For example, Prayer of Fortitude can have separate rows for Holy and Sacred Candles. Common reagents start ticked and you can opt into the others. Anything you already track by hand keeps its own row.
+
+If you have the **Reagent Economy** perk, the reagents it covers show **Not needed** and never warn you. Supplies refreshes that status when your talents change. Soul Shards, Light Feathers, Shiny Fish Scales, Fish Oil and Blinding Powder don’t appear to be covered, so those can still warn if you track them.
+
+**Hunters:** Only a left-click can feed your pet through the reminder. If a refused feed leaves the targeting cursor open, press **Escape** to clear it. Pet food stock shows as unknown while bag data is unreadable, so you won’t get a false low-stock warning.
+
+**Warlocks:** BuffTap no longer reminds you about a missing Firestone or Spellstone when you have no Soul Shards to make one. The reminder comes back once you pick up a shard. Thanks, **Optix**, for reporting it!
+
+Two more Warlock fixes: the reminder to create a weapon stone no longer turns into an “out of stock” icon while you’re walking or your bags are full, and BuffTap waits for your Soulstone cooldown before suggesting you create another one.
+
 # BuffTap 1.35.0
 
 On your Hunter, open **My buffs → Pet and tracking** and enable **Remind me to feed my pet**. Turn on **Auto-select pet food** to let BuffTap pick ordinary food from your bags based on your pet’s diet and level. It uses the cheapest food that still gives your pet the full benefit and finishes small stacks first. Hover the reminder to see what it picked, then click to feed. If there’s no suitable food, you’ll still get the reminder.

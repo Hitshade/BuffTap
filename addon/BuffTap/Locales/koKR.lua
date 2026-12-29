@@ -4,6 +4,12 @@
 local _,B=...
 local function load()
 B.Locales["koKR"]={
+  ["Pet feeding left the targeting cursor open. Press Escape to clear it."]="먹이 주기 후 대상 지정 커서가 남아 있습니다. Esc 키를 눌러 취소하세요.",
+  ["Track class reagents"]="직업 재료 추적",
+  ["Lists the reagents your spells use, each with its own warning level. Rows covered by the Reagent Economy perk never warn."]="주문에 쓰이는 재료를 각각의 알림 기준과 함께 표시합니다. '재료 경제학' 특전이 적용되는 줄은 알리지 않습니다.",
+  ["Turn off Track class reagents to remove this row."]="이 줄을 없애려면 '직업 재료 추적'을(를) 끄세요.",
+  ["Used by: %s."]="사용 주문: %s.",
+  ["Not needed with %s."]="%s(으)로 필요 없음.",
   ["Ammo and pet food stock warnings are on Supplies."]="탄약과 야수 먹이 재고 알림은 보급품 페이지에 있습니다.",
   ["Open Supplies"]="보급품 열기",
   ["Track Soul Shards"]="영혼의 조각 추적",
@@ -1608,7 +1614,7 @@ B.Locales["koKR"]={
   ["Supplies reminder: drag to move"]="보급품 알림: 드래그하여 이동",
   ["Supplies: turn on Track Soul Shards and choose a low-stock minimum. You can also track your chosen consumables. Stock warnings do not create or use shards."]="보급품: '영혼의 조각 추적'을(를) 켜고 최소 수량을 정하세요. 선택한 소모품도 추적할 수 있습니다. 재고 알림은 조각을 만들거나 사용하지 않습니다.",
   ["Supplies: turn on Track ammo and pet food to follow what you use, then choose low-stock minimums. You can still add other arrows or bullets from your bags. BuffTap only warns; it never buys or uses ammo."]="보급품: '탄약과 야수 먹이 추적'을(를) 켜서 사용하는 물품을 추적하고 최소 수량을 정하세요. 가방에서 다른 화살이나 탄환을 추가할 수도 있습니다. BuffTap은 알리기만 하며 탄약을 구매하거나 사용하지 않습니다.",
-  ["Supplies: add your group-buff reagents from your bags and choose a low-stock minimum. Your chosen consumables and compatible weapon supplies can be tracked too."]="보급품: 가방에서 광역 강화 재료를 추가하고 재고 부족 최소 수량을 설정하세요. 선택한 소비용품과 호환되는 무기 보급품도 추적할 수 있습니다.",
+  ["Supplies: turn on Track class reagents to follow the reagents your spells use, then choose low-stock minimums. Your chosen consumables and weapon supplies can be tracked too."]="보급품: '직업 재료 추적'을(를) 켜서 주문에 쓰이는 재료를 추적하고 최소 수량을 정하세요. 선택한 소비용품과 무기 보급품도 추적할 수 있습니다.",
   ["Supplies: track chosen consumables, weapon supplies or any item from your bags. Choose your own low-stock minimums. These are stock warnings, not automatic item use."]="보급품: 가방에 있는 소비용품, 무기 보급품 또는 원하는 아이템을 추적하고 재고 부족 최소 수량을 설정하세요. 재고 경고 전용이며 아이템을 자동으로 사용하지 않습니다.",
   ["Supply check: %s"]="보급품 확인: %s",
   ["Supply check: inventory is not ready or readable yet."]="보급품 확인: 소지품이 아직 준비되지 않았거나 읽을 수 없습니다.",

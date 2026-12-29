@@ -531,6 +531,19 @@ function B:SoulstoneCoverage(units,mineOnly)
   end
   return false
 end
+-- A new Soulstone shares the cooldown of the last one used. The client may not
+-- report it for a stone you do not carry, so your own use is remembered too.
+local SOULSTONE_COOLDOWN=1800
+function B:SoulstoneCooldownLeft(itemID)
+  local now=GetTime()
+  local ready=self.soulstoneReadyAt or 0
+  local fn=C_Item and C_Item.GetItemCooldown
+  if type(fn)=="function" then
+    local ok,start,duration=pcall(fn,itemID)
+    if ok and A.Number(start) and A.Number(duration) and duration>0 then ready=math.max(ready,start+duration) end
+  end
+  return math.max(0,ready-now)
+end
 function B:SoulstoneCandidate()
   if not self:ReadinessEnabled("soulstone") then return nil,"Soulstone helper off" end
   local units,rosterReason=soulstoneUnits()
@@ -547,6 +560,8 @@ function B:SoulstoneCandidate()
       if A.Known(entry[1]) then
         local info=self:ConsumableItemInfo(entry[2])
         if not info.loaded or info.spellID~=soulstones[entry[2]] then return nil,"Soulstone output metadata unavailable or changed" end
+        local left=self:SoulstoneCooldownLeft(entry[2])
+        if left>0 then self:ConsiderWake(left+.05); return nil,"Soulstone on cooldown" end
         return self:ReadinessSpell("soulstone",entry[1],"create a Soulstone; BuffTap then offers to place it")
       end
     end
@@ -588,6 +603,11 @@ function B:SoulstoneCandidate()
   result.target=target; result.targetGUID=A.Call(UnitGUID,target)
   result.targetName=target=="player" and "Soulstone • self" or "Soulstone • "..name
   return result
+end
+function B:CanCreateWeaponStone(choice)
+  if not self:ReadinessEnabled("weaponstone") then return false end
+  for _,entry in ipairs(stoneCreation[choice.key] or {}) do if A.Known(entry[1]) then return true end end
+  return false
 end
 -- Create the preferred Firestone/Spellstone when the main hand needs it and
 -- none is carried. Applying the created stone stays with the weapon reminder.
@@ -807,7 +827,8 @@ local function findAutoFood(self,guid)
     if not A.Number(count) then incomplete=true
     else
       for slot=1,count do
-        local id=A.Call(C_Container.GetContainerItemID,bag,slot)
+        local id,err=A.Call(C_Container and C_Container.GetContainerItemID,bag,slot)
+        if err or (id~=nil and not A.Number(id)) then incomplete=true end
         local tier=autoFoodTier(id,level)
         if tier and (not choice.tier or tier.level<=choice.tier) then
           local ready,stack=feedSlotMatches(id,bag,slot)
@@ -850,7 +871,8 @@ function B:PetFoodSupply()
     if not A.Number(count) then unknown=true
     else
       for slot=1,count do
-        local id=A.Call(C_Container.GetContainerItemID,bag,slot)
+        local id,err=A.Call(C_Container and C_Container.GetContainerItemID,bag,slot)
+        if err or (id~=nil and not A.Number(id)) then unknown=true end
         local tier=autoFoodTier(id,level)
         if tier and not seen[id] then
           seen[id]=true
@@ -890,8 +912,8 @@ function B:ClearPetFeedClick()
   button:Hide()
   button:SetAttribute("type1",nil)
   button:SetAttribute("spell",nil)
-  button:SetAttribute("target-bag",nil)
-  button:SetAttribute("target-slot",nil)
+  button:SetAttribute("target-bag1",nil)
+  button:SetAttribute("target-slot1",nil)
   button.foodID=nil; button.petGUID=nil; button.autoFood=nil
 end
 
@@ -909,7 +931,7 @@ local function petFeedClickValid(self,button)
     or button:GetAttribute("type1")~="spell" or button:GetAttribute("spell")~=FEED_PET
     or A.Call(UnitGUID,"pet")~=button.petGUID or not self:PetAcceptsFood(button.foodID)
     or A.Call(SpellIsTargeting)~=false or A.Call(IsModifierKeyDown)==true or not feedSpellReady() then return false end
-  local bag,slot=button:GetAttribute("target-bag"),button:GetAttribute("target-slot")
+  local bag,slot=button:GetAttribute("target-bag1"),button:GetAttribute("target-slot1")
   if not A.Number(bag) or not A.Number(slot) or not feedSlotMatches(button.foodID,bag,slot) then return false end
   self:InvalidateAura("pet")
   return self:ReadinessCandidate("petFeed")~=nil
@@ -939,7 +961,9 @@ local function createPetFeedButton(self)
     GameTooltip:Show()
   end)
   button:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  local attempted=false
   button:SetScript("PreClick",function(_,mouse,down)
+    attempted=false
     if mouse~="LeftButton" or down==true or A.Combat() then return end
     local ok,valid=pcall(petFeedClickValid,self,button)
     if not ok or not valid then
@@ -950,12 +974,24 @@ local function createPetFeedButton(self)
     -- Set the guard before the secure click, including clients that deliver
     -- spell success before PostClick. An unconfirmed attempt expires quickly.
     self.petFeedConfirmation={guid=button.petGUID,untilAt=GetTime()+SETTLE}
+    attempted=true
     self:ScheduleReadinessWake()
   end)
   button:SetScript("PostClick",function(_,mouse,down)
     if down==true or A.Combat() then return end
     if mouse=="RightButton" and self:HelperEnabled("helperDismiss") then self:DismissHelper(self.action); return end
-    if mouse~="LeftButton" or not button.foodID then return end
+    if mouse~="LeftButton" or not attempted then return end
+    attempted=false
+    -- Starting Feed Pet can leave an item cursor when the client refuses the
+    -- slot. Only explain how to clear a cursor opened by this validated click.
+    -- SpellStopTargeting is protected, so let the player cancel it with Escape.
+    if A.Call(SpellIsTargeting)==true then
+      self.Print(self:Text("Pet feeding left the targeting cursor open. Press Escape to clear it."))
+      if self.petFeedConfirmation and not self.petFeedConfirmation.succeeded then
+        self.petFeedConfirmation=nil
+        self:ScheduleReadinessWake()
+      end
+    end
     self:ClearPetFeedClick()
     self:RequestRefresh("pet feeding click",0)
   end)
@@ -995,7 +1031,7 @@ function B:UpdatePetFeedClick(action)
   local button=self.petFeedButton
   if button and button.foodID==id and button.petGUID==guid and button.autoFood==auto and button:GetAttribute("type1")=="spell"
     and button:GetAttribute("state-safety")=="ready" then
-    local armedBag,armedSlot=button:GetAttribute("target-bag"),button:GetAttribute("target-slot")
+    local armedBag,armedSlot=button:GetAttribute("target-bag1"),button:GetAttribute("target-slot1")
     if auto and armedBag==bag and armedSlot==slot or not auto and feedSlotMatches(id,armedBag,armedSlot) then return end
   end
   self:ClearPetFeedClick()
@@ -1005,8 +1041,10 @@ function B:UpdatePetFeedClick(action)
   if not button.safetyInstalled or button:GetAttribute("state-safety")~="ready" then return end
   button.foodID=id; button.petGUID=guid; button.foodName=name; button.autoFood=auto
   button:SetAttribute("spell",FEED_PET)
-  button:SetAttribute("target-bag",bag)
-  button:SetAttribute("target-slot",slot)
+  -- The template resolves item targets even on clicks with no action type.
+  -- Give the exact target only to the same left button that casts Feed Pet.
+  button:SetAttribute("target-bag1",bag)
+  button:SetAttribute("target-slot1",slot)
   button:SetAttribute("type1","spell")
   button:Show()
 end
@@ -1084,6 +1122,9 @@ function B:AfterReadinessClick(action,down)
   self:ScheduleReadinessWake()
 end
 function B:ReadinessEvent(event,unit,castGUID,spellID)
+  if event=="UNIT_SPELLCAST_SUCCEEDED" and A.Text(unit) and unit=="player" and A.Number(spellID) and soulAuras[spellID] then
+    self.soulstoneReadyAt=GetTime()+SOULSTONE_COOLDOWN
+  end
   local feeding=self:ReadinessEnabled("petFeed")
   local pets=self:ReadinessEnabled("pet") or feeding
   local hs=self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone")

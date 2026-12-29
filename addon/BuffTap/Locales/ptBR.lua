@@ -4,6 +4,12 @@
 local _,B=...
 local function load()
 B.Locales["ptBR"]={
+  ["Pet feeding left the targeting cursor open. Press Escape to clear it."]="O cursor de seleção ficou ativo após a tentativa de alimentar o ajudante. Pressione Esc para cancelar.",
+  ["Track class reagents"]="Monitorar reagentes de classe",
+  ["Lists the reagents your spells use, each with its own warning level. Rows covered by the Reagent Economy perk never warn."]="Lista os reagentes usados pelos seus feitiços, cada um com seu próprio aviso. Linhas cobertas pela vantagem Economia de Reagentes nunca avisam.",
+  ["Turn off Track class reagents to remove this row."]="Desative \"Monitorar reagentes de classe\" para remover esta linha.",
+  ["Used by: %s."]="Usado por: %s.",
+  ["Not needed with %s."]="Não é necessário com %s.",
   ["Ammo and pet food stock warnings are on Supplies."]="Os avisos de munição e comida do ajudante ficam em Suprimentos.",
   ["Open Supplies"]="Abrir Suprimentos",
   ["Track Soul Shards"]="Monitorar Fragmentos de Alma",
@@ -1608,7 +1614,7 @@ B.Locales["ptBR"]={
   ["Supplies reminder: drag to move"]="Lembrete de suprimentos: arraste para mover",
   ["Supplies: turn on Track Soul Shards and choose a low-stock minimum. You can also track your chosen consumables. Stock warnings do not create or use shards."]="Suprimentos: ative \"Monitorar Fragmentos de Alma\" e escolha um estoque mínimo. Você também pode monitorar os consumíveis escolhidos. Os avisos não criam nem usam fragmentos.",
   ["Supplies: turn on Track ammo and pet food to follow what you use, then choose low-stock minimums. You can still add other arrows or bullets from your bags. BuffTap only warns; it never buys or uses ammo."]="Suprimentos: ative \"Monitorar munição e comida do ajudante\" para acompanhar o que você usa e escolha os estoques mínimos. Você também pode adicionar outras flechas ou balas das bolsas. O BuffTap só avisa; nunca compra nem usa munição.",
-  ["Supplies: add your group-buff reagents from your bags and choose a low-stock minimum. Your chosen consumables and compatible weapon supplies can be tracked too."]="Suprimentos: adicione os reagentes de benefícios de grupo das bolsas e escolha um estoque mínimo. Você também pode acompanhar seus consumíveis e suprimentos de arma compatíveis.",
+  ["Supplies: turn on Track class reagents to follow the reagents your spells use, then choose low-stock minimums. Your chosen consumables and weapon supplies can be tracked too."]="Suprimentos: ative \"Monitorar reagentes de classe\" para acompanhar os reagentes dos seus feitiços e escolha os estoques mínimos. Você também pode monitorar seus consumíveis e suprimentos de arma.",
   ["Supplies: track chosen consumables, weapon supplies or any item from your bags. Choose your own low-stock minimums. These are stock warnings, not automatic item use."]="Suprimentos: acompanhe consumíveis escolhidos, suprimentos de arma ou qualquer item das bolsas. Defina seus estoques mínimos. Estes avisos não usam itens automaticamente.",
   ["Supply check: %s"]="Verificação de suprimentos: %s",
   ["Supply check: inventory is not ready or readable yet."]="Verificação de suprimentos: inventário ainda não está pronto ou legível.",

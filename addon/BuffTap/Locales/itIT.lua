@@ -4,6 +4,12 @@
 local _,B=...
 local function load()
 B.Locales["itIT"]={
+  ["Pet feeding left the targeting cursor open. Press Escape to clear it."]="Il cursore di puntamento è rimasto attivo dopo il tentativo di nutrire la mascotte. Premi Esc per annullarlo.",
+  ["Track class reagents"]="Segui i reagenti di classe",
+  ["Lists the reagents your spells use, each with its own warning level. Rows covered by the Reagent Economy perk never warn."]="Elenca i reagenti usati dai tuoi incantesimi, ognuno con la propria soglia. Le righe coperte dal vantaggio Reagent Economy non avvisano mai.",
+  ["Turn off Track class reagents to remove this row."]="Disattiva \"Segui i reagenti di classe\" per rimuovere questa riga.",
+  ["Used by: %s."]="Usato da: %s.",
+  ["Not needed with %s."]="Non necessario con %s.",
   ["Ammo and pet food stock warnings are on Supplies."]="Gli avvisi su munizioni e cibo della mascotte sono in Scorte.",
   ["Open Supplies"]="Apri Scorte",
   ["Track Soul Shards"]="Segui i Frammenti d'Anima",
@@ -1608,7 +1614,7 @@ B.Locales["itIT"]={
   ["Supplies reminder: drag to move"]="Avviso scorte: trascina per spostare",
   ["Supplies: turn on Track Soul Shards and choose a low-stock minimum. You can also track your chosen consumables. Stock warnings do not create or use shards."]="Scorte: attiva \"Segui i Frammenti d'Anima\" e scegli una scorta minima. Puoi anche seguire i consumabili scelti. Gli avvisi non creano né usano frammenti.",
   ["Supplies: turn on Track ammo and pet food to follow what you use, then choose low-stock minimums. You can still add other arrows or bullets from your bags. BuffTap only warns; it never buys or uses ammo."]="Scorte: attiva \"Segui munizioni e cibo della mascotte\" per seguire ciò che usi, poi scegli le scorte minime. Puoi anche aggiungere altre frecce o proiettili dalle borse. BuffTap avvisa soltanto; non compra né usa mai munizioni.",
-  ["Supplies: add your group-buff reagents from your bags and choose a low-stock minimum. Your chosen consumables and compatible weapon supplies can be tracked too."]="Scorte: aggiungi i reagenti dei potenziamenti di gruppo dalle borse e scegli un minimo per scorte basse. Anche i consumabili scelti e le scorte armi compatibili possono essere tracciati.",
+  ["Supplies: turn on Track class reagents to follow the reagents your spells use, then choose low-stock minimums. Your chosen consumables and weapon supplies can be tracked too."]="Scorte: attiva \"Segui i reagenti di classe\" per seguire i reagenti dei tuoi incantesimi, poi scegli le scorte minime. Puoi seguire anche i consumabili scelti e le scorte per le armi.",
   ["Supplies: track chosen consumables, weapon supplies or any item from your bags. Choose your own low-stock minimums. These are stock warnings, not automatic item use."]="Scorte: traccia consumabili scelti, scorte per armi o qualsiasi oggetto dalle borse. Scegli i tuoi minimi per scorte basse. Sono avvisi sulle scorte, non un uso automatico degli oggetti.",
   ["Supply check: %s"]="Controllo scorte: %s",
   ["Supply check: inventory is not ready or readable yet."]="Controllo scorte: inventario non ancora pronto o leggibile.",

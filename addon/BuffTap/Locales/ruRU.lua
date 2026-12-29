@@ -4,6 +4,12 @@
 local _,B=...
 local function load()
 B.Locales["ruRU"]={
+  ["Pet feeding left the targeting cursor open. Press Escape to clear it."]="После попытки покормить питомца курсор выбора цели остался активен. Нажмите Esc, чтобы отменить выбор.",
+  ["Track class reagents"]="Следить за реагентами класса",
+  ["Lists the reagents your spells use, each with its own warning level. Rows covered by the Reagent Economy perk never warn."]="Показывает реагенты ваших заклинаний, у каждого свой порог. Строки, которые покрывает «Экономия реагентов», никогда не предупреждают.",
+  ["Turn off Track class reagents to remove this row."]="Отключите «Следить за реагентами класса», чтобы убрать эту строку.",
+  ["Used by: %s."]="Используется: %s.",
+  ["Not needed with %s."]="Не требуется: действует «%s».",
   ["Ammo and pet food stock warnings are on Supplies."]="Предупреждения о боеприпасах и корме находятся на вкладке «Припасы».",
   ["Open Supplies"]="Открыть «Припасы»",
   ["Track Soul Shards"]="Следить за осколками души",
@@ -1608,7 +1614,7 @@ B.Locales["ruRU"]={
   ["Supplies reminder: drag to move"]="Напоминание о припасах: перетащите для перемещения",
   ["Supplies: turn on Track Soul Shards and choose a low-stock minimum. You can also track your chosen consumables. Stock warnings do not create or use shards."]="Припасы: включите «Следить за осколками души» и задайте минимальный запас. Можно следить и за выбранными расходуемыми предметами. Предупреждения не создают и не тратят осколки.",
   ["Supplies: turn on Track ammo and pet food to follow what you use, then choose low-stock minimums. You can still add other arrows or bullets from your bags. BuffTap only warns; it never buys or uses ammo."]="Припасы: включите «Следить за боеприпасами и кормом», чтобы следить за расходом, и задайте минимальные запасы. Можно добавить и другие стрелы или пули из сумок. BuffTap только предупреждает: он не покупает и не тратит боеприпасы.",
-  ["Supplies: add your group-buff reagents from your bags and choose a low-stock minimum. Your chosen consumables and compatible weapon supplies can be tracked too."]="Припасы: добавьте реагенты для групповых бафов из сумок и выберите порог малого запаса. Можно также отслеживать выбранные расходники и совместимые припасы для оружия.",
+  ["Supplies: turn on Track class reagents to follow the reagents your spells use, then choose low-stock minimums. Your chosen consumables and weapon supplies can be tracked too."]="Припасы: включите «Следить за реагентами класса», чтобы отслеживать реагенты ваших заклинаний, и задайте минимальный запас. Можно следить и за расходуемыми предметами и припасами для оружия.",
   ["Supplies: track chosen consumables, weapon supplies or any item from your bags. Choose your own low-stock minimums. These are stock warnings, not automatic item use."]="Припасы: отслеживайте выбранные расходники, припасы для оружия или любой предмет из сумок. Задайте собственные пороги малого запаса. Это только предупреждения о запасах, а не автоиспользование.",
   ["Supply check: %s"]="Проверка припасов: %s",
   ["Supply check: inventory is not ready or readable yet."]="Проверка припасов: инвентарь еще не готов или недоступен для чтения.",

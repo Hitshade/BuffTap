@@ -419,7 +419,7 @@ end
 function B:OnboardingSupplyHint(class)
   if class=="HUNTER" then return "Supplies: turn on Track ammo and pet food to follow what you use, then choose low-stock minimums. You can still add other arrows or bullets from your bags. BuffTap only warns; it never buys or uses ammo." end
   if class=="WARLOCK" then return "Supplies: turn on Track Soul Shards and choose a low-stock minimum. You can also track your chosen consumables. Stock warnings do not create or use shards." end
-  if class=="MAGE" or class=="PRIEST" or class=="DRUID" or class=="PALADIN" then return "Supplies: add your group-buff reagents from your bags and choose a low-stock minimum. Your chosen consumables and compatible weapon supplies can be tracked too." end
+  if class=="MAGE" or class=="PRIEST" or class=="DRUID" or class=="PALADIN" or class=="SHAMAN" or class=="ROGUE" then return "Supplies: turn on Track class reagents to follow the reagents your spells use, then choose low-stock minimums. Your chosen consumables and weapon supplies can be tracked too." end
   return "Supplies: track chosen consumables, weapon supplies or any item from your bags. Choose your own low-stock minimums. These are stock warnings, not automatic item use."
 end
 

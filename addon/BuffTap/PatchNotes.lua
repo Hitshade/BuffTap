@@ -2,6 +2,14 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.35.1",title="Class reagents and pet feeding fixes",items={
+  "Turn on Track class reagents on the Supplies page for low-stock warnings on Arcane Powder, candles, Ankhs, Flash Powder and other reagents your spells use. It starts off and only warns while supply warnings are on.",
+  "Have the Reagent Economy perk? Reagents it covers show Not needed and never warn.",
+  "Common reagents start ticked. Tick the others, like teleport runes and Light Feathers, if you want them.",
+  "Supplies can track both reagents when different ranks of a group buff use different items. Perk status refreshes when your talents change.",
+  "Right-clicking the pet feeding reminder only dismisses it. If the game leaves the targeting cursor open after a feeding attempt, BuffTap tells you how to clear it. Unreadable bag slots no longer cause false pet food warnings.",
+  "Warlocks with no Soul Shards are no longer reminded about a missing Firestone or Spellstone. Thanks, Optix!",
+  "Create Soulstone reminders wait for your Soulstone cooldown, and weapon stone reminders no longer switch to an out-of-stock icon while you walk."}},
  {version="1.35.0",title="Hunter pet care and smarter Supplies",items={
   "Hunters can turn on Remind me to feed my pet under My buffs > Pet and tracking. The reminder waits while your pet is eating.",
   "Turn on Auto-select pet food to use the cheapest ordinary food that suits your pet, smallest stack first. Buff food is skipped. Food you place in Drag pet food here takes priority.",
@@ -39,9 +47,6 @@ B.PatchNotes={
  {version="1.34.8",title="Rumsey Rum and Utility categories",items={
   "Find Rumsey Rum Light, Dark, and Black Label under Consumables > Utility > Choose > Alcohol. Thanks, Drakamas, for the suggestion!",
   "Expand the new Utility categories to browse. Choose one Alcohol buff and one Blasted Lands buff per setup."}},
- {version="1.34.7",title="Stat scroll reminders",items={
-  "Find stat scrolls under Consumables > Utility > Choose. Expand Scrolls and tick the rank you carry.",
-  "Scroll reminders wait while a stronger scroll or a known overlapping buff is active."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

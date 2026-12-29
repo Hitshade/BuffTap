@@ -1,9 +1,65 @@
 ## Active Baton
-- **Active owner:** Hitshade for live checks | **Base / Target:** `v1.35.0` (`8726a54`)
-- **Current goal:** 1.35.0 is installed locally and public on GitHub and CurseForge. Live checks listed below remain pending.
-- **Latest artifact:** `_releases/BuffTap-1.35.0.zip`, SHA-256 `b162a8c22db8493ca07283588fe6c111a0bd39abdf80dfa0d708067fbee70f6a`.
+- **Active owner:** Codex for authorized publication | **Next owner:** Hitshade
+- **Base / Target:** `v1.35.0` (`8726a54`, HEAD `9ce2b23`) plus owner-approved `1.35.1-beta1` / stable `1.35.1`
+- **Current goal:** Run the full suite on stable source. If it passes, publish the corrected package to GitHub and CurseForge, then reply to Optix.
+- **Latest artifact:** `_releases/BuffTap-1.35.1.zip`, SHA-256 `4a539793e1912c0d1c1883785e8ec7a525e0465efe2b0740b9970de5270b7e92`.
 - **Do NOT touch:** Situational/Prepare, custom consumables, and unrelated edits in `CLAUDE.md`. Natural flask tooltip remains deferred pending live location verification.
-- **Latest support:** Posted and verified the [reply to tovrin](https://www.curseforge.com/wow/addons/bufftap/comments) on their Hunter pet-feeding request after 1.35.0 became public.
+- **Latest support:** Verified reply to tovrin on 1.35.0. The Optix thread still awaits owner approval.
+
+## 1.35.1 Stable promotion (Codex)
+
+- Owner approved the local beta in game and authorized publication contingent on the full suite, followed by a CurseForge reply thanking Optix. The stable promotion changes only version and release-note identity. Owner feedback did not specify individual native edge cases.
+- Rechecked GitHub issues (nine returned, all closed, no new blocker) and verified Optix's unanswered CurseForge report. Preserved the older candidate ZIP, receipts and suite log in `_releases/archive/1.35.1-superseded-candidate/`.
+- Final stable source passed all 5,090 mocked Lua 5.1 scenarios with zero failures. Log `docs/reviews/1.35.1-full-suite.txt`. Only the result line in the changelog was updated after the run.
+- Built `_releases/BuffTap-1.35.1.zip`, 169 files, 8,378,868 bytes, SHA-256 `4a539793e1912c0d1c1883785e8ec7a525e0465efe2b0740b9970de5270b7e92`. All contents match the checkout. Preflight compiled 66 Lua files and the 11-client-locale audit passed. Receipt `_releases/receipts/BuffTap-1.35.1-build.json`.
+
+## 1.35.1-beta1 Hunter and reagent review fixes (Codex)
+
+- Left-click now owns both secure feeding targets. Right-click only dismisses. A cursor left by a validated feed gets Escape guidance, with no protected cancellation call. Partial bag-slot reads keep pet food stock unknown and prevent Auto from caching a partial choice.
+- Supplies tracks distinct reagents from known ranks by item ID, merges shared items and migrates prior candidate settings when the original rank is readable. Talent, trait and player spec events refresh covered warnings. Cold or unreadable book data retries on a bounded timer. GitHub query returned nine closed issues, none relevant.
+- Live checks pending: successful native feed, right-click while an item cursor is active, and recovery from a refused feed. Verify reagent rows and when perk or spec changes refresh them. The full suite is still required on final source before publication.
+- Focused mocked Lua 5.1 checks passed 1,368 distinct scenarios with zero failures. Log `docs/reviews/1.35.1-beta1-focused.txt`. Nine locale files and 66 TOC Lua files passed preflight.
+- ZIP `_releases/betas/BuffTap-1.35.1-beta1.zip`, 169 files, 8,378,924 bytes, SHA-256 `a9fbe725f1f49860d5a7a7dad7076914f0fe1344bc5c6f39ae7361591c476c54`. Build receipt `_releases/betas/BuffTap-1.35.1-beta1-receipt.json`.
+- Installed `1.35.1-beta1` over the prior local candidate in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`. Verified version and all 169 files. Backup `_releases/betas/installed-before-1.35.1-beta1-20261229-040112.zip`. Install receipt `_releases/betas/BuffTap-1.35.1-beta1-installed.json`. WTF and SavedVariables were untouched.
+
+## 1.35.0 and 1.35.1 independent review (Codex)
+
+- Publish after fixes. Both builds need feeding targets scoped to left-click and safe recovery from a refused feed, plus unknown stock on failed bag-slot reads. 1.35.1 also needs coverage for distinct lower-rank reagents and perk invalidation on trait/spec changes. Optix's zero-shard case is fixed in the mock.
+- Both patches match source exactly. ZIPs verified. Focused mocked Lua 5.1 checks: 1,049 passed, zero failures. Locale audit passed. No live verification or release actions. Report `_briefs/028-1.35.0-1.35.1-codex-review.md`.
+
+## 1.35.1 Superseded candidate build (Claude, 2026-12-29)
+
+- Owner chose 1.35.1 instead of 1.36.0. Same code as 1.36.0-beta2; only the version and notes changed.
+- Full mocked Lua 5.1 release suite on the superseded candidate: 5,083 checks passed, zero failures. Archived log `_releases/archive/1.35.1-superseded-candidate/1.35.1-full-suite.txt`.
+- Package: `_releases/BuffTap-1.35.1.zip`, 169 files, 8,371,980 bytes, SHA-256 `808d715dec1e9323ac5e2d11d1aba5eaff06033ceca159ceeea97d902c0805e2`. Installed over 1.36.0-beta2, all files byte-verified. Backup `_releases/betas/installed-before-1.35.1-20261229-033539.zip`. Receipts: `_releases/receipts/BuffTap-1.35.1-build.json`, `_releases/receipts/BuffTap-1.35.1-installed.json`, `_releases/receipts/BuffTap-1.35.1.zip.sha256`. WTF and SavedVariables were not touched. Not committed or published.
+- GitHub issues checked 2026-12-29: 16 items, none open.
+- This ZIP predates the independent review fixes. Do not publish it. After owner acceptance, run the full suite and package a new stable ZIP from the corrected source. Keep the reply to **Optix** on hold until authorized.
+
+## 1.36.0-beta2 Warlock stone follow-up (Claude, 2026-12-29)
+
+- Owner approved fixing both quirks listed under beta1. The out-of-stock weapon stone icon no longer replaces a paused create reminder (`CanCreateWeaponStone`), and Create Soulstone waits for the Soulstone cooldown (`SoulstoneCooldownLeft`, plus a session memory of your own use). Files: `WeaponCoatings.lua`, `Readiness.lua`, `tests/test_warlock_stones.py`.
+- Trade-off: with full bags the weapon stone reminder is now silent, like Healthstone and Soulstone.
+- Tests (mocked Lua 5.1, focused only): 1,540 distinct checks passed, zero failures. Log `docs/reviews/1.36.0-beta2-focused.txt` (git-ignored). Full release suite not run.
+- Package: `_releases/betas/BuffTap-1.36.0-beta2.zip`, 169 files, 8,372,029 bytes, SHA-256 `6ffddd520d64cd035c4bfa0c5925aadaa3a62a64c78b60b6d53e4b85d5f7a453`. Installed over beta1, all files byte-verified. Backup `_releases/betas/installed-before-1.36.0-beta2-20261229-031742.zip`, receipts `BuffTap-1.36.0-beta2-receipt.json` and `-installed.json` beside the ZIP. WTF and SavedVariables were not touched. Not committed or published.
+- Live checks: everything under beta1, plus walking with shards and no weapon stone, and whether the client reports a Soulstone cooldown for a stone you do not carry.
+- Next: owner live test, then the full suite and a final build. Reply to Optix only after a public release and with owner approval.
+
+## 1.36.0-beta1 Class reagents and Warlock stones (Claude, 2026-12-29)
+
+- **Track class reagents** on Supplies for seven classes, off by default, never enables supply warnings. Covered rows read Not needed with Reagent Economy (`1225503`). Research: `_briefs/026-reagent-economy-coverage.md`. Files: `Supplies.lua`, `Options.lua`, `Engine.lua`, `Profiles.lua`, `SettingsFinder.lua`, `Onboarding.lua`, nine locales.
+- **Optix's Spellstone report was real.** Our earlier note was wrong: the create reminder paused at zero shards, but `WeaponActionFor` then showed a manual out-of-stock icon with the alert, and Skip when I have none excluded Warlock stones. Fixed for Firestone and Spellstone. Healthstone and Soulstone were already quiet at zero shards.
+- Found here, fixed in beta2: (1) with shards but no weapon stone, the create icon swaps to the out-of-stock icon while walking or with full bags; no extra sound in the mock. (2) Create Soulstone can be offered while the Soulstone item is still on its 30 minute cooldown, spending a shard on a stone that cannot be used yet.
+- Tests (mocked Lua 5.1, focused only): 1,535 distinct checks passed, zero failures. Log `docs/reviews/1.36.0-beta1-focused.txt` (git-ignored). Full release suite not run.
+- GitHub issues checked 2026-12-29: 16 items, none open, nothing newer than 2026-12-14.
+- Package: 169 files, 8,371,243 bytes, SHA-256 `54d1cab1338bfc8d4e69ddbd0cec46ffa1b2ad9da5d97842d7c9cf86aa886a94`. Installed over 1.35.0, all 169 files byte-verified. Backup `_releases/betas/installed-before-1.36.0-beta1-20261229-031354.zip`, receipts `BuffTap-1.36.0-beta1-receipt.json` and `-installed.json` beside the ZIP. WTF and SavedVariables were not touched. Not committed or published.
+- Live checks: rows and warnings on a reagent class, Not needed with the perk, warnings without it, the two Warlock switches, no Spellstone icon at zero shards, and whether Slow Fall, Levitate, Water Breathing, Water Walking or Blind still need their item with the perk.
+
+## Competitor and zone gear research (Claude, 2026-12-29)
+
+- Research only at `9ce2b23`, no code, test, build, install or publication change. Report: `_briefs/025-1.35.0-competitor-and-zone-gear-research.md`.
+- Recommends place-based reminders, starting with the Argent Dawn trinket (put on in the Plaguelands, Stratholme and Scholomance, take off elsewhere, click only). **Owner decision:** not now, too small on its own. Moved to the Situational backburner. Custom consumables stay on hold.
+- CurseForge comment from **Optix** on Spellstones: see 1.36.0-beta1. Still unanswered.
+- To check live: whether reminders show on flight paths. BuffTap has no `UnitOnTaxi` check.
 
 ## 1.35.0 Final build and self-review (Claude)
 
@@ -26,39 +82,6 @@
 - Published [CurseForge file 10698717](https://www.curseforge.com/wow/addons/bufftap/files/10698717) as Release for Forever 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Verified Approved in the dashboard and release notes on the public page. CDN ZIP matched the existing SHA-256. Receipt `_releases/receipts/BuffTap-1.35.0-curseforge.json`.
 - Posted and verified Hitshade's reply under tovrin's pet-feeding request, thanking them for both suggestions and pointing to My buffs > Pet and tracking > Remind me to feed my pet. The reply explains that Auto-select pet food starts off, that a player can choose a specific food, and that lock/unlock search finds Move reminders. No claim of in-game testing was made.
 
-## 1.35.0-beta1 Promotion from 1.34.16-beta9 (Claude)
-
-- Owner approved the move to 1.35. Runtime code is the same as `1.34.16-beta9` apart from the version. All 1.34.16 beta notes now sit under 1.35.0, and the in-game title changed. 1.34.16 will not be released.
-- Prepared the Antigravity prompt and diffs in `_briefs/023-1.35.0-beta1-antigravity-review/`. Report goes to `_briefs/024-1.35.0-beta1-antigravity-review.md`.
-- **Before the final build:** act on required findings, recheck GitHub issues, finish the live checks listed under beta6 to beta9, update all three release notes, then one clean `tests/run_release.py` pass on the final source. Publication needs separate owner approval.
-- Focused mocked Lua 5.1 readiness, supplies, search and layout checks passed 549 with zero failures. Log `docs/reviews/1.35.0-beta1-focused.txt`. Profiles, onboarding, localization, search terms and class helper modules also passed. Full suite not run.
-- Preflight compiled 66 Lua files and passed the 11-client-locale audit. Beta ZIP `_releases/betas/BuffTap-1.35.0-beta1.zip`, 169 files, 8,365,830 bytes, SHA-256 `591cab4a16070f896c58bf0c6791a03ba9356fc418aedaa3ea541adc333104ca`. Receipt `_releases/betas/BuffTap-1.35.0-beta1-receipt.json`. Not committed or published.
-- Installed `1.35.0-beta1` over 1.34.16-beta9 in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`. Verified all 169 files byte-for-byte. Backup `_releases/betas/installed-before-1.35.0-beta1-20261228-235220.zip`. Install receipt `_releases/betas/BuffTap-1.35.0-beta1-installed.json`. WTF and SavedVariables were not touched.
-
-## 1.34.16-beta9 Per-item Everywhere and alignment (Claude)
-
-- Each Supplies row has an Everywhere box (`supplySettings[key].anywhere`). Outside resting areas the icon, count and tooltip include only ticked items. Default on for `auto:` rows, off for the rest, including rows saved by older versions. Outside towns still shows all and locks the boxes without changing them. Supplies off, snooze, mounted and combat rules are unchanged.
-- From the owner's beta8 screenshots: even 33 px pitch, shared right edge and a divider on the Hunter card; Supplies headers centered on their fields; an open row tooltip now refreshes when its count settles ("Carried: ?" beside "Out of stock"). The screenshots confirm the Hunter pointer and Soul Shard row render in the live client.
-- Focused mocked Lua 5.1 readiness, supplies, search and layout checks passed 549 with zero failures. Log `docs/reviews/1.34.16-beta9-focused.txt`. Profiles, onboarding, localization, search terms, class helper, inspector, elixir, reload and Warlock stone modules also passed. Full suite not run. No new GitHub check.
-- Live checks pending: earlier list, the new column's fit, and Everywhere reminders away from town.
-- Preflight compiled 66 Lua files and passed the 11-client-locale audit. Beta ZIP `_releases/betas/BuffTap-1.34.16-beta9.zip`, 169 files, 8,365,843 bytes, SHA-256 `6f7ebccdb218505c4d5e2dffe4af7a9d4012d8f75a4ce84ac0d0a6f139c23420`. Receipt `_releases/betas/BuffTap-1.34.16-beta9-receipt.json`. Not committed or published.
-- Installed `1.34.16-beta9` over beta8 in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`. Verified all 169 files byte-for-byte. Backup `_releases/betas/installed-before-1.34.16-beta9-20261228-234626.zip`. Install receipt `_releases/betas/BuffTap-1.34.16-beta9-installed.json`. WTF and SavedVariables were not touched.
-
-## 1.34.16-beta8 Warlock Soul Shard tracking (Claude)
-
-- Owner approved. `supplyShards`, Warlock-only and default off, adds the `auto:shards` row to Supplies (warn below 3, want 10). It never changes `suppliesEnabled`, and a hand-tracked shard row takes precedence. Onboarding text now names the switch. Reagent tracking for other classes stays deferred pending Reagent Economy detection.
-- Focused mocked Lua 5.1 readiness, supplies, search and layout checks passed 544 with zero failures. Log `docs/reviews/1.34.16-beta8-focused.txt`. Profiles, onboarding, localization, search terms, class helper, shields/inspector and Warlock stone modules also passed. Full suite not run. No new GitHub check.
-- Live checks pending: the beta6 list, both Supplies switches' layout, and shard counts after creating or using a stone.
-- Preflight compiled 66 Lua files and passed the 11-client-locale audit. Beta ZIP `_releases/betas/BuffTap-1.34.16-beta8.zip`, 169 files, 8,364,035 bytes, SHA-256 `583ba2490350aab3e20bdafc09ca779fd099086212febf40cf224429274a4483`. Receipt `_releases/betas/BuffTap-1.34.16-beta8-receipt.json`. Not committed or published.
-- Installed `1.34.16-beta8` over beta6 in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`. Verified all 169 files byte-for-byte. Backup `_releases/betas/installed-before-1.34.16-beta8-20261228-232715.zip`. Install receipt `_releases/betas/BuffTap-1.34.16-beta8-installed.json`. WTF and SavedVariables were not touched.
-
-## 1.34.16-beta7 Pet and tracking pointer to Supplies (Claude)
-
-- At the owner's request, added a Hunter-only row under Pet and tracking with an Open Supplies button, matching the Warlock Open Weapons row. It opens the page and changes no setting. The Hunter card is taller to fit.
-- Reviewed other classes for the same pass. Proposed, not implemented: Warlock Soul Shard row in Supplies, because pet and stone reminders go silent at zero shards. Group-buff and recovery reagents stay deferred, since Reagent Economy can waive them and its state is not verified as readable.
-- Focused mocked Lua 5.1 readiness, supplies, search and layout checks passed 541 with zero failures. Log `docs/reviews/1.34.16-beta7-focused.txt`. Search terms, class helper, onboarding and localization modules also passed. Full suite not run. The beta6 live checks still apply, plus the new row's layout. No new GitHub check this turn.
-- Preflight compiled 66 Lua files and passed the 11-client-locale audit. Beta ZIP `_releases/betas/BuffTap-1.34.16-beta7.zip`, 169 files, 8,361,541 bytes, SHA-256 `bbe7c1d920c92c3d02f1fe377a5893d72af0120dced9953a472abbe27c57c09e`. Receipt `_releases/betas/BuffTap-1.34.16-beta7-receipt.json`. Not installed, committed or published. WTF and SavedVariables were not touched.
-
 ## Standing reference: release & installation workflow
 
 1. **Single workspace root:** Work directly in `C:\Users\hitsh\Desktop\AI Projects\BuffTap` (Forever 1.60.1, Interface 16001, Lua 5.1). Read `AGENTS.md` first. Never create nested `review-*` clones and never access `WTF` or `SavedVariables`.
@@ -70,6 +93,8 @@
 
 ## Deferred and open watch list
 
+- **Situational backburner (owner, 2026-12-29):** Argent Dawn trinket on/off reminder, "Remind me here" for worn gear, and chosen places for Fear Ward, slaying potions and Natural flasks. Owner also wants **add your own buff items** considered here, on the Situational page when it is built. Revisit when more place-based options exist or players ask. Design and sources: `_briefs/025-1.35.0-competitor-and-zone-gear-research.md`.
+- **Reagent Economy: detection confirmed live by the owner 2026-12-29** on one character with the perk (`1 true true`) and one without (`0 false false`). Use `A.Known(1225503)`. Coverage for all classes and a proposed **Track class reagents** Supplies switch: `_briefs/026-reagent-economy-coverage.md`. Built in 1.36.0-beta1. Live check left: whether Light Feather, Shiny Fish Scales, Fish Oil and Blinding Powder spells still need their item with the perk.
 - Situational and Prepare remain shelved. Keep the Natural flask tooltip idea under Consumables until the four bonuses and baseline Stamina are verified in Mount Hyjal, Hyjal Summit, Barrow Deeps and an outside control. The [archived reviews and owner decision](archive/handoffs/HANDOFF-1.34.15-and-situational-2026-12-28.md) preserve the prior checks.
 
 - December 18 Camping hotfix triage at `v1.34.4`. Blizzard confirmed overlapping class buffs temporarily zero the camp effect while keeping its aura. Source and one inline mocked Lua 5.1 probe confirmed the Camping reminder still tracks the umbrella aura and Wisdom coverage stays separate. A retained Mana Well can still appear by name in the camp tooltip at zero. Live aura visibility and values were not tested. No addon change indicated. Deferred by owner. If revisited, verify suppression and show it in the tooltip only, without a reminder.
@@ -85,6 +110,7 @@
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3–5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.35.0-beta1-and-hunter-betas-2026-12-29.md`
 - `docs/archive/handoffs/HANDOFF-1.34.15-and-situational-2026-12-28.md`
 - `docs/archive/handoffs/HANDOFF-1.34.12-to-1.34.13.md`
 - docs/archive/handoffs/HANDOFF-1.34.9-to-1.34.11.md

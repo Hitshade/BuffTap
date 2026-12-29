@@ -1,3 +1,25 @@
+# BuffTap 1.35.1
+
+**Added**
+- `supplyReagents` adds opt-in Supplies rows for Mage, Priest, Druid, Paladin, Shaman, Warlock and Rogue without enabling supply warnings. Selectable lower ranks of Prayer of Fortitude and Gift of the Wild get their own item rows, and spells that share a reagent share one row. Rebirth still follows its highest known rank. Settings are keyed by item ID. Settings from the earlier local candidate move to the item of the highest known rank when that rank can be read. Hand-tracked rows take precedence.
+- `ReagentEconomyActive` reads perk spell 1225503 through `C_SpellBook.IsSpellKnown` and `IsPlayerSpell`. Covered rows enter a `waived` state that never warns. If neither call answers, covered rows stay `unknown` and do not warn. Coverage comes from the perk's class spell masks in client data build 1.60.1.71619.
+- The search entry and imported switch are class-bound. Talent, trait, spec and spellbook changes coalesce a refresh even when warnings are off and Supplies is open. Cold or unreadable spellbook data gets a bounded retry.
+
+**Fixed**
+- Limit the secure Feed Pet bag and slot attributes to left-click and clear them on disarm or lockdown. If the validated feeding click leaves an item cursor open, show Escape guidance and release an unconfirmed attempt. Never cancel the player's cursor from an addon callback.
+- Treat unreadable slot IDs as incomplete in both Hunter food scans. Auto can use a verified candidate from a partial scan without caching the choice, while Supplies reports unknown stock and suppresses alerts.
+- `WeaponActionFor` no longer returns the manual out-of-stock reminder for a missing Firestone or Spellstone at zero Soul Shards. The create action was already withheld there, which left an icon and alert with nothing to act on. An unreadable shard count keeps the earlier behavior, and carried stones are still applied. Reported by Optix.
+- The same manual reminder no longer replaces a paused create action. While `CanCreateWeaponStone` is true (application enabled and a create rank known), movement, low mana, full bags or a dismissal leave the slot empty. Remind-only setups and unlearned stones keep the manual reminder.
+- `SoulstoneCandidate` checks the Soulstone cooldown before offering Create Soulstone, through `C_Item.GetItemCooldown` for the stone it would create. It also remembers your own Soulstone use for 30 minutes in the session, because the client may not report a cooldown for an item you do not carry. That memory does not survive a reload.
+
+**Known limits**
+- Slow Fall, Levitate, Water Breathing, Water Walking and Blind are outside the perk's masks, so their reagents still warn when ticked. This has not been confirmed in game.
+- Poison ingredients are not tracked; finished poisons already are.
+
+The owner read the perk state in the Forever client on one character with it and one without. The rest was checked against the mocked game API only.
+
+- Full mocked Lua 5.1 release suite passed 5,090 scenarios with zero failures.
+
 # BuffTap 1.35.0
 
 - Added an opt-in Hunter readiness notification for a living pet in the Content or Unhappy state. Readable mood and pet aura data are required. Active Feed Pet Effect suppresses the notice. Pet events refresh the reminder independently of call and revive reminders.

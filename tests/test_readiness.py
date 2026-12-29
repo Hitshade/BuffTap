@@ -130,19 +130,52 @@ refresh()
 assert(BuffTap.action.manual and not BuffTap.petFeedButton)
 local button=pinFood()
 assert(button:IsShown() and button.attrs.type1=='spell' and button.attrs.spell==6991)
-assert(button.attrs['target-bag']==0 and button.attrs['target-slot']==1 and not button.attrs.item)
+assert(button.attrs['target-bag1']==0 and button.attrs['target-slot1']==1 and not button.attrs.item)
 assert(not BuffTap.button.attrs.type1 and not next(bindings))
 BuffTap.button.scripts.PreClick(nil,'LeftButton',true)
 assert(not BuffTap.button.attrs.type1 and button.attrs.spell==6991)
 button.scripts.PreClick(button,'LeftButton',false)
 assert(button.attrs.spell==6991)
 button.scripts.PostClick(button,'LeftButton',false)
-assert(not button.attrs.type1 and not button.attrs['target-bag'] and BuffTap.petFeedConfirmation.guid==petID)
+assert(not button.attrs.type1 and not button.attrs['target-bag1'] and BuffTap.petFeedConfirmation.guid==petID)
+''')
+test('Feeding right-click leaves a pre-existing item cursor untouched',local_feed+'''
+local button=pinFood()
+local targeting=true
+SpellIsTargeting=function() return targeting end
+BuffTap.db.helperDismiss=true
+local before=#prints
+button.scripts.PreClick(button,'RightButton',false)
+assert(button.attrs['target-slot1']==1 and button.attrs['target-bag1']==0)
+assert(not button.attrs['target-slot'] and not button.attrs['target-bag'])
+assert(not button.attrs['target-slot2'] and not button.attrs['target-bag2'] and not button.attrs.type2)
+button.scripts.PostClick(button,'RightButton',false)
+assert(targeting and not BuffTap.petFeedConfirmation and #prints==before)
+''')
+test('Refused feeding asks to clear its cursor and retries after Escape',local_feed+'''
+local button=pinFood()
+local targeting=false
+SpellIsTargeting=function() return targeting end
+local before=#prints
+button.scripts.PreClick(button,'LeftButton',false)
+assert(button.attrs.type1=='spell')
+targeting=true -- Native Feed Pet opened a cursor, then refused the item.
+button.scripts.PostClick(button,'LeftButton',false)
+assert(not button.attrs.type1 and not BuffTap.petFeedConfirmation)
+assert(targeting and #prints==before+1 and prints[#prints]:find('Press Escape',1,true))
+advance(.3)
+button.scripts.PreClick(button,'LeftButton',false)
+button.scripts.PostClick(button,'LeftButton',false)
+assert(not button.attrs.type1 and #prints==before+1 and targeting)
+targeting=false
+advance(.3)
+button.scripts.PreClick(button,'LeftButton',false)
+assert(button.attrs.type1=='spell' and BuffTap.petFeedConfirmation)
 ''')
 test('Moved food, changed pet, bad diet, and invalid drag never feed an alternative',local_feed+'''
 local button=pinFood()
 bagFood=999; button.scripts.PreClick(button,'LeftButton',false)
-assert(not button.attrs.type1 and not button.attrs['target-slot'])
+assert(not button.attrs.type1 and not button.attrs['target-slot1'])
 bagFood=117; refresh(); assert(button.attrs.type1=='spell')
 petID='another pet'; button.scripts.PreClick(button,'LeftButton',false)
 assert(not button.attrs.type1)
@@ -159,7 +192,7 @@ local block=assert(loadstring("return function(self,newstate) "..button.attrs['_
 button.secure=true
 combat=true; block(button,'blocked'); button.secure=false
 button.scripts.PreClick(button,'LeftButton',false)
-assert(not button.attrs.type1 and not button.attrs['target-bag'] and not button.attrs['target-slot'] and not button:IsShown())
+assert(not button.attrs.type1 and not button.attrs['target-bag1'] and not button.attrs['target-slot1'] and not button:IsShown())
 ''')
 test('Saved pet food loads metadata without inspecting bags first',local_feed+'''
 BuffTap.db.petFeedFood=117
@@ -182,7 +215,7 @@ cursorID=117
 BuffTap.helperWindow.petFeedFood.scripts.OnClick(nil,'LeftButton')
 refresh()
 local button=BuffTap.petFeedButton
-assert(cursorID==nil and button.attrs['target-bag']==5)
+assert(cursorID==nil and button.attrs['target-bag1']==5)
 locked=true; button.scripts.PreClick(button,'LeftButton',false); assert(not button.attrs.type1)
 locked=false; event('ITEM_LOCK_CHANGED',5,1); advance(.3); assert(button.attrs.spell==6991)
 bags[117]=0; refresh()
@@ -217,7 +250,7 @@ test('Auto pet food is opt-in and picks the cheapest food with full benefit for 
 refresh(); assert(not BuffTap.petFeedButton and not BuffTap.db.petFeedAuto)
 local button=enableAuto()
 assert(registeredUnits.UNIT_LEVEL=='pet')
-assert(button.foodID==8952 and button.foodName=='Roasted Quail' and button.attrs['target-slot']==4)
+assert(button.foodID==8952 and button.foodName=='Roasted Quail' and button.attrs['target-slot1']==4)
 level=35; event('UNIT_LEVEL','pet'); advance(.3)
 assert(button.foodID==3771)
 level=41; event('UNIT_LEVEL','pet'); advance(.3)
@@ -242,10 +275,10 @@ assert(not button.attrs.type1 and BuffTap.action.feedClickReason=='No suitable p
 ''')
 test('Auto and pinned pet food finish the smallest stack first',stacks+'''
 foods[0]={8952,8952,8952}; stock={20,3,9}
-local button=enableAuto(); assert(button.attrs['target-slot']==2)
+local button=enableAuto(); assert(button.attrs['target-slot1']==2)
 foods[0]={117,117}; stock={12,4}; bags[117]=16
 BuffTap.db.petFeedFood=117; refresh()
-assert(button.foodID==117 and not button.autoFood and button.attrs['target-slot']==2)
+assert(button.foodID==117 and not button.autoFood and button.attrs['target-slot1']==2)
 ''')
 test('Auto pet food does not remember a scan with a locked slot or unready diet',stacks+'''
 foods[0]={8952}; lockedSlot=1
@@ -381,7 +414,7 @@ local button=pinFood()
 local function blocked(name,on,off)
  refresh(); assert(button.attrs.type1=='spell',name..' setup')
  on(); button.scripts.PreClick(button,'LeftButton',false)
- assert(not button.attrs.type1 and not button.attrs['target-bag'] and not BuffTap.petFeedConfirmation,name)
+ assert(not button.attrs.type1 and not button.attrs['target-bag1'] and not BuffTap.petFeedConfirmation,name)
  off()
 end
 blocked('cursor',function() cursorID=4540 end,function() cursorID=nil end)
@@ -413,6 +446,19 @@ effects[3770]=435; cached[3770]=true; event('ITEM_DATA_LOAD_RESULT',3770,true); 
 assert(BuffTap.petFeedButton.foodID==3770)
 effects[3770]=nil; cached[3770]=nil; BuffTap.itemRequestState[3770]={attempts=3,nextAt=0}
 event('BAG_UPDATE_DELAYED'); advance(.4); assert(BuffTap.petFeedButton.foodID==3771)
+''')
+test('An unreadable bag slot cannot cache an empty Auto food scan',auto_feed+'''
+local read=C_Container.GetContainerItemID
+local broken=true
+C_Container.GetContainerItemID=function(bag,slot)
+ if broken and bag==0 and slot==4 then error('unreadable item ID') end
+ return read(bag,slot)
+end
+enableAuto()
+assert(not BuffTap.petFeedAutoChoice and BuffTap.action.feedClickReason=='Stock or item data unavailable')
+broken=false
+refresh()
+assert(BuffTap.petFeedButton.foodID==8952)
 ''')
 test('Invalid saved pet food is cleared on settings load',hunter_feed+'''
 for _,id in ipairs({-10,117.75,2000001,'117'}) do

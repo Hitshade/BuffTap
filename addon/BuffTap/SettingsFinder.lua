@@ -102,6 +102,7 @@ add("cons.retry",5,nil,"Retry reminders","consumeRetry","consumable retry restor
 add("sup.enable",15,nil,"Enable supply warnings","supplyEnable","stock ammo arrows bullets reagent",nil,nil)
 add("sup.hunter",15,nil,"Track ammo and pet food","supplyHunter","hunter stock ammo arrows bullets pet food automatic follow",nil,"HUNTER")
 add("sup.shards",15,nil,"Track Soul Shards","supplyShards","warlock stock soul shard automatic",nil,"WARLOCK")
+add("sup.reagents",15,nil,"Track class reagents","supplyReagents","stock reagent economy powder candle berries thornroot seed symbol ankh rune feather automatic",nil,"reagents")
 add("sup.icon",15,nil,"Reminder icon","supplyShowIcon","stock display",nil,nil)
 add("sup.where",15,nil,"Outside towns","supplyAnywhereCheck","stock town location everywhere per item",nil,nil)
 add("sup.add",15,nil,"Add by name","supplyAddBox","stock ammo arrows reagent add drag bags",nil,nil)
@@ -406,6 +407,7 @@ local function applicable(e)
  if needed and not B:NearbyCapabilities()[needed] then return false end
  if e.applies=="smartshift" then return class=="DRUID" or class=="SHAMAN" end
  if e.applies=="solosupport" then return B.SoloVersionSupported~=nil and B:SoloVersionSupported() end
+ if e.applies=="reagents" then return B.ClassReagents[class]~=nil end
  if e.applies=="pet" then return class=="HUNTER" or class=="WARLOCK" end
  if e.applies=="treasure" then return B.helperWindow and B.helperWindow.treasure and B.helperWindow.treasure:IsShown() end
  return not e.applies or e.applies==class

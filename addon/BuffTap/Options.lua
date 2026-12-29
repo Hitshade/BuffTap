@@ -1336,7 +1336,8 @@ function B:BuildSupplyOptions(parent)
     row.removeHelp:SetScript("OnEnter",function(hover)
       local entry=row.entry
       if not entry then return end
-      local body=entry.switch=="shards" and L("Turn off Track Soul Shards to remove this row.")
+      local body=entry.switch=="reagents" and L("Turn off Track class reagents to remove this row.")
+        or entry.switch=="shards" and L("Turn off Track Soul Shards to remove this row.")
         or entry.kind=="auto" and L("Turn off Track ammo and pet food to remove this row.")
         or entry.kind=="consumable" and L("Change your Consumables selection to remove this row.")
         or L("Change your Weapons selection to remove this row.")
@@ -1373,8 +1374,11 @@ function B:BuildSupplyOptions(parent)
   f.supplyShards=check(p,L("Track Soul Shards"),286,-478,function(c) setAndRefresh("supplyShards",c:GetChecked()==true); B:InvalidateSupplies(true); B:UpdateSupplyOptions() end)
   T.PlaceCentered(f.supplyShards,286,-478-f.supplyRestore:GetHeight()/2)
   addHelp(f.supplyShards,L("Track Soul Shards"),L("Warns you before you run out. Without a shard, reminders to summon most demons or create stones pause."))
+  -- Warlocks have both switches, so theirs sits on the line below.
+  f.supplyReagents=check(p,L("Track class reagents"),286,-478,function(c) setAndRefresh("supplyReagents",c:GetChecked()==true); B:InvalidateSupplies(true); B:UpdateSupplyOptions() end)
+  addHelp(f.supplyReagents,L("Track class reagents"),L("Lists the reagents your spells use, each with its own warning level. Rows covered by the Reagent Economy perk never warn."))
   -- Longer translations wrap instead of running under Check supplies.
-  for _,box in ipairs({f.supplyHunter,f.supplyShards}) do
+  for _,box in ipairs({f.supplyHunter,f.supplyShards,f.supplyReagents}) do
     box.Text:SetWidth(226); box.Text:SetJustifyH("LEFT"); box.Text:SetWordWrap(true)
   end
   button(p,L("Check supplies"),566,-478,126,function() B:ReportSupplies() end)
@@ -1389,6 +1393,8 @@ function B:UpdateSupplyOptions()
   local entries=self:SupplyDisplayEntries()
   f.supplyEnable:SetChecked(self.db.suppliesEnabled)
   f.supplyShards:SetShown(self:ReadinessClass()=="WARLOCK"); f.supplyShards:SetChecked(self.db.supplyShards==true)
+  T.PlaceCentered(f.supplyReagents,286,-478-f.supplyRestore:GetHeight()/2-(self:ReadinessClass()=="WARLOCK" and 30 or 0))
+  f.supplyReagents:SetShown(self:HasClassReagents()); f.supplyReagents:SetChecked(self.db.supplyReagents==true)
   f.supplyHunter:SetShown(self:ReadinessClass()=="HUNTER"); f.supplyHunter:SetChecked(self.db.supplyHunter==true)
   if self.NormalizeSupplyReminder then self:NormalizeSupplyReminder() end
   if f.supplyShowIcon then f.supplyShowIcon:SetChecked(self.db.supplyReminder); f.supplyAnywhereCheck:SetChecked(self.db.supplyAnywhere) end
@@ -1411,7 +1417,7 @@ function B:UpdateSupplyOptions()
       local removable=entry.kind=="custom"
       row.remove:SetEnabled(removable)
       row.removeHelp:SetShown(not removable)
-      local states={loading="Inventory settling",unknown="Stock or item data unavailable",empty=L("Out of stock"),unusable="Carried, none usable",low="Low stock",ok="Stock ready"}
+      local states={loading="Inventory settling",unknown="Stock or item data unavailable",empty=L("Out of stock"),unusable="Carried, none usable",low="Low stock",ok="Stock ready",waived="Not needed"}
       row.state:SetText(L(states[entry.state] or "Unknown"))
       local good,warn=entry.state=="ok",(entry.state=="empty" or entry.state=="low" or entry.state=="unusable")
       if good then row.state:SetTextColor(.42,.82,.5) elseif warn then row.state:SetTextColor(1,.62,.2) else row.state:SetTextColor(unpack(T.muted)) end

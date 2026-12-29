@@ -484,6 +484,22 @@ BuffTap:InvalidateSupplies(true); BuffTap:SyncSupplies(); assert(not row('auto:p
 petExists=true; fire('UNIT_PET','player'); assert(row('auto:petfood').state=='ok')
 eats=nil; fire('BAG_UPDATE_DELAYED'); assert(row('auto:petfood').state=='unknown' and #BuffTap.supplyWarnings==0)
 ''')
+test('Unreadable pet food slot IDs are unknown and never warn',hunter+'''
+local get=C_Container.GetContainerItemID
+local broken=true
+C_Container.GetContainerItemID=function(bag,slot)
+ if broken and bag==0 and contents[slot] then error('unreadable slot') end
+ return get(bag,slot)
+end
+BuffTap.db.suppliesChat=true; BuffTap.db.suppliesSound=true
+local before=#prints
+fire('BAG_UPDATE_DELAYED')
+assert(row('auto:petfood').state=='unknown' and #BuffTap.supplyWarnings==0 and #prints==before)
+broken=false; fire('BAG_UPDATE_DELAYED')
+assert(row('auto:petfood').state=='ok' and row('auto:petfood').count==6)
+contents={}; fire('BAG_UPDATE_DELAYED')
+assert(row('auto:petfood').state=='empty' and #prints==before+1)
+''')
 test('Hunter pet food stock updates when item data arrives',hunter+'''
 effects[8952]=nil; effects[4599]=nil; fire('BAG_UPDATE_DELAYED'); assert(row('auto:petfood').state=='unknown')
 effects[8952]=1131; effects[4599]=1129; fire('ITEM_DATA_LOAD_RESULT',8952,true); advance(.4)
@@ -547,6 +563,110 @@ f.supplyShards:SetChecked(true); f.supplyShards.scripts.OnClick(f.supplyShards)
 assert(f.supplyRows[1].entry.key=='auto:shards' and f.supplyRows[1].removeHelp:IsShown())
 bags[6265]=0; fire('BAG_UPDATE_DELAYED'); advance(3)
 assert(BuffTap.db.supplyShards and not BuffTap.db.suppliesEnabled and #prints==0 and #BuffTap.supplyWarnings==0 and not (BuffTap.supplyBadge and BuffTap.supplyBadge:IsShown()))
+''')
+reagents='''
+names={[17020]='Arcane Powder',[17031]='Rune of Teleportation',[17056]='Light Feather',[17028]='Holy Candle',[17029]='Sacred Candle',[17038]='Ironwood Seed',[17034]='Maple Seed',[5565]='Infernal Stone',[6265]='Soul Shard'}
+C_Item.GetItemNameByID=function(id) return names[id] end
+function class(c) playerClass=c; BuffTap.readinessClassToken=nil end
+function perk(on) spell(1225503,'Reagent Economy'); spells[1225503].known=on end
+local function fire(...) BuffTap.events.scripts.OnEvent(nil,...); advance(.4) end
+local function row(key) for _,e in ipairs(BuffTap.supplyEntries or {}) do if e.key==key then return e end end end
+class('MAGE'); spell(23028,'Arcane Brilliance'); spell(3561,'Teleport: Stormwind'); spell(130,'Slow Fall')
+BuffTap.db.supplyReagents=true; BuffTap.db.suppliesEnabled=true; BuffTap.db.suppliesChat=true
+bags[17020]=9; bags[17031]=0; bags[17056]=0; BuffTap:InitDB(); advance(2.1)
+'''
+test('Class reagents follow known spells and only the common ones start on',reagents+'''
+local p=row('reagent:17020'); assert(p.name=='Arcane Powder' and p.state=='ok' and p.settings.enabled and p.settings.minimum==5 and p.settings.target==20 and not p.settings.anywhere)
+assert(p.detail:find('Arcane Brilliance',1,true)); assert(not row('reagent:17032'))
+assert(row('reagent:17031').settings.enabled==false and row('reagent:17056').settings.enabled==false and #prints==0)
+bags[17020]=4; fire('BAG_UPDATE_DELAYED'); assert(p and row('reagent:17020').state=='low' and #prints==1)
+row('reagent:17020').settings.minimum=7; BuffTap:InitDB(); assert(BuffTap.db.supplySettings['reagent:17020'].minimum==7)
+''')
+test('Reagent Economy quiets covered reagents only and warnings return without it',reagents+'''
+perk(true); bags[17020]=0; row('reagent:17056').settings.enabled=true; fire('SPELLS_CHANGED')
+assert(row('reagent:17020').state=='waived' and row('reagent:17056').state=='empty' and #BuffTap.supplyWarnings==1)
+local before=#prints; row('reagent:17056').settings.enabled=false; BuffTap:ReportSupplies(); assert(prints[#prints]:find('meet their warning',1,true))
+perk(false); fire('SPELLS_CHANGED'); assert(row('reagent:17020').state=='empty' and #BuffTap.supplyWarnings==1)
+''')
+test('An unreadable Reagent Economy state never warns',reagents+'''
+bags[17020]=0; local known=C_SpellBook.IsSpellKnown; C_SpellBook.IsSpellKnown=function(id,...) if id==1225503 then return nil end return known(id,...) end
+IsPlayerSpell=nil; fire('BAG_UPDATE_DELAYED'); assert(row('reagent:17020').state=='unknown' and #BuffTap.supplyWarnings==0 and #prints==0)
+''')
+test('Reagent rows track separate rank items and keep shared item settings stable',reagents+'''
+class('PRIEST'); spell(21562,'Prayer of Fortitude'); spell(27683,'Prayer of Shadow Protection'); fire('SPELLS_CHANGED')
+assert(row('reagent:17028').ids[1]==17028 and row('reagent:17029').ids[1]==17029)
+row('reagent:17029').settings.enabled=false
+spell(21564,'Prayer of Fortitude'); fire('SPELLS_CHANGED')
+local f=row('reagent:17029')
+assert(row('reagent:17028') and not f.settings.enabled and f.detail:find('Shadow Protection',1,true))
+assert(f.detail:find('Prayer of Fortitude',1,true))
+local candles=0
+for _,entry in ipairs(BuffTap.supplyEntries) do if entry.ids[1]==17029 then candles=candles+1 end end
+assert(candles==1)
+class('DRUID'); spell(20484,'Rebirth'); spell(20748,'Rebirth'); spell(21849,'Gift of the Wild'); spell(21850,'Gift of the Wild')
+perk(true); fire('TRAIT_CONFIG_UPDATED',42)
+for _,id in ipairs({17038,17021,17026}) do assert(row('reagent:'..id).state=='waived') end
+assert(not row('reagent:17034')) -- Rebirth uses only its highest known rank.
+''')
+test('Legacy reagent thresholds follow the original known item',reagents+'''
+class('PRIEST'); spell(21562,'Prayer of Fortitude'); spell(27683,'Prayer of Shadow Protection')
+BuffTap.db.supplySettings['reagent:fortitude']={enabled=false,minimum=7,target=10,anywhere=true}
+BuffTap.db.supplySettings['reagent:prayers']={enabled=true,minimum=9,target=20,anywhere=false}
+local known=C_SpellBook.IsSpellKnown
+C_SpellBook.IsSpellKnown=function(id,...) if id==21564 then return nil end return known(id,...) end
+BuffTap:InitDB(); fire('SPELLS_CHANGED')
+assert(not row('reagent:17028') and BuffTap.db.supplySettings['reagent:fortitude'].minimum==7)
+C_SpellBook.IsSpellKnown=known
+BuffTap:InitDB(); fire('SPELLS_CHANGED')
+assert(not row('reagent:17028').settings.enabled and row('reagent:17028').settings.minimum==7 and row('reagent:17028').settings.anywhere)
+assert(row('reagent:17029').settings.minimum==9)
+assert(not BuffTap.db.supplySettings['reagent:fortitude'] and not BuffTap.db.supplySettings['reagent:prayers'])
+spell(21564,'Prayer of Fortitude'); fire('SPELLS_CHANGED')
+assert(row('reagent:17029').settings.minimum==9 and row('reagent:17028').settings.minimum==7)
+''')
+test('A committed trait change or player spec change refreshes reagent warnings without bag activity',reagents+'''
+assert(BuffTap.events.registered.TRAIT_CONFIG_UPDATED)
+bags[17020]=0; fire('BAG_UPDATE_DELAYED'); assert(row('reagent:17020').state=='empty')
+perk(true); fire('TRAIT_CONFIG_UPDATED',42)
+assert(row('reagent:17020').state=='waived' and #BuffTap.supplyWarnings==0)
+perk(false); fire('PLAYER_SPECIALIZATION_CHANGED','party1')
+assert(row('reagent:17020').state=='waived')
+fire('PLAYER_SPECIALIZATION_CHANGED','player')
+assert(row('reagent:17020').state=='empty' and #BuffTap.supplyWarnings==1)
+''')
+test('Cold reagent spellbook retries until readable and stops after the bounded attempts',reagents+'''
+local lines=0
+C_SpellBook.GetNumSpellBookSkillLines=function() return lines end
+perk(true); bags[17020]=0; fire('PLAYER_TALENT_UPDATE')
+assert(not row('reagent:17020') and #BuffTap.supplyWarnings==0 and #prints==0)
+lines=1; advance(.6)
+assert(row('reagent:17020').state=='waived' and not BuffTap.timers['supplies-reagents'])
+lines=0; fire('TRAIT_CONFIG_UPDATED',42); advance(3)
+assert(not row('reagent:17020') and #prints==0 and BuffTap.reagentRetries==3 and not BuffTap.timers['supplies-reagents'])
+''')
+test('Class reagents are off by default, defer to hand-tracked rows and never cross classes',reagents+'''
+BuffTap:AddSupplyItem(17020); BuffTap:SyncSupplies(); assert(row('custom:17020') and not row('reagent:17020'))
+BuffTap:RemoveSupplyItem(17020); BuffTap:SyncSupplies(); assert(row('reagent:17020'))
+for _,c in ipairs({'HUNTER','WARRIOR'}) do class(c); fire('SPELLS_CHANGED'); assert(#BuffTap.supplyEntries==0 and not BuffTap:HasClassReagents()) end
+class('MAGE'); local text=BuffTap:ExportSettings(); BuffTap.db.supplyReagents=false; class('PRIEST'); assert(BuffTap:ImportSettings(text) and BuffTap.db.supplyReagents==false)
+BuffTap.db.supplyReagents=nil; BuffTap:InitDB(); assert(BuffTap.db.supplyReagents==false)
+''')
+test('Class reagent switch never turns on supply warnings',reagents+'''
+BuffTap.db.suppliesEnabled=false; BuffTap.db.supplyReagents=false; BuffTap:InitDB(); bags[17020]=0; BuffTap:ShowSuppliesOptions()
+local f=BuffTap.options; assert(f.supplyReagents:IsShown() and not f.supplyReagents:GetChecked() and not f.supplyShards:IsShown())
+f.supplyReagents:SetChecked(true); f.supplyReagents.scripts.OnClick(f.supplyReagents)
+assert(f.supplyRows[1].entry.key=='reagent:17020' and f.supplyRows[1].removeHelp:IsShown())
+perk(true); fire('TRAIT_CONFIG_UPDATED',42); assert(f.supplyRows[1].state.text=='Not needed')
+fire('BAG_UPDATE_DELAYED'); advance(3)
+assert(not BuffTap.db.suppliesEnabled and #prints==0 and #BuffTap.supplyWarnings==0 and not (BuffTap.supplyBadge and BuffTap.supplyBadge:IsShown()))
+''')
+test('Warlocks get both stock switches without overlap',reagents+'''
+class('WARLOCK'); spell(1122,'Inferno'); BuffTap.db.supplyShards=true; bags[6265]=5; fire('SPELLS_CHANGED')
+assert(BuffTap.supplyEntries[1].key=='auto:shards' and row('reagent:5565').settings.enabled==false)
+BuffTap:ShowSuppliesOptions(); local f=BuffTap.options; assert(f.supplyShards:IsShown() and f.supplyReagents:IsShown())
+local function y(box) local at; box.SetPoint=function(_,_,_,v) at=v end; return function() return at end end
+local r=y(f.supplyReagents); BuffTap:UpdateSupplyOptions(); local low=r()
+class('MAGE'); BuffTap:UpdateSupplyOptions(); assert(r()-low>=26,tostring(low)..' '..tostring(r())); assert(not f.supplyShards:IsShown())
 ''')
 test('Items marked Everywhere remind outside towns while the rest wait for one',shards+'''
 local resting=false; IsResting=function() return resting end

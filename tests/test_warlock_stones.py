@@ -19,7 +19,7 @@ test('Warlock staff and two-hander accept stones',lock+"local instant=C_Item.Get
 test('Warlock offhand preference is never used',lock+"BuffTap.db.weaponMainHand=false; BuffTap.db.weaponChoices.off='warlock-firestone'; equipWeapon(17,9002); refresh(); assert(not BuffTap.action)")
 test('Warlock manual mode has no application binding',lock+"BuffTap.db.weaponApply=false; refresh(); assert(BuffTap.action.manual and not next(bindings))")
 test('Warlock stone stock change before click clears secure action',lock+"refresh(); bags[13699]=0; BuffTap.button.scripts.PreClick(nil,'LeftButton',true); assert(not BuffTap.action and not next(bindings))")
-test('Warlock out of stones gives a manual reminder that restocks',lock+"bags[13699]=0; refresh(); assert(BuffTap.action.manual); bags[13699]=1; BuffTap.events.scripts.OnEvent(nil,'BAG_UPDATE_DELAYED'); advance(.2); assert(BuffTap.action.itemID==13699 and not BuffTap.action.manual)")
+test('Warlock out of stones gives a manual reminder that restocks',lock+"bags[13699]=0; bags[6265]=1; refresh(); assert(BuffTap.action.manual); bags[13699]=1; BuffTap.events.scripts.OnEvent(nil,'BAG_UPDATE_DELAYED'); advance(.2); assert(BuffTap.action.itemID==13699 and not BuffTap.action.manual)")
 test('Warlock stones and oils stay independent',lock+"BuffTap.db.weaponCoatings.main='wizard-oil'; coat(0,1823,3600,3); refresh(); assert(BuffTap.action.itemID==20750); table.insert(enchantLists[0],{hasEnchant=true,enchantType=2,enchantID=2627,timeLeft=3600000}); refresh(); assert(not BuffTap.action)")
 test('Warlock supplies count the selected stone',lock+"BuffTap.db.suppliesEnabled=true; BuffTap.supplyInventoryReady=true; BuffTap:InvalidateSupplies(true); local rows=BuffTap:SyncSupplies(true); assert(#rows==1 and rows[1].key=='imbue:warlock-firestone' and rows[1].count==5)")
 test('Mage cannot select Warlock stones',lock+"playerClass='MAGE'; refresh(); assert(not BuffTap:WeaponPreference('main') and not BuffTap.action)")
@@ -66,6 +66,13 @@ test('Highest carried Soulstone rank is used',soul+"bags[16896]=0; stock(5232,20
 test('Changed Soulstone item spell is rejected',soul+"items[16896].spell=999; refresh(); assert(not BuffTap.action)")
 test('No carried Soulstone offers highest learned Create Soulstone',soul+"bags[16896]=0; spell(693,'Create Soulstone'); spell(20757,'Create Soulstone'); refresh(); assert(BuffTap.action.id==20757 and BuffTap.button.attrs.type1=='spell' and BuffTap.button.attrs.unit=='player' and not BuffTap.button.attrs.item)")
 test('Create Soulstone needs a shard and a free bag slot',soul+"bags[16896]=0; spell(20757,'Create Soulstone'); bags[6265]=0; refresh(); assert(not BuffTap.action); bags[6265]=1; freeSlots=0; BuffTap.readinessInventory=nil; refresh(); assert(not BuffTap.action)")
+test('Create Soulstone waits for the Soulstone cooldown and then returns',soul+"bags[16896]=0; spell(20757,'Create Soulstone'); C_Item.GetItemCooldown=function(id) assert(id==16896); if now<1100 then return now-10,1100-now+10,true end return 0,0,true end; now=1000; refresh(); assert(not BuffTap.action); advance(101); assert(BuffTap.action and BuffTap.action.id==20757)")
+test('A Soulstone you used is remembered when the client reports no cooldown',soul+"""
+bags[16896]=0; spell(20757,'Create Soulstone'); C_Item.GetItemCooldown=function() return 0,0,true end
+refresh(); assert(BuffTap.action.id==20757)
+BuffTap.events.scripts.OnEvent(nil,'UNIT_SPELLCAST_SUCCEEDED','party1','c',20765); advance(2); refresh(); assert(BuffTap.action)
+BuffTap.events.scripts.OnEvent(nil,'UNIT_SPELLCAST_SUCCEEDED','player','c',20765); advance(2); refresh(); assert(not BuffTap.action)
+advance(1801); refresh(); assert(BuffTap.action and BuffTap.action.id==20757)""")
 test('Create Soulstone unlearned stays silent',soul+"bags[16896]=0; refresh(); assert(not BuffTap.action)")
 test('Healthstone and Soulstone inventories are cached separately',soul+"BuffTap.db.helperHealthstone=true; spell(6201,'Create Healthstone'); stock(5512,6262); bags[5512]=0; refresh(); assert(BuffTap.action.id==6201); bags[5512]=1; event('BAG_UPDATE_DELAYED'); advance(.3); assert(BuffTap.action.key=='soulstone')")
 test('Healer leaving range before click clears the Soulstone action',healer+"refresh(); assert(BuffTap.action.target=='party2'); inRange.party2=false; BuffTap.button.scripts.PreClick(nil,'LeftButton',true); assert(not BuffTap.action and not BuffTap.button.attrs.type1 and not next(bindings))")
@@ -114,8 +121,23 @@ test('Active preferred stone needs no creation',create+"coat(0,1823,3600,3); ref
 test('Expiring stone with none carried is created ahead of time',create+"coat(0,1823,30,3); refresh(); assert(BuffTap.action.key=='weaponstone')")
 test('Other stone kept without replacement creates nothing',create+"coat(0,8059,3600,3); refresh(); assert(not BuffTap.action)")
 test('Unknown imbue blocks creation',create+"coat(0,99999,3600,3); refresh(); assert(not BuffTap.action or BuffTap.action.key~='weaponstone')")
-test('No Soul Shard falls back to the manual out-of-stock reminder',create+"bags[6265]=0; refresh(); assert(BuffTap.action.source=='weapon-reminder' and BuffTap.action.manual and not next(bindings))")
-test('Full bags fall back to the manual out-of-stock reminder',create+"freeSlots=0; refresh(); assert(BuffTap.action.source=='weapon-reminder' and BuffTap.action.manual)")
+test('No Soul Shard and no stone stays quiet, then returns with a shard (Optix)',create+"bags[6265]=0; refresh(); assert(not BuffTap.action and not next(bindings)); bags[6265]=1; event('BAG_UPDATE_DELAYED'); advance(.3); assert(BuffTap.action.key=='weaponstone' and BuffTap.action.id==17951)")
+test('Spellstone stays quiet without shards when missing, expiring or remind-only',create+"""
+BuffTap.db.weaponChoices.main='warlock-spellstone'; spell(2362,'Create Spellstone'); stock(5522,1237152); bags[5522]=0; bags[6265]=0
+refresh(); assert(not BuffTap.action); coat(0,8059,30,3); refresh(); assert(not BuffTap.action); coat(0,8059,3600,3)
+enchantLists[0]={}; BuffTap.db.weaponApply=false; refresh(); assert(not BuffTap.action)
+bags[6265]=1; event('BAG_UPDATE_DELAYED'); advance(.3); assert(BuffTap.action.source=='weapon-reminder' and BuffTap.action.manual)""")
+test('A carried stone is still applied without shards',create+"bags[6265]=0; bags[13699]=1; refresh(); assert(BuffTap.action.itemID==13699 and not BuffTap.action.manual)")
+test('An unreadable shard count keeps the remind-only notice',create+"BuffTap.db.weaponApply=false; local get=C_Item.GetItemCount; C_Item.GetItemCount=function(id,...) if id==6265 then return nil end return get(id,...) end; refresh(); assert(BuffTap.action.source=='weapon-reminder' and BuffTap.action.manual)")
+test('Full bags pause stone creation without an out-of-stock icon',create+"freeSlots=0; refresh(); assert(not BuffTap.action); freeSlots=1; event('BAG_UPDATE_DELAYED'); advance(.3); assert(BuffTap.action.key=='weaponstone')")
+test('Walking pauses stone creation without an icon swap or a second alert',create+"""
+BuffTap.db.sound=true; local plays,play=0,BuffTap.PlayAlert; BuffTap.PlayAlert=function(...) plays=plays+1; return play(...) end
+refresh(); assert(BuffTap.action.key=='weaponstone'); local first=plays
+for _=1,4 do speed=3; event('PLAYER_STARTED_MOVING'); advance(.6); refresh(); assert(not BuffTap.action)
+speed=0; event('PLAYER_STOPPED_MOVING'); advance(.6); assert(BuffTap.action.key=='weaponstone') end
+assert(plays==first,'alerts '..first..' -> '..plays)""")
+test('Dismissing stone creation does not reveal an out-of-stock icon',create+"refresh(); BuffTap:DismissHelper(BuffTap.action); refresh(); assert(not BuffTap.action)")
+test('Low mana pauses stone creation without an out-of-stock icon',create+"C_Spell.IsSpellUsable=function() return false,true end; refresh(); assert(not BuffTap.action or BuffTap.action.key~='weapon-main')")
 test('Unlearned Create Firestone falls back to the manual reminder',create+"spells[6366].known=false; spells[17951].known=false; refresh(); assert(BuffTap.action.source=='weapon-reminder' and BuffTap.action.manual)")
 test('Incompatible main hand never creates a stone',create+"local instant=C_Item.GetItemInfoInstant; C_Item.GetItemInfoInstant=function(id) if id==9001 then return id,'Weapon','','INVTYPE_WEAPONOFFHAND',135274,2,15 end return instant(id) end; refresh(); assert(not BuffTap.action)")
 test('Stone creation waits while moving',create+"speed=3; refresh(); assert(not BuffTap.action or BuffTap.action.key~='weaponstone'); speed=0; event('PLAYER_STOPPED_MOVING'); advance(.1); assert(BuffTap.action.key=='weaponstone')")

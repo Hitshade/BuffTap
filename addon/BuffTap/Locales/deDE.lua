@@ -4,6 +4,12 @@
 local _,B=...
 local function load()
 B.Locales["deDE"]={
+  ["Pet feeding left the targeting cursor open. Press Escape to clear it."]="Nach dem Füttern ist der Zielcursor noch aktiv. Drücke Escape, um ihn zu verlassen.",
+  ["Track class reagents"]="Klassenreagenzien verfolgen",
+  ["Lists the reagents your spells use, each with its own warning level. Rows covered by the Reagent Economy perk never warn."]="Listet die Reagenzien deiner Zauber auf, jeweils mit eigener Warnschwelle. Zeilen, die der Vorteil „Reagenzwirtschaft“ abdeckt, warnen nie.",
+  ["Turn off Track class reagents to remove this row."]="Schalte „Klassenreagenzien verfolgen“ aus, um diese Zeile zu entfernen.",
+  ["Used by: %s."]="Verwendet von: %s.",
+  ["Not needed with %s."]="Nicht benötigt mit %s.",
   ["Ammo and pet food stock warnings are on Supplies."]="Vorratswarnungen für Munition und Begleiterfutter findest du unter Vorräte.",
   ["Open Supplies"]="Vorräte öffnen",
   ["Track Soul Shards"]="Seelensplitter verfolgen",
@@ -1608,7 +1614,7 @@ B.Locales["deDE"]={
   ["Supplies reminder: drag to move"]="Vorrats-Erinnerung: zum Verschieben ziehen",
   ["Supplies: turn on Track Soul Shards and choose a low-stock minimum. You can also track your chosen consumables. Stock warnings do not create or use shards."]="Vorräte: Aktiviere „Seelensplitter verfolgen“ und wähle einen Mindestvorrat. Du kannst auch deine gewählten Verbrauchsgüter verfolgen. Vorratswarnungen erzeugen oder verbrauchen keine Splitter.",
   ["Supplies: turn on Track ammo and pet food to follow what you use, then choose low-stock minimums. You can still add other arrows or bullets from your bags. BuffTap only warns; it never buys or uses ammo."]="Vorräte: Aktiviere „Munition und Begleiterfutter verfolgen“, um deinem Verbrauch zu folgen, und wähle dann Mindestvorräte. Weitere Pfeile oder Kugeln kannst du aus den Taschen hinzufügen. BuffTap warnt nur; es kauft oder verbraucht nie Munition.",
-  ["Supplies: add your group-buff reagents from your bags and choose a low-stock minimum. Your chosen consumables and compatible weapon supplies can be tracked too."]="Vorräte: Füge deine Reagenzien für Gruppenstärkungen aus den Taschen hinzu und wähle einen Mindestvorrat. Deine gewählten Verbrauchsgüter und passende Waffenvorräte lassen sich ebenfalls überwachen.",
+  ["Supplies: turn on Track class reagents to follow the reagents your spells use, then choose low-stock minimums. Your chosen consumables and weapon supplies can be tracked too."]="Vorräte: Aktiviere „Klassenreagenzien verfolgen“, um den Reagenzien deiner Zauber zu folgen, und wähle dann Mindestvorräte. Deine gewählten Verbrauchsgüter und Waffenvorräte lassen sich ebenfalls verfolgen.",
   ["Supplies: track chosen consumables, weapon supplies or any item from your bags. Choose your own low-stock minimums. These are stock warnings, not automatic item use."]="Vorräte: Überwache gewählte Verbrauchsgüter, Waffenvorräte oder beliebige Gegenstände aus deinen Taschen. Wähle eigene Mindestvorräte. Das sind Vorratswarnungen, keine automatische Benutzung.",
   ["Supply check: %s"]="Vorratsprüfung: %s",
   ["Supply check: inventory is not ready or readable yet."]="Vorratsprüfung: Inventar ist noch nicht bereit oder lesbar.",

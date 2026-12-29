@@ -10,6 +10,15 @@ local function enabled(B)
   return B.db and B.db.enabled and B.db.suppliesEnabled
 end
 
+local function updateSupplyView(self)
+  self:SyncSupplies()
+  if self.options and self.options:IsShown() and not A.Combat() then self:UpdateSupplyOptions() end
+end
+
+local function queueSupplyUpdate(self)
+  if not A.Combat() then self:StartTimer("supplies-update",.25,function() updateSupplyView(self) end) end
+end
+
 function B:InitSupplies()
   local db=self.db
   local valid={}
@@ -19,6 +28,14 @@ function B:InitSupplies()
   for _,choice in ipairs(self.CoatingChoices or {}) do valid["coating:"..choice.key]=true end
   for _,family in ipairs(self.ConsumableFamilies or {}) do valid["consumable:"..family.key]=true end
   valid["auto:ammo"]=true; valid["auto:petfood"]=true; valid["auto:shards"]=true
+  for _,roles in pairs(self.ClassReagents) do
+    for _,role in ipairs(roles) do
+      valid["reagent:"..role.key]=true -- Preserve candidate-era settings until the spellbook can identify their item.
+      for _,rank in ipairs(role.ranks) do valid["reagent:"..rank[2]]=true end
+    end
+  end
+  self.reagentRetries=nil
+  self:CancelTimer("supplies-reagents")
   if type(db.supplyCustom)~="table" then db.supplyCustom={} end
   for i=#db.supplyCustom,1,-1 do if not A.Number(db.supplyCustom[i]) then table.remove(db.supplyCustom,i) end end
   for _,id in ipairs(db.supplyCustom) do valid["custom:"..id]=true end
@@ -71,10 +88,129 @@ function B:SupplySettings(entry)
   local settings=self.db.supplySettings[entry.key]
   if not settings then
     local minimum=entry.minimum or entry.kind=="poison" and 5 or (entry.family and entry.family.key=="food" and 5 or 2)
-    settings={enabled=true,minimum=minimum,target=entry.want or minimum*4,anywhere=entry.kind=="auto"}
+    -- Reagents are bought in towns, so only what runs out in the field starts on everywhere.
+    settings={enabled=entry.startOff~=true,minimum=minimum,target=entry.want or minimum*4,anywhere=entry.kind=="auto" and not entry.reagent}
     self.db.supplySettings[entry.key]=settings
   end
   return settings
+end
+
+-- Vendor reagents of the seven classes that use them. Ranks run from highest to
+-- lowest as {spell,item}; include lower-rank items when group casting can select them. "covered"
+-- marks what the Reagent Economy perk pays for (its class spell masks, build 71619).
+local REAGENT_ECONOMY=1225503
+B.ClassReagents={
+  MAGE={
+    {key="brilliance",covered=true,minimum=5,want=20,ranks={{23028,17020}}},
+    {key="teleport",covered=true,off=true,minimum=2,want=10,ranks={{3561,17031},{3562,17031},{3563,17031},{3565,17031},{3566,17031},{3567,17031},{1297659,17031}}},
+    {key="portal",covered=true,off=true,minimum=2,want=10,ranks={{10059,17032},{11416,17032},{11417,17032},{11418,17032},{11419,17032},{11420,17032}}},
+    {key="slowfall",off=true,minimum=5,want=20,ranks={{130,17056}}},
+  },
+  PRIEST={
+    {key="fortitude",covered=true,lowerRanks=true,minimum=5,want=20,ranks={{21564,17029},{21562,17028}}},
+    {key="prayers",covered=true,minimum=5,want=20,ranks={{27681,17029},{27683,17029}}},
+    {key="levitate",off=true,minimum=5,want=20,ranks={{1706,17056}}},
+  },
+  DRUID={
+    {key="wild",covered=true,lowerRanks=true,minimum=5,want=20,ranks={{21850,17026},{21849,17021}}},
+    {key="rebirth",covered=true,minimum=3,want=10,ranks={{20748,17038},{20747,17037},{20742,17036},{20739,17035},{20484,17034}}},
+  },
+  PALADIN={
+    {key="blessings",covered=true,minimum=20,want=100,ranks={{25898,21177},{25916,21177},{25918,21177},{25894,21177},{25782,21177}}},
+    {key="intervention",covered=true,off=true,minimum=1,want=5,ranks={{19752,17033}}},
+  },
+  SHAMAN={
+    {key="ankh",covered=true,minimum=2,want=5,ranks={{20608,17030}}},
+    {key="waterbreathing",off=true,minimum=5,want=20,ranks={{131,17057}}},
+    {key="waterwalking",off=true,minimum=5,want=20,ranks={{546,17058}}},
+  },
+  WARLOCK={
+    {key="inferno",covered=true,off=true,minimum=1,want=5,ranks={{1122,5565}}},
+    {key="doom",covered=true,off=true,minimum=1,want=5,ranks={{18540,16583}}},
+  },
+  ROGUE={
+    {key="vanish",covered=true,minimum=5,want=20,ranks={{1857,5140},{1856,5140}}},
+    {key="blind",off=true,minimum=5,want=20,ranks={{2094,5530}}},
+  },
+}
+
+function B:HasClassReagents()
+  return self.ReadinessClass~=nil and self.ClassReagents[self:ReadinessClass() or ""]~=nil
+end
+
+-- true: active, false: not active, nil: the client did not say.
+function B:ReagentEconomyActive()
+  local bank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+  local known=A.Call(C_SpellBook and C_SpellBook.IsSpellKnown,REAGENT_ECONOMY,bank)
+  if known==true then return true end
+  local own=A.Call(IsPlayerSpell,REAGENT_ECONOMY)
+  if own==true then return true end
+  if known==false or own==false then return false end
+end
+
+local function retryReagents(self)
+  if A.Combat() or self.timers and self.timers["supplies-reagents"] then return end
+  local attempts=self.reagentRetries or 0
+  if attempts>=3 then return end
+  self.reagentRetries=attempts+1
+  self:StartTimer("supplies-reagents",.5,function()
+    if not self.db.enabled or self.db.supplyReagents~=true or A.Combat() then return end
+    self:InvalidateSupplies(false)
+    updateSupplyView(self)
+  end)
+end
+
+function B:ReagentSupplies()
+  if self.db.supplyReagents~=true or not self:HasClassReagents() then return {} end
+  local book=C_SpellBook
+  local lines=A.Call(book and book.GetNumSpellBookSkillLines)
+  local bank=Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+  if not A.Number(lines) or lines<1 or bank==nil then retryReagents(self); return {} end
+  local entries,byItem,custom={},{},{}
+  local perk=self:ReagentEconomyActive()
+  local perkName=perk and A.Call(C_Spell and C_Spell.GetSpellName,REAGENT_ECONOMY)
+  local unresolved=perk==nil
+  local settings=self.db.supplySettings
+  for _,id in ipairs(self.db.supplyCustom or {}) do custom[id]=true end
+  for _,role in ipairs(self.ClassReagents[self:ReadinessClass()]) do
+    local legacyKey="reagent:"..role.key
+    local firstKnown,rankUnknown
+    for _,rank in ipairs(role.ranks) do
+      local spellID,item=rank[1],rank[2]
+      local known=A.Call(book.IsSpellKnown,spellID,bank)
+      if known==nil then
+        unresolved=true
+        if not firstKnown then rankUnknown=true end
+      elseif known then
+        firstKnown=firstKnown or item
+        if (item==firstKnown or role.lowerRanks) and not custom[item] and not (rankUnknown and settings[legacyKey]) then
+          local entry=byItem[item]
+          if not entry then
+            local name=A.Call(C_Item and C_Item.GetItemNameByID,item)
+            if not A.Text(name) then self:RequestItemData(item); name="Item "..item end
+            entry={key="reagent:"..item,name=name,kind="auto",plain=true,reagent=true,switch="reagents",ids={item},effects={},spells={},
+              icon=self:IconFor(item),minimum=role.minimum,want=role.want,startOff=role.off==true,
+              waived=role.covered==true and perk==true,unreadable=role.covered==true and perk==nil}
+            byItem[item]=entry; entries[#entries+1]=entry
+          end
+          local spell=A.Call(C_Spell and C_Spell.GetSpellName,spellID)
+          if A.Text(spell) and not entry.spells[spell] then entry.spells[spell]=true; entry.spells[#entry.spells+1]=spell end
+        end
+      end
+    end
+    if firstKnown and not rankUnknown and settings[legacyKey] then
+      local key="reagent:"..firstKnown
+      settings[key]=settings[key] or settings[legacyKey]
+      settings[legacyKey]=nil
+    end
+  end
+  for _,entry in ipairs(entries) do
+    entry.detail=L("Used by: %s.",table.concat(entry.spells,", "))
+    if entry.waived then entry.detail=entry.detail.."\n"..L("Not needed with %s.",A.Text(perkName) and perkName or "Reagent Economy") end
+  end
+  if unresolved then retryReagents(self)
+  else self.reagentRetries=nil; self:CancelTimer("supplies-reagents") end
+  return entries
 end
 
 -- Hunter ammo and pet food that follow what is in use. Settings are kept per
@@ -202,6 +338,7 @@ function B:SupplyDefinitions()
       end
     end
   end
+  for i,entry in ipairs(self:ReagentSupplies()) do table.insert(entries,i,entry) end
   for i,entry in ipairs(self:HunterSupplies()) do table.insert(entries,i,entry) end
   for i,entry in ipairs(self:WarlockSupplies()) do table.insert(entries,i,entry) end
   for _,id in ipairs(self.db.supplyCustom or {}) do
@@ -293,6 +430,12 @@ function B:SupplyEntryState(entry)
         if #entry.ids==1 and info and info.loaded then entry.name=info.name end
       end
     end
+  end
+  -- Reagent Economy pays for this one, so an empty bag is fine.
+  if entry.waived then
+    entry.state="waived"; entry.shortfall=0
+    if unknown then entry.count=nil; entry.carried=nil end
+    return
   end
   -- Partial or restricted results cannot certify an empty or low inventory.
   if unknown then entry.state="unknown"; entry.count=nil; if unknownCount then entry.carried=nil end; return end
@@ -550,7 +693,7 @@ function B:ReportSupplies()
     if entry.settings.enabled then
       tracked=tracked+1
       if entry.state=="loading" or entry.state=="unknown" then unknown=true
-      elseif entry.state~="ok" then parts[#parts+1]=self:SupplyWarningText(entry) end
+      elseif entry.state~="ok" and entry.state~="waived" then parts[#parts+1]=self:SupplyWarningText(entry) end
     end
   end
   if #parts>0 then self.Print(self:Text("Supply check: %s",table.concat(parts,"; ")..(unknown and self:Text("; other stock is not readable yet") or "")))
@@ -559,6 +702,7 @@ function B:ReportSupplies()
   else self.Print(self:Text("Supply check: tracked supplies meet their warning minimums.")) end
 end
 
+local reagentEvents={PLAYER_TALENT_UPDATE=true,TRAIT_CONFIG_UPDATED=true,ACTIVE_TALENT_GROUP_CHANGED=true,PLAYER_SPECIALIZATION_CHANGED=true}
 function B:SuppliesEvent(event,itemID)
   if event=="READY_CHECK" then
     local supplyPause=self.ReminderPauseReason and self:ReminderPauseReason()
@@ -566,9 +710,24 @@ function B:SuppliesEvent(event,itemID)
     if enabled(self) and self.db.suppliesReadyCheck and not supplyPause then self:ReportSupplies() end
     return true
   end
+  if event=="SPELLS_CHANGED" or event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then
+    self.reagentRetries=nil
+    self:CancelTimer("supplies-reagents")
+  elseif reagentEvents[event] then
+    local playerSpec=event~="PLAYER_SPECIALIZATION_CHANGED" or itemID==nil or (A.Text(itemID) and itemID=="player")
+    if playerSpec and self.db.enabled and self.db.supplyReagents==true and self:HasClassReagents() then
+      self.reagentRetries=nil
+      self:CancelTimer("supplies-reagents")
+      self:InvalidateSupplies(false)
+      if enabled(self) or self.options and self.options:IsShown() then queueSupplyUpdate(self) end
+    end
+    if event=="TRAIT_CONFIG_UPDATED" then return true end
+  elseif event=="PLAYER_REGEN_DISABLED" then
+    self:CancelTimer("supplies-reagents")
+  end
   if not enabled(self) then
     -- Warnings off: no alert work, but keep the visible Supplies list's counts fresh.
-    if event=="BAG_UPDATE_DELAYED" or event=="ITEM_DATA_LOAD_RESULT" or event=="PLAYER_EQUIPMENT_CHANGED" then
+    if event=="BAG_UPDATE_DELAYED" or event=="ITEM_DATA_LOAD_RESULT" or event=="PLAYER_EQUIPMENT_CHANGED" or event=="SPELLS_CHANGED" then
       self:InvalidateSupplies(true)
       if not A.Combat() and self.options and self.options:IsShown() then
         self:StartTimer("supplies-update",0.25,function() if B.options and B.options:IsShown() and not A.Combat() then B:UpdateSupplyOptions() end end)
@@ -594,12 +753,7 @@ function B:SuppliesEvent(event,itemID)
   if inventory or event=="SPELLS_CHANGED" or event=="PLAYER_LEVEL_UP" or event=="PLAYER_EQUIPMENT_CHANGED" or event=="PLAYER_ALIVE" then
     self:InvalidateSupplies(inventory or event=="PLAYER_LEVEL_UP")
     if event=="BAG_UPDATE_DELAYED" and not self.supplyInventoryReady and not self.supplySettling then self:SettleSupplyInventory() end
-    if not A.Combat() then
-      self:StartTimer("supplies-update",0.25,function()
-        B:SyncSupplies()
-        if B.options and B.options:IsShown() and not A.Combat() then B:UpdateSupplyOptions() end
-      end)
-    end
+    queueSupplyUpdate(self)
   elseif event=="PLAYER_DEAD" or event=="PLAYER_UPDATE_RESTING" then self:UpdateSupplyBadge() end
   return false
 end

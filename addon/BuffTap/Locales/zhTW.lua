@@ -4,6 +4,12 @@
 local _,B=...
 local function load()
 B.Locales["zhTW"]={
+  ["Pet feeding left the targeting cursor open. Press Escape to clear it."]="餵食後目標選取游標仍在作用中。按 Esc 取消。",
+  ["Track class reagents"]="追蹤職業材料",
+  ["Lists the reagents your spells use, each with its own warning level. Rows covered by the Reagent Economy perk never warn."]="列出你的法術所用的施法材料，每項都有自己的提醒下限。「材料經濟」特權涵蓋的列不會提醒。",
+  ["Turn off Track class reagents to remove this row."]="關閉「追蹤職業材料」即可移除此列。",
+  ["Used by: %s."]="用於：%s。",
+  ["Not needed with %s."]="擁有%s，無需此材料。",
   ["Ammo and pet food stock warnings are on Supplies."]="彈藥和寵物食物的庫存提醒在「補給」頁面設定。",
   ["Open Supplies"]="開啟「補給」",
   ["Track Soul Shards"]="追蹤靈魂碎片",
@@ -1608,7 +1614,7 @@ B.Locales["zhTW"]={
   ["Supplies reminder: drag to move"]="補給提醒：拖曳以移動",
   ["Supplies: turn on Track Soul Shards and choose a low-stock minimum. You can also track your chosen consumables. Stock warnings do not create or use shards."]="補給：啟用「追蹤靈魂碎片」並設定庫存下限。你也可以追蹤所選的消耗品。庫存提醒不會製造或使用碎片。",
   ["Supplies: turn on Track ammo and pet food to follow what you use, then choose low-stock minimums. You can still add other arrows or bullets from your bags. BuffTap only warns; it never buys or uses ammo."]="補給：啟用「追蹤彈藥和寵物食物」以跟隨你使用的物品，然後設定庫存下限。你仍可從背包加入其他箭矢或子彈。BuffTap 僅作提醒，絕不會購買或使用彈藥。",
-  ["Supplies: add your group-buff reagents from your bags and choose a low-stock minimum. Your chosen consumables and compatible weapon supplies can be tracked too."]="補給：從背包新增群體增益施法材料並設定庫存不足下限，也可追蹤你選定的消耗品及相容的武器補給。",
+  ["Supplies: turn on Track class reagents to follow the reagents your spells use, then choose low-stock minimums. Your chosen consumables and weapon supplies can be tracked too."]="補給：啟用「追蹤職業材料」以追蹤法術所用的施法材料，然後設定庫存下限。也可追蹤你選定的消耗品和武器補給。",
   ["Supplies: track chosen consumables, weapon supplies or any item from your bags. Choose your own low-stock minimums. These are stock warnings, not automatic item use."]="補給：追蹤你選定的消耗品、武器補給或背包中的任意物品，並自行設定庫存不足下限。這些僅為庫存警告，不會自動使用物品。",
   ["Supply check: %s"]="補給檢查：%s",
   ["Supply check: inventory is not ready or readable yet."]="補給檢查：背包資料尚未就緒或無法讀取。",

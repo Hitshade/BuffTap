@@ -401,8 +401,17 @@ function B:WeaponActionFor(hand)
     local eligible,reason=self:WeaponChoiceLevelEligible(choice)
     if eligible~=true then return nil,reason end
   end
+  -- While BuffTap can offer to create the stone, that reminder speaks for it. It pauses while moving,
+  -- casting, low on mana or with full bags; an out-of-stock icon must not take its place.
+  if empty and not hand.coating and choice and choice.class=="WARLOCK" and self:CanCreateWeaponStone(choice) then
+    return nil,choice.name.." is created by its own reminder"
+  end
+  -- A Warlock stone cannot be made without a Soul Shard, so an empty-stock icon has nothing to offer (Optix).
+  -- An unreadable count keeps the reminder.
+  if empty and not hand.coating and choice and choice.class=="WARLOCK"
+    and A.Call(C_Item and C_Item.GetItemCount,6265,false,false,false,false)==0 then return nil,"no Soul Shard to create "..choice.name end
   -- Optional: no reminder for oils, stones or poisons you have none of, like buff food (noci__).
-  -- Oils, stones and Rogue poisons only; Mage scrolls and Warlock stones keep their out-of-stock reminder.
+  -- Oils, stones and Rogue poisons only; Mage scrolls and Warlock stones keep theirs.
   if empty and self:Preference("weaponSkipEmpty") and (hand.coating or (choice and choice.class=="ROGUE")) then return nil,"out of stock; reminder skipped" end
   local action={source="weapon-reminder",valid=true,key=(hand.coating and "coating-" or "weapon-")..hand.key,slot=hand.slot,coating=hand.coating,
     target="player",targetName=self:Text(hand.label or (hand.slot==16 and "Main hand" or "Off hand")),name=choice and choice.name or self:Text("Weapon buff missing"),
