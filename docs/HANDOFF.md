@@ -1,10 +1,9 @@
 ## Active Baton
-- **Active owner:** Codex for authorized publication | **Next owner:** Hitshade
-- **Base / Target:** `v1.35.0` (`8726a54`, HEAD `9ce2b23`) plus owner-approved `1.35.1-beta1` / stable `1.35.1`
-- **Current goal:** Run the full suite on stable source. If it passes, publish the corrected package to GitHub and CurseForge, then reply to Optix.
+- **Active owner:** Hitshade | **Base / Target:** stable `v1.35.1` (`24a6488`)
+- **Current goal:** 1.35.1 is public on GitHub and CurseForge. The reply to Optix is posted.
 - **Latest artifact:** `_releases/BuffTap-1.35.1.zip`, SHA-256 `4a539793e1912c0d1c1883785e8ec7a525e0465efe2b0740b9970de5270b7e92`.
 - **Do NOT touch:** Situational/Prepare, custom consumables, and unrelated edits in `CLAUDE.md`. Natural flask tooltip remains deferred pending live location verification.
-- **Latest support:** Verified reply to tovrin on 1.35.0. The Optix thread still awaits owner approval.
+- **Latest support:** Verified Hitshade's reply to Optix under their Spellstone and Soul Shards report after 1.35.1 became public.
 
 ## 1.35.1 Stable promotion (Codex)
 
@@ -12,6 +11,9 @@
 - Rechecked GitHub issues (nine returned, all closed, no new blocker) and verified Optix's unanswered CurseForge report. Preserved the older candidate ZIP, receipts and suite log in `_releases/archive/1.35.1-superseded-candidate/`.
 - Final stable source passed all 5,090 mocked Lua 5.1 scenarios with zero failures. Log `docs/reviews/1.35.1-full-suite.txt`. Only the result line in the changelog was updated after the run.
 - Built `_releases/BuffTap-1.35.1.zip`, 169 files, 8,378,868 bytes, SHA-256 `4a539793e1912c0d1c1883785e8ec7a525e0465efe2b0740b9970de5270b7e92`. All contents match the checkout. Preflight compiled 66 Lua files and the 11-client-locale audit passed. Receipt `_releases/receipts/BuffTap-1.35.1-build.json`.
+- Pushed commit `24a64885d08d5fa930298ad6d251517fd4fce718` and tag `v1.35.1`. Published [GitHub release 502133466](https://github.com/Hitshade/BuffTap/releases/tag/v1.35.1), asset `964050803`. The public ZIP matches the build digest. Receipt `_releases/receipts/BuffTap-1.35.1-github.json`.
+- Published [CurseForge file 10702833](https://www.curseforge.com/wow/addons/bufftap/files/10702833) as Release for Forever 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Dashboard Approved and public release notes verified. The CDN ZIP matches the build digest. Receipt `_releases/receipts/BuffTap-1.35.1-curseforge.json`.
+- Posted and verified the [reply to Optix](https://www.curseforge.com/wow/addons/bufftap/comments) thanking them for the report and explaining that 1.35.1 stays quiet when a missing Spellstone cannot be made because there are no Soul Shards. The reminder can return once a shard is available.
 
 ## 1.35.1-beta1 Hunter and reagent review fixes (Codex)
 
