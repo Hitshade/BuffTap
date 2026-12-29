@@ -1,6 +1,6 @@
 ## Active Baton
-- **Active owner:** Codex (publish `1.35.0` and reply, as directed by Hitshade) | **Next owner:** Hitshade, for live checks | **Base / Target:** stable `1.34.15` (`5f924e1`) + uncommitted working tree / `1.35.0`
-- **Current goal:** Publish the final package below. 1.35.0 is installed locally.
+- **Active owner:** Codex for CurseForge follow-up | **Next owner:** Hitshade for live checks | **Base / Target:** `v1.35.0` (`8726a54`)
+- **Current goal:** GitHub is live and 1.35.0 is installed locally. CurseForge file `10698717` is Under Review with automatic publication enabled. Verify the public listing before posting the authorized reply to tovrin.
 - **Latest artifact:** `_releases/BuffTap-1.35.0.zip`, SHA-256 `b162a8c22db8493ca07283588fe6c111a0bd39abdf80dfa0d708067fbee70f6a`.
 - **Do NOT touch:** Situational/Prepare, custom consumables, and unrelated edits in `CLAUDE.md`. Natural flask tooltip remains deferred pending live location verification.
 - **Latest support:** Verified [reply to tovrin](https://www.curseforge.com/wow/addons/bufftap/comments) with Move reminders and Done steps, checked against stable `1.34.15` (`5f924e1`, CurseForge release file `10641849`).
@@ -21,6 +21,10 @@
 4. Record the commit, release and file IDs, status and reply here. Update `docs/CURSEFORGE-DESCRIPTION.md` only if the live description changes.
 
 - Publication preflight (Codex): Verified the existing ZIP hash, size, integrity, and all 169 file contents against the checkout. Confirmed the saved full-suite total. GitHub returned nine recent issues, all closed, with no new blocker. Found tovrin's unanswered pet-feeding request in CurseForge comments.
+- Pushed release commit `8726a540afc2c5cb9292604e452403286b7b065d` and tag `v1.35.0` to GitHub. Left the unrelated `CLAUDE.md` edit out.
+- Published [GitHub 1.35.0](https://github.com/Hitshade/BuffTap/releases/tag/v1.35.0), release `501918574`, asset `963061703`. Public download matched the existing ZIP's SHA-256. Receipt `_releases/receipts/BuffTap-1.35.0-github.json`.
+- Submitted [CurseForge file 10698717](https://www.curseforge.com/wow/addons/bufftap/files/10698717) as Release for Forever 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Dashboard status Under Review. CDN ZIP matched the existing SHA-256. Receipt `_releases/receipts/BuffTap-1.35.0-curseforge.json`. Reply pending public release.
+- Prepared a reply on tovrin's pet-feeding request thanking them for both suggestions and pointing to My buffs > Pet and tracking > Remind me to feed my pet. The draft explains that Auto-select pet food starts off, that a player can choose a specific food, and that lock/unlock search finds Move reminders.
 
 ## 1.35.0-beta1 Promotion from 1.34.16-beta9 (Claude)
 
