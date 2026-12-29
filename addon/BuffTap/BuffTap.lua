@@ -177,6 +177,7 @@ function B:InstallButtonSafety(b)
       self:SetAttribute("macrotext", nil)
       self:SetAttribute("item", nil)
       self:SetAttribute("unit", nil)
+      self:SetAttribute("target-bag", nil)
       self:SetAttribute("target-slot", nil)
       self:ClearBindings()
       self:Hide()
@@ -255,6 +256,9 @@ function B:BuildButtonVisuals(b)
       elseif not action.manual and GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(action.id)
       else GameTooltip:SetText(action.name,1,0.82,0.1) end
       GameTooltip:AddLine(L(action.reason),0.85,0.85,0.85,true)
+      if action.key=="petFeed" and action.feedClickReason then
+        GameTooltip:AddLine(L(action.feedClickReason),1,.8,.3,true)
+      end
       GameTooltip:AddLine(action.manual and L("Manual reminder only; no click action or key binding.") or action.secureType=="item" and L("Click or use your BuffTap binding to use it.") or L("Click or use your BuffTap binding to cast."),0.4,1,0.8,true)
     elseif action.source=="consumable" then
       GameTooltip:SetText(action.name,1,0.82,0.1)
@@ -464,6 +468,7 @@ function B:Commit(action,reason)
   if action and action.source=="weapon-reminder" and not action.manual then secureMatches=secureMatches and b:GetAttribute("target-slot")==action.slot end
   if secureMatches and self.appearance==appearance and b:GetAttribute("state-safety")=="ready" and (self.db.showReminder==false or b:IsShown()) then
     self.action=action; self.reason=reason
+    if self.UpdatePetFeedClick then self:UpdatePetFeedClick(action) end
     self:UpdateOverlay(); self:UpdatePulse()
     return
   end
@@ -474,6 +479,7 @@ function B:Commit(action,reason)
   -- Clear the secure payload before doing anything else. Even if the binding API
   -- unexpectedly disappears/fails on a beta build, the stale click has no action.
   b:Hide()
+  if self.ClearPetFeedClick then self:ClearPetFeedClick() end
   b:SetAttribute("type1",nil); b:SetAttribute("macrotext",nil); b:SetAttribute("spell",nil); b:SetAttribute("item",nil); b:SetAttribute("unit",nil); b:SetAttribute("target-slot",nil)
   self.action=nil; self.reason=reason
   if not action and b.swipe then b.swipe:Hide(); b.swipeKey=nil end
@@ -506,6 +512,7 @@ function B:Commit(action,reason)
     b.nameLabel:SetText(self.db.showBuffName and action.name or "")
     b.label:SetText(self.db.showTargetName and action.targetName or "")
     self.action=action; self.reason=reason; b:Show()
+    if self.UpdatePetFeedClick then self:UpdatePetFeedClick(action) end
     self:UpdateOverlay(); self:UpdatePulse()
     if self:ActionAlertEnabled(action) and self:BuffAlertAllowed(action) and action.source~="smartshift" and not action.nearby and not action.outOfRange and (not self.ReminderSoundAllowed or self:ReminderSoundAllowed(action)) and (not previous or previous.key~=action.key) and GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) then
       if self:PlayAlert("reminder") then self.lastSound=GetTime() end
@@ -782,6 +789,7 @@ local function runCoreRefresh(self,captureDiagnostics)
     self.reason="secure update error (see diagnostics)"
     self.action=nil
     if self.button and not A.Combat() then
+      if self.ClearPetFeedClick then pcall(self.ClearPetFeedClick,self) end
       pcall(self.button.Hide,self.button)
       pcall(self.button.SetAttribute,self.button,"type1",nil)
       pcall(self.button.SetAttribute,self.button,"spell",nil)
@@ -1126,7 +1134,7 @@ local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   end
   if event=="UNIT_FLAGS" or event=="PVP_TIMER_UPDATE" then
     if B.db.pvpProtection and (event=="PVP_TIMER_UPDATE" or (A.Text(arg) and (arg=="player" or arg:match("^party%d+$") or arg:match("^raid%d+$"))) or B:IsWatchedUnit(arg)) and B:PvPStateChanged(event,arg) then B:InvalidateRoster(); B:RequestRefresh("PvP flags changed",0) end
-    if A.Text(arg) and arg=="pet" and B.ReadinessEnabled and B:ReadinessEnabled("pet") then B:RequestRefresh("pet flags changed",.05) end
+    if A.Text(arg) and arg=="pet" and B.ReadinessEnabled and (B:ReadinessEnabled("pet") or B:ReadinessEnabled("petFeed")) then B:RequestRefresh("pet flags changed",.05) end
     -- A nearby player flagging or unflagging changes their PvP marker in the Nearby window.
     if B.db.pvpProtection and A.Text(arg) and arg:match("^nameplate%d+$") and B.nearbyUnits and B.nearbyUnits[arg] then
       B.nearbySnapshot=nil; if B.nearbyFrame and B.UpdateNearbyWindow then B:StartTimer("nearby-pvp",.2,function() if not A.Combat() then B:UpdateNearbyWindow() end end) end
@@ -1139,6 +1147,11 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   if itemRequested and B.ItemDataResult then
     B:ItemDataResult(arg,castGUID)
     B.readinessInventory=nil -- Item completion also releases cached Healthstone metadata.
+    B:PetFeedAutoItemDataChanged(arg)
+    if arg==B.db.petFeedFood then
+      if B.UpdatePetFeedFoodOption and not A.Combat() then B:UpdatePetFeedFoodOption() end
+      if B:ReadinessEnabled("petFeed") then B:RequestRefresh("pet food metadata",.15) end
+    end
   end
   if B.SuppliesEvent and B:SuppliesEvent(event,arg) then return end
   if B.ReadinessEvent then

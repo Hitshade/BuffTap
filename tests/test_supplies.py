@@ -393,3 +393,198 @@ selected.removeHelp.scripts.OnEnter(selected.removeHelp)
 B.OptionsTheme.Tooltip=originalTooltip
 assert(tip=='Change your Consumables selection to remove this row.')
 ''')
+
+# Hunter ammo and pet food that follow what is in use.
+hunter='''
+playerClass='HUNTER'; BuffTap.readinessClassToken=nil
+spell(6991,'Feed Pet')
+local gear={[18]=2504,[0]=2512}
+local weapon={[2504]={2,2},[2508]={2,3},[2947]={2,16}}
+local names={[2504]='Worn Shortbow',[2512]='Rough Arrow',[2515]='Sharp Arrow',[2516]='Light Shot',[8952]='Roasted Quail',[3771]='Wild Hog Shank',[4599]='Cured Ham Steak',[117]='Tough Jerky'}
+local effects={[8952]=1131,[4599]=1129,[3771]=1127,[117]=433}
+local contents={8952,4599}
+local eats=true
+petExists=true
+UnitExists=function(unit) return unit=='player' or unit=='pet' and petExists end
+GetInventoryItemID=function(unit,slot) return gear[slot] end
+C_Item.GetItemInfoInstant=function(id) local w=weapon[id]; return id,'','','',134400,w and w[1] or 0,w and w[2] or 0 end
+C_Item.GetItemNameByID=function(id) return names[id] end
+C_Item.GetItemSpell=function(id) return 'Food',effects[id] end
+UnitLevel=function() return 50 end
+C_PetInfo={GetPetHappiness=function() return 3 end,CanPetEatItem=function() return eats end}
+C_Container.GetContainerNumSlots=function(bag) return bag==0 and 16 or 0 end
+C_Container.GetContainerItemID=function(bag,slot) return bag==0 and contents[slot] or nil end
+bags[2512]=600; bags[2515]=50; bags[2516]=400; bags[8952]=2; bags[4599]=4; bags[117]=9
+BuffTap.db.supplyHunter=true; BuffTap.db.suppliesEnabled=true
+BuffTap.db.helperPetFeed=true; BuffTap.db.petFeedAuto=true
+BuffTap:InitDB(); BuffTap:SyncReadiness(); advance(2.1)
+local function fire(...) BuffTap.events.scripts.OnEvent(nil,...); advance(.4) end
+local function row(key) for _,e in ipairs(BuffTap.supplyEntries) do if e.key==key then return e end end end
+'''
+test('Hunter stock tracking is opt-in and adds nothing for other classes',hunter+'''
+assert(row('auto:ammo') and row('auto:petfood'))
+BuffTap.db.supplyHunter=false; BuffTap:InvalidateSupplies(true); BuffTap:SyncSupplies()
+assert(#BuffTap.supplyEntries==0)
+BuffTap.db.supplyHunter=true; playerClass='MAGE'; BuffTap.readinessClassToken=nil
+BuffTap:InvalidateSupplies(true); BuffTap:SyncSupplies(); assert(#BuffTap.supplyEntries==0)
+''')
+test('Hunter stock tracking never turns on supply warnings or alerts by itself',hunter+'''
+BuffTap.db.suppliesEnabled=false; BuffTap.db.suppliesChat=true; BuffTap.db.suppliesSound=true
+BuffTap:InitDB(); BuffTap:ShowSuppliesOptions()
+local f=BuffTap.options; local before=#prints
+for _,on in ipairs({false,true}) do f.supplyHunter:SetChecked(on); f.supplyHunter.scripts.OnClick(f.supplyHunter) end
+gear[0]=2515; contents={}; fire('PLAYER_EQUIPMENT_CHANGED',0); fire('BAG_UPDATE_DELAYED'); fire('UNIT_PET','player'); advance(3)
+assert(BuffTap.db.supplyHunter and not BuffTap.db.suppliesEnabled and not f.supplyEnable:GetChecked())
+assert(#prints==before and #BuffTap.supplyWarnings==0 and not (BuffTap.supplyBadge and BuffTap.supplyBadge:IsShown()))
+''')
+test('Pet and tracking points hunters to Supplies without changing settings','''
+playerClass='HUNTER'; BuffTap.readinessClassToken=nil; BuffTap:HelperOptions()
+local h=BuffTap.helperWindow; assert(h.supplyPointer:IsShown() and h.supplyPointerButton:IsShown() and not h.stonePointer:IsShown())
+h.supplyPointerButton.scripts.OnClick(h.supplyPointerButton)
+assert(BuffTap.options.pages[15].shown and not BuffTap.db.suppliesEnabled and not BuffTap.db.supplyHunter)
+playerClass='WARLOCK'; BuffTap.readinessClassToken=nil; BuffTap:UpdateHelperOptions()
+assert(not h.supplyPointer:IsShown() and not h.supplyPointerButton:IsShown() and h.stonePointer:IsShown())
+''')
+test('Hunter ammo stock follows the equipped ammo and keeps its warning level',hunter+'''
+local ammo=row('auto:ammo')
+assert(ammo.name=='Rough Arrow' and ammo.count==600 and ammo.state=='ok' and ammo.settings.minimum==200 and ammo.settings.target==1000)
+ammo.settings.minimum=300
+gear[0]=2515; fire('PLAYER_EQUIPMENT_CHANGED',0)
+ammo=row('auto:ammo')
+assert(ammo.name=='Sharp Arrow' and ammo.count==50 and ammo.state=='low' and ammo.settings.minimum==300)
+assert(#BuffTap.db.supplyCustom==0)
+BuffTap:InitDB(); assert(BuffTap.db.supplySettings['auto:ammo'].minimum==300)
+''')
+test('Hunter ammo still warns when the last shot empties the slot',hunter+'''
+gear[0]=nil; bags[2512]=0; fire('BAG_UPDATE_DELAYED')
+assert(row('auto:ammo').state=='empty' and row('auto:ammo').name=='Rough Arrow')
+gear[18]=2508; fire('PLAYER_EQUIPMENT_CHANGED',18); assert(not row('auto:ammo'))
+gear[0]=2516; fire('PLAYER_EQUIPMENT_CHANGED',0); assert(row('auto:ammo').count==400)
+gear[18]=2947; fire('PLAYER_EQUIPMENT_CHANGED',18); assert(not row('auto:ammo'),'thrown weapons use no ammo')
+''')
+test('Hunter stock tracking leaves hand-tracked items to their own row',hunter+'''
+BuffTap:AddSupplyItem(2512); BuffTap.db.petFeedFood=8952; BuffTap:AddSupplyItem(8952); BuffTap:SyncSupplies()
+assert(row('custom:2512') and row('custom:8952') and not row('auto:ammo') and not row('auto:petfood'))
+BuffTap:RemoveSupplyItem(2512); BuffTap:SyncSupplies(); assert(row('auto:ammo'))
+''')
+test('Hunter pet food stock counts what Auto can feed and follows a pin',hunter+'''
+local food=row('auto:petfood')
+assert(food.count==6 and food.state=='ok' and food.settings.minimum==5 and food.settings.target==20)
+contents={117}; fire('BAG_UPDATE_DELAYED'); food=row('auto:petfood')
+assert(food.count==0 and food.state=='empty','outgrown food is not stock')
+BuffTap.db.petFeedFood=8952; bags[8952]=2; fire('BAG_UPDATE_DELAYED'); food=row('auto:petfood')
+assert(food.name=='Roasted Quail' and food.count==2 and food.state=='low')
+BuffTap.db.helperPetFeed=false; BuffTap:SyncReadiness(); fire('BAG_UPDATE_DELAYED'); assert(not row('auto:petfood'))
+''')
+test('Hunter pet food stock never warns without a readable pet and recovers with it',hunter+'''
+petExists=false; fire('UNIT_PET','player')
+assert(row('auto:petfood').state=='unknown' and #BuffTap.supplyWarnings==0)
+IsPlayerSpell=function(id) return id==415370 end
+BuffTap:InvalidateSupplies(true); BuffTap:SyncSupplies(); assert(not row('auto:petfood'),'petless Lone Wolf needs no food row')
+petExists=true; fire('UNIT_PET','player'); assert(row('auto:petfood').state=='ok')
+eats=nil; fire('BAG_UPDATE_DELAYED'); assert(row('auto:petfood').state=='unknown' and #BuffTap.supplyWarnings==0)
+''')
+test('Hunter pet food stock updates when item data arrives',hunter+'''
+effects[8952]=nil; effects[4599]=nil; fire('BAG_UPDATE_DELAYED'); assert(row('auto:petfood').state=='unknown')
+effects[8952]=1131; effects[4599]=1129; fire('ITEM_DATA_LOAD_RESULT',8952,true); advance(.4)
+assert(row('auto:petfood').count==6)
+''')
+test('Hunter stock switch appears on Supplies and rows cannot be removed by accident',hunter+'''
+BuffTap:ShowSuppliesOptions(); local f=BuffTap.options
+assert(f.supplyHunter:IsShown() and f.supplyHunter:GetChecked())
+assert(f.supplyRows[1].entry.key=='auto:ammo' and f.supplyRows[1].removeHelp:IsShown())
+f.supplyHunter:SetChecked(false); f.supplyHunter.scripts.OnClick(f.supplyHunter)
+assert(not BuffTap.db.supplyHunter and not f.supplyRows[1]:IsShown())
+''')
+test('Hunter stock switch is hidden for other classes',"BuffTap:ShowSuppliesOptions(); assert(not BuffTap.options.supplyHunter:IsShown())")
+test('Changing pet food settings clears its old stock warning at once',hunter+'''
+local function low() for _,e in ipairs(BuffTap.supplyWarnings or {}) do if e.key=='auto:petfood' then return true end end end
+contents={}; bags[117]=0; BuffTap.db.petFeedFood=117; fire('BAG_UPDATE_DELAYED'); assert(low())
+BuffTap:HelperOptions(); local w=BuffTap.helperWindow
+contents={8952}; bags[8952]=50; BuffTap.supplyCounts={}
+w.petFeedFood.scripts.OnClick(nil,'RightButton'); advance(1); assert(not low())
+BuffTap.db.petFeedFood=117; fire('BAG_UPDATE_DELAYED'); assert(low())
+w.petFeedCheck:SetChecked(false); w.petFeedCheck.scripts.OnClick(w.petFeedCheck); advance(1); assert(not low())
+''')
+test('Pet food settings never switch on supply warnings',hunter+'''
+BuffTap.db.suppliesEnabled=false; BuffTap.db.suppliesChat=true; BuffTap.supplyWarnings={}; contents={}
+BuffTap:HelperOptions(); local w=BuffTap.helperWindow; local before=#prints
+for _,v in ipairs({false,true}) do w.petFeedAutoCheck:SetChecked(v); w.petFeedAutoCheck.scripts.OnClick(w.petFeedAutoCheck); advance(1) end
+assert(BuffTap.db.suppliesEnabled==false and #BuffTap.supplyWarnings==0 and #prints==before)
+''')
+test('Automatic stock switches travel with a same-class import but never to another class',hunter+'''
+BuffTap.db.suppliesEnabled=false; local text=BuffTap:ExportSettings()
+BuffTap.db.supplyHunter=false; assert(BuffTap:ImportSettings(text))
+assert(BuffTap.db.supplyHunter==true and BuffTap.db.suppliesEnabled==false)
+BuffTap.db.supplyHunter=false; playerClass='MAGE'; BuffTap.readinessClassToken=nil
+assert(BuffTap:ImportSettings(text) and BuffTap.db.supplyHunter==false)
+''')
+shards='''
+playerClass='WARLOCK'; BuffTap.readinessClassToken=nil
+C_Item.GetItemNameByID=function(id) if id==6265 then return 'Soul Shard' end end
+bags[6265]=4; BuffTap.db.supplyShards=true; BuffTap.db.suppliesEnabled=true; BuffTap.db.suppliesChat=true
+BuffTap:InitDB(); advance(2.1)
+local function fire(...) BuffTap.events.scripts.OnEvent(nil,...); advance(.4) end
+local function row(key) for _,e in ipairs(BuffTap.supplyEntries or {}) do if e.key==key then return e end end end
+'''
+test('Soul Shard stock warns once when low and keeps its own warning level',shards+'''
+local e=row('auto:shards'); assert(e.name=='Soul Shard' and e.count==4 and e.state=='ok' and e.settings.minimum==3 and e.settings.target==10 and #prints==0)
+bags[6265]=2; fire('BAG_UPDATE_DELAYED'); assert(row('auto:shards').state=='low' and #prints==1)
+bags[6265]=0; fire('BAG_UPDATE_DELAYED'); assert(row('auto:shards').state=='empty' and #prints==1)
+row('auto:shards').settings.minimum=6; BuffTap:InitDB(); assert(BuffTap.db.supplySettings['auto:shards'].minimum==6)
+''')
+test('Soul Shard tracking is off by default, Warlock-only and defers to a hand-tracked row',shards+'''
+BuffTap:AddSupplyItem(6265); BuffTap:SyncSupplies(); assert(row('custom:6265') and not row('auto:shards'))
+BuffTap:RemoveSupplyItem(6265); BuffTap:SyncSupplies(); assert(row('auto:shards'))
+BuffTap.db.supplyShards=false; fire('BAG_UPDATE_DELAYED'); assert(#BuffTap.supplyEntries==0)
+BuffTap.db.supplyShards=nil; BuffTap:InitDB(); assert(BuffTap.db.supplyShards==false)
+BuffTap.db.supplyShards=true; playerClass='MAGE'; BuffTap.readinessClassToken=nil; fire('BAG_UPDATE_DELAYED'); assert(#BuffTap.supplyEntries==0)
+''')
+test('Soul Shard switch never turns on supply warnings by itself',shards+'''
+BuffTap.db.suppliesEnabled=false; BuffTap.db.supplyShards=false; BuffTap:InitDB(); BuffTap:ShowSuppliesOptions()
+local f=BuffTap.options; assert(f.supplyShards:IsShown() and not f.supplyShards:GetChecked() and not f.supplyHunter:IsShown())
+f.supplyShards:SetChecked(true); f.supplyShards.scripts.OnClick(f.supplyShards)
+assert(f.supplyRows[1].entry.key=='auto:shards' and f.supplyRows[1].removeHelp:IsShown())
+bags[6265]=0; fire('BAG_UPDATE_DELAYED'); advance(3)
+assert(BuffTap.db.supplyShards and not BuffTap.db.suppliesEnabled and #prints==0 and #BuffTap.supplyWarnings==0 and not (BuffTap.supplyBadge and BuffTap.supplyBadge:IsShown()))
+''')
+test('Items marked Everywhere remind outside towns while the rest wait for one',shards+'''
+local resting=false; IsResting=function() return resting end
+names=C_Item.GetItemNameByID; C_Item.GetItemNameByID=function(id) return id==2589 and 'Linen Cloth' or names(id) end
+bags[6265]=1; bags[2589]=0; BuffTap:AddSupplyItem(2589); fire('BAG_UPDATE_DELAYED')
+local s,l=row('auto:shards').settings,row('custom:2589').settings
+assert(s.anywhere==true and l.anywhere==false and #BuffTap.supplyWarnings==2)
+assert(BuffTap.supplyBadge:IsShown() and BuffTap:SupplyLabelText():find('Soul Shard',1,true) and not BuffTap:SupplyLabelText():find('+',1,true))
+s.anywhere=false; BuffTap:UpdateSupplyBadge(); assert(not BuffTap.supplyBadge:IsShown())
+resting=true; fire('PLAYER_UPDATE_RESTING'); assert(BuffTap.supplyBadge:IsShown() and BuffTap:SupplyLabelText():find('+1',1,true))
+resting=false; fire('PLAYER_UPDATE_RESTING'); assert(not BuffTap.supplyBadge:IsShown())
+BuffTap.db.supplyAnywhere=true; BuffTap:UpdateSupplyBadge(); assert(BuffTap.supplyBadge:IsShown() and #BuffTap:SupplyVisibleWarnings()==2)
+''')
+test('Everywhere never overrides disabled warnings, snooze or a hidden icon',shards+'''
+IsResting=function() return false end
+bags[6265]=1; fire('BAG_UPDATE_DELAYED'); assert(BuffTap.supplyBadge:IsShown())
+BuffTap:SnoozeSupplies(); assert(not BuffTap.supplyBadge:IsShown()); BuffTap:RestoreSupplies(); assert(BuffTap.supplyBadge:IsShown())
+BuffTap.db.supplyReminder=false; BuffTap:UpdateSupplyBadge(); assert(not BuffTap.supplyBadge:IsShown())
+BuffTap.db.supplyReminder=true; BuffTap.db.suppliesEnabled=false; BuffTap:InitDB(); fire('BAG_UPDATE_DELAYED'); assert(not BuffTap.supplyBadge:IsShown())
+''')
+test('Everywhere defaults are filled in for rows saved by earlier versions',shards+'''
+BuffTap:AddSupplyItem(2589); BuffTap:SyncSupplies()
+BuffTap.db.supplySettings['auto:shards'].anywhere=nil; BuffTap.db.supplySettings['custom:2589'].anywhere=nil; BuffTap:InitDB()
+assert(BuffTap.db.supplySettings['auto:shards'].anywhere==true and BuffTap.db.supplySettings['custom:2589'].anywhere==false)
+''')
+test('Everywhere box saves per item and Outside towns shows it ticked and locked',shards+'''
+BuffTap:ShowSuppliesOptions(); local f=BuffTap.options; local r=f.supplyRows[1]
+assert(r.everywhere:GetChecked() and r.everywhere:IsEnabled())
+r.everywhere:SetChecked(false); r.everywhere.scripts.OnClick(r.everywhere); assert(r.entry.settings.anywhere==false)
+f.supplyAnywhereCheck:SetChecked(true); f.supplyAnywhereCheck.scripts.OnClick(f.supplyAnywhereCheck)
+assert(r.everywhere:GetChecked() and not r.everywhere:IsEnabled() and r.entry.settings.anywhere==false)
+f.supplyAnywhereCheck:SetChecked(false); f.supplyAnywhereCheck.scripts.OnClick(f.supplyAnywhereCheck)
+assert(not r.everywhere:GetChecked() and r.everywhere:IsEnabled())
+''')
+test('An open supply row tooltip follows the settled count',shards+'''
+BuffTap:ShowSuppliesOptions(); local r=BuffTap.options.supplyRows[1]; local body
+local original=BuffTap.OptionsTheme.Tooltip; BuffTap.OptionsTheme.Tooltip=function(_,_,text) body=text end
+GameTooltip.IsOwned=function(_,frame) return frame==r end
+bags[6265]=7; fire('BAG_UPDATE_DELAYED'); BuffTap.OptionsTheme.Tooltip=original
+assert(body and body:find('Carried: 7',1,true),tostring(body))
+''')

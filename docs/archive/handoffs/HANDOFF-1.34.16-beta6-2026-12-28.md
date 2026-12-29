@@ -1,0 +1,11 @@
+## 1.34.16-beta6 Pet food corrections, Lone Wolf, Hunter stock tracking (Claude)
+
+- Reviewed beta5 auto feeding and reproduced four faults in probes: it chose the dearest tier although lower tiers in range give the same benefit, offered level 1 food to pets of level 11 to 16, ignored stack size, and cached an empty result from an unready scan. Now lowest full-benefit tier, smallest stack (also for a pin), and only complete scans are cached. Added 19 newer Forever plain foods, item and spell pairs matched against the archived Forever DB2 data. Raw and cooked fish, conjured food and buff food stay excluded.
+- Lone Wolf (415370, passive +15% record; 1310684 is a same-named helper aura) silences the absent-pet notice. A visible dead pet still offers Revive.
+- `supplyHunter`, Hunter-only and default off: rows `auto:ammo` and `auto:petfood` on Supplies. Owner requirement: it must never enable or override Supplies that are off. Covered by a test.
+- Live checks pending: 415370 reported by `IsPlayerSpell`/`IsSpellKnown`, ammo slot 0 when equipped and after the last shot, ammo change event, native feeding and its benefit per tier, food above the pet's level (Auto skips it), Supplies page layout.
+- GitHub items checked earlier the same day (15 most recent, all closed, none about feeding).
+- Focused mocked Lua 5.1 readiness, supplies, search and layout checks passed 540 with zero failures. Log `docs/reviews/1.34.16-beta6-focused.txt`. Profiles, onboarding, class helper and localization modules also passed. Full suite not run.
+- Preflight compiled the Lua files and passed the 11-client-locale audit. Beta ZIP `_releases/betas/BuffTap-1.34.16-beta6.zip`, 169 files, 8,360,927 bytes, SHA-256 `18735193c332072df6802914ab0d451e3ab690b49cdc29101aac50e554f7f731`. Receipt `_releases/betas/BuffTap-1.34.16-beta6-receipt.json`. Not committed or published.
+- Installed `1.34.16-beta6` over beta5 in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap` at the owner's request. Verified the installed version and all 169 files byte-for-byte. Backup `_releases/betas/installed-before-1.34.16-beta6-20261228-231917.zip`. Install receipt `_releases/betas/BuffTap-1.34.16-beta6-installed.json`. WTF and SavedVariables were not touched.
+

@@ -1,3 +1,19 @@
+# BuffTap 1.35.0
+
+On your Hunter, open **My buffs → Pet and tracking** and enable **Remind me to feed my pet**. Turn on **Auto-select pet food** to let BuffTap pick ordinary food from your bags based on your pet’s diet and level. It uses the cheapest food that still gives your pet the full benefit and finishes small stacks first. Hover the reminder to see what it picked, then click to feed. If there’s no suitable food, you’ll still get the reminder.
+
+To choose a specific food, place it on **Drag pet food here**. Your choice takes priority, even if you run out. Right-click the food setting to clear your choice and use Auto again if enabled. Auto skips buff food, which you can still choose manually.
+
+**Lone Wolf** hunters who keep **Keep my pet ready** turned on won’t be asked to call a pet anymore. If you do bring one out and it dies, you’ll still get the revive reminder while its body is there.
+
+Hunters can also have **Supplies** keep up with what they use. Use **Open Supplies** under **Pet and tracking**, turn on **Track ammo and pet food** at the bottom of that page, and BuffTap follows your equipped ammo and your pet’s food, with your own warning levels for each. Anything you already track by hand stays as it is. This is off by default and doesn’t switch on supply warnings for you. The pet food row needs **Remind me to feed my pet**, and it can’t count Auto food while your pet is away.
+
+**Warlocks** get a similar switch, **Track Soul Shards**, on the **Supplies** page. BuffTap can’t remind you to create stones or summon most demons when you’re out of shards, so this lets you know while you still have a few. It’s off by default and needs supply warnings turned on.
+
+Each item on **Supplies** now has an **Everywhere** box. Tick it to see that item’s reminder wherever you are out of combat, instead of only in cities and inns. It starts ticked for ammo, pet food and Soul Shards from the switches above, and unticked for everything else. **Outside towns** still covers the whole list at once.
+
+If you’re looking for the reminder button’s position controls, type **lock** or **unlock** in BuffTap’s search box to find **Move reminders**. Thanks tovrin for the idea and the feedback!
+
 # BuffTap 1.34.15
 
 A maintenance update for group buffs, reminders, and settings.

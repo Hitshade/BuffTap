@@ -55,6 +55,372 @@ UnitCastingInfo=function() return nil end; dead=true; refresh(); assert(not Buff
 test('Dismount grace ends once without polling',ready+"mounted=true; refresh(); mounted=false; event('PLAYER_MOUNT_DISPLAY_CHANGED'); advance(1); assert(not BuffTap.action); advance(1.2); assert(BuffTap.action.id==688); local before=BuffTap.stats.refreshes; advance(100); assert(BuffTap.stats.refreshes==before)")
 test('Hunter absent pet never guesses call versus revive',ready+"playerClass='HUNTER'; spell(883,'Call Pet'); spell(982,'Revive Pet'); C_StableInfo={GetStablePetInfo=function() return {petNumber=7} end}; refresh(); assert(BuffTap.action.manual and not BuffTap.button.attrs.type1 and not next(bindings))")
 test('Hunter without assigned pet stays silent',ready+"playerClass='HUNTER'; spell(883,'Call Pet'); C_StableInfo={GetStablePetInfo=function() return nil end}; refresh(); assert(not BuffTap.action)")
+hunter_feed=ready+'''
+playerClass='HUNTER'; petExists=true; mood=2
+BuffTap.db.helperPet=false
+spell(6991,'Feed Pet')
+C_PetInfo={GetPetHappiness=function() return mood end}
+local registeredUnits={}
+BuffTap.events.RegisterUnitEvent=function(frame,event,unit)
+  frame:RegisterEvent(event)
+  registeredUnits[event]=unit
+end
+'''
+test('Hunter feeding is independently opt-in and never arms an action',hunter_feed+'''
+refresh()
+assert(not BuffTap.action and not BuffTap.events.registered.UNIT_HAPPINESS)
+BuffTap:HelperOptions()
+local check=BuffTap.helperWindow.petFeedCheck
+assert(check:IsShown() and not check:GetChecked())
+check:SetChecked(true)
+check.scripts.OnClick(check)
+advance(.3)
+assert(BuffTap.db.helperPetFeed and not BuffTap.db.helperPet)
+assert(BuffTap.events.registered.UNIT_HAPPINESS and BuffTap.events.registered.UNIT_PET)
+assert(registeredUnits.UNIT_HAPPINESS=='pet' and registeredUnits.UNIT_PET=='player')
+assert(BuffTap.action.key=='petFeed' and BuffTap.action.manual)
+assert(not BuffTap.button.attrs.type1 and not BuffTap.button.attrs.item and not next(bindings))
+mood=3; event('UNIT_HAPPINESS','pet'); advance(.3); assert(not BuffTap.action)
+mood=1; event('UNIT_HAPPINESS','pet'); advance(.3); assert(BuffTap.action.key=='petFeed')
+check:SetChecked(false); check.scripts.OnClick(check); advance(.3)
+assert(not BuffTap.action and not BuffTap.events.registered.UNIT_HAPPINESS)
+''')
+test('Feeding effect and pet changes refresh the manual reminder',hunter_feed+'''
+BuffTap.db.helperPetFeed=true
+refresh(); assert(BuffTap.action.key=='petFeed')
+aura('pet',1539,'Feed Pet Effect',20,20)
+event('UNIT_AURA','pet'); advance(.3); assert(not BuffTap.action)
+auras.pet={}; event('UNIT_AURA','pet'); advance(.3); assert(BuffTap.action.key=='petFeed')
+petExists=false; event('UNIT_PET','player'); advance(.3); assert(not BuffTap.action)
+petExists=true; petDead=true; refresh(); assert(not BuffTap.action)
+petDead=false; combat=true; refresh(); assert(not BuffTap.action)
+combat=false; mood=nil; refresh(); assert(not BuffTap.action)
+''')
+local_feed=hunter_feed+'''
+BuffTap.db.helperPetFeed=true
+local edible=true
+local bagFood=117
+local foodBag=0
+local locked=false
+local cursorID
+bags[117]=1
+C_PetInfo.CanPetEatItem=function(id) return edible and id==117 end
+C_Item.GetItemNameByID=function(id) if id==117 then return 'Tough Jerky' end end
+C_Container={
+ GetContainerNumSlots=function(bag) return bag==foodBag and 1 or 0 end,
+ GetContainerItemID=function(bag,slot) if bag==foodBag and slot==1 then return bagFood end end,
+ GetContainerItemInfo=function(bag,slot)
+   if bag==foodBag and slot==1 and bagFood then return {itemID=bagFood,stackCount=bags[117],isLocked=locked} end
+ end,
+}
+SpellIsTargeting=function() return false end
+GetCursorInfo=function() if cursorID then return 'item',cursorID end end
+ClearCursor=function() cursorID=nil end
+local function pinFood()
+ BuffTap:HelperOptions()
+ cursorID=117
+ BuffTap.helperWindow.petFeedFood.scripts.OnReceiveDrag()
+ assert(BuffTap.db.petFeedFood==117 and cursorID==nil)
+ refresh()
+ return BuffTap.petFeedButton
+end
+'''
+test('Pinned Hunter food arms a click-only spell targeted to the exact bag slot',local_feed+'''
+refresh()
+assert(BuffTap.action.manual and not BuffTap.petFeedButton)
+local button=pinFood()
+assert(button:IsShown() and button.attrs.type1=='spell' and button.attrs.spell==6991)
+assert(button.attrs['target-bag']==0 and button.attrs['target-slot']==1 and not button.attrs.item)
+assert(not BuffTap.button.attrs.type1 and not next(bindings))
+BuffTap.button.scripts.PreClick(nil,'LeftButton',true)
+assert(not BuffTap.button.attrs.type1 and button.attrs.spell==6991)
+button.scripts.PreClick(button,'LeftButton',false)
+assert(button.attrs.spell==6991)
+button.scripts.PostClick(button,'LeftButton',false)
+assert(not button.attrs.type1 and not button.attrs['target-bag'] and BuffTap.petFeedConfirmation.guid==petID)
+''')
+test('Moved food, changed pet, bad diet, and invalid drag never feed an alternative',local_feed+'''
+local button=pinFood()
+bagFood=999; button.scripts.PreClick(button,'LeftButton',false)
+assert(not button.attrs.type1 and not button.attrs['target-slot'])
+bagFood=117; refresh(); assert(button.attrs.type1=='spell')
+petID='another pet'; button.scripts.PreClick(button,'LeftButton',false)
+assert(not button.attrs.type1)
+refresh(); assert(button.attrs.type1=='spell')
+edible=false; button.scripts.PreClick(button,'LeftButton',false); assert(not button.attrs.type1)
+cursorID=999; BuffTap.helperWindow.petFeedFood.scripts.OnReceiveDrag()
+assert(BuffTap.db.petFeedFood==117 and cursorID==999)
+BuffTap.helperWindow.petFeedFood.scripts.OnClick(nil,'RightButton')
+refresh(); assert(BuffTap.db.petFeedFood==0 and BuffTap.action.manual and not button.attrs.type1)
+''')
+test('Pet food button combat safety clears spell and both slot attributes',local_feed+'''
+local button=pinFood()
+local block=assert(loadstring("return function(self,newstate) "..button.attrs['_onstate-safety'].." end"))()
+button.secure=true
+combat=true; block(button,'blocked'); button.secure=false
+button.scripts.PreClick(button,'LeftButton',false)
+assert(not button.attrs.type1 and not button.attrs['target-bag'] and not button.attrs['target-slot'] and not button:IsShown())
+''')
+test('Saved pet food loads metadata without inspecting bags first',local_feed+'''
+BuffTap.db.petFeedFood=117
+local cached=false
+local requested
+C_Item.GetItemNameByID=function() return cached and 'Tough Jerky' or nil end
+C_Item.RequestLoadItemDataByID=function(id) if id==117 then requested=id end end
+BuffTap:HelperOptions(); refresh()
+assert(requested==117 and not BuffTap.petFeedButton)
+assert(BuffTap.helperWindow.petFeedFood:GetText()~='117')
+cached=true; event('ITEM_DATA_LOAD_RESULT',117,true); advance(.4)
+assert(BuffTap.petFeedButton.attrs.spell==6991)
+assert(BuffTap.helperWindow.petFeedFood:GetText():find('Tough Jerky',1,true))
+''')
+test('Pet food accepts click-to-place and can use an extra carried bag',local_feed+'''
+NUM_TOTAL_EQUIPPED_BAG_SLOTS=5
+foodBag=5
+BuffTap:HelperOptions()
+cursorID=117
+BuffTap.helperWindow.petFeedFood.scripts.OnClick(nil,'LeftButton')
+refresh()
+local button=BuffTap.petFeedButton
+assert(cursorID==nil and button.attrs['target-bag']==5)
+locked=true; button.scripts.PreClick(button,'LeftButton',false); assert(not button.attrs.type1)
+locked=false; event('ITEM_LOCK_CHANGED',5,1); advance(.3); assert(button.attrs.spell==6991)
+bags[117]=0; refresh()
+assert(not button.attrs.type1 and BuffTap.action.feedClickReason=='Out of stock')
+''')
+auto_feed=local_feed+'''
+local level=60
+local foods={[0]={117,3771,4599,8952,8957,8953},[6]={8952}}
+local names={[117]='Tough Jerky',[3771]='Wild Hog Shank',[4599]='Cured Ham Steak',[8952]='Roasted Quail'}
+local effects={[117]=433,[3771]=1127,[4599]=1129,[8952]=1131,[8957]=1249500,[8953]=1131}
+UnitLevel=function(unit) return unit=='pet' and level or 60 end
+C_PetInfo.CanPetEatItem=function(id) return id~=8953 end
+C_Item.GetItemNameByID=function(id) return names[id] end
+C_Item.GetItemSpell=function(id) return 'Food',effects[id] end
+C_Container.GetContainerNumSlots=function(bag) return #(foods[bag] or {}) end
+C_Container.GetContainerItemID=function(bag,slot) return (foods[bag] or {})[slot] end
+C_Container.GetContainerItemInfo=function(bag,slot)
+ local id=C_Container.GetContainerItemID(bag,slot)
+ if id then return {itemID=id,stackCount=1,isLocked=false} end
+end
+local function enableAuto()
+ BuffTap:HelperOptions()
+ local check=BuffTap.helperWindow.petFeedAutoCheck
+ assert(check:IsShown() and not check:GetChecked())
+ check:SetChecked(true)
+ check.scripts.OnClick(check)
+ refresh()
+ return BuffTap.petFeedButton
+end
+'''
+test('Auto pet food is opt-in and picks the cheapest food with full benefit for the pet',auto_feed+'''
+refresh(); assert(not BuffTap.petFeedButton and not BuffTap.db.petFeedAuto)
+local button=enableAuto()
+assert(registeredUnits.UNIT_LEVEL=='pet')
+assert(button.foodID==8952 and button.foodName=='Roasted Quail' and button.attrs['target-slot']==4)
+level=35; event('UNIT_LEVEL','pet'); advance(.3)
+assert(button.foodID==3771)
+level=41; event('UNIT_LEVEL','pet'); advance(.3)
+assert(button.foodID==4599)
+level=25; event('UNIT_LEVEL','pet'); advance(.3)
+assert(button.foodID==3771)
+level=24; event('UNIT_LEVEL','pet'); advance(.3)
+assert(not button.attrs.type1 and BuffTap.action.feedClickReason=='No suitable pet food in your bags.')
+''')
+stacks=auto_feed+'''
+local stock,lockedSlot={},nil
+C_Container.GetContainerItemInfo=function(bag,slot)
+ local id=C_Container.GetContainerItemID(bag,slot)
+ if id then return {itemID=id,stackCount=stock[slot] or 1,isLocked=slot==lockedSlot} end
+end
+'''
+test('Auto pet food stops offering a tier once the pet outgrows its full benefit',auto_feed+'''
+foods[0]={117}; level=10
+local button=enableAuto(); assert(button.foodID==117)
+level=11; event('UNIT_LEVEL','pet'); advance(.3)
+assert(not button.attrs.type1 and BuffTap.action.feedClickReason=='No suitable pet food in your bags.')
+''')
+test('Auto and pinned pet food finish the smallest stack first',stacks+'''
+foods[0]={8952,8952,8952}; stock={20,3,9}
+local button=enableAuto(); assert(button.attrs['target-slot']==2)
+foods[0]={117,117}; stock={12,4}; bags[117]=16
+BuffTap.db.petFeedFood=117; refresh()
+assert(button.foodID==117 and not button.autoFood and button.attrs['target-slot']==2)
+''')
+test('Auto pet food does not remember a scan with a locked slot or unready diet',stacks+'''
+foods[0]={8952}; lockedSlot=1
+enableAuto()
+assert(not BuffTap.petFeedButton and BuffTap.action.feedClickReason=='Stock or item data unavailable')
+lockedSlot=nil; refresh()
+local button=BuffTap.petFeedButton; assert(button.foodID==8952)
+local eats=C_PetInfo.CanPetEatItem
+C_PetInfo.CanPetEatItem=function() return nil end
+event('BAG_UPDATE_DELAYED'); advance(.4); assert(not button.attrs.type1)
+C_PetInfo.CanPetEatItem=eats; refresh(); assert(button.foodID==8952 and button.attrs.type1=='spell')
+''')
+test('Auto pet food knows the newer Forever plain foods',auto_feed+'''
+foods[0]={260627}; names[260627]='Savory Steak'; effects[260627]=1131
+assert(enableAuto().foodID==260627)
+''')
+lone=ready+'''
+playerClass='HUNTER'; spell(883,'Call Pet'); spell(982,'Revive Pet')
+C_StableInfo={GetStablePetInfo=function() return {petNumber=7} end}
+local wolf=false
+IsPlayerSpell=function(id) return id==415370 and wolf end
+'''
+test('Lone Wolf keeps the missing pet reminder quiet and follows talent changes',lone+'''
+refresh(); assert(BuffTap.action and BuffTap.action.key=='pet')
+wolf=true; event('PLAYER_TALENT_UPDATE'); advance(1); assert(not BuffTap.action)
+wolf=false; event('PLAYER_TALENT_UPDATE'); advance(1); assert(BuffTap.action.key=='pet')
+spell(415370,'Lone Wolf'); refresh(); assert(not BuffTap.action)
+''')
+test('Lone Wolf still offers to revive a visible dead pet',lone+"wolf=true; petExists=true; petDead=true; refresh(); assert(BuffTap.action.id==982)")
+test('The same-named helper aura is not treated as the Lone Wolf talent',lone+"IsPlayerSpell=function(id) return id==1310684 end; refresh(); assert(BuffTap.action.key=='pet')")
+test('Auto pet food skips bank, buff food, wrong diet, and merchant IDs whose use spell changed',auto_feed+'''
+local button=enableAuto()
+foods[0]={8957,8953,8952}; effects[8952]=1249510
+event('BAG_UPDATE_DELAYED'); advance(.4)
+assert(not button.attrs.type1 and BuffTap.action.feedClickReason=='No suitable pet food in your bags.')
+effects[8952]=1131; foods[0]={8957,8953}
+event('BAG_UPDATE_DELAYED'); advance(.4)
+assert(not button.attrs.type1)
+''')
+test('Auto pet food never replaces a pin and rejects a stale slot or buff spell at click',auto_feed+'''
+local button=enableAuto()
+foods[0][4]=8957
+button.scripts.PreClick(button,'LeftButton',false)
+assert(not button.attrs.type1 and not BuffTap.petFeedConfirmation)
+foods[0][4]=8952; event('BAG_UPDATE_DELAYED'); advance(.4); assert(button.foodID==8952)
+effects[8952]=1249510
+button.scripts.PreClick(button,'LeftButton',false)
+assert(not button.attrs.type1 and not BuffTap.petFeedConfirmation)
+effects[8952]=1131
+pinFood()
+assert(button.foodID==117 and not button.autoFood)
+bags[117]=0; refresh()
+assert(not button.attrs.type1 and BuffTap.action.feedClickReason=='Out of stock')
+BuffTap.helperWindow.petFeedFood.scripts.OnClick(nil,'RightButton')
+refresh(); assert(button.foodID==8952 and button.autoFood)
+''')
+test('Auto pet food reconsiders a cached empty selection when metadata arrives',auto_feed+'''
+local requested
+effects[8952]=nil
+C_Item.RequestLoadItemDataByID=function(id) requested=id end
+enableAuto()
+assert(requested==8952 and not BuffTap.petFeedButton)
+effects[8952]=1131; event('ITEM_DATA_LOAD_RESULT',8952,true); advance(.4)
+assert(BuffTap.petFeedButton.foodID==8952)
+''')
+test('Feeding confirmation accounts for delayed aura, interruption and failed casts',local_feed+'''
+local button=pinFood()
+button.scripts.PreClick(button,'LeftButton',false)
+event('UNIT_SPELLCAST_SUCCEEDED','player','feed-one',6991)
+button.scripts.PostClick(button,'LeftButton',false)
+advance(4); assert(not BuffTap.action and BuffTap.petFeedConfirmation.succeeded)
+aura('pet',1539,'Feed Pet Effect',20,20)
+event('UNIT_AURA','pet'); advance(.4); assert(not BuffTap.action and not BuffTap.petFeedConfirmation)
+auras.pet={}; event('UNIT_AURA','pet'); advance(.4); assert(button.attrs.spell==6991)
+button.scripts.PreClick(button,'LeftButton',false)
+button.scripts.PostClick(button,'LeftButton',false)
+event('UNIT_SPELLCAST_FAILED','player','feed-two',6991)
+advance(.4); assert(button.attrs.spell==6991 and not BuffTap.petFeedConfirmation)
+button.scripts.PreClick(button,'LeftButton',false)
+button.scripts.PostClick(button,'LeftButton',false)
+event('UNIT_SPELLCAST_SUCCEEDED','player','feed-three',6991)
+advance(19); assert(not BuffTap.action)
+advance(1.5); assert(button.attrs.spell==6991)
+''')
+test('Feeding click rechecks hunger, aura, pet combat, range and spell usability',local_feed+'''
+local button=pinFood()
+mood=3; button.scripts.PreClick(button,'LeftButton',false); assert(not button.attrs.type1)
+mood=2; refresh(); assert(button.attrs.spell==6991)
+aura('pet',1539,'Feed Pet Effect',20,20)
+button.scripts.PreClick(button,'LeftButton',false); assert(not button.attrs.type1)
+auras.pet={}; event('UNIT_AURA','pet'); advance(.4); assert(button.attrs.spell==6991)
+local petInCombat=true
+UnitAffectingCombat=function(unit) return unit=='pet' and petInCombat end
+button.scripts.PreClick(button,'LeftButton',false); assert(not button.attrs.type1)
+petInCombat=false; event('UNIT_FLAGS','pet'); advance(.4); assert(button.attrs.spell==6991)
+C_Spell.IsSpellInRange=function() return false end
+button.scripts.PreClick(button,'LeftButton',false); assert(not button.attrs.type1)
+C_Spell.IsSpellInRange=function() return nil end
+refresh(); assert(button.attrs.spell==6991)
+C_Spell.IsSpellUsable=function() return false end
+button.scripts.PreClick(button,'LeftButton',false); assert(not button.attrs.type1)
+''')
+test('Movement keeps the existing pet feeding reminder without replaying its alert',local_feed+'''
+local button=pinFood()
+local alerts=0
+BuffTap.ActionAlertEnabled=function() return true end
+BuffTap.BuffAlertAllowed=function() return true end
+BuffTap.ReminderSoundAllowed=function() return true end
+BuffTap.PlayAlert=function() alerts=alerts+1; return true end
+for i=1,4 do
+ advance(6)
+ event(i%2==0 and 'PLAYER_STARTED_MOVING' or 'PLAYER_STOPPED_MOVING')
+ assert(BuffTap.action and button.attrs.spell==6991)
+ advance(.4)
+end
+assert(alerts==0 and button.attrs.spell==6991)
+''')
+test('Unrelated events keep the pet feeding reminder without replaying its alert',local_feed+'''
+local button=pinFood()
+local alerts=0
+BuffTap.ActionAlertEnabled=function() return true end
+BuffTap.BuffAlertAllowed=function() return true end
+BuffTap.ReminderSoundAllowed=function() return true end
+BuffTap.PlayAlert=function() alerts=alerts+1; return true end
+for _,e in ipairs({{'UNIT_HAPPINESS','pet'},{'UNIT_SPELLCAST_SUCCEEDED','player','cast-1',13165},{'UNIT_SPELLCAST_FAILED','player','cast-2',13165}}) do
+ advance(6); event(unpack(e)); assert(BuffTap.action and button.attrs.spell==6991,e[1]); advance(.4)
+end
+assert(alerts==0 and button.attrs.spell==6991)
+petID='another pet'; event('UNIT_PET','player'); assert(not button.attrs.type1)
+''')
+test('Every pet feeding click guard blocks the secure spell on its own',local_feed+'''
+local button=pinFood()
+local function blocked(name,on,off)
+ refresh(); assert(button.attrs.type1=='spell',name..' setup')
+ on(); button.scripts.PreClick(button,'LeftButton',false)
+ assert(not button.attrs.type1 and not button.attrs['target-bag'] and not BuffTap.petFeedConfirmation,name)
+ off()
+end
+blocked('cursor',function() cursorID=4540 end,function() cursorID=nil end)
+blocked('targeting',function() SpellIsTargeting=function() return true end end,function() SpellIsTargeting=function() return false end end)
+blocked('modifier',function() IsModifierKeyDown=function() return true end end,function() IsModifierKeyDown=function() return false end end)
+blocked('feed state',function() button.attrs['state-safety']='blocked' end,function() button.attrs['state-safety']='ready' end)
+blocked('main state',function() BuffTap.button.attrs['state-safety']='blocked' end,function() BuffTap.button.attrs['state-safety']='ready' end)
+blocked('edit mode',function() BuffTap.editModeActive=true end,function() BuffTap.editModeActive=nil end)
+local pause,dismiss=BuffTap.ActionPauseReason,BuffTap.HelperSuppressed
+blocked('paused',function() BuffTap.ActionPauseReason=function() return 'mounted' end end,function() BuffTap.ActionPauseReason=pause end)
+blocked('dismissed',function() BuffTap.HelperSuppressed=function() return true end end,function() BuffTap.HelperSuppressed=dismiss end)
+blocked('happy',function() mood=3 end,function() mood=1 end)
+refresh(); assert(button.attrs.type1=='spell'); BuffTap.db.showReminder=false; refresh(); assert(not button.attrs.type1)
+''')
+test('Auto pet food rechecks its own switch at click time',auto_feed+'''
+local button=enableAuto(); assert(button.foodID==8952)
+BuffTap.db.petFeedAuto=false; button.scripts.PreClick(button,'LeftButton',false)
+assert(not button.attrs.type1 and not BuffTap.petFeedConfirmation)
+''')
+test('Auto pet food waits for cheaper food to load, but not forever',auto_feed+'''
+local cached={[8952]=true}
+C_Item.IsItemDataCachedByID=function(id) return cached[id]==true end
+C_Item.RequestLoadItemDataByID=function() end
+level=30; foods[0]={3770,3771}; foods[6]=nil
+names[3770]='Mutton Chop'; cached[3771]=true
+local button=enableAuto()
+assert(not (button and button.attrs.type1) and BuffTap.action.feedClickReason=='Stock or item data unavailable')
+effects[3770]=435; cached[3770]=true; event('ITEM_DATA_LOAD_RESULT',3770,true); advance(.4)
+assert(BuffTap.petFeedButton.foodID==3770)
+effects[3770]=nil; cached[3770]=nil; BuffTap.itemRequestState[3770]={attempts=3,nextAt=0}
+event('BAG_UPDATE_DELAYED'); advance(.4); assert(BuffTap.petFeedButton.foodID==3771)
+''')
+test('Invalid saved pet food is cleared on settings load',hunter_feed+'''
+for _,id in ipairs({-10,117.75,2000001,'117'}) do
+ BuffTap.db.petFeedFood=id
+ BuffTap:InitDB()
+ assert(BuffTap.db.petFeedFood==0)
+end
+''')
 test('Hunter visible dead pet offers revive and cancels stale identity',ready+"playerClass='HUNTER'; spell(982,'Revive Pet'); petExists=true; petDead=true; refresh(); assert(BuffTap.action.id==982); petID='Different'; BuffTap.button.scripts.PreClick(nil,'LeftButton',true); assert(not BuffTap.action)")
 test('Pet arriving before click cancels stale summon',ready+"refresh(); petExists=true; BuffTap.button.scripts.PreClick(nil,'LeftButton',true); assert(not BuffTap.action and not next(bindings))")
 test('Foreign pet events do not schedule work',ready+"refresh(); local before=BuffTap.stats.refreshes; event('UNIT_PET','party1'); event('UNIT_FLAGS','target'); advance(1); assert(BuffTap.stats.refreshes==before)")

@@ -19,7 +19,10 @@ add("buffs.form",1,nil,"SmartShift: restore previous form","smartShift","form gh
 add("diag.setup",11,nil,"Run initial setup","classSetup","review class setup onboarding walkthrough wizard first time start again",nil,nil)
 add("helpers.tracking",1,"helpers","Tracking","helpers.trackerPick","tracking minimap herbs mining pet and tracking class helpers","Class helpers are shared by this character's setups.",nil)
 add("helpers.treasure",1,"helpers","Keep Find Treasure active","helpers.treasure","dwarf treasure racial",nil,"treasure")
-add("helpers.pet",1,"helpers","Keep my pet ready","helpers.petCheck","hunter warlock demon pet class readiness",nil,"pet")
+add("helpers.pet",1,"helpers","Keep my pet ready","helpers.petCheck","hunter warlock demon pet class readiness lone wolf petless",nil,"pet")
+add("helpers.petFeed",1,"helpers","Remind me to feed my pet","helpers.petFeedCheck","hunter pet feeding happiness content unhappy",nil,"HUNTER")
+add("helpers.petFoodAuto",1,"helpers","Auto-select pet food","helpers.petFeedAutoCheck","hunter pet automatic feed food diet",nil,"HUNTER")
+add("helpers.petFood",1,"helpers","Drag pet food here","helpers.petFeedFood","hunter pet food one click feed bag diet",nil,"HUNTER")
 add("helpers.manaGem",1,"helpers","Conjure a mana gem","helpers.manaGemCheck","mage conjure mana ruby citrine jade agate class helpers",nil,"MAGE")
 add("helpers.healthstone",1,"helpers","Prepare a personal Healthstone","helpers.stoneCheck","warlock healthstone class readiness",nil,"WARLOCK")
 add("helpers.soulstone",1,"helpers","Keep a Soulstone up","helpers.soulCheck","warlock soulstone healer assigned target class readiness",nil,"WARLOCK")
@@ -97,8 +100,10 @@ add("cons.utility",5,nil,"Utility","consumableRows.4","utility equipment censer 
 add("cons.scrolls",5,nil,"Scrolls","consumableRows.4.prev","scroll stat buff scrolls agility armor protection intellect spirit stamina strength",nil,nil)
 add("cons.retry",5,nil,"Retry reminders","consumeRetry","consumable retry restore",nil,nil)
 add("sup.enable",15,nil,"Enable supply warnings","supplyEnable","stock ammo arrows bullets reagent",nil,nil)
+add("sup.hunter",15,nil,"Track ammo and pet food","supplyHunter","hunter stock ammo arrows bullets pet food automatic follow",nil,"HUNTER")
+add("sup.shards",15,nil,"Track Soul Shards","supplyShards","warlock stock soul shard automatic",nil,"WARLOCK")
 add("sup.icon",15,nil,"Reminder icon","supplyShowIcon","stock display",nil,nil)
-add("sup.where",15,nil,"Outside towns","supplyAnywhereCheck","stock town location",nil,nil)
+add("sup.where",15,nil,"Outside towns","supplyAnywhereCheck","stock town location everywhere per item",nil,nil)
 add("sup.add",15,nil,"Add by name","supplyAddBox","stock ammo arrows reagent add drag bags",nil,nil)
 add("sup.stock",15,nil,"Warn below","supplyHint","stock ammo arrows bullets reagent threshold want","Set Warn below and Want on the tracked item's row.",nil)
 add("sup.sound",15,nil,"Sound","supplySound","stock sound alerts",nil,nil)
@@ -220,7 +225,7 @@ add("look.buff.layout",8,"buff","Layout","finderVisual.size","buff reminder size
 add("look.buff.clickIconSize",8,"buff","Click icon size","finderVisual.manualConsumableSize","resize small consumable icons click mode detached size")
 add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing visible position split above below left right side")
 add("look.buff.effect",8,"buff","Effect","effectButton","buff reminder glow pulse color speed")
-add("look.buff.position",8,"buff","Move reminders",nil,"buff reminder move position strata top reset")
+add("look.buff.position",8,"buff","Move reminders",nil,"buff reminder move position lock unlock strata top reset")
 add("look.camp.layout",8,"camp","Layout","finderVisual.campSize","camp reminder size opacity icon style")
 add("look.camp.text",8,"camp","Text","campingTextFont","camp reminder font names labels size outline color colour spacing")
 add("look.camp.effect",8,"camp","Effect","campingEffect","camp reminder glow pulse color speed")
@@ -835,6 +840,7 @@ helpGroups={
  ["Show reminder button"]={"look.buff.layout"},
  ["Skip me"]={"groups.self"},
  ["Soulstone target"]={"helpers.soulstone"},
+ ["Everywhere"]={"sup.where"},
  ["Stop tracking"]={"sup.stock"},
  ["Tanks"]={"groups.buff"},
  ["Tanks in this class"]={"groups.exceptions"},

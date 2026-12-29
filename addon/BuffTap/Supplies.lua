@@ -18,6 +18,7 @@ function B:InitSupplies()
   end
   for _,choice in ipairs(self.CoatingChoices or {}) do valid["coating:"..choice.key]=true end
   for _,family in ipairs(self.ConsumableFamilies or {}) do valid["consumable:"..family.key]=true end
+  valid["auto:ammo"]=true; valid["auto:petfood"]=true; valid["auto:shards"]=true
   if type(db.supplyCustom)~="table" then db.supplyCustom={} end
   for i=#db.supplyCustom,1,-1 do if not A.Number(db.supplyCustom[i]) then table.remove(db.supplyCustom,i) end end
   for _,id in ipairs(db.supplyCustom) do valid["custom:"..id]=true end
@@ -25,6 +26,8 @@ function B:InitSupplies()
     if not valid[key] or type(settings)~="table" then db.supplySettings[key]=nil
     else
       if type(settings.enabled)~="boolean" then settings.enabled=true end
+      -- Ammo, pet food and shards run out in the field, so those rows start on.
+      if type(settings.anywhere)~="boolean" then settings.anywhere=key:match("^auto:")~=nil end
       if not A.Number(settings.minimum) then settings.minimum=2 end
       if not A.Number(settings.target) then settings.target=5 end
       settings.minimum=math.max(1,math.min(9999,math.floor(settings.minimum)))
@@ -67,11 +70,78 @@ end
 function B:SupplySettings(entry)
   local settings=self.db.supplySettings[entry.key]
   if not settings then
-    local minimum=entry.kind=="poison" and 5 or (entry.family and entry.family.key=="food" and 5 or 2)
-    settings={enabled=true,minimum=minimum,target=minimum*4}
+    local minimum=entry.minimum or entry.kind=="poison" and 5 or (entry.family and entry.family.key=="food" and 5 or 2)
+    settings={enabled=true,minimum=minimum,target=entry.want or minimum*4,anywhere=entry.kind=="auto"}
     self.db.supplySettings[entry.key]=settings
   end
   return settings
+end
+
+-- Hunter ammo and pet food that follow what is in use. Settings are kept per
+-- role, so a new arrow type or pet keeps the same warning level.
+local AMMO_SLOT,RANGED_SLOT=0,18
+local ammoWeapons={[2]=true,[3]=true,[18]=true} -- bows, guns, crossbows
+function B:EquippedAmmo()
+  local ranged=A.Call(GetInventoryItemID,"player",RANGED_SLOT)
+  local fn=C_Item and C_Item.GetItemInfoInstant
+  local ok,_,_,_,_,_,class,subclass
+  if A.Number(ranged) and type(fn)=="function" then ok,_,_,_,_,_,class,subclass=pcall(fn,ranged) end
+  if not ok or not A.Number(class) or class~=2 or not A.Number(subclass) or not ammoWeapons[subclass] then
+    self.supplyLastAmmo=nil; return nil
+  end
+  local id=A.Call(GetInventoryItemID,"player",AMMO_SLOT)
+  local last=self.supplyLastAmmo
+  if A.Number(id) and id>0 then self.supplyLastAmmo={ranged=ranged,id=id}; return id end
+  -- Firing the last shot can empty the slot. Keep warning about that ammo.
+  if last and last.ranged==ranged then return last.id end
+  self.supplyLastAmmo=nil
+end
+
+function B:HunterSupplies()
+  if self.db.supplyHunter~=true or not self.ReadinessClass or self:ReadinessClass()~="HUNTER" then return {} end
+  local entries,custom={},{}
+  -- An item the player tracks by hand keeps its own row and warning level.
+  for _,id in ipairs(self.db.supplyCustom or {}) do custom[id]=true end
+  local function named(id)
+    local name=A.Call(C_Item and C_Item.GetItemNameByID,id)
+    if A.Text(name) then return name end
+    self:RequestItemData(id)
+    return "Item "..id
+  end
+  local ammo=self:EquippedAmmo()
+  if ammo and not custom[ammo] then
+    entries[#entries+1]={key="auto:ammo",name=named(ammo),kind="auto",plain=true,ids={ammo},effects={},icon=self:IconFor(ammo),
+      minimum=200,want=1000,detail="Follows the ammo you have equipped."}
+  end
+  local ids,pinned,unreadable=self:PetFoodSupply()
+  if ids and not (pinned and custom[pinned]) then
+    local shown=pinned or ids[1]
+    entries[#entries+1]={key="auto:petfood",name=pinned and named(pinned) or L("Pet food"),kind="auto",plain=true,ids=ids,effects={},
+      icon=shown and self:IconFor(shown) or A.Call(C_Spell and C_Spell.GetSpellTexture,6991),unreadable=unreadable,
+      minimum=5,want=20,detail="Counts the food BuffTap can feed your current pet."}
+  end
+  return entries
+end
+
+-- Demon and stone reminders pause without a Soul Shard, so warn before that.
+local SOUL_SHARD=6265
+function B:WarlockSupplies()
+  if self.db.supplyShards~=true or not self.ReadinessClass or self:ReadinessClass()~="WARLOCK" then return {} end
+  for _,id in ipairs(self.db.supplyCustom or {}) do if id==SOUL_SHARD then return {} end end
+  local name=A.Call(C_Item and C_Item.GetItemNameByID,SOUL_SHARD)
+  if not A.Text(name) then self:RequestItemData(SOUL_SHARD); name="Item "..SOUL_SHARD end
+  return {{key="auto:shards",name=name,kind="auto",plain=true,ids={SOUL_SHARD},effects={},icon=self:IconFor(SOUL_SHARD),
+    minimum=3,want=10,switch="shards",detail="Counts the Soul Shards you carry. Most demon and stone reminders pause at zero."}}
+end
+
+function B:PetSupplyChanged()
+  if not enabled(self) or self.db.supplyHunter~=true then return end
+  self:InvalidateSupplies(false)
+  if A.Combat() then return end
+  self:StartTimer("supplies-update",0.25,function()
+    B:SyncSupplies()
+    if B.options and B.options:IsShown() and not A.Combat() then B:UpdateSupplyOptions() end
+  end)
 end
 
 function B:SupplyDefinitions()
@@ -132,6 +202,8 @@ function B:SupplyDefinitions()
       end
     end
   end
+  for i,entry in ipairs(self:HunterSupplies()) do table.insert(entries,i,entry) end
+  for i,entry in ipairs(self:WarlockSupplies()) do table.insert(entries,i,entry) end
   for _,id in ipairs(self.db.supplyCustom or {}) do
     if not seen["custom:"..id] then
       seen["custom:"..id]=true
@@ -198,14 +270,14 @@ end
 
 function B:SupplyEntryState(entry)
   entry.count=0; entry.carried=0
-  local unknown,unknownCount=false,false
+  local unknown,unknownCount=entry.unreadable==true,entry.unreadable==true
   if not self.supplyInventoryReady then entry.state="loading"; entry.count=nil; entry.carried=nil; return end
   for _,itemID in ipairs(entry.ids) do
     local count=self:SupplyCount(itemID,entry.uses)
     if count==nil then unknown=true; unknownCount=true
     else
       entry.carried=entry.carried+count
-      if entry.kind=="custom" then entry.count=entry.count+count
+      if entry.kind=="custom" or entry.plain then entry.count=entry.count+count
       elseif count>0 then
         local info=self:ConsumableItemInfo(itemID)
         local usable=A.Call(C_Item and C_Item.IsUsableItem,itemID)
@@ -296,7 +368,7 @@ function B:SyncSupplies(silent)
 end
 
 -- Supplies reminder: a companion icon styled like the buff reminder, moved and customized on its own.
--- By default it only shows while resting (city or inn), where you can restock.
+-- By default it shows while resting (city or inn), where you can restock, and elsewhere for items marked Everywhere.
 local SUPPLY_COLORS={gold=true,cyan=true,green=true,red=true,white=true}
 local SUPPLY_OUTLINES={none=true,outline=true,thick=true}
 local SUPPLY_STYLES={none=true,soft=true,pulse=true,pixel=true,autocast=true,proc=true,shine=true,ripple=true,bounce=true,orbit=true}
@@ -327,8 +399,20 @@ function B:NormalizeSupplyReminder()
   d.supplyX=math.max(-4000,math.min(4000,d.supplyX)); d.supplyY=math.max(-4000,math.min(4000,d.supplyY))
 end
 
+-- Warnings the reminder icon may show here: all of them while resting or with
+-- Outside towns on, otherwise only the items marked Everywhere.
+function B:SupplyVisibleWarnings()
+  local warnings=self.supplyWarnings or {}
+  if self.db.supplyAnywhere or A.Call(IsResting)==true then return warnings end
+  local visible={}
+  for _,entry in ipairs(warnings) do
+    if entry.settings and entry.settings.anywhere==true then visible[#visible+1]=entry end
+  end
+  return visible
+end
+
 function B:SupplyLabelText(preview)
-  local d=self.db; local first=preview or (self.supplyWarnings or {})[1]
+  local d=self.db; local visible=self:SupplyVisibleWarnings(); local first=preview or visible[1]
   if not first then return "" end
   local lines={}
   if d.supplyShowName then lines[#lines+1]=L(first.name or "") end
@@ -337,7 +421,7 @@ function B:SupplyLabelText(preview)
     local want=first.settings and first.settings.target
     lines[#lines+1]=want and (count.." / "..want) or count
   end
-  local more=#(self.supplyWarnings or {})-1
+  local more=#visible-1
   if not preview and more>0 then lines[#lines+1]="+"..more end
   return table.concat(lines,"\n")
 end
@@ -376,7 +460,7 @@ function B:CreateSupplyBadge()
   f:SetScript("OnEnter",function(s)
     if A.Combat() or not GameTooltip then return end
     GameTooltip:SetOwner(s,"ANCHOR_RIGHT"); GameTooltip:SetText(L("Low supplies"),1,0.82,0.1)
-    for _,entry in ipairs(B.supplyWarnings or {}) do GameTooltip:AddLine(B:SupplyWarningText(entry),1,0.8,0.4,true) end
+    for _,entry in ipairs(B:SupplyVisibleWarnings()) do GameTooltip:AddLine(B:SupplyWarningText(entry),1,0.8,0.4,true) end
     GameTooltip:AddLine(L("Left-click: Supplies options. Right-click: snooze for 10 minutes. Drag to move."),0.8,0.8,0.8,true)
     GameTooltip:Show()
   end)
@@ -416,13 +500,12 @@ function B:UpdateSupplyBadge()
   local d=self.db
   local f=self.supplyBadge
   if f and f.dragging then return end
-  local warnings=self.supplyWarnings or {}
+  local warnings=self:SupplyVisibleWarnings()
   local preview=not A.Combat() and self:SupplyPreviewing()
-  local where=d.supplyAnywhere or A.Call(IsResting)==true
   -- Mounted or stealthed pauses still hide it; the resting pause does not, since towns are where it belongs.
   local pause=self.ReminderPauseReason and self:ReminderPauseReason()
   if pause=="resting" then pause=nil end
-  local show=preview or (enabled(self) and d.supplyReminder and where and not pause and not A.Combat() and not self:SupplySnoozed() and
+  local show=preview or (enabled(self) and d.supplyReminder and not pause and not A.Combat() and not self:SupplySnoozed() and
     A.Call(UnitIsDeadOrGhost,"player")==false and #warnings>0)
   if not show then if f then f:Hide() end; return end
   self:CreateSupplyBadge(); f=self.supplyBadge
@@ -485,7 +568,7 @@ function B:SuppliesEvent(event,itemID)
   end
   if not enabled(self) then
     -- Warnings off: no alert work, but keep the visible Supplies list's counts fresh.
-    if event=="BAG_UPDATE_DELAYED" or event=="ITEM_DATA_LOAD_RESULT" then
+    if event=="BAG_UPDATE_DELAYED" or event=="ITEM_DATA_LOAD_RESULT" or event=="PLAYER_EQUIPMENT_CHANGED" then
       self:InvalidateSupplies(true)
       if not A.Combat() and self.options and self.options:IsShown() then
         self:StartTimer("supplies-update",0.25,function() if B.options and B.options:IsShown() and not A.Combat() then B:UpdateSupplyOptions() end end)

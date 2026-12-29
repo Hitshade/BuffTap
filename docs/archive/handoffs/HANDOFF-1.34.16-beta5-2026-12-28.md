@@ -1,0 +1,8 @@
+## 1.34.16-beta5 Opt-in automatic pet food (Codex)
+
+- Hunter Pet and tracking offers Auto, default off. With the feeding reminder on and no pin, choose the highest eligible ordinary vendor-food tier in carried bags. Use native diet approval and matching plain food spell, with a required level at or below and within 15 levels of the pet. Cross-checked all 31 item/spell pairs against archived Forever DB2 data. Excludes buff food and cooking ingredients. A pin remains authoritative even when unavailable. The hunter must click, and the exact slot is revalidated. GitHub returned nine closed issues, none relevant.
+- Live checks pending: layout, native spell/diet response and actual feeding for ordinary and buff food together, unavailable manual pin, and clearing a pin to resume Auto.
+- Focused mocked Lua 5.1 readiness, settings search and layout checks passed 351 with zero failures. Log `docs/reviews/1.34.16-beta5-focused.txt`.
+- Package preflight compiled 66 Lua files and passed the 11-client-locale audit. ZIP `_releases/betas/BuffTap-1.34.16-beta5.zip`, 169 files, 8,360,099 bytes, SHA-256 `bf7b7ffc8aa3f74f8051c1c218d37331023e7211f98e60bb63ff3f13bb5bbf42`. Build receipt `_releases/betas/BuffTap-1.34.16-beta5-receipt.json`.
+- Installed `1.34.16-beta5` in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`. Verified the installed version and all 169 files byte-for-byte. Backup `_releases/betas/installed-before-1.34.16-beta5-20261228-221800.zip`. Install receipt `_releases/betas/BuffTap-1.34.16-beta5-installed.json`. WTF and SavedVariables were untouched. Publication and replies remain on hold.
+

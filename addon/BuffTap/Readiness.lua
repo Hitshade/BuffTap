@@ -41,11 +41,16 @@ local sacrifice={
 }
 local demonIDs={}; for _,id in ipairs(demons) do demonIDs[id]=true end
 local DEMONIC_PACT=425464 -- verified Forever talent; not the unrelated wrapper record
+-- Passive Forever Marksmanship talent (+15% damage without an active pet).
+-- 1310684 shares the name but is a non-passive helper aura, not the talent.
+local LONE_WOLF=415370
 local commonEvents={"UNIT_SPELLCAST_START","UNIT_SPELLCAST_STOP","UNIT_SPELLCAST_DELAYED",
   "UNIT_SPELLCAST_CHANNEL_START","UNIT_SPELLCAST_CHANNEL_STOP","UNIT_ENTERED_VEHICLE","UNIT_EXITED_VEHICLE",
   "PLAYER_STARTED_MOVING","PLAYER_STOPPED_MOVING"} -- PLAYER_UNGHOST is owned globally by BuffTap.lua
 local petEvents={"UNIT_PET","UNIT_FLAGS","PET_INFO_UPDATE","PET_STABLE_UPDATE"}
-local extraEvents={}
+local FEED_PET,FEED_PET_EFFECT=6991,1539
+local FEED_CONFIRM_SECONDS=20 -- documented feeding effect duration, used only if its aura is not observed
+local extraEvents={UNIT_HAPPINESS=true,UNIT_LEVEL=true,ITEM_LOCK_CHANGED=true}
 for _,events in ipairs({commonEvents,petEvents}) do for _,e in ipairs(events) do extraEvents[e]=true end end
 local SETTLE=2 -- bounded transition allowance; validate this duration in the live client
 
@@ -62,6 +67,8 @@ function B:ReadinessEnabled(key)
     if db.helperPet~=true then return false end
     local class=self:ReadinessClass()
     return class=="HUNTER" or class=="WARLOCK"
+  elseif key=="petFeed" then
+    return db.helperPetFeed==true and self:ReadinessClass()=="HUNTER"
   elseif key=="manaGem" then
     return db.helperManaGem==true and self:ReadinessClass()=="MAGE"
   elseif key=="healthstone" then
@@ -82,7 +89,7 @@ function B:ReadinessEnabled(key)
   return false
 end
 function B:AnyReadinessEnabled()
-  return self:ReadinessEnabled("pet") or self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone") or self:ReadinessEnabled("oath") or self:ReadinessEnabled("manaGem")
+  return self:ReadinessEnabled("pet") or self:ReadinessEnabled("petFeed") or self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone") or self:ReadinessEnabled("oath") or self:ReadinessEnabled("manaGem")
 end
 -- List every class demon so Warlocks can configure ahead; mark unlearned ones clearly.
 function B:ReadinessDemons(knownOnly)
@@ -108,6 +115,8 @@ function B:ScheduleReadinessWake()
   local due=self.readinessSettleUntil
   local pending=self.readinessPending
   if pending and (not due or pending.untilAt<due) then due=pending.untilAt end
+  local feed=self.petFeedConfirmation
+  if feed and (not due or feed.untilAt<due) then due=feed.untilAt end
   if not due then self:CancelReadinessWake(); return end
   if A.Combat() then self:CancelReadinessWake(); return end
   if self.readinessWakeAt==due then return end
@@ -126,25 +135,33 @@ function B:ExpireReadiness()
   local now=GetTime()
   if self.readinessSettleUntil and now>=self.readinessSettleUntil then self.readinessSettleUntil=nil end
   if self.readinessPending and now>=self.readinessPending.untilAt then self.readinessPending=nil end
+  if self.petFeedConfirmation and now>=self.petFeedConfirmation.untilAt then self.petFeedConfirmation=nil end
   self:ScheduleReadinessWake()
 end
 function B:SyncReadiness()
-  local pets=self:ReadinessEnabled("pet"); local hs=self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone")
+  local feeding=self:ReadinessEnabled("petFeed")
+  local autoFeeding=feeding and self.db.petFeedAuto==true
+  local pets=self:ReadinessEnabled("pet") or feeding
+  local hs=self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone")
   local state=tostring(pets)..":"..tostring(self:ReadinessEnabled("healthstone"))..":"..tostring(self:ReadinessEnabled("soulstone"))..":"..tostring(self:ReadinessEnabled("weaponstone"))
   local oath=self:ReadinessEnabled("oath"); local manaGem=self:ReadinessEnabled("manaGem")
-  state=state..":"..tostring(oath)..":"..tostring(manaGem)
+  state=state..":"..tostring(oath)..":"..tostring(manaGem)..":"..tostring(feeding)..":"..tostring(autoFeeding)
   if state==self.readinessRegistration then return end
   self.readinessRegistration=state
   local wanted={}
   if pets or hs or oath or manaGem then for _,e in ipairs(commonEvents) do wanted[e]=true end end
   if pets then for _,e in ipairs(petEvents) do wanted[e]=true end end
+  wanted.UNIT_HAPPINESS=feeding
+  wanted.UNIT_LEVEL=autoFeeding
+  wanted.ITEM_LOCK_CHANGED=feeding
   self.readinessEvents=self.readinessEvents or {}
   for e in pairs(extraEvents) do
     if e~="UNIT_FLAGS" then -- Owned globally by PvP protection; retain pet notifications too.
     if wanted[e] and not self.readinessEvents[e] then
       local registered=false
       if e:sub(1,5)=="UNIT_" and type(self.events.RegisterUnitEvent)=="function" then
-        local ok,result=pcall(self.events.RegisterUnitEvent,self.events,e,e=="UNIT_FLAGS" and "pet" or "player")
+        local unit=(e=="UNIT_HAPPINESS" or e=="UNIT_LEVEL") and "pet" or "player"
+        local ok,result=pcall(self.events.RegisterUnitEvent,self.events,e,unit)
         registered=ok and result~=false
       end
       if not registered then
@@ -157,7 +174,7 @@ function B:SyncReadiness()
     end
   end
   end
-  self.readinessInventory=nil
+  self.readinessInventory=nil; self.petFeedAutoChoice=nil
   if not pets then self.readinessSettleUntil=nil end
   if self.readinessPending and not self:ReadinessEnabled(self.readinessPending.key) then self.readinessPending=nil end
   if not pets and not hs and not oath and not manaGem then
@@ -194,6 +211,9 @@ function B:ReadinessSpell(key,id,reason)
   if not A.Text(name) then return nil,"recovery spell data unavailable" end
   return action(key,id,name,icon,reason)
 end
+function B:LoneWolfActive()
+  return self:ReadinessClass()=="HUNTER" and (A.Known(LONE_WOLF) or A.Call(IsPlayerSpell,LONE_WOLF)==true)
+end
 function B:PetReadinessCandidate()
   if not self:ReadinessEnabled("pet") then return nil,"pet helper off" end
   if self.readinessSettleUntil then return nil,"waiting for pet transition" end
@@ -213,6 +233,7 @@ function B:PetReadinessCandidate()
       if result then result.petGUID=guid end
       return result,why
     end
+    if self:LoneWolfActive() then return nil,"Lone Wolf: intentionally petless" end
     -- Stable records establish an assigned pet, not its absent life state.
     -- Never infer Call versus Revive from UnitExists(false) or a stale pet record.
     local assigned=A.Call(C_StableInfo and C_StableInfo.GetStablePetInfo,1)
@@ -651,10 +672,343 @@ function B:OathCandidate()
 end
 local watchedUnit=B.IsWatchedUnit
 function B:IsWatchedUnit(unit)
+  if A.Text(unit) and unit=="pet" and self:ReadinessEnabled("petFeed") then return true end
   local wanted=self.db and self.db.oathAssigned
   if self:ReadinessEnabled("oath") and A.Text(unit) and type(wanted)=="table" and A.Text(wanted.guid)
     and A.Call(UnitGUID,unit)==wanted.guid then return true end
   return watchedUnit(self,unit)
+end
+
+function B:PetFeedCandidate()
+  if self.readinessSettleUntil then return nil,"waiting for pet transition" end
+  if not A.Known(FEED_PET) or A.Call(UnitExists,"pet")~=true or A.Call(UnitIsDeadOrGhost,"pet")~=false then
+    return nil,"Feed Pet not learned or living pet unavailable"
+  end
+  if A.Call(UnitAffectingCombat,"pet")~=false then return nil,"pet combat state unsafe or unavailable" end
+  local happiness=A.Call(C_PetInfo and C_PetInfo.GetPetHappiness)
+  local hungry=happiness==1 or happiness==2
+  local confirmation=self.petFeedConfirmation
+  if not hungry and not confirmation then return nil,"pet happy or mood unavailable" end
+  local auras=self:GetAuras("pet",false)
+  if not auras then return nil,"feeding state unavailable" end
+  for _,aura in ipairs(auras) do
+    if aura.spellId==FEED_PET_EFFECT then
+      if confirmation and A.Call(UnitGUID,"pet")==confirmation.guid then
+        self.petFeedConfirmation=nil
+        self:ScheduleReadinessWake()
+      end
+      return nil,"pet is eating"
+    end
+  end
+  if not hungry then return nil,"pet happy or mood unavailable" end
+  if confirmation then
+    local guid=A.Call(UnitGUID,"pet")
+    if not A.Text(guid) or guid==confirmation.guid then return nil,"waiting for feeding confirmation" end
+  end
+  local name=A.Call(C_Spell and C_Spell.GetSpellName,FEED_PET)
+  if not A.Text(name) then return nil,"Feed Pet data unavailable" end
+  local result=action("petFeed",0,name,A.Call(C_Spell and C_Spell.GetSpellTexture,FEED_PET),
+    "Reminds you out of combat when your pet is Content or Unhappy.",true)
+  result.targetName=""
+  return result
+end
+
+function B:PetAcceptsFood(id)
+  return A.Number(id) and id>0 and id%1==0 and A.Call(C_PetInfo and C_PetInfo.CanPetEatItem,id)==true
+end
+
+function B:PetFeedFoodName(id)
+  if not A.Number(id) or id<=0 or id%1~=0 then return end
+  local name=A.Call(C_Item and C_Item.GetItemNameByID,id)
+  if A.Text(name) then return name end
+  self:RequestItemData(id)
+end
+
+local function feedSpellReady()
+  if A.Call(UnitAffectingCombat,"pet")~=false then return false end
+  if A.SpellUsable(FEED_PET)~=true then return false end
+  -- A food-targeted spell may have no range result for a unit. Honor explicit
+  -- out-of-range evidence and leave an indeterminate result to the native cast.
+  local range=A.Call(C_Spell and C_Spell.IsSpellInRange,FEED_PET,"pet")
+  return range~=false and range~=0
+end
+
+local function feedSlotMatches(id,bag,slot)
+  local info=A.Call(C_Container and C_Container.GetContainerItemInfo,bag,slot)
+  if type(info)=="table" and A.Number(info.itemID) and info.itemID==id
+    and A.Public(info.isLocked) and info.isLocked==false
+    and A.Number(info.stackCount) and info.stackCount>0 then return true,info.stackCount end
+  return false
+end
+
+-- Forever's ordinary merchant-priced food. Both the item ID and its native
+-- healing-only use spell must match. Cooked buff food and ingredients are
+-- deliberately absent, even when the pet's diet would allow them.
+-- "last" is the highest pet level that still gets the food's full benefit:
+-- the item level (15, 25, ... or 5 for the first tier) plus five.
+local ordinaryPetFood={}
+for _,tier in ipairs({
+  {level=1,last=10,spell=433,items={117,2070,4540,4604,4536,252022,252023,252028,267474,278119}},
+  {level=5,last=20,spell=434,items={2287,414,4541,4605,4537,252026,252029,252030,252032,278117}},
+  {level=15,last=30,spell=435,items={3770,422,4542,4606,4538,278121}},
+  {level=25,last=40,spell=1127,items={3771,1707,4544,4607,4539,260623,278118,278120}},
+  {level=35,last=50,spell=1129,items={4599,3927,4601,4608,4602,21552,260624,260625}},
+  {level=45,last=60,spell=1131,items={8952,8932,8950,8948,8953,260627,260628,278122}},
+}) do
+  for _,id in ipairs(tier.items) do ordinaryPetFood[id]=tier end
+end
+
+local function autoFoodTier(id,level)
+  if not A.Number(id) or not A.Number(level) then return end
+  local tier=ordinaryPetFood[id]
+  if tier and tier.level<=level and level<=tier.last then return tier end
+end
+
+local function autoFoodSpell(id,tier)
+  local fn=C_Item and C_Item.GetItemSpell
+  if type(fn)~="function" then return false end
+  local ok,_,spellID=pcall(fn,id)
+  if ok and A.Number(spellID) then return spellID==tier.spell end
+end
+
+function B:PetFeedAutoItemDataChanged(id)
+  if ordinaryPetFood[id] and self.PetSupplyChanged then self:PetSupplyChanged() end
+  if self.db.petFeedAuto==true and self.db.petFeedFood==0 and ordinaryPetFood[id] then
+    self.petFeedAutoChoice=nil
+    if self:ReadinessEnabled("petFeed") then self:RequestRefresh("automatic pet food metadata",.15) end
+  end
+end
+
+-- Cheaper food whose data is still loading must not lose to a dearer stack.
+-- Stop waiting once the client has failed every bounded request.
+local function foodStillLoading(self,id)
+  local fn=C_Item and C_Item.IsItemDataCachedByID
+  local cached
+  if type(fn)=="function" then cached=A.Call(fn,id) else cached=A.Text(A.Call(C_Item and C_Item.GetItemNameByID,id)) end
+  if cached==true then return false end
+  self:RequestItemData(id)
+  local state=self.itemRequestState and self.itemRequestState[id]
+  return state~=nil and state.attempts<3
+end
+
+local function findAutoFood(self,guid)
+  local level=A.Call(UnitLevel,"pet")
+  if not A.Number(level) or level<1 then return end
+  local choice=self.petFeedAutoChoice
+  if choice and choice.guid==guid and choice.level==level
+    and (not choice.id or feedSlotMatches(choice.id,choice.bag,choice.slot)) then return choice end
+  choice={guid=guid,level=level}
+  -- Every tier in range restores the same happiness, so use the cheapest one
+  -- and finish the smallest stack first. A slot or diet that could not be read
+  -- leaves the scan incomplete; its result is used once but never cached.
+  local incomplete,loading=false,nil
+  for _,bag in ipairs(A.CarriedBagIDs()) do
+    local count=A.Call(C_Container and C_Container.GetContainerNumSlots,bag)
+    if not A.Number(count) then incomplete=true
+    else
+      for slot=1,count do
+        local id=A.Call(C_Container.GetContainerItemID,bag,slot)
+        local tier=autoFoodTier(id,level)
+        if tier and (not choice.tier or tier.level<=choice.tier) then
+          local ready,stack=feedSlotMatches(id,bag,slot)
+          local eats=A.Call(C_PetInfo and C_PetInfo.CanPetEatItem,id)
+          if not ready or type(eats)~="boolean" then incomplete=true
+          elseif eats and (not choice.tier or tier.level<choice.tier or stack<choice.stack) then
+            local plain=autoFoodSpell(id,tier)
+            if plain==nil then self:RequestItemData(id); incomplete=true end
+            local name=plain and self:PetFeedFoodName(id)
+            if name then
+              choice.id,choice.bag,choice.slot,choice.name,choice.tier,choice.stack=id,bag,slot,name,tier.level,stack
+            elseif plain then incomplete=true end
+            if (plain==nil or plain and not name) and foodStillLoading(self,id) then loading=math.min(loading or tier.level,tier.level) end
+          end
+        end
+      end
+    end
+  end
+  if loading and choice.tier and loading<choice.tier then choice={guid=guid,level=level} end
+  choice.incomplete=incomplete
+  self.petFeedAutoChoice=not incomplete and choice or nil
+  return choice
+end
+
+-- Stock that Supplies can follow: the pinned food, or every carried food Auto
+-- could feed to the current pet. Returns ids, pinned ID, unreadable.
+function B:PetFoodSupply()
+  if not self:ReadinessEnabled("petFeed") then return end
+  local pinned=self.db.petFeedFood
+  if A.Number(pinned) and pinned>0 then return {pinned},pinned,false end
+  if self.db.petFeedAuto~=true then return end
+  local exists=A.Call(UnitExists,"pet")
+  if exists==false and self:LoneWolfActive() then return end
+  local level=A.Call(UnitLevel,"pet")
+  -- Diet and level need a pet. Without one the stock is unknown, never empty.
+  if exists~=true or not A.Number(level) or level<1 then return {},nil,true end
+  local ids,seen,unknown={},{},false
+  for _,bag in ipairs(A.CarriedBagIDs()) do
+    local count=A.Call(C_Container and C_Container.GetContainerNumSlots,bag)
+    if not A.Number(count) then unknown=true
+    else
+      for slot=1,count do
+        local id=A.Call(C_Container.GetContainerItemID,bag,slot)
+        local tier=autoFoodTier(id,level)
+        if tier and not seen[id] then
+          seen[id]=true
+          local eats=A.Call(C_PetInfo and C_PetInfo.CanPetEatItem,id)
+          if type(eats)~="boolean" then unknown=true
+          elseif eats then
+            local plain=autoFoodSpell(id,tier)
+            if plain then ids[#ids+1]=id
+            elseif plain==nil then unknown=true; self:RequestItemData(id) end
+          end
+        end
+      end
+    end
+  end
+  return ids,nil,unknown
+end
+
+local function findFeedSlot(id)
+  local bestBag,bestSlot,bestStack
+  for _,bag in ipairs(A.CarriedBagIDs()) do
+    local count=A.Call(C_Container and C_Container.GetContainerNumSlots,bag)
+    if A.Number(count) then
+      for slot=1,count do
+        if A.Call(C_Container.GetContainerItemID,bag,slot)==id then
+          local ready,stack=feedSlotMatches(id,bag,slot)
+          if ready and (not bestStack or stack<bestStack) then bestBag,bestSlot,bestStack=bag,slot,stack end
+        end
+      end
+    end
+  end
+  return bestBag,bestSlot
+end
+
+function B:ClearPetFeedClick()
+  local button=self.petFeedButton
+  if not button or A.Combat() then return end
+  button:Hide()
+  button:SetAttribute("type1",nil)
+  button:SetAttribute("spell",nil)
+  button:SetAttribute("target-bag",nil)
+  button:SetAttribute("target-slot",nil)
+  button.foodID=nil; button.petGUID=nil; button.autoFood=nil
+end
+
+local function petFeedClickValid(self,button)
+  local action=self.action
+  if not action or action.key~="petFeed" or self.editModeActive or self:ActionPauseReason(action)
+    or self:HelperSuppressed(action) then return false end
+  if button.autoFood then
+    if self.db.petFeedAuto~=true or self.db.petFeedFood~=0 then return false end
+    local tier=autoFoodTier(button.foodID,A.Call(UnitLevel,"pet"))
+    if not tier or autoFoodSpell(button.foodID,tier)~=true then return false end
+  elseif self.db.petFeedFood~=button.foodID then return false end
+  local cursor,cursorError=A.Call(GetCursorInfo)
+  if cursor or cursorError or button:GetAttribute("state-safety")~="ready" or self.button:GetAttribute("state-safety")~="ready"
+    or button:GetAttribute("type1")~="spell" or button:GetAttribute("spell")~=FEED_PET
+    or A.Call(UnitGUID,"pet")~=button.petGUID or not self:PetAcceptsFood(button.foodID)
+    or A.Call(SpellIsTargeting)~=false or A.Call(IsModifierKeyDown)==true or not feedSpellReady() then return false end
+  local bag,slot=button:GetAttribute("target-bag"),button:GetAttribute("target-slot")
+  if not A.Number(bag) or not A.Number(slot) or not feedSlotMatches(button.foodID,bag,slot) then return false end
+  self:InvalidateAura("pet")
+  return self:ReadinessCandidate("petFeed")~=nil
+end
+
+local function createPetFeedButton(self)
+  -- This unnamed button receives clicks over the reminder. The main named
+  -- action stays informational, including when invoked by an action-bar macro.
+  local button=CreateFrame("Button",nil,self.button,"SecureActionButtonTemplate,SecureHandlerStateTemplate")
+  button:Hide(); button:SetAllPoints(self.button); button:SetFrameLevel(self.button:GetFrameLevel()+1)
+  button:RegisterForClicks("LeftButtonUp","RightButtonUp")
+  button:SetAttribute("useOnKeyDown",false)
+  for _,key in ipairs({"checkselfcast","checkfocuscast","checkmouseovercast"}) do button:SetAttribute(key,false) end
+  local previousError=self.setupError
+  self:InstallButtonSafety(button)
+  self.setupError=previousError
+  button:HookScript("OnAttributeChanged",function(_,key,value)
+    if key=="state-safety" and value=="ready" and self.db and not A.Combat() then self:RequestRefresh("pet feeding safety ready",0) end
+  end)
+  button:SetScript("OnEnter",function()
+    if not GameTooltip or A.Combat() then return end
+    GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
+    GameTooltip:SetText(self.action and self.action.name or "")
+    GameTooltip:AddLine(button.foodName,1,1,1)
+    GameTooltip:AddLine(self:Text("Click to feed this food to your pet."),.4,1,.8,true)
+    if self:HelperEnabled("helperDismiss") then GameTooltip:AddLine(self:DismissHelpText(),.8,.8,.8,true) end
+    GameTooltip:Show()
+  end)
+  button:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  button:SetScript("PreClick",function(_,mouse,down)
+    if mouse~="LeftButton" or down==true or A.Combat() then return end
+    local ok,valid=pcall(petFeedClickValid,self,button)
+    if not ok or not valid then
+      if button.autoFood then self.petFeedAutoChoice=nil end
+      self:ClearPetFeedClick(); self:RequestRefresh("pet feeding changed",0)
+      return
+    end
+    -- Set the guard before the secure click, including clients that deliver
+    -- spell success before PostClick. An unconfirmed attempt expires quickly.
+    self.petFeedConfirmation={guid=button.petGUID,untilAt=GetTime()+SETTLE}
+    self:ScheduleReadinessWake()
+  end)
+  button:SetScript("PostClick",function(_,mouse,down)
+    if down==true or A.Combat() then return end
+    if mouse=="RightButton" and self:HelperEnabled("helperDismiss") then self:DismissHelper(self.action); return end
+    if mouse~="LeftButton" or not button.foodID then return end
+    self:ClearPetFeedClick()
+    self:RequestRefresh("pet feeding click",0)
+  end)
+  return button
+end
+
+function B:UpdatePetFeedClick(action)
+  if A.Combat() then return end
+  local id=self.db.petFeedFood
+  local auto=id==0 and self.db.petFeedAuto==true
+  if not action or action.key~="petFeed" or self.editModeActive or self.db.showReminder==false
+    or not A.Number(id) or (id<=0 and not auto) then
+    self:ClearPetFeedClick(); return
+  end
+  local guid=A.Call(UnitGUID,"pet")
+  if not A.Text(guid) or not feedSpellReady() then
+    action.feedClickReason="Unavailable in this state"
+    self:ClearPetFeedClick(); return
+  end
+  local name,bag,slot
+  if auto then
+    local choice=findAutoFood(self,guid)
+    if not choice or not choice.id then
+      action.feedClickReason=(not choice or choice.incomplete) and "Stock or item data unavailable" or "No suitable pet food in your bags."
+      self:ClearPetFeedClick(); return
+    end
+    id,name,bag,slot=choice.id,choice.name,choice.bag,choice.slot
+  else
+    name=self:PetFeedFoodName(id)
+    local stock=A.Call(C_Item and C_Item.GetItemCount,id,false)
+    if not name or stock==0 or not self:PetAcceptsFood(id) then
+      action.feedClickReason=not name and "Stock or item data unavailable"
+        or stock==0 and "Out of stock" or "Choose food your current pet can eat."
+      self:ClearPetFeedClick(); return
+    end
+  end
+  local button=self.petFeedButton
+  if button and button.foodID==id and button.petGUID==guid and button.autoFood==auto and button:GetAttribute("type1")=="spell"
+    and button:GetAttribute("state-safety")=="ready" then
+    local armedBag,armedSlot=button:GetAttribute("target-bag"),button:GetAttribute("target-slot")
+    if auto and armedBag==bag and armedSlot==slot or not auto and feedSlotMatches(id,armedBag,armedSlot) then return end
+  end
+  self:ClearPetFeedClick()
+  if not auto then bag,slot=findFeedSlot(id) end
+  if not bag then action.feedClickReason="Stock or item data unavailable"; return end
+  if not button then button=createPetFeedButton(self); self.petFeedButton=button end
+  if not button.safetyInstalled or button:GetAttribute("state-safety")~="ready" then return end
+  button.foodID=id; button.petGUID=guid; button.foodName=name; button.autoFood=auto
+  button:SetAttribute("spell",FEED_PET)
+  button:SetAttribute("target-bag",bag)
+  button:SetAttribute("target-slot",slot)
+  button:SetAttribute("type1","spell")
+  button:Show()
 end
 
 function B:ReadinessCandidate(key)
@@ -665,6 +1019,7 @@ function B:ReadinessCandidate(key)
   if self.readinessPending and self.readinessPending.key==key then return nil,"waiting for readiness cast/inventory update" end
   if key=="oath" then return self:OathCandidate() end
   if key=="pet" then return self:PetReadinessCandidate() end
+  if key=="petFeed" then return self:PetFeedCandidate() end
   if key=="healthstone" then return self:HealthstoneCandidate() end
   if key=="manaGem" then return self:ManaGemCandidate() end
   if key=="soulstone" then return self:SoulstoneCandidate() end
@@ -695,7 +1050,7 @@ function B:ReadinessStillNeeded(previous)
   end
   return true
 end
-local readinessOrder={"pet","healthstone","soulstone","weaponstone","oath","manaGem"}
+local readinessOrder={"pet","healthstone","soulstone","weaponstone","oath","manaGem","petFeed"}
 function B:SelectReadiness(onlyKey)
   local manual
   for _,key in ipairs(onlyKey and {onlyKey} or readinessOrder) do
@@ -729,12 +1084,20 @@ function B:AfterReadinessClick(action,down)
   self:ScheduleReadinessWake()
 end
 function B:ReadinessEvent(event,unit,castGUID,spellID)
-  local pets=self:ReadinessEnabled("pet"); local hs=self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone")
+  local feeding=self:ReadinessEnabled("petFeed")
+  local pets=self:ReadinessEnabled("pet") or feeding
+  local hs=self:ReadinessEnabled("healthstone") or self:ReadinessEnabled("soulstone") or self:ReadinessEnabled("weaponstone")
   if not pets and not hs and not self:ReadinessEnabled("oath") and not self:ReadinessEnabled("manaGem") then return extraEvents[event] end
+  if event=="ITEM_LOCK_CHANGED" then
+    self.petFeedAutoChoice=nil
+    if feeding and self.action and self.action.key=="petFeed" and (self.db.petFeedAuto==true or self.db.petFeedFood>0)
+      and not A.Combat() then self:RequestRefresh("pet food slot changed",.15) end
+    return true
+  end
   if event=="PLAYER_REGEN_DISABLED" then self.readinessPending=nil; self:CancelReadinessWake(); return end
-  if event=="PLAYER_REGEN_ENABLED" then self:ExpireReadiness() end
+  if event=="PLAYER_REGEN_ENABLED" then self.petFeedAutoChoice=nil; self:ExpireReadiness() end
   if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
-    self.readinessInventory=nil; self.readinessPending=nil
+    self.readinessInventory=nil; self.readinessPending=nil; self.petFeedAutoChoice=nil
     if pets and not self.readinessSettleUntil then self.readinessSettleUntil=GetTime()+SETTLE end
     self.readinessMounted=A.Call(IsMounted); self:ScheduleReadinessWake()
   elseif event=="PLAYER_MOUNT_DISPLAY_CHANGED" then
@@ -742,7 +1105,7 @@ function B:ReadinessEvent(event,unit,castGUID,spellID)
     if pets and mounted==false and self.readinessMounted==true then self.readinessSettleUntil=GetTime()+SETTLE end
     self.readinessMounted=mounted; self:ScheduleReadinessWake()
   elseif event=="BAG_UPDATE_DELAYED" then
-    self.readinessInventory=nil
+    self.readinessInventory=nil; self.petFeedAutoChoice=nil
     if not A.Combat() then self:RequestRefresh("readiness inventory",.15) end
   elseif event=="ITEM_DATA_LOAD_RESULT" then
     if hs and A.Number(unit) and (stones[unit] or soulstones[unit] or weaponStoneItems[unit]) and self.itemRequests and self.itemRequests[unit] then
@@ -751,6 +1114,10 @@ function B:ReadinessEvent(event,unit,castGUID,spellID)
     end
   end
   if event=="UNIT_PET" and unit~="player" then return true end
+  if event=="UNIT_HAPPINESS" and (not feeding or unit~="pet") then return true end
+  if event=="UNIT_LEVEL" and (not feeding or unit~="pet") then return true end
+  if feeding and event=="UNIT_PET" then self.petFeedAutoChoice=nil; self:InvalidateAura("pet") end
+  if feeding and (event=="UNIT_PET" or event=="UNIT_LEVEL") and self.PetSupplyChanged then self:PetSupplyChanged() end
   if event=="UNIT_FLAGS" and unit~="pet" then return true end
   if (event=="UNIT_ENTERED_VEHICLE" or event=="UNIT_EXITED_VEHICLE") and unit~="player" then return true end
   if event=="UNIT_EXITED_VEHICLE" or event=="PLAYER_UNGHOST" then
@@ -758,6 +1125,17 @@ function B:ReadinessEvent(event,unit,castGUID,spellID)
   end
   local castEvent=event:match("^UNIT_SPELLCAST_")
   if castEvent and unit~="player" then return extraEvents[event] end
+  local confirmation=self.petFeedConfirmation
+  if feeding and castEvent and confirmation and A.Number(spellID) and spellID==FEED_PET
+    and A.Call(UnitGUID,"pet")==confirmation.guid then
+    if event=="UNIT_SPELLCAST_SUCCEEDED" then
+      confirmation.untilAt=GetTime()+FEED_CONFIRM_SECONDS
+      confirmation.succeeded=true
+    elseif not confirmation.succeeded and (event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED") then
+      self.petFeedConfirmation=nil
+    end
+    self:ScheduleReadinessWake()
+  end
   local pending=self.readinessPending
   if castEvent and pending and A.Number(spellID) and spellID==pending.id then
     local same=not pending.castGUID or (A.Text(castGUID) and castGUID==pending.castGUID)
@@ -775,7 +1153,13 @@ function B:ReadinessEvent(event,unit,castGUID,spellID)
   if extraEvents[event] then
     if not A.Combat() then
       -- Clear stale prepared spells immediately for start/movement/pet events.
-      if self.action and self.action.source=="readiness" then self:Commit(nil,"readiness state changed") end
+      -- The feeding reminder holds no prepared spell and its click rechecks everything,
+      -- so only a changed pet or vehicle clears it. Clearing it again replays its alert.
+      local keep=self.action and self.action.key=="petFeed" and event~="UNIT_PET"
+        and event~="UNIT_ENTERED_VEHICLE" and event~="UNIT_EXITED_VEHICLE"
+      if self.action and self.action.source=="readiness" and not keep then
+        self:Commit(nil,"readiness state changed")
+      end
       self:RequestRefresh("class readiness event",.05)
     end
     return true

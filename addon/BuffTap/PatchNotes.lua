@@ -2,6 +2,14 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.35.0",title="Hunter pet care and smarter Supplies",items={
+  "Hunters can turn on Remind me to feed my pet under My buffs > Pet and tracking. The reminder waits while your pet is eating.",
+  "Turn on Auto-select pet food to use the cheapest ordinary food that suits your pet, smallest stack first. Buff food is skipped. Food you place in Drag pet food here takes priority.",
+  "Hunters with the Lone Wolf talent are no longer asked to call a pet.",
+  "On the Supplies page, hunters can turn on Track ammo and pet food. Pet and tracking has a shortcut to it. It follows the ammo you equip and the food your pet eats. It starts off and only warns while supply warnings are on.",
+  "Warlocks can turn on Track Soul Shards on the Supplies page. It also starts off and needs supply warnings.",
+  "Tick Everywhere beside an item on the Supplies page to be reminded about it outside cities and inns. Ammo, pet food and Soul Shards start ticked.",
+  "Search for lock or unlock to find Move reminders. Thanks, tovrin, for both suggestions!"}},
  {version="1.34.15",title="General upkeep and fixes",items={
   "Group check updates coverage more reliably, and group spell reminders account for the ranks they can refresh.",
   "Cleanse and resurrection reminders return after cooldowns. Supplies can still warn you while you rest in cities and inns.",
@@ -34,8 +42,6 @@ B.PatchNotes={
  {version="1.34.7",title="Stat scroll reminders",items={
   "Find stat scrolls under Consumables > Utility > Choose. Expand Scrolls and tick the rank you carry.",
   "Scroll reminders wait while a stronger scroll or a known overlapping buff is active."}},
- {version="1.34.6",title="Sleeping bag reminders follow your bags",items={
-  "The Sleeping Bag XP reminder hides when you leave your Cozy Sleeping Bag in the bank. It can return as soon as you carry the bag again."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

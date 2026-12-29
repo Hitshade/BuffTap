@@ -10,9 +10,12 @@ QUERIES={
 'thank message':'thanks.message', 'ask party for buffs':'requests.group', 'food hover':'helpers.quick',
 'restore dismissed buff':'helpers.restore','bring camp back':'camp.resume','cleanse in combat':'cleanse.self',
 'tiny cleanse boxes':'cleanse.size','hunter wisdom':'groups.exceptions','use solo settings':'buffs.list',
-'spec 2':'buffs.spec','tracking':'helpers.tracking','shared blacklist':'black.share','ammo 2000':'sup.stock','show debug':'diag.full'}
+'spec 2':'buffs.spec','tracking':'helpers.tracking','shared blacklist':'black.share','ammo 2000':'sup.stock','show debug':'diag.full',
+'lock':'look.buff.position','unlock':'look.buff.position'}
 for query,expected in QUERIES.items():
     test('Finder common intent '+query,"playerClass='PALADIN'; local B=BuffTap; B:InitDB(); B:Options(); local rows=B:FindSettings("+repr(query)+"); local found=false; for i=1,math.min(3,#rows) do if rows[i].entry.id=="+repr(expected)+" then found=true end end; assert(found,'Expected top-three destination '.."+repr(expected)+"); assert(#rows<=8)")
+
+test('Feeding search opens the Hunter-only control before learning Feed Pet',"playerClass='HUNTER'; local B=BuffTap; B:InitDB(); B:Options(); local rows=B:FindSettings('feed pet'); assert(rows[1].entry.id=='helpers.petFeed'); assert(B:OpenSettingsDestination('helpers.petFeed')); assert(B.buffsHelpersView and B.helperWindow.petFeedCheck:IsShown()); playerClass='WARLOCK'; B:InitDB(); B.settingsIndex=nil; assert(not B:OpenSettingsDestination('helpers.petFeed'))")
 
 test('Finder negative and ambiguous queries never act',"local B=BuffTap; B:Options(); local before=B:ExportSettings(); assert(#B:FindSettings('Bloodlust automation')==0); assert(#B:FindSettings('')==0); assert(#B:FindSettings('reset')>1); assert(#B:FindSettings('tank')>1); for _,row in ipairs(B:FindSettings('reset')) do assert(B:OpenSettingsDestination(row.entry.id)); assert(B:ExportSettings()==before) end")
 

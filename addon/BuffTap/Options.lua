@@ -876,6 +876,9 @@ function B:RefreshInventoryWindows()
   self:StartTimer("inventory-windows",.3,function()
     if A.Combat() then return end
     local f=B.options
+    if f and f:IsShown() and f.activeTab==TAB.Buffs and f.helpersPane and f.helpersPane:IsShown() then
+      B:UpdatePetFeedFoodOption()
+    end
     if f and f:IsShown() and (f.activeTab==TAB.Consumables or f.activeTab==TAB.Weapons or f.activeTab==TAB.Diagnostics)
       and not (f.activeSelector and f.activeSelector:IsShown()) then B:Options() end
     if B.itemPicker and B.itemPicker:IsShown() then B:UpdateConsumablePicker() end
@@ -1170,9 +1173,9 @@ function B:BuildSupplyOptions(parent)
   -- Track any item: shift-click or drag it into the box, or type its name, then press Enter or Add.
   -- Supplies reminder icon (look and position under Customization > Supplies).
   f.supplyShowIcon=check(p,L("Reminder icon"),20,-70,function(c) if not A.Combat() then B.db.supplyReminder=c:GetChecked()==true; B:UpdateSupplyBadge() end end)
-  f.supplyAnywhereCheck=check(p,L("Outside towns"),230,-70,function(c) if not A.Combat() then B.db.supplyAnywhere=c:GetChecked()==true; B:UpdateSupplyBadge() end end)
+  f.supplyAnywhereCheck=check(p,L("Outside towns"),230,-70,function(c) if not A.Combat() then B.db.supplyAnywhere=c:GetChecked()==true; B:UpdateSupplyBadge(); B:UpdateSupplyOptions() end end)
   addHelp(f.supplyShowIcon,"Reminder icon","An icon that appears when something you track runs low. Left-click opens Supplies, right-click snoozes it, drag to move. Change its look under Customization > Supplies.")
-  addHelp(f.supplyAnywhereCheck,"Outside towns","Off: the icon only shows while resting in a city or inn, where you can restock. On: it shows everywhere out of combat.")
+  addHelp(f.supplyAnywhereCheck,"Outside towns","Off: outside cities and inns, only items marked Everywhere show. On: every tracked item shows everywhere out of combat.")
   label(p,L("Add by name"),436,-75,"GameFontHighlightSmall",86)
   f.supplyAddBox=editbox(p,526,-70,104,false); f.supplyAddBox:SetJustifyH("LEFT")
   local function addItem()
@@ -1206,10 +1209,14 @@ function B:BuildSupplyOptions(parent)
   local list=CreateFrame("Frame",nil,p,"BackdropTemplate"); f.supplyList=list
   list:SetPoint("TOPLEFT",12,-154); list:SetSize(692,276)
   -- Column headers live inside the card, aligned to the row fields.
-  for _,h in ipairs({{L("Track / supply"),20,230,"LEFT"},{L("Usable"),280,64},{"Warn below",349,78},{"Want",444,80},{"Missing",543,80}}) do
+  -- Column centers inside a row; the list itself starts 10 px further left.
+  local col={count=264,minimum=334,target=402,everywhere=470,shortfall=546}
+  local function head(text,center,width) return {text,center+10-width/2,width} end
+  for _,h in ipairs({{L("Track / supply"),20,200,"LEFT"},head(L("Usable"),col.count,64),head("Warn below",col.minimum,74),head("Want",col.target,62),
+    head("Everywhere",col.everywhere,72),head("Missing",col.shortfall,76)}) do
     local plain=h[4]~="LEFT"
     local fs=label(list,h[1],h[2],-12,plain and T.fonts.Small or T.fonts.Section,h[3]); fs:SetJustifyH(h[4] or "CENTER"); fs:SetWordWrap(false)
-    if plain then fs:SetTextColor(unpack(T.muted)) else fs.sectionRight=270; T.SectionTitle(fs) end
+    if plain then fs:SetTextColor(unpack(T.muted)) else fs.sectionRight=236; T.SectionTitle(fs) end
   end
   list:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
   list:SetBackdropColor(unpack(T.card)); list:SetBackdropBorderColor(1,1,1,.07)
@@ -1251,13 +1258,19 @@ function B:BuildSupplyOptions(parent)
       if entry then entry.settings.enabled=c:GetChecked()==true; B:InvalidateSupplies(false); B:UpdateSupplyOptions() end
     end)
     row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(28,28); row.icon:SetPoint("TOPLEFT",27,-7); row.icon:SetTexCoord(.08,.92,.08,.92)
-    row.name=label(row,"",64,-6,"GameFontHighlight",214)
+    row.name=label(row,"",64,-6,"GameFontHighlight",166)
     row.name:SetWordWrap(false); row.name:SetHeight(16)
-    row.state=label(row,"",64,-24,"GameFontDisableSmall",214)
-    row.count=label(row,"",288,-15,"GameFontHighlightSmall",52); row.count:SetJustifyH("CENTER")
-    row.minimum=editbox(row,360,-10,56,true)
-    row.target=editbox(row,446,-10,56,true)
-    row.shortfall=label(row,"",521,-15,"GameFontHighlightSmall",74); row.shortfall:SetJustifyH("CENTER")
+    row.state=label(row,"",64,-24,"GameFontDisableSmall",166); row.state:SetWordWrap(false)
+    row.count=label(row,"",col.count-26,-15,"GameFontHighlightSmall",52); row.count:SetJustifyH("CENTER")
+    row.minimum=editbox(row,col.minimum-28,-10,56,true)
+    row.target=editbox(row,col.target-28,-10,56,true)
+    row.everywhere=check(row,"",col.everywhere-12,-10,function(c)
+      if A.Combat() then return end
+      local entry=c:GetParent().entry
+      if entry then entry.settings.anywhere=c:GetChecked()==true; B:UpdateSupplyBadge(); B:UpdateSupplyOptions() end
+    end)
+    addHelp(row.everywhere,"Everywhere","On: this item's low-stock reminder shows anywhere out of combat. Off: it only shows while resting in a city or inn.")
+    row.shortfall=label(row,"",col.shortfall-37,-15,"GameFontHighlightSmall",74); row.shortfall:SetJustifyH("CENTER")
     for _,field in ipairs({"minimum","target"}) do
       local key=field
       local edit=row[key]
@@ -1323,7 +1336,9 @@ function B:BuildSupplyOptions(parent)
     row.removeHelp:SetScript("OnEnter",function(hover)
       local entry=row.entry
       if not entry then return end
-      local body=entry.kind=="consumable" and L("Change your Consumables selection to remove this row.")
+      local body=entry.switch=="shards" and L("Turn off Track Soul Shards to remove this row.")
+        or entry.kind=="auto" and L("Turn off Track ammo and pet food to remove this row.")
+        or entry.kind=="consumable" and L("Change your Consumables selection to remove this row.")
         or L("Change your Weapons selection to remove this row.")
       T.Tooltip(hover,L("Remove"),body)
     end)
@@ -1351,6 +1366,17 @@ function B:BuildSupplyOptions(parent)
   f.supplyEmpty=label(p,"",34,-206,"GameFontHighlightSmall",640)
   f.supplySnooze=button(p,L("Snooze 10 min"),18,-478,122,function() B:SnoozeSupplies() end)
   f.supplyRestore=button(p,L("Restore alerts"),150,-478,118,function() B:RestoreSupplies() end)
+  f.supplyHunter=check(p,L("Track ammo and pet food"),286,-478,function(c) setAndRefresh("supplyHunter",c:GetChecked()==true); B:InvalidateSupplies(true); B:UpdateSupplyOptions() end)
+  T.PlaceCentered(f.supplyHunter,286,-478-f.supplyRestore:GetHeight()/2)
+  addHelp(f.supplyHunter,L("Track ammo and pet food"),L("Follows your equipped ammo and the pet food BuffTap would use, even when you change them. Pet food needs Remind me to feed my pet."))
+  -- Same place as the Hunter switch; only one of them applies to a class.
+  f.supplyShards=check(p,L("Track Soul Shards"),286,-478,function(c) setAndRefresh("supplyShards",c:GetChecked()==true); B:InvalidateSupplies(true); B:UpdateSupplyOptions() end)
+  T.PlaceCentered(f.supplyShards,286,-478-f.supplyRestore:GetHeight()/2)
+  addHelp(f.supplyShards,L("Track Soul Shards"),L("Warns you before you run out. Without a shard, reminders to summon most demons or create stones pause."))
+  -- Longer translations wrap instead of running under Check supplies.
+  for _,box in ipairs({f.supplyHunter,f.supplyShards}) do
+    box.Text:SetWidth(226); box.Text:SetJustifyH("LEFT"); box.Text:SetWordWrap(true)
+  end
   button(p,L("Check supplies"),566,-478,126,function() B:ReportSupplies() end)
   f.supplyHint=label(p,"Drag any item from your bags onto the list to track it. Warnings do not block your buff queue.",18,-444,"GameFontDisableSmall",660)
 end
@@ -1362,6 +1388,8 @@ function B:UpdateSupplyOptions()
   f.updatingSupplies=true
   local entries=self:SupplyDisplayEntries()
   f.supplyEnable:SetChecked(self.db.suppliesEnabled)
+  f.supplyShards:SetShown(self:ReadinessClass()=="WARLOCK"); f.supplyShards:SetChecked(self.db.supplyShards==true)
+  f.supplyHunter:SetShown(self:ReadinessClass()=="HUNTER"); f.supplyHunter:SetChecked(self.db.supplyHunter==true)
   if self.NormalizeSupplyReminder then self:NormalizeSupplyReminder() end
   if f.supplyShowIcon then f.supplyShowIcon:SetChecked(self.db.supplyReminder); f.supplyAnywhereCheck:SetChecked(self.db.supplyAnywhere) end
   f.supplyChat:SetChecked(self.db.suppliesChat); f.supplySound:SetChecked(self.db.suppliesSound); f.supplyReady:SetChecked(self.db.suppliesReadyCheck)
@@ -1377,6 +1405,8 @@ function B:UpdateSupplyOptions()
     if row.entry and (not entry or row.entry.key~=entry.key) then row.minimum:ClearFocus(); row.target:ClearFocus() end
     row.entry=entry; row:SetShown(entry~=nil)
     if entry then
+      -- Outside towns covers every item. Show that, and keep each saved choice for later.
+      row.everywhere:SetChecked(self.db.supplyAnywhere==true or entry.settings.anywhere==true); row.everywhere:SetEnabled(self.db.supplyAnywhere~=true)
       row.enable:SetChecked(entry.settings.enabled); row.icon:SetTexture(entry.icon or B.QuestionIcon); row.name:SetText(entry.kind=="consumable" and entry.family and entry.name==entry.family.name and L(entry.name) or entry.name)
       local removable=entry.kind=="custom"
       row.remove:SetEnabled(removable)
@@ -1392,6 +1422,10 @@ function B:UpdateSupplyOptions()
       row.searchCoverageId="sup.stock"
       addHelp(row,entry.name,L(entry.detail).."\n"..L("Carried: %s. Unreadable counts never trigger a shortage warning.",tostring(entry.carried or "?"))..
         (entry.mappingMismatch and "\n"..L("An item effect differs from BuffTap's supported catalog and is excluded.") or ""))
+      -- Counts can settle while the pointer rests on the row; refresh the open tooltip too.
+      if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(row) then
+        local refresh=row:GetScript("OnEnter"); if refresh then refresh(row) end
+      end
     end
   end
   f.supplyEmpty:Hide()
@@ -1710,6 +1744,11 @@ function B:BuildHelperPage(parent)
   -- Warlock stones: creating Firestone and Spellstone lives on Weapons; this row points there.
   f.stonePointer=label(r,L("Firestone and Spellstone are set on Weapons."),28,-534,"GameFontDisableSmall",420)
   f.stonePointerButton=button(r,L("Open Weapons"),540,-525,148,function() local o=B.options; if o and o.selectTab then B:LinkNavigate(function() o.selectTab(TAB.Weapons) end) end end)
+  -- Hunter stock warnings live on Supplies; this row only points there and changes no setting.
+  f.supplyPointerRule=r:CreateTexture(nil,"ARTWORK"); T.Track(f.supplyPointerRule,"rule"); f.supplyPointerRule:SetColorTexture(unpack(T.rule))
+  f.supplyPointerRule:SetPoint("TOPLEFT",28,-515); f.supplyPointerRule:SetSize(660,1)
+  f.supplyPointer=label(r,L("Ammo and pet food stock warnings are on Supplies."),28,-534,"GameFontDisableSmall",490)
+  f.supplyPointerButton=button(r,L("Open Supplies"),540,-525,148,function() B:LinkNavigate(function() B:ShowSuppliesOptions() end) end)
   f.readinessIcon=r:CreateTexture(nil,"ARTWORK")
   f.readinessIcon:SetSize(18,18); f.readinessIcon:SetPoint("TOPLEFT",28,-383)
   f.readinessIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
@@ -1743,6 +1782,45 @@ function B:BuildHelperPage(parent)
     B.db.helperPet=c:GetChecked()==true; B:SyncReadiness(); B:RequestRefresh("pet helper",0); B:Options()
   end)
   f.petDescription=label(r,"",22,-440,"GameFontDisableSmall",326)
+  f.petFeedCheck=check(r,L("Remind me to feed my pet"),364,-414,function(c)
+    if A.Combat() then return end
+    B.db.helperPetFeed=c:GetChecked()==true
+    B:SyncReadiness(); B:PetSupplyChanged(); B:RequestRefresh("pet feeding reminder",0); B:Options()
+  end)
+  T.PlaceCentered(f.petFeedCheck,364,-426,f.petCheck:GetHeight())
+  addHelp(f.petFeedCheck,L("Remind me to feed my pet"),L("Reminds you out of combat when your pet is Content or Unhappy."))
+  f.petFeedAutoCheck=check(r,L("Auto-select pet food"),364,-447,function(c)
+    if A.Combat() then return end
+    B.db.petFeedAuto=c:GetChecked()==true
+    B:ClearPetFeedClick(); B:SyncReadiness(); B:PetSupplyChanged(); B:RequestRefresh("automatic pet food",0); B:Options()
+  end)
+  T.PlaceCentered(f.petFeedAutoCheck,364,-459,f.petCheck:GetHeight())
+  addHelp(f.petFeedAutoCheck,L("Auto-select pet food"),L("Uses ordinary food when no food is chosen. Buff food is skipped."))
+  local function dropPetFood()
+    if A.Combat() or B:ReadinessClass()~="HUNTER" or not GetCursorInfo then return end
+    local kind,id=GetCursorInfo()
+    if not A.Text(kind) or kind~="item" then return end
+    if A.Call(UnitExists,"pet")~=true or A.Call(UnitIsDeadOrGhost,"pet")~=false then
+      B.Print(L("Summon your pet first so BuffTap can check its diet.")); return
+    end
+    if not B:PetAcceptsFood(id) then B.Print(L("Choose food your current pet can eat.")); return end
+    local _,err=A.Call(ClearCursor)
+    if err then return end
+    B.db.petFeedFood=id
+    B:ClearPetFeedClick(); B:PetSupplyChanged(); B:RequestRefresh("pet food selected",0); B:Options()
+  end
+  f.petFeedFood=button(r,L("Drag pet food here"),364,-446,324,function(_,mouse)
+    if A.Combat() or B:ReadinessClass()~="HUNTER" then return end
+    if mouse=="LeftButton" then dropPetFood(); return end
+    if mouse~="RightButton" then return end
+    B.db.petFeedFood=0
+    B.petFeedAutoChoice=nil
+    B:ClearPetFeedClick(); B:PetSupplyChanged(); B:RequestRefresh("pet food cleared",0); B:Options()
+  end)
+  T.PlaceCentered(f.petFeedFood,364,-492)
+  f.petFeedFood:RegisterForClicks("LeftButtonUp","RightButtonUp")
+  f.petFeedFood:SetScript("OnReceiveDrag",dropPetFood)
+  addHelp(f.petFeedFood,L("Drag pet food here"),L("Choose food for one-click feeding. Right-click to clear."))
   f.manaGemCheck=check(r,L("Conjure a mana gem"),18,-414,function(c)
     if A.Combat() then return end
     B.db.helperManaGem=c:GetChecked()==true
@@ -2008,14 +2086,25 @@ function B:BuildHelperPage(parent)
   addHelp(f.restoreButton,"Restore reminders","Restores dismissed reminders and stronger-buff suppressions. It does not retry paused consumable effects; use Retry reminders on the Consumables page. Camp snooze: Camping > Resume reminder. Stock snooze: Supplies > Restore alerts. Global pause: minimap menu > Resume reminders.")
 end
 
+function B:UpdatePetFeedFoodOption()
+  local f=self.helperWindow
+  if not f or not f.petFeedFood or self:ReadinessClass()~="HUNTER" then return end
+  local id=self.db.petFeedFood
+  if not A.Number(id) or id<=0 then f.petFeedFood:SetText(L("Drag pet food here")); return end
+  local name=self:PetFeedFoodName(id)
+  local count=A.Call(C_Item and C_Item.GetItemCount,id,false)
+  f.petFeedFood:SetText(name and (A.Number(count) and (name.." ("..count..")") or name) or L("Stock or item data unavailable"))
+end
+
 function B:UpdateHelperOptions()
   local f=self.helperWindow; if not f then return end
   local class=self:ReadinessClass(); local warlock=class=="WARLOCK"; local paladin=class=="PALADIN"
   local mage=class=="MAGE"
   f.readiness:SetShown(warlock or class=="HUNTER" or paladin or mage); f.demonMenu:Hide()
   -- Class readiness and tracking are drawn on the My buffs Class helpers tab: readiness on top, tracking beneath it.
-  local readyHeight=(class=="HUNTER" or mage) and 100 or (warlock and 188 or 144)
+  local readyHeight=class=="HUNTER" and 188 or mage and 100 or (warlock and 188 or 144)
   if f.stonePointer then f.stonePointer:SetShown(warlock==true); f.stonePointerButton:SetShown(warlock==true) end
+  if f.supplyPointer then f.supplyPointer:SetShown(class=="HUNTER"); f.supplyPointerRule:SetShown(class=="HUNTER"); f.supplyPointerButton:SetShown(class=="HUNTER") end
   f.readinessCard:SetHeight(readyHeight)
   local pane=self.options and self.options.helpersPane
   if pane then
@@ -2059,6 +2148,10 @@ function B:UpdateHelperOptions()
     or (warlock and {.75,1,.25,.5} or paladin and {0,.25,.5,.75} or class=="HUNTER" and {0,.25,.25,.5})
   if classCoords then f.readinessIcon:SetTexCoord(unpack(classCoords)) end
   f.petCheck:SetShown(not paladin and not mage); f.petDescription:SetShown(not paladin and not mage)
+  f.petFeedCheck:SetShown(class=="HUNTER"); f.petFeedCheck:SetChecked(self.db.helperPetFeed==true)
+  f.petFeedAutoCheck:SetShown(class=="HUNTER"); f.petFeedAutoCheck:SetChecked(self.db.petFeedAuto==true)
+  f.petFeedFood:SetShown(class=="HUNTER")
+  self:UpdatePetFeedFoodOption()
   f.manaGemCheck:SetShown(mage); f.manaGemDescription:SetShown(mage); f.manaGemCheck:SetChecked(self.db.helperManaGem==true)
   for _,control in ipairs({f.oathCheck,f.oathDescription,f.oathAssigned,f.oathSelf,f.oathAssign,f.oathClear,f.oathFeedback}) do control:SetShown(paladin) end
   f.oathCheck:SetChecked(self.db.helperOath==true)
@@ -2077,7 +2170,8 @@ function B:UpdateHelperOptions()
   f.stoneCheck:SetShown(warlock); f.stoneDescription:SetShown(warlock); f.soulCheck:SetShown(warlock); f.demonChoice:SetShown(warlock)
   f.petDescription:SetText(warlock and L("Summons your chosen demon when no pet is alive. Respects Demonic Sacrifice.")
     or L("Revives a dead pet, or reminds you to call an absent pet manually."))
-  addHelp(f.petCheck,L("Pet readiness"),"Offers recovery only out of combat, while stationary and unmounted. Any living pet satisfies this reminder.")
+  addHelp(f.petCheck,L("Pet readiness"),L("Offers recovery only out of combat, while stationary and unmounted. Any living pet satisfies this reminder.")
+    ..(class=="HUNTER" and "\n"..L("With the Lone Wolf talent, BuffTap won't ask you to call a pet.") or ""))
   addHelp(f.soulCheck,L("Keep a Soulstone up"),L("When nobody in your party has Soulstone Resurrection (in a raid: none of yours), places a carried Soulstone on the target chosen under Target. With no stone in your bags it offers Create Soulstone first (Soul Shard and free space)."))
   addHelp(f.stoneCheck,"Personal Healthstone","Creates one personal stone with a click. Any supported carried Healthstone satisfies the reminder, regardless of cooldown. Bank stock does not count.")
   local demons=self:ReadinessDemons(); local chosen
