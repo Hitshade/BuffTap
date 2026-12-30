@@ -39,6 +39,14 @@ BuffTap.nearbyUnits={}; BuffTap:TrackNearby('nameplate1'); BuffTap:InvalidateRos
 """
 test('Group member appears only while a group buff is queued',group+"BuffTap.db.nearbyInCombat=false; refresh(); local r=BuffTap.nearbyFrame.rows[1]; assert(r.entry and r.action and r.action.nearbyGroup and not r.invite.shown); aura('party1',5232,'Mark of the Wild'); aura('party1',467,'Thorns'); refresh(); assert(#BuffTap:NearbyPlayers()==0 and not r.shown)")
 test('Group row uses roster target instead of stranger settings',group+"BuffTap.db.targetBuffs.motw=false; refresh(); local r=BuffTap.nearbyFrame.rows[1]; assert(r.action.key=='motw' and r.attrs.type1=='spell' and r.attrs.unit=='party1'); r.scripts.PreClick(r,'LeftButton',true); assert(r.attrs.spell==5232)")
+test('Nearby exclusions filter party rows without changing the ordinary group queue',group+"""
+local B=BuffTap; local row=B.nearbyFrame.rows[1]; assert(row.action.key=='motw')
+B:SetNearbyBuffAllowed(B:FindBuff('motw'),false)
+row.scripts.PreClick(row,'LeftButton',true); assert(not row.attrs.type1)
+refresh(); assert(B.action.key=='motw' and B.action.target=='party1' and not B.action.nearby)
+local offered=B:NearbyGroupActions('nameplate1'); assert(offered[1] and offered[1].key=='thorns')
+for _,action in ipairs(offered) do assert(action.key~='motw') end
+""")
 test('Group row refuses stale missing-buff action',group+"local r=BuffTap.nearbyFrame.rows[1]; aura('party1',5232,'Mark of the Wild'); r.scripts.PreClick(r,'LeftButton',true); assert(not r.attrs.type1)")
 test('Group member hidden in scan-only mode',group+"BuffTap.db.nearbyBuffing=false; refresh(); assert(#BuffTap:NearbyPlayers()==0)")
 for cls in ['WARRIOR','PALADIN','HUNTER','ROGUE','PRIEST','SHAMAN','MAGE','WARLOCK','DRUID']:

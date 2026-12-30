@@ -1,0 +1,12 @@
+## 1.36.1-beta3 review fixes (Claude, 2026-12-30)
+
+- Implements `_briefs/053-1.36.1-beta2-antigravity-review.md` (reviewed the uncommitted beta2 tree on `0d32b74`). All eleven findings and suspicion S1 were checked against the code and addressed; none rejected.
+- **1 (blocker):** row count and footer buttons hold still while the mouse is on the window. A one-second recheck runs while hovered.
+- **2:** a drag interrupted by combat is finished afterward. **3:** nothing offered or armed in stealth, vehicle or pet battle; `state-safety` ready refills the rows and the icon. **4:** every restore cancels a running equip, and a piece no longer needed is skipped.
+- **5:** window 240 wide, empty text wraps, long button text drops to 8 pt. **6:** keycap follows rebinding, and the window is created after an in-combat `/reload`. **7:** the preview names gear held back by a higher rule or the other hand (`PlaceEquipLeftOut`). An unreadable weapon type counts as two-handed.
+- **8:** Reset position button on the Situational page, saved coordinates clamped. **9:** the last waiting line lists the rest on hover. **10:** shorter wheel and numpad keycaps, cut on whole letters; no keycap while the main button cannot run the rule; fishing tooltip text. **11:** separate Mark of the Champion hints, shield classes on Argent Defender, more casters for 23084.
+- **S1:** flash textures are hidden when idle instead of alpha 0.
+- **Partly addressed:** Move reminders still hides the window without a mover of its own (drag the window directly).
+- **Tests:** 744 distinct focused checks passed, 0 failed, including 8 new regressions (window, places, fishing, settings search, options, layout). Locale audit passed at 2,276 keys. Lua 5.1 mock only; no full suite (beta rule) and no live client check.
+- **Package:** `_releases/betas/BuffTap-1.36.1-beta3.zip`, 181 files, 8,949,235 bytes, SHA-256 `58f0ec004c620de33711a9ee7f00b54c74263da9631e455d1a9a193ca9a0093c`. Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 181 files byte-verified, WTF and SavedVariables untouched. Backup `_releases/betas/installed-before-1.36.1-beta3-20261230-112903.zip`. Receipts: `BuffTap-1.36.1-beta3-receipt.json`, `BuffTap-1.36.1-beta3-installed.json`. No commit, push or publication.
+- **Extra live checks:** hover Equip ready gear while something new becomes ready; enter stealth and a vehicle with the window open; start combat mid-drag; German or Russian button text; the gold flash is visible.

@@ -2,7 +2,7 @@
 ## Title: BuffTap
 ## Notes: One-tap buff maintenance for WoW Forever.
 ## Author: BuffTap contributors
-## Version: 1.36.0
+## Version: 1.36.1
 ## SavedVariables: BuffTapProfiles
 ## SavedVariablesPerCharacter: BuffTapDB
 ## OptionalDeps: LibSharedMedia-3.0, SharedMedia
@@ -40,7 +40,7 @@ PlaceData.lua
 PlacePresets.lua
 PlaceRules.lua
 PlaceFishing.lua
-PlaceIcon.lua
+PlaceButton.lua
 BuffTap.lua
 Helpers.lua
 ThanksDiagnostics.lua
@@ -73,6 +73,7 @@ PlaceOptions.lua
 PlaceIntro.lua
 SmartShift.lua
 PlaceQueue.lua
+PlaceWindow.lua
 ManualConsumables.lua
 CombatExpiry.lua
 BuffQueue.lua

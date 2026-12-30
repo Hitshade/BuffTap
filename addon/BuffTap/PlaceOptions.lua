@@ -6,18 +6,32 @@ local function L(key,...) return B:Text(key,...) end
 
 local TICK="Interface\\Buttons\\UI-CheckBox-Check"
 local ROW=44
-local TOP,TALL=-256,454
+local TOP,TALL=-256,436
+local USEFUL=92 -- the Useful here section under the rule list
 local PLACES,PLACE_ROW=4,22
 local SLOT_NAMES={[11]="First ring",[12]="Second ring",[13]="Top trinket",[14]="Bottom trinket"}
-local STATES={{key="any",name="Any time"},{key="riding",name="While riding"},{key="swimming",name="While swimming"},{key="underwater",name="While underwater"},{key="foot",name="On foot"}}
+local STATES={{key="any",name="Any time"},{key="riding",name="While riding"},{key="swimming",name="While swimming"},{key="underwater",name="While underwater"},{key="foot",name="On foot"},{key="day",name="During the day"},{key="night",name="At night"}}
 local GROUPS={{key="any",name="Alone or in a group"},{key="alone",name="Only alone"},{key="group",name="In any group"},{key="raid",name="In a raid"}}
-local HOWS={{key="icon",name="Show an icon to click"},{key="queue",name="Use my BuffTap reminder"},{key="auto",name="Automatic"},{key="remind",name="Remind only"}}
+local HOWS={{key="icon",name="Click it in the window"},{key="queue",name="Use my BuffTap reminder"},{key="auto",name="Automatic"},{key="remind",name="Remind only"}}
 local AFTERS={{key="auto",name="Put my usual item back"},{key="remind",name="Remind me to put it back"},{key="leave",name="Leave it on"}}
 local USE_HOWS={HOWS[1],HOWS[2],HOWS[4]}
 local WAITS={{key=30,name="30 seconds"},{key=60,name="1 minute"},{key=120,name="2 minutes"},{key=300,name="5 minutes"}}
 local AFTER_DEFAULT={auto="auto",icon="remind",queue="remind",remind="remind"}
 local STATUS={due="Ready to wear",usable="Ready to use",hands="Blocked by your other hand",worn="Worn",soon="Starting soon",missing="Not in your bags",waiting="A rule above comes first",yours="Paused: you changed this slot",paused="Paused: %s handles riding gear",
   noplace="No place chosen yet",noweapons="Equip your usual weapons once first",active="Buff active",done="Used for this visit",cooldown="On cooldown",unusable="Can't be used right now",mybuffs="On in My buffs",unlearned="Not learned yet",mounted="Waiting until you dismount",class="Not for this class",unknown="Can't be checked right now"}
+-- Shared with the Situational window, so both describe a rule in the same words.
+function B:PlaceStatusText(rule,status)
+  if status=="due" and rule.how=="remind" then return L("Showing a reminder") end
+  if status=="due" and rule.kind and rule.kind~="fishing" then
+    return L(rule.kind=="spell" and "Ready to cast" or "Ready to use")
+  end
+  if status=="paused" then return L(STATUS.paused,self:PlaceRidingAddon() or "") end
+  return status and STATUS[status] and L(STATUS[status]) or ""
+end
+function B:PlaceStateName(key)
+  for _,state in ipairs(STATES) do if state.key==key then return L(state.name) end end
+  return ""
+end
 local function nameOf(list,key) for _,entry in ipairs(list) do if entry.key==key then return L(entry.name) end end return "" end
 local function choices(list) return function() return list end end
 
@@ -31,6 +45,25 @@ local function placeTip(owner,item,spell,items)
   local others={}; for _,id in ipairs(items or {}) do if id~=item then others[#others+1]=B:PlaceItemName(id) end end
   if others[1] then GameTooltip:AddLine(L("Also counts: %s",table.concat(others,", ")),.8,.82,.86,true) end
   GameTooltip:Show(); if GameTooltip.Raise then GameTooltip:Raise() end
+end
+local function presetTip(row,entry)
+  local items=entry.items
+  if entry.catalogOnly then items=nil end
+  placeTip(row,entry.tipItem,entry.tipSpell,items)
+  if not GameTooltip or A.Combat() or not entry.tipItem then return end
+  if entry.inventory then GameTooltip:AddLine(L(entry.inventory),.63,.85,.72,true) end
+  if entry.reason then GameTooltip:AddLine(entry.reason,.8,.82,.86,true) end
+  if entry.hint then GameTooltip:AddLine(L(entry.hint),.8,.82,.86,true) end
+  if entry.setProgress then GameTooltip:AddLine(entry.setProgress,.8,.82,.86,true) end
+  if entry.catalogOnly then GameTooltip:AddLine(L("Drag a piece from your bags to make its own rule."),.8,.82,.86,true) end
+  if entry.preset then
+    local places={}
+    for _,key in ipairs(entry.preset.places or {}) do places[#places+1]=B:PlaceName(key) end
+    if places[1] then GameTooltip:AddLine(L("Places: %s",table.concat(places,", ")),.8,.82,.86,true)
+    else GameTooltip:AddLine(L("Choose a place when setting up this rule."),.8,.82,.86,true) end
+    if entry.preset.state and entry.preset.state~="any" then GameTooltip:AddLine(nameOf(STATES,entry.preset.state),.8,.82,.86,true) end
+  end
+  GameTooltip:Show()
 end
 local function hideTip(owner) if GameTooltip and (not GameTooltip.IsOwned or GameTooltip:IsOwned(owner)) then GameTooltip:Hide() end end
 
@@ -96,12 +129,11 @@ function B:BuildPlacePage(ui,tabs,headerSwitch)
   ui.card(p,12,-202,692,46)
   f.placePreset=ui.selector(p,L("Choose a rule to add"),28,-212,216,function()
     local list=B:PlacePresetChoices()
-    for _,entry in ipairs(list) do entry.source=entry.carried and "You have this" or entry.source end
     for _,other in ipairs(B:PlaceRuleSources()) do list[#list+1]={key="copy:"..other.char,name=L("Copy rules from %s",other.name),section="Your other characters",source="Your other characters",icon=134331} end
     if not list[1] then list[1]={key="",name="Every ready-made rule is in your list"} end
     return list
   end,function(key)
-    if key=="" then return end
+    if key=="" or key:match("^set:") then return end
     local other=key:match("^copy:(.+)$")
     if other then
       local n=B:CopyPlaceRulesFrom(other)
@@ -112,7 +144,7 @@ function B:BuildPlacePage(ui,tabs,headerSwitch)
     B:UpdatePlacePage()
   end,true,{width=460,rows=16})
   f.placePreset.sections={["Class buffs"]=true,["You have this"]=true}
-  f.placePreset.showTip=function(row,entry) if entry.tipItem or entry.tipSpell then placeTip(row,entry.tipItem,entry.tipSpell,entry.items) end end
+  f.placePreset.showTip=presetTip
   f.placeAddBox=ui.editbox(p,260,-212,160); f.placeAddBox:SetJustifyH("LEFT")
   f.placeAddHint=f.placeAddBox:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); f.placeAddHint:SetPoint("LEFT",2,0); f.placeAddHint:SetPoint("RIGHT",-2,0)
   f.placeAddHint:SetJustifyH("LEFT"); f.placeAddHint:SetWordWrap(false); f.placeAddHint:SetText(L("Drag an item here"))
@@ -155,7 +187,31 @@ function B:BuildPlacePage(ui,tabs,headerSwitch)
   end)
   f.placeEmpty=ui.label(list,"No rules yet. Pick a ready-made rule above, or drag an item from your bags onto this list.",24,-190,"GameFontDisableSmall",232); f.placeEmpty:SetJustifyH("CENTER")
   local scroll=CreateFrame("ScrollFrame",nil,list,"UIPanelScrollFrameTemplate"); T.SmoothWheel(scroll,ROW)
-  scroll:SetPoint("TOPLEFT",10,-40); scroll:SetPoint("BOTTOMRIGHT",-30,8); f.placeScroll=scroll
+  scroll:SetPoint("TOPLEFT",10,-40); scroll:SetPoint("BOTTOMRIGHT",-30,USEFUL); f.placeScroll=scroll
+  -- What you carry that fits, with its own heading, so it is clear when there is nothing to suggest.
+  T.Rule(list,12,USEFUL-TALL,256)
+  f.placeUsefulTitle=ui.label(list,"Useful here",16,USEFUL-TALL-10,T.fonts.Section,248); T.SectionTitle(f.placeUsefulTitle,248)
+  f.placeUsefulNote=ui.label(list,"Items you carry for this place or target",16,USEFUL-TALL-32,"GameFontDisableSmall",248)
+  f.placeUsefulNote:SetWordWrap(false)
+  f.placeUseful=ui.selector(list,L("Useful here"),12,0,256,function()
+    local items=B:PlacePresetChoices(true)
+    for _,entry in ipairs(items) do
+      local note=entry.reason or entry.hint and L(entry.hint) or entry.preset and nameOf(STATES,entry.preset.state) or ""
+      if note~="" then entry.name=entry.name.." \194\183 "..note end
+      entry.source=nil
+    end
+    if not items[1] then items[1]={key="",name=L("No unused suggestions match the items you carry here.")} end
+    return items
+  end,function(key)
+    if key=="" then return end
+    local added,why=B:AddPlacePreset(key,nil,true)
+    if added then f.placeSelected=added.id
+    else B.Print(why or L("That suggestion is no longer available.")) end
+    B:UpdatePlacePage()
+  end,true,{width=492,rows=9})
+  f.placeUseful:ClearAllPoints(); f.placeUseful:SetPoint("BOTTOMLEFT",12,12)
+  f.placeUseful.showTip=presetTip
+  ui.help(f.placeUseful,"Useful here","See what you carry that fits your location or readable enemy target. Choose an item to open a rule you can edit.")
   local child=CreateFrame("Frame",nil,scroll); child:SetSize(240,1); scroll:SetScrollChild(child); f.placeChild=child; f.placeRows={}
 
   -- The selected rule, on the right.
@@ -176,9 +232,8 @@ function B:BuildPlacePage(ui,tabs,headerSwitch)
   local function line(text,y,font)
     local fs=ui.label(edit,text,14,y-7,font or "GameFontDisableSmall",90); fs:SetWordWrap(false); return fs
   end
-  -- Where you are now is only information, so it has its own strip above the conditions.
-  f.placeHereStrip=ui.card(edit,14,-42,378,28)
-  f.placeHere=ui.label(edit,"",24,-43,"GameFontDisableSmall",358); f.placeHere:SetHeight(26); f.placeHere:SetJustifyV("MIDDLE")
+  -- Where you are now is only information, so it has its own line above the conditions.
+  f.placeHere=ui.label(edit,"",14,-43,"GameFontDisableSmall",378); f.placeHere:SetHeight(26); f.placeHere:SetJustifyV("MIDDLE")
   if f.placeHere.SetMaxLines then f.placeHere:SetMaxLines(2) end
   -- Every place on its own line, each with its own remove button. Exceptions follow in the same list.
   T.Rule(edit,14,-73,376); f.placeIf=line("If",-73,"GameFontNormal"); line("I'm in any of",-97)
@@ -206,7 +261,7 @@ function B:BuildPlacePage(ui,tabs,headerSwitch)
   f.placeThen=line("Then",-287,"GameFontNormal"); f.placeSlotTitle=line("Slot",-315)
   f.placeAfterRule=T.Rule(edit,14,-382,376); f.placeAfterTitle=line("Afterward",-388,"GameFontNormal")
   f.placeUseToo=ui.check(edit,"Also remind me to use it",108,-354,function(c) local r=rule(); if r then r.use=c:GetChecked()==true or nil; changed(r) end end)
-  ui.help(f.placeUseToo,"Also remind me to use it","For gear with an effect you click, like boots with a speed boost. Once it is on, the icon comes back whenever the effect is ready. BuffTap never uses it for you.")
+  ui.help(f.placeUseToo,"Also remind me to use it","For gear with an effect you click, like boots with a speed boost. Once it is on, the reminder comes back whenever the effect is ready. BuffTap never uses it for you.")
   local function pick(field,list,text,x,y,w,help)
     local control=ui.selector(edit,"",x,y,w,type(list)=="function" and list or choices(list),function(key)
       local r=rule(); if not r then return end
@@ -226,7 +281,7 @@ function B:BuildPlacePage(ui,tabs,headerSwitch)
   end,function(slot) local r=rule(); if r then r.slot=slot; changed(r) end end)
   f.placeSlot.getSelection=function() local r=rule(); return r and r.slot end
   ui.help(f.placeSlot,"Slot","The slot this item goes into. The other slot is left alone.")
-  f.placeHow=pick("how",function() local r=rule(); return r and r.kind and r.kind~="fishing" and USE_HOWS or HOWS end,"How",108,-287,284,"Show an icon to click: a small separate icon. Your BuffTap key never uses it. Automatic: changes gear for you out of combat. Remind only: the icon does nothing when clicked. Use my BuffTap reminder: joins your normal reminder and key.")
+  f.placeHow=pick("how",function() local r=rule(); return r and r.kind and r.kind~="fishing" and USE_HOWS or HOWS end,"How",108,-287,284,"Click it in the window: it shows in the Situational window until you click it. Your BuffTap key never uses it. Automatic: changes gear for you out of combat. Remind only: it shows in the window, but clicking does nothing. Use my BuffTap reminder: joins your normal reminder and key.")
   f.placeWaitTitle=line("Wait",-315)
   f.placeWait=pick("wait",WAITS,"Wait",108,-315,284,"How long after your last cast before this rule acts.")
   f.placeKeep=ui.button(edit,"Keep these weapons",108,-346,284,function() B:KeepTheseHands(); B:UpdatePlacePage() end)
@@ -255,20 +310,43 @@ function B:BuildPlacePage(ui,tabs,headerSwitch)
   end
   local wait=0
   list:HookScript("OnShow",f.placeShowTarget); list:HookScript("OnHide",function() target:Hide() end)
-  list:SetScript("OnUpdate",function(_,dt) wait=wait+dt; if wait>=.1 then wait=0; f.placeShowTarget() end end)
+  -- A new target or a looted item can change the suggestions, so they are counted again now and then.
+  local count=0
+  list:SetScript("OnUpdate",function(_,dt)
+    wait=wait+dt; count=count+dt
+    if wait>=.1 then wait=0; f.placeShowTarget() end
+    if count>=2 then count=0; B:UpdatePlaceUseful() end
+  end)
 
-  -- The icon.
-  ui.card(p,12,-718,692,78)
-  f.placeShowName=ui.check(p,"Name under the icon",28,-728,function(c) B.db.placeShowName=c:GetChecked()==true; B:UpdatePlaceIcon() end)
-  f.placeChat=ui.check(p,"Tell me about automatic changes",250,-728,function(c) B.db.placeChat=c:GetChecked()==true end)
+  -- The window on the left, sound and chat on the right, in line with the two panels above.
+  ui.card(p,12,-698,280,99); ui.card(p,300,-698,404,99)
+  f.placeWindow=ui.check(p,"Show the Situational window",24,-705,function(c)
+    if A.Combat() then c:SetChecked(B.db.placeWindow==true); return end
+    B:SetPlaceWindowShown(c:GetChecked()==true); B:UpdatePlacePage()
+  end)
+  ui.help(f.placeWindow,"Show the Situational window",L("A small list of what you can do right now. Click a row, or let your BuffTap key take the marked one. It hides in combat. Type /bt here to open or close it."))
+  f.placeWindowAuto=ui.check(p,"Only when something is ready",24,-735,function(c)
+    if A.Combat() then c:SetChecked(B.db.placeWindowAuto~=false); return end
+    B.db.placeWindowAuto=c:GetChecked()==true; B:UpdatePlaceWindow()
+  end)
+  ui.help(f.placeWindowAuto,"Only when something is ready","The Situational window stays hidden until one of your rules has something for you to do. Untick this to keep it on screen.")
+  -- Takes the place of the checkbox above while the window is off.
+  f.placeWindowOff=ui.label(p,"While this is off, rules that wait for your click have nowhere to show.",24,-735,"GameFontHighlightSmall",250)
+  f.placeWindowOff:SetTextColor(1,.75,.35)
+  f.placeWindowReset=ui.button(p,"Reset position",155,-764,125,function()
+    if A.Combat() then return end
+    B:ResetReminderPosition("place")
+  end)
+  ui.help(f.placeWindowReset,"Reset position","Moves the Situational window back to where it started.")
+  f.placeChat=ui.check(p,"Tell me about automatic changes",314,-705,function(c) B.db.placeChat=c:GetChecked()==true end)
   ui.help(f.placeChat,"Tell me about automatic changes","One private chat line when BuffTap changes or restores an item for you.")
-  f.placeMove=ui.button(p,"Move reminders",548,-727,140,function() B:MoveAllFrames("place") end)
+  f.placeMove=ui.button(p,"Move reminders",24,-764,125,function() B:MoveAllFrames("place") end)
   f.placeMove:SetEnabled(true)
-  f.placeSoundOn=ui.check(p,"Play a sound",28,-762,function(c) B:SetAlertCategoryEnabled("place",c:GetChecked()==true) end)
+  f.placeSoundOn=ui.check(p,"Play a sound",314,-735,function(c) B:SetAlertCategoryEnabled("place",c:GetChecked()==true) end)
   ui.help(f.placeSoundOn,"Play a sound","One sound when a situational reminder appears. If several are waiting, the rest stay silent.")
-  f.placeSoundButton=ui.selector(p,"",250,-761,286,function() return B:SoundChoices() end,function(key) B.db.placeSound=key; B:UpdatePlacePage() end,true)
+  f.placeSoundButton=ui.selector(p,"",314,-764,254,function() return B:SoundChoices() end,function(key) B.db.placeSound=key; B:UpdatePlacePage() end,true)
   f.placeSoundButton.getSelection=function() return B.db.placeSound end
-  f.placeSoundPreview=ui.button(p,"Preview",548,-761,140,function() if not B:PlayAlert("place",true) then B.Print(L("Sound preview unavailable.")) end end)
+  f.placeSoundPreview=ui.button(p,"Preview",576,-764,116,function() if not B:PlayAlert("place",true) then B.Print(L("Sound preview unavailable.")) end end)
 end
 
 local function placeRow(self,index)
@@ -331,11 +409,18 @@ end
 -- Green: doing its job now. Amber: something needs your attention. Gray: nothing to do.
 local GREEN,AMBER={due=true,usable=true,worn=true,active=true,soon=true},{missing=true,noplace=true,noweapons=true,hands=true,yours=true,paused=true,unusable=true,unknown=true}
 
+function B:UpdatePlaceUseful()
+  local f=self.options
+  if not f or not f.placeUseful or A.Combat() or f.activeTab~=16 then return end
+  local count=#self:PlacePresetChoices(true)
+  f.placeUseful:SetText(count>0 and L("Suggestions: %d",count) or L("Nothing extra fits right now"))
+  f.placeUseful:SetEnabled(count>0)
+end
 -- live=true refreshes only what changes as you move around, so open menus stay open.
 function B:UpdatePlacePage(live)
   local f=self.options; if not f or not f.placeEnable or A.Combat() or f.activeTab~=16 then return end
   local db=self.db
-  f.placeEnable:SetChecked(db.placeEnabled==true); f.placeShowName:SetChecked(db.placeShowName==true); f.placeChat:SetChecked(db.placeChat~=false)
+  f.placeEnable:SetChecked(db.placeEnabled==true); f.placeWindow:SetChecked(db.placeWindow==true); f.placeWindowAuto:SetChecked(db.placeWindowAuto~=false); f.placeWindowAuto:SetShown(db.placeWindow==true); f.placeWindowOff:SetShown(db.placeWindow~=true); f.placeChat:SetChecked(db.placeChat~=false)
   f.placeSoundOn:SetChecked(db.placeSoundEnabled==true)
   if live~=true then for _,choice in ipairs(self:SoundChoices()) do if choice.key==db.placeSound then f.placeSoundButton:SetText(L(choice.name)) end end end
   local ctx=self:PlaceContext()
@@ -345,20 +430,20 @@ function B:UpdatePlacePage(live)
     f.placeHere:SetText(L("You are in %s",ctx.sub and ctx.sub~=ctx.zone and ctx.zone.." ("..ctx.sub..")" or ctx.zone)..(names[1] and " \194\183 "..table.concat(names,", ") or ""))
   else f.placeHere:SetText(L("Your location can't be read right now.")) end
   f.placeRestore:SetEnabled(next(self:PlaceGearMemory())~=nil or self:PlaceHandsRestorable())
+  self:UpdatePlaceUseful()
   local rules=db.placeRules
   if f.placeSelected and not self:PlaceRule(f.placeSelected) then f.placeSelected=nil end
   if not f.placeSelected and rules[1] then f.placeSelected=rules[1].id end
   f.placeEmpty:SetShown(#rules==0); f.placeBlank:SetShown(#rules==0); f.placeScroll:SetShown(#rules>0)
-  local scrolls=#rules*ROW>TALL-48; local width=scrolls and 240 or 262
-  f.placeScroll:ClearAllPoints(); f.placeScroll:SetPoint("TOPLEFT",10,-40); f.placeScroll:SetPoint("BOTTOMRIGHT",scrolls and -30 or -8,8); f.placeChild:SetWidth(width)
+  local scrolls=#rules*ROW>TALL-40-USEFUL; local width=scrolls and 240 or 262
+  f.placeScroll:ClearAllPoints(); f.placeScroll:SetPoint("TOPLEFT",10,-40); f.placeScroll:SetPoint("BOTTOMRIGHT",scrolls and -30 or -8,USEFUL+4); f.placeChild:SetWidth(width)
   if f.placeScroll.ScrollBar then f.placeScroll.ScrollBar:SetShown(scrolls) end
   for i,rule in ipairs(rules) do
     local row=placeRow(self,i); row.ruleID=rule.id
     local _,item=self:PlaceRuleItem(rule); local name,icon=self:PlaceRuleLook(rule,item)
     row.check:SetChecked(rule.enabled); row.icon:SetTexture(icon); row.name:SetText(name);
     local status=rule.enabled and db.placeEnabled and self.placeStatus and self.placeStatus[rule.id]
-    if status=="due" and rule.how=="remind" then row.status:SetText(L("Showing a reminder"))
-    elseif status=="due" and rule.kind and rule.kind~="fishing" then row.status:SetText(L(rule.kind=="spell" and "Ready to cast" or "Ready to use")) else row.status:SetText(status=="paused" and L(STATUS.paused,self:PlaceRidingAddon() or "") or STATUS[status] and L(STATUS[status]) or "") end
+    row.status:SetText(self:PlaceStatusText(rule,status))
     if rule.enabled and db.placeEnabled and not status then row.status:SetText(L("Not needed right now")) elseif not rule.enabled then row.status:SetText(L("Off")) end
     if GREEN[status] then row.status:SetTextColor(.56,.88,.72) elseif AMBER[status] then row.status:SetTextColor(.96,.74,.38) else row.status:SetTextColor(unpack(T.muted)) end
     local shade=rule.enabled and 1 or .5; row.icon:SetAlpha(shade); row.name:SetAlpha(shade);
@@ -400,8 +485,8 @@ function B:UpdatePlacePage(live)
   if paired or timed then y=y-30 end
   f.placeKeep:SetShown(keep); if keep then move(f.placeKeep,108,y); y=y-30 end
   if f.placeUseToo:IsShown() then move(f.placeUseToo,108,y); y=y-28 end
-  if back then move(f.placeAfterRule,14,y-1); move(f.placeAfterTitle,14,y-15); move(f.placeAfter,108,y-8); y=y-38 end
-  move(f.placeNote,14,y-4)
+  if back then move(f.placeAfterRule,14,y-1); move(f.placeAfterTitle,14,y-15); move(f.placeAfter,108,y-8); y=y-34 end
+  move(f.placeNote,14,y-2)
   local note=""
   if not rule.places[1] then note=L("Choose at least one place above, or this rule does nothing.")
   elseif timed then note=L("Counts from your last cast. Mounting up, leaving the zone or finishing a fight skips the wait. Restores the main hand first, then the saved off-hand.")
@@ -409,7 +494,7 @@ function B:UpdatePlacePage(live)
   elseif rule.kind=="spell" then
     local def,entry=self:PlaceSpell(rule.spell)
     note=entry.buff and def.class==A.Class("player") and self:Enabled(def) and L("My buffs already reminds you about this, so this rule stays quiet.")
-      or L("Shown until the buff is on you. BuffTap never casts it for you.")..(entry.brief and " "..L("It lasts only %d seconds, so the icon returns often.",entry.brief) or "")
+      or L("Shown until the buff is on you. BuffTap never casts it for you.")..(entry.brief and " "..L("It lasts only %d seconds, so the reminder returns often.",entry.brief) or "")
   elseif rule.kind=="use" then note=L("Shown until you use it or its buff is active. BuffTap never uses it for you.")
   elseif rule.how=="auto" and rule.state=="riding" and self:PlaceRidingAddon() then note=L("Paused: %s handles riding gear",self:PlaceRidingAddon())
   elseif rule.how=="auto" and (rule.state=="riding" or rule.state=="swimming" or rule.state=="underwater") then note=L("If a fight starts first, this item stays on until combat ends.")

@@ -38,6 +38,57 @@ test('Enabling seeds existing plates using Blizzard GetUnit',setup+"assert(BuffT
 test('Nearby keeps nameplate help out of the active list',setup+"assert(BuffTap.nearbyFrame and BuffTap.nearbyFrame.rows[1].shown and not BuffTap.nearbyFrame.status.shown)")
 test('Automatic nearby comes after personal buffs',setup+"auras.player={}; refresh(); assert(BuffTap.action.target=='player' and not BuffTap.action.nearby); assert(BuffTap.nearbyFrame.rows[1].entry)")
 test('Nearby respects target family toggles',setup+"BuffTap.db.targetBuffs.motw=false; refresh(); assert(BuffTap.action.key=='thorns')")
+test('Include in Nearby removes a family without changing explicit targets or personal settings',setup+"""
+local B=BuffTap; local motw=B:FindBuff('motw')
+local row=B.nearbyFrame.rows[1]; assert(row.action.key=='motw')
+B:SetNearbyBuffAllowed(motw,false)
+row.scripts.PreClick(row,'LeftButton',true); assert(not row.attrs.type1,'old prepared row must be blocked')
+refresh(); assert(B.action.nearby and B.action.key=='thorns')
+assert(B:TargetBuffEnabled(motw) and B:Enabled(motw) and not B:NearbyBuffAllowed(B:FindBuff('gotw')))
+B.db.friendlyTarget=true; refresh(); assert(B.action.quickTarget and not B.action.nearby and B.action.key=='motw')
+B:SetNearbyBuffAllowed(motw,true); assert(B.db.nearbyBuffs.motw==true)
+""")
+test('Nearby offers a spell that is off for Target',setup+"""
+local B=BuffTap; local motw=B:FindBuff('motw'); B:SetNearbyBuffAllowed(motw,true); B.db.targetBuffs.motw=false
+B:SetNearbyBuffAllowed(B:FindBuff('thorns'),false); refresh()
+assert(B.action and B.action.nearby and B.action.key=='motw','offered nearby')
+local row=B.nearbyFrame.rows[1]; row.scripts.PreClick(row,'LeftButton',true); assert(row.attrs.type1=='macro' and row.attrs.macrotext:find('Mark of the Wild',1,true),'row click casts')
+B.db.friendlyTarget=true; refresh(); assert(B.action.quickTarget and not B.action.nearby and B.action.key=='thorns','target stays off')
+""")
+test('Clicking Target never moves the Nearby choice, either way',setup+"""
+local B=BuffTap; B:Options(); local function find(key) for _,r in ipairs(B.options.targetRows) do if r.shown and r.def.key==key then return r end end end
+local function click(box,on) box:SetChecked(on); box.scripts.OnClick(box) end
+local r=find('motw'); assert(r.enable:GetChecked() and r.nearby:GetChecked()); click(r.enable,false)
+r=find('motw'); assert(not r.enable:GetChecked() and r.nearby:GetChecked() and B.db.nearbyBuffs.motw==true)
+refresh(); assert(B.action.nearby and B.action.key=='motw')
+click(r.nearby,false); click(find('motw').enable,true); r=find('motw'); assert(r.enable:GetChecked() and not r.nearby:GetChecked())
+B.db.nearbyBuffs={}; B.db.targetBuffs={motw=false}; click(find('motw').enable,true)
+assert(B.db.nearbyBuffs.motw=='off' and not B:NearbyBuffOffered(B:FindBuff('motw')) and B:NearbyBuffAllowed(B:FindBuff('motw')),'group members still follow Groups')
+B:InitDB(); assert(B.db.nearbyBuffs.motw=='off')
+B:SetTargetBuffEnabled(B:FindBuff('gotw'),false); assert(B.db.targetBuffs.motw==false and B.db.targetBuffs.gotw==nil,'group version changes the family')
+""")
+test('Searching for Include in Nearby lands on the spell list, or the button for class-aware Paladins',"""
+local B=BuffTap; local function anchor() B:Options(); B.options.selectTab(3); B:Options(); for _,e in ipairs(B:SettingsDestinations()) do if e.id=='target.nearby' then return B:SettingsDestinationAnchor(e) end end end
+assert(anchor()==B.options.targetHeaders); assert(not B.options.targetNearbyOptions:IsShown())
+""")
+test('A class-aware Paladin keeps Nearby and Target blessings apart',setup+"""
+local B=BuffTap; playerClass='PALADIN'; local class=UnitClass; UnitClass=function(u) if u=='target' then return 'Warrior','WARRIOR' end return class(u) end
+spells={}; book={}; spell(19740,'Blessing of Might',1); spell(20217,'Blessing of Kings',1)
+B.db.targetClassBlessings=true; B.db.targetBlessingClasses={WARRIOR='bom'}; B.db.targetBlessingFallback=false
+refresh(); assert(B:NearbyCandidates()[1].actions[1].key=='bom')
+B:SetNearbyBuffAllowed(B:FindBuff('bom'),false); refresh(); assert(#B:NearbyCandidates()==0,'a picked blessing left out of Nearby stays out')
+B.db.friendlyTarget=true; refresh(); assert(B.action and B.action.key=='bom' and not B.action.nearby)
+B.db.friendlyTarget=false; B.db.targetClassBlessings=false; B.db.targetBuffs={bom=false,bok=false}; B.db.nearbyBuffs={bom=true,bok=false}
+refresh(); assert(B:NearbyCandidates()[1].actions[1].key=='bom','Nearby alone is enough')
+""")
+test('Include in Nearby persists and the visible Target checkbox changes it',setup+"""
+local B=BuffTap; B:Options()
+local row; for _,r in ipairs(B.options.targetRows) do if r.def.key=='motw' then row=r; break end end
+assert(row and row.nearby:GetChecked()); row.nearby:SetChecked(false); row.nearby.scripts.OnClick(row.nearby)
+assert(B.db.nearbyBuffs.motw==false and B:TargetBuffEnabled(row.def))
+assert(B:CreateSettingsProfile('Nearby filter copy',true)); assert(B.db.nearbyBuffs.motw==false)
+B.db.nearbyBuffs.invalid='no'; B:InitDB(); assert(B.db.nearbyBuffs.invalid==nil and B.db.nearbyBuffs.motw==false)
+""")
 test('Nearby respects spell rank and low target level',setup+"spell(9885,'Mark of the Wild',60); aura('player',9885,'Mark of the Wild'); refresh(); assert(BuffTap.action.nearby and BuffTap.action.id==5232)")
 test('PvP protection applies to nearby players',setup+"UnitIsPVP=function(u) return u=='nameplate1' end; refresh(); assert(not BuffTap.action and BuffTap.pvpBlocked)")
 test('Hostile players never become nearby candidates',setup+"UnitCanAssist=function(_,u) return u~='nameplate1' end; refresh(); assert(not BuffTap.action)")
@@ -78,6 +129,17 @@ test('Other caster Kings permits nearby Wisdom',paladin+"aura('nameplate1',20217
 test('Own nearby blessing cannot be replaced',paladin+"aura('nameplate1',19742,'Blessing of Wisdom'); auras.nameplate1[1].sourceUnit='player'; refresh(); assert(#BuffTap:NearbyCandidates()==0)")
 test('Unknown nearby caster blocks fallback',paladin+"aura('nameplate1',20217,'Blessing of Kings'); refresh(); assert(#BuffTap:NearbyCandidates()==0)")
 test('Class-aware disabled still preserves own nearby blessing',paladin+"BuffTap.db.targetClassBlessings=false; aura('nameplate1',19742,'Blessing of Wisdom'); auras.nameplate1[1].sourceUnit='player'; refresh(); assert(#BuffTap:NearbyCandidates()==0)")
+test('Paladin Nearby exclusions respect blessing ownership and leave Target priorities intact',paladin+"""
+local B=BuffTap; local entry=B:NearbyEntry('nameplate1')
+assert(entry and B:TargetBlessingChoice(entry)=='bok')
+B:Options(); local f=B.options; f.targetNearbyOptions.scripts.OnClick(f.targetNearbyOptions)
+local box; for _,c in ipairs(f.nearbyBuffPanel.checks) do if c.def.key=='bok' then box=c; break end end
+assert(box and box:GetChecked()); box:SetChecked(false); box.scripts.OnClick(box)
+assert(B:TargetBlessingChoice(entry)=='bow')
+assert(B:TargetBlessingChoice({unit='target',class='WARRIOR',quickTarget=true})=='bok')
+aura('nameplate1',20217,'Blessing of Kings'); auras.nameplate1[1].sourceUnit='player'; B:InvalidateAura('nameplate1')
+assert(B:TargetBlessingChoice(entry)=='skip','do not replace a blessing we already own')
+""")
 test('Changed nearby ownership before row click cancels cast',paladin+"local row=BuffTap.nearbyFrame.rows[1]; aura('nameplate1',19742,'Blessing of Wisdom'); auras.nameplate1[1].sourceUnit='player'; row.scripts.PreClick(row,'LeftButton',true); assert(not row.attrs.type1)")
 test('Turning off fallback does not choose another nearby blessing',paladin+"BuffTap.db.targetBlessingFallback=false; aura('nameplate1',20217,'Blessing of Kings'); auras.nameplate1[1].sourceUnit='other'; refresh(); assert(#BuffTap:NearbyCandidates()==0)")
 test('Combat visibility registration failure leaves rows unusable',setup+"BuffTap.nearbyFrame=nil; BuffTap.nearbySetupError=nil; RegisterStateDriver=function() return false end; BuffTap:CreateNearbyWindow(); assert(BuffTap.nearbySetupError and not BuffTap.nearbyFrame.shown)")

@@ -43,7 +43,7 @@ Miss making a WeakAura for that one trinket you always forgot? **Situational** l
 
 Open **Situational**, switch it on, and use **Choose a rule to add** or drag an item from your bags. Combine zones, specific spots, dungeons or entire biomes with conditions such as riding, swimming or being in a group. **Add my location** starts where you stand, and **Add an exception** lets you leave a place out.
 
-For each rule, choose the separate Situational icon, use your regular binding with **Use my BuffTap reminder**, or keep it as a simple nudge. Gear rules can swap equipment out of combat and put your usual piece back afterward. Buffs and consumables wait for your input. The whole feature is opt-in. Keep your regular reminders for everyday buffs, and turn on Situational for the exceptions you want to fine-tune.
+For each rule, choose **Click it in the window**, use your regular binding with **Use my BuffTap reminder**, or keep it as a simple nudge. The small **Situational window** lists what your rules can offer where you stand and appears when something is ready. **Equip ready gear** puts on the pieces in its preview, and **Restore usual gear** brings your own back. Type `/bt here` to turn the window off or on. Gear rules can swap equipment out of combat and put your usual piece back afterward. Buffs and consumables wait for your input. The whole feature is opt-in. Keep your regular reminders for everyday buffs, and turn on Situational for the exceptions you want to fine-tune.
 
 ![BuffTap Situational rule editor showing the rule list and conditions](https://media.forgecdn.net/attachments/description/1710644/description_9b7f4f3a-03a3-415b-b88b-69f9fe9886c6.png)
 
@@ -73,7 +73,7 @@ Switch to the all-players view to spot friends and guildmates, invite someone, a
 
 _Buff strangers, ask for a buff, or invite someone, all from one small window._
 
-Enable friendly player names in WoW, normally with **Shift+V**, so Nearby can see players around you. The window can stay open in combat for social controls, and it takes a break in dungeons and raids, where your group buffs already cover everyone (turn on **Show in dungeons and raids** to keep it). Nearby uses your Target preferences for strangers and Groups preferences for group members.
+Enable friendly player names in WoW, normally with **Shift+V**, so Nearby can see players around you. The window can stay open in combat for social controls, and it takes a break in dungeons and raids, where your group buffs already cover everyone (turn on **Show in dungeons and raids** to keep it). On the **Target** page, every spell has its own **Target** and **Nearby** choice, so you can offer it when you target someone, in the Nearby window, in both or in neither. Group members also follow your **Groups** settings.
 
 ## 💧 Cleanse and revive
 

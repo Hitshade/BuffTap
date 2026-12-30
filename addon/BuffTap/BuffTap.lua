@@ -1382,6 +1382,8 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="new" then B:ShowPlaceIntro(true); return
   elseif cmd=="situational" then B:ShowPlaceOptions(); return
   elseif cmd=="gear" then B:RestoreUsualGear(); return
+  elseif cmd=="here" and arg:lower()=="test" then B:TogglePlaceWindowSample(); return -- test builds only
+  elseif cmd=="here" then B:SetPlaceWindowShown(not (B.db.placeEnabled==true and B.db.placeWindow==true)); return
   elseif cmd=="supplycheck" then B:ReportSupplies(); return
   elseif cmd=="restore" then B:RestoreHelpers(); return
   elseif cmd=="checkup" then B:ShowReport("checkup"); return

@@ -75,6 +75,7 @@ add("target.refresh",3,nil,"Default target refresh","targetDefaultSlider","targe
 add("target.blessings",3,nil,"Class-aware target blessings","targetClassAware","paladin priority kings wisdom might fallback",nil,"PALADIN")
 add("target.fallback",3,nil,"Allow fallback to the next blessing","targetBlessingFallback","paladin fallback priority",nil,"PALADIN")
 add("target.spells",3,nil,"Spell availability & refresh timing","targetHeaders","target class spells override timing allow availability",nil,nil)
+add("target.nearby",3,nil,"Include in Nearby","targetNearbyOptions","exclude disable nearby fortitude divine spirit friendly players filter",nil,nil)
 add("nearby.enable",4,nil,"Enable nearby window","nearbyEnable","nearby list names",nil,nil)
 add("nearby.all",4,nil,"Show all nearby players","nearbyAll","list everyone",nil,nil)
 add("nearby.instances",4,nil,"Show in dungeons and raids","nearbyInInstances","nearby dungeon raid instance pause",nil,nil)
@@ -225,10 +226,13 @@ add("cons.setup-reset",5,nil,"Follow broader setups","consumablesSetupReset","re
 add("place.enable",16,nil,"Enable situational reminders","placeEnable","potion flask elixir food oil consumable trinket carrot argent dawn commission fear ward levitate class buff spell riding fishing pole swim belt automatic equip swap zone biome",nil,nil)
 add("place.preset",16,nil,"Ready-made rules","placePreset","potion flask elixir food oil consumable protection trinket carrot argent dawn commission seal rune riding swim belt suggestion",nil,nil)
 add("place.add",16,nil,"Add your own item","placeAddBox","custom item gear ring trinket cloak boots speed weapon shield relic rule drag bags zone biome dungeon",nil,nil)
+add("place.useful",16,nil,"Useful here","placeUseful","curated items gear in bags equipped suggestions current location enemy creature day night catalog",nil,nil)
 add("place.restore",16,nil,"Restore my usual gear","placeRestore","put back old trinket usual gear key",nil,nil)
-add("place.name",16,nil,"Name under the icon","placeShowName","situational icon label text",nil,nil)
 add("place.sound",16,nil,"Play a sound","placeSoundOn","situational sound alert ding mute",nil,nil)
 add("place.chat",16,nil,"Tell me about automatic changes","placeChat","chat message automatic gear",nil,nil)
+add("place.reset",16,nil,"Reset position","placeWindowReset","situational window move default",nil,nil)
+add("place.auto",16,nil,"Only when something is ready","placeWindowAuto","situational window hide empty actionable automatic",nil,nil)
+add("place.window",16,nil,"Show the Situational window","placeWindow","window list equip gear here now compact",nil,nil)
 add("look.buff.layout",8,"buff","Layout","finderVisual.size","buff reminder size opacity icon style")
 add("look.buff.clickIconSize",8,"buff","Click icon size","finderVisual.manualConsumableSize","resize small consumable icons click mode detached size")
 add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing visible position split above below left right side")
@@ -429,7 +433,7 @@ local function resolve(path)
   end
   return f.groupEachCard
  end
- local alternatives={groupEachCard=f.groupEachCard or f.blessingCardB,groupEnable=f.groupEnable or f.blessingGroupEnable,smartGroup=f.smartGroup or f.blessingSmart,groupNeedSlider=f.groupNeedSlider or f.blessingThreshold,groupCasting=f.groupCasting or f.blessingCasting,assignmentListTitle=f.assignmentListTitle or f.blessingIntro,groupSharedTitle=f.groupSharedTitle or f.blessingIntro,roleGuess=f.roleGuess or f.blessingRoleGuess}
+ local alternatives={targetNearbyOptions=f.targetNearbyOptions and f.targetNearbyOptions:IsShown() and f.targetNearbyOptions or f.targetHeaders,groupEachCard=f.groupEachCard or f.blessingCardB,groupEnable=f.groupEnable or f.blessingGroupEnable,smartGroup=f.smartGroup or f.blessingSmart,groupNeedSlider=f.groupNeedSlider or f.blessingThreshold,groupCasting=f.groupCasting or f.blessingCasting,assignmentListTitle=f.assignmentListTitle or f.blessingIntro,groupSharedTitle=f.groupSharedTitle or f.blessingIntro,roleGuess=f.roleGuess or f.blessingRoleGuess}
  if alternatives[path] then return alternatives[path] end
  local node=f
  local first=path:match("^[^.]+")
@@ -525,6 +529,10 @@ local function buildDataTerms()
    list[#list+1]=buff.name
   end
  end
+ local curated={}
+ for _,preset in ipairs(B.PlacePresets or {}) do curated[#curated+1]=preset.name end
+ for _,set in ipairs(B.PlaceCatalogSets or {}) do curated[#curated+1]=set.name end
+ put("place.preset",nameTerms(curated))
  local spellText=nameTerms(spells)
  for _,id in ipairs({"buffs.list","groups.buff","requests.buffs","target.spells","groups.threshold","groups.smart"}) do put(id,spellText) end
  put("helpers.tracking",nameTerms(tracking))
@@ -819,7 +827,7 @@ helpGroups={
  ["Add entries"]={"black.copy"},
  ["Add guild"]={"black.add"},
  ["Add player"]={"black.add"},
- ["Allow on friendly targets"]={"target.spells"},
+ ["Allow on friendly targets"]={"target.spells"},["Include in Nearby"]={"target.nearby"},
  ["Also on me"]={"groups.buff"},
  ["Always include me"]={"groups.self"},
  ["Buff recipient"]={"look.buff.text"},

@@ -534,7 +534,7 @@ function B:MoveAllFrames(returnView)
   if A.Combat() then self.Print(L("Settings are available after combat.")); return end
   if not self.movingFrames then
     local snapshot={db=self.db,profile=self.profileDB and self.profileDB.profile,values={}}
-    for _,key in ipairs({"x","y","nearbyX","nearbyY","campX","campY","supplyX","supplyY","placeX","placeY","manualConsumablesX","manualConsumablesY"}) do
+    for _,key in ipairs({"x","y","nearbyX","nearbyY","campX","campY","supplyX","supplyY","placeWindowX","placeWindowY","manualConsumablesX","manualConsumablesY"}) do
       snapshot.values[key]={value=self.db[key]}
     end
     if self.CombatGridSettings then
@@ -575,7 +575,7 @@ function B:FinishMovingFrames(cancel,enteringCombat)
     if self.UpdateNearbyWindow then self:UpdateNearbyWindow() end
     if self.UpdateCamping then self:UpdateCamping() end
     if self.UpdateSupplyBadge then self:UpdateSupplyBadge() end
-    if self.UpdatePlaceIcon then self:UpdatePlaceIcon() end
+    if self.UpdatePlaceOffers then self:UpdatePlaceOffers() end
   end
   if not enteringCombat and not A.Combat() then
     self:Options()

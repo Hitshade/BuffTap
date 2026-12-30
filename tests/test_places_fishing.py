@@ -68,7 +68,7 @@ B:Options(); local f=B.options; f.selectTab(16); local r=setup(); f.placeSelecte
 assert(f.placeWait.shown~=false and f.placeWait:GetText()=='1 minute' and f.placeAfter.shown==false and f.placeSlot.shown==false)
 local other=on('argent'); f.placeSelected=other.id; B:UpdatePlacePage(); assert(f.placeWait.shown==false and f.placeSlot.shown~=false)
 for _,c in ipairs(B:PlacePresetChoices()) do assert(c.key~='fishing') end
-assert(f.placeHereStrip and f.placeHere:GetText():find('Stormwind City',1,true))
+assert(f.placeHere:GetText():find('Stormwind City',1,true))
 ''')
 
 t('two identical weapons fill both hands whichever copy the game picks first',"""
@@ -263,3 +263,29 @@ local r=half(); pack={}; gear[17]=LINK(803); assert(B:PlaceHandsPending() and B:
 t('an empty off-hand has to be certain, and combat changes nothing',"""
 local r=half(); pack={}; combat=true; assert(not B:KeepTheseHands() and B:PlaceHands().back); combat=false; B.placeEmpty={}; assert(not B:KeepTheseHands() and B:PlaceHands().back and B:PlaceHands().off); advance(1.5); assert(B:KeepTheseHands() and not B:PlaceHands().off and not B:PlaceHands().back)
 """)
+t('an off-hand still to follow keeps a way back in the window','''
+B.db.placeWindowAuto=true; local r=half('icon'); r.enabled=false; B:PlaceRulesChanged(r.id); local other=on('argent'); advance(6)
+assert(B:PlaceHandsPending() and select(2,B:PlaceGearRestorable())); assert(B.placeWindow.shown and B.placeWindow.restore.shown)
+B.placeWindow.restore.scripts.OnClick(B.placeWindow.restore); advance(6); assert(both() and not select(2,B:PlaceGearRestorable()) and not B.placeWindow.shown)
+''')
+t('with the window off a click rule does not block weapons on the BuffTap key','''
+local a=setup('icon'); local b={}; for k,v in pairs(a) do b[k]=v end; b.id=77; b.how='queue'; B.db.placeRules[2]=b; B:PlaceRulesChanged(77)
+pole(); cast(); advance(62); assert(not B.placeQueueDue and B.placeStatus[77]=='waiting'); B:SetPlaceWindowShown(false); advance(1)
+assert(B.placeQueueDue and B.placeQueueDue[1].rule==b and B.placeQueueDue[1].hands); B:SetPlaceWindowShown(true); advance(1); assert(not B.placeQueueDue)
+''')
+
+t('with the window off an Automatic rule that gave up lets the BuffTap key finish','''
+B:SetPlaceWindowShown(true); local a=setup('auto'); local b={}; for k,v in pairs(a) do b[k]=v end; b.id=77; b.how='queue'; B.db.placeRules[2]=b; B:PlaceRulesChanged(77)
+refuse=true; pole(); cast(); advance(120); assert((B.placeVisits[a.id].tries or 0)>=3 and B.placeStatus[77]=='waiting' and not B.placeQueueDue)
+B:SetPlaceWindowShown(false); advance(1); assert(B.placeQueueDue and B.placeQueueDue[1].rule==b,'the key takes over'); refuse=false
+B:PlaceClick(B.placeQueueDue[1]); advance(6); assert(both() and not B:PlaceHandsPending(),'and the off hand follows')
+''')
+t('with the window off an off hand begun on the key stays with its rule after a reload','''
+B:SetPlaceWindowShown(true); local a=setup('auto'); local b={}; for k,v in pairs(a) do b[k]=v end; b.id=77; b.how='queue'; B.db.placeRules[2]=b; B:PlaceRulesChanged(77)
+refuse=true; pole(); cast(); advance(120); B:SetPlaceWindowShown(false); advance(1); refuse=false; B:PlaceClick(B.placeQueueDue[1])
+for i=1,60 do if worn(16)~=800 then advance(.1) end end; assert(worn(16)==800 and not worn(17)); reload(); advance(6)
+assert(B.placeQueueDue and B.placeQueueDue[1].rule.id==77 and B.placeQueueDue[1].slot==17); B:PlaceClick(B.placeQueueDue[1]); advance(4); assert(both())
+''')
+t('an Automatic follow-up under way keeps going with the window off','''
+half('auto'); B:SetPlaceWindowShown(false); advance(6); assert(both())
+''')

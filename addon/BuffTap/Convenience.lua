@@ -333,17 +333,21 @@ function B:ReminderDefaultPositions()
   local bottom=compact and 216 or 292
   local top=compact and 103 or 64
   local y=math.max(-height/2+bottom,math.min(height*.31,height/2-top))
-  return {x=x,y=y,placeX=x,placeY=math.min(y+108,height/2-24),campX=x,campY=y-160,supplyX=compact and x+gap or x,supplyY=y-(compact and 160 or 236),
+  return {x=x,y=y,campX=x,campY=y-160,supplyX=compact and x+gap or x,supplyY=y-(compact and 160 or 236),
     nearbyX=x+gap,nearbyY=y+(compact and 20 or -100)}
 end
 function B:ResetReminderPosition(kind)
   if A.Combat() or not self.db then return false end
-  local defaults=self:ReminderDefaultPositions() or {x=0,y=-180,placeX=0,placeY=-72,campX=100,campY=-180,supplyX=76,supplyY=-180,nearbyX=240,nearbyY=0}
+  local defaults=self:ReminderDefaultPositions() or {x=0,y=-180,campX=100,campY=-180,supplyX=76,supplyY=-180,nearbyX=240,nearbyY=0}
   local prefix=({buff="",camp="camp",supply="supply",nearby="nearby",place="place"})[kind]
   if prefix==nil then return false end
-  for _,axis in ipairs({"x","y"}) do
+  if kind~="place" then for _,axis in ipairs({"x","y"}) do
     local key=prefix=="" and axis or prefix..axis:upper()
     self.db[key]=defaults[key]
+  end end
+  if kind=="place" then
+    self.db.placeWindowX,self.db.placeWindowY=-380,120
+    if self.UpdatePlaceWindow then self:UpdatePlaceWindow() end
   end
   self.appearance=nil
   return true
@@ -354,7 +358,7 @@ local function editMover(key,caption,iconTexture)
   if iconTexture then
     f.icon=f:CreateTexture(nil,"ARTWORK"); f.icon:SetPoint("TOPLEFT",4,-4); f.icon:SetPoint("BOTTOMRIGHT",-4,4); f.icon:SetTexture(iconTexture)
   else
-    f.label=f:CreateFontString(nil,"OVERLAY","GameFontNormal"); f.label:SetPoint("CENTER"); f.label:SetText(B:Text(key=="manual" and "Consumables" or "Nearby players"))
+    f.label=f:CreateFontString(nil,"OVERLAY","GameFontNormal"); f.label:SetPoint("CENTER"); f.label:SetText(B:Text(key=="manual" and "Consumables" or key=="place" and "Situational" or "Nearby players"))
   end
   f.caption=f:CreateFontString(nil,"OVERLAY","GameFontNormal"); f.caption:SetPoint("TOP",f,"BOTTOM",0,-6); f.caption:SetText(B:Text(caption))
   f.caption:SetWidth(210); f.caption:SetWordWrap(true)
@@ -369,7 +373,7 @@ local function editMover(key,caption,iconTexture)
         if B.NearbyCenterOffset then nx,ny=B:NearbyCenterOffset(s) end
         if nx then B.db.nearbyX=nx; B.db.nearbyY=ny end
       elseif key=="manual" then B.db.manualConsumablesX=x-cx; B.db.manualConsumablesY=y-cy
-      elseif key=="place" then B.db.placeX=x-cx; B.db.placeY=y-cy
+      elseif key=="place" then B:SavePlaceWindowPosition(s)
       elseif key=="supply" then B.db.supplyX=x-cx; B.db.supplyY=y-cy
       else B.db.campX=x-cx; B.db.campY=y-cy end
     end
@@ -406,8 +410,8 @@ function B:ShowEditMovers()
     f:SetSize(size,size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",d.supplyX or 0,d.supplyY or 0); f:Show()
   end
   do
-    self.editPlace=self.editPlace or editMover("place","Situational reminder: drag to move",133440)
-    local f=self.editPlace; f:SetSize(d.placeSize,d.placeSize); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",d.placeX,d.placeY); f:Show()
+    self.editPlace=self.editPlace or editMover("place","Situational reminder: drag to move")
+    self:PlaceWindowMover(self.editPlace)
   end
 end
 function B:HideEditMovers(enteringCombat)
@@ -422,7 +426,7 @@ function B:HideEditMovers(enteringCombat)
     if self.nearbyFrame and self.UpdateNearbyWindow then self:UpdateNearbyWindow() end
     if self.UpdateCamping then self:UpdateCamping() end
     if self.UpdateSupplyBadge then self:UpdateSupplyBadge() end
-    if self.UpdatePlaceIcon then self:UpdatePlaceIcon() end
+    if self.UpdatePlaceOffers then self:UpdatePlaceOffers() end
   elseif self.UpdateCamping then
     self:UpdateCamping(true)
   end
@@ -437,7 +441,7 @@ function B:SetEditModeActive(active,enteringCombat)
     if self.options then self.options:Hide() end
     if self.appearancePreview then self.appearancePreview:Hide() end
     if self.anchor then self.anchor:Hide() end
-    if self.UpdatePlaceIcon then self:UpdatePlaceIcon() end
+    if self.UpdatePlaceOffers then self:UpdatePlaceOffers() end
     if not self.editAnchor then
       local f=window(nil,"",100,100); self.editAnchor=f; f.title:SetText("")
       f:SetMovable(true); f:RegisterForDrag("LeftButton")

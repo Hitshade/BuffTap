@@ -1,9 +1,48 @@
 ## Active Baton
-- **Active owner:** owner (post-release)
-- **Base / Target:** 1.36.0 is public on GitHub at release commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6` and tag `v1.36.0`. CurseForge file `10728812` is Approved and publicly listed for WoW Forever.
-- **Latest artifact:** `_releases/BuffTap-1.36.0.zip`, SHA-256 `1d87b12379ca6b9f8a2d0bc3789f816f27cb247ebef231b53f4efa427573bd26`.
+- **Active owner:** Codex
+- **Next owner:** Codex publishes 1.36.1 and posts the reply, following `_briefs/061-1.36.1-codex-publish.md`.
+- **Base / Target:** uncommitted final 1.36.1 on `0d32b74`. Public release is still 1.36.0, commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6`, tag `v1.36.0`.
+- **Current goal:** publish the prepared 1.36.1 ZIP unchanged (owner request, 2026-12-30). The client still has beta15.
+- **Latest artifact:** `_releases/BuffTap-1.36.1.zip`, SHA-256 `31eb6da00033078279b365408e531b8d3e7bf20d077db5acc1831d493538535a`.
+- **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
+- **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
-- **CurseForge description:** live and repository match after Markdown normalization. The full Situational screenshot is in the gallery. The cropped screenshot appears after the Situational setup steps in both descriptions.
+- **When publishing 1.36.1 (owner request, 2026-12-30):** after the release is live, post another reply to **drewwww7460** on the [CurseForge comments thread](https://www.curseforge.com/wow/addons/bufftap/comments). Say their Nearby question made the owner think more about how target buffing and Nearby buffing connect, and that this led to separate **Target** and **Nearby** choices for each spell, which makes things easier. Mention where to find them (Target page) and thank them. The text is in brief 061 and was shown to the owner on 2026-12-30.
+- **CurseForge description:** `docs/CURSEFORGE-DESCRIPTION.md` is updated for 1.36.1 and is **ahead of the live page** until Codex publishes it. Two paragraphs changed (Situational rule choices, Nearby).
+
+## 1.36.1 stable package (Claude, 2026-12-30)
+
+- Owner tested beta15 in game: "it all works". Asked Claude to prepare the final build and Codex to publish and reply.
+- **Changes since beta15:** version, release notes and one renamed field in the beta-only sample list (`why`, `PlaceWindow.lua`). No player-facing behavior changed. The three notes and the CurseForge description were finalized.
+- **Full release suite:** 5,516 passed, 0 failed in one unbroken run on the final source, mocked Lua 5.1. Log `docs/reviews/1.36.1-full-suite.txt`. After the run only the test count in `CHANGELOG.md` was filled in, which no test reads. Locale audit passed at 2,281 keys. A first run found 3 failures and stopped early: two search tests used "banana" as a word with no result, which now rightly finds the Golden Banana preset, and the translation scan read the sample list's `status` codes as text. Both were corrected before the clean run.
+- **GitHub issues checked 2026-12-30:** none open.
+- **Package:** `_releases/BuffTap-1.36.1.zip`, 181 files, 8,958,830 bytes, SHA-256 `31eb6da00033078279b365408e531b8d3e7bf20d077db5acc1831d493538535a`. Every file matches the checkout. Receipts in `_releases/receipts/`. Not installed, committed, pushed or published. WTF and SavedVariables untouched.
+- **Not separately confirmed live:** portals and loading screens during a gear change, and combat at every point of one.
+
+## 1.36.1-beta15 fixes for the beta14 verification (Claude, 2026-12-30)
+
+Codex's report `_briefs/060-1.36.1-beta14-codex-verification.md` closed all four earlier findings and raised two new ones. Both were reproduced on beta14 first and are fixed.
+
+- **P2, false flight stop:** beta14's early batch stop read `UnitOnTaxi` alone. It now uses `surelyFlying` (on a taxi and `HasFullControl` false), next to `flying()` in `PlaceRules.lua`. A flight flag with full control no longer stops the batch, a certain flight stops it at once even while loading, and an unreadable answer waits during loading within the five-second limit.
+- **P3, stop message:** `StopPlaceEquip` uses the same identity test as arrival (`isOn`), without waiting for settlement. An identical copy from our own request is no longer listed as still to equip. A different or unreadable copy still is.
+- Release notes: batch continuation is limited to pieces that still qualify, as the report advised.
+- **GitHub issues checked 2026-12-30:** none open.
+- **Tests:** 1,990 distinct focused checks passed, 0 failed, 28 modules, 4 new. Logs: `_releases/betas/BuffTap-1.36.1-beta15-focused.txt` and `BuffTap-1.36.1-beta15-repro-on-beta14.txt` (3 failures expected there). Locale audit passed at 2,281 keys. Lua 5.1 mock only; no full suite and no live client check.
+- **Package:** `_releases/betas/BuffTap-1.36.1-beta15.zip`, 181 files, 8,958,797 bytes, SHA-256 `8235294c86278b162d89a93bc79a8e12523381db29cdf9188a58f8013ecae143`. Every file matches the checkout. Receipt `_releases/betas/BuffTap-1.36.1-beta15-receipt.json`. Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 181 files byte-verified, WTF and SavedVariables untouched. Backup `_releases/betas/installed-before-1.36.1-beta15-20261230-143905.zip`. Install receipt `_releases/betas/BuffTap-1.36.1-beta15-installed.json`. No commit, push or publication.
+
+## 1.36.1-beta14 fixes for the beta13 verification (Claude, 2026-12-30)
+
+All four findings in `_briefs/058-1.36.1-beta13-codex-verification.md` are fixed. A to C were reproduced as failing tests on beta13 first.
+
+- **A, window off:** `PlaceActionList` skips every gear rule that needs the disabled window and keeps the first only as a fallback. That fallback (`unseen`) reserves no bag copy and no hand, and never hides a queued return. In fishing, `outOfReach` counts an Automatic rule that gave up after three refusals as needing a click. An off-hand under way stays with the rule it began with, also after a reload. Order with the window on is unchanged.
+- **B, ambiguous copy:** the piece is named with the existing "can't tell your copies apart" line and later slots go on, because the preflight refuses before anything is requested. A slot that depends on a refused hand is left out as "Blocked by your other hand", and slots that don't depend on it continue.
+- **C, bag reads:** `PlaceGearRestorable` returns both answers (`any`, `kept`) from one reading. An incomplete refresh went from four readings to one; a complete cache needs none.
+- **D, wording:** all three records corrected.
+- **Loading during a batch:** the loading check now comes before the swap checks, so unreadable answers make it wait, within the five-second limit. Combat, confirmed death or a flight stops at once. A piece already worn is no longer listed as still to equip.
+- **GitHub issues checked 2026-12-30:** none open.
+- **Tests:** 1,986 distinct focused checks passed, 0 failed, 28 modules, 15 new. Logs: `_releases/betas/BuffTap-1.36.1-beta14-focused.txt` and `BuffTap-1.36.1-beta14-repro-on-beta13.txt` (10 failures expected there). Locale audit passed at 2,281 keys. Lua 5.1 mock only; no full suite and no live client check.
+- **Package:** `_releases/betas/BuffTap-1.36.1-beta14.zip`, 181 files, 8,958,715 bytes, SHA-256 `a3305f00b89a47a0ab8f5bff91155f605771e25804e4428dec992c3c109862cc`. Every file matches the checkout. Receipt `_releases/betas/BuffTap-1.36.1-beta14-receipt.json`. Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 181 files byte-verified, WTF and SavedVariables untouched. Backup `_releases/betas/installed-before-1.36.1-beta14-20261230-143046.zip`. Install receipt `_releases/betas/BuffTap-1.36.1-beta14-installed.json`. No commit, push or publication.
+- **Live checks pending:** window off with a click rule above a BuffTap key or Automatic rule for the same slot; usual gear returning on the key with the window off; two versions of one item during Equip ready gear; a portal and a fight mid-batch.
 
 ## 1.36.0 publication (Codex)
 
@@ -13,39 +52,7 @@
 - Saved the project description from `docs/CURSEFORGE-DESCRIPTION.md`. Reloaded the saved editor and matched the full text, links and images after normalizing CurseForge's Markdown whitespace. Added the [cropped Situational screenshot](https://media.forgecdn.net/attachments/description/1710644/description_9b7f4f3a-03a3-415b-b88b-69f9fe9886c6.png) after the setup steps and verified it loaded on the public page. Resized to 849 pixels wide to meet the inline uploader limit. Confirmed the public Situational section and [gallery screenshot](https://media.forgecdn.net/attachments/2547/79/situational-png.png).
 - Thanked rowdy82 on [GitHub issue #17](https://github.com/Hitshade/BuffTap/issues/17#issuecomment-8209501979) after the GitHub release became public. Issue status left as reported.
 
-## 1.36.0 stable candidate (Claude, 2026-12-29)
-
-- Review: Codex `_briefs/050-1.36.0-beta23-codex-review/REPORT.md`, "Ready for version 1.36.0 and the full suite", no findings to fix.
-- Same code as beta23. Only the version in five files changed, and `CHANGELOG.md` gained a Verification section.
-- Full mocked Lua 5.1 release suite: 5,411 checks passed, zero failures, one unbroken run. Log `docs/reviews/1.36.0-full-suite.txt`. Addon and test source did not change during the run; only the logs the tests write themselves did.
-- **Not confirmed live yet:** order of cast events around a click; a held-back sound; Keep these weapons; the four coating poisons beside an oil; the fishing swap across a fight and `/reload`.
-- ZIP `_releases/BuffTap-1.36.0.zip`, 180 files, 8,908,383 bytes, SHA-256 `1d87b12379ca6b9f8a2d0bc3789f816f27cb247ebef231b53f4efa427573bd26`. Receipt `_releases/receipts/BuffTap-1.36.0-build.json`.
-- CurseForge screenshots of the Situational page: `_curseforge/assets/screenshots-1.36.0/situational.png` (gallery, blurred border) and `situational-cropped.png` (window only, transparent corners, for the description if the owner wants it).
-- Install: over beta23 in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`, all 180 files byte-verified. Backup `_releases/betas/installed-before-1.36.0-20261229-230628.zip`. Install receipt `_releases/receipts/BuffTap-1.36.0-installed.json`. WTF and SavedVariables untouched. GitHub issues checked: one open (17).
-
-## 1.36.0-beta23 fixes from the beta22 review (Claude, 2026-12-29)
-
-- Review: Codex `_briefs/049-1.36.0-beta22-codex-review/REPORT.md` (hold, 4 blockers, 3 corrections). All seven reproduced on beta22 and fixed. The three beta21 blockers stay closed.
-- **1, blocker, fixed:** `OpenPlaceClick` starts a click context before the protected use, on the separate icon and the main reminder; `ClosePlaceClick` ends it in PostClick. Only a cast ID sent inside it confirms the item (`PlaceSent`, `PlaceCast`). Without one, a smaller stack or the visible effect counts, otherwise the item is offered again with growing pauses.
-- **2, blocker, fixed:** exact spots are saved as `at:Zone>Area` with coded names. Older `spot:` keys with one meaning are converted by `cleanRule`. Keys with two possible meanings answer "unknown", so they start nothing, as a place or as an exception. Keys may be 240 bytes long.
-- **3, blocker, fixed:** `PlaceQueueSound` keeps one pending sound while the reminder stays up and plays it when the pause ends. It is dropped when the reminder goes, sounds are off, or the other reminder sounded. The separate icon had the same gap and is fixed too.
-- **4, blocker, fixed:** `KeepTheseHands` needs a readable main hand and a readable or certainly empty off-hand. Otherwise nothing changes and a chat line says so.
-- **5 to 7, fixed:** copying uses only the setup a character uses now; the introduction is scheduled when the setup guide ends; release wording names compatible oils, and the internal cleanup line is gone. The Weapons tooltip says the same.
-- 28 new tests in `tests/test_places_final.py` and `tests/test_places_fishing.py`. Every one of the six code findings has a test that fails on the beta22 source.
-- **Needs a live check:** whether the game sends `UNIT_SPELLCAST_SENT` during the click. If it comes later, an item without a visible effect or smaller stack is offered again after a pause instead of counting as used. Also: a held-back sound on the main reminder; Keep these weapons; a Rogue with an imbue poison and an oil on one hand, and each of the four poisons beside an oil; importing changed Automatic fishing settings and back while a shield is pending; changing poles while a cast ends; sword and shield across a fight and `/reload`; two identical weapons.
-- Focused mocked Lua 5.1 checks: 2,908 distinct checks passed, zero failures. Locale audit passed. Log `docs/reviews/1.36.0-beta23-focused.txt`. Full suite not run.
-- ZIP `_releases/betas/BuffTap-1.36.0-beta23.zip`, 180 files, 8,908,322 bytes, SHA-256 `6ecfe896bab9a03409614640d096e74499334849b18249a211cdf42946eddd3d`. Receipt `_releases/betas/BuffTap-1.36.0-beta23-receipt.json`.
-- Install: over beta22 in `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`, all 180 files byte-verified. Backup `_releases/betas/installed-before-1.36.0-beta23-20261229-225004.zip`. Install receipt `_releases/betas/BuffTap-1.36.0-beta23-installed.json`. WTF and SavedVariables untouched. GitHub issues checked: one open (17).
-
-## 1.35.1 Stable promotion (Codex)
-
-- Owner approved the local beta in game and authorized publication contingent on the full suite, followed by a CurseForge reply thanking Optix. The stable promotion changes only version and release-note identity. Owner feedback did not specify individual native edge cases.
-- Rechecked GitHub issues (nine returned, all closed, no new blocker) and verified Optix's unanswered CurseForge report. Preserved the older candidate ZIP, receipts and suite log in `_releases/archive/1.35.1-superseded-candidate/`.
-- Final stable source passed all 5,090 mocked Lua 5.1 scenarios with zero failures. Log `docs/reviews/1.35.1-full-suite.txt`. Only the result line in the changelog was updated after the run.
-- Built `_releases/BuffTap-1.35.1.zip`, 169 files, 8,378,868 bytes, SHA-256 `4a539793e1912c0d1c1883785e8ec7a525e0465efe2b0740b9970de5270b7e92`. All contents match the checkout. Preflight compiled 66 Lua files and the 11-client-locale audit passed. Receipt `_releases/receipts/BuffTap-1.35.1-build.json`.
-- Pushed commit `24a64885d08d5fa930298ad6d251517fd4fce718` and tag `v1.35.1`. Published [GitHub release 502133466](https://github.com/Hitshade/BuffTap/releases/tag/v1.35.1), asset `964050803`. The public ZIP matches the build digest. Receipt `_releases/receipts/BuffTap-1.35.1-github.json`.
-- Published [CurseForge file 10702833](https://www.curseforge.com/wow/addons/bufftap/files/10702833) as Release for Forever 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Dashboard Approved and public release notes verified. The CDN ZIP matches the build digest. Receipt `_releases/receipts/BuffTap-1.35.1-curseforge.json`.
-- Posted and verified the [reply to Optix](https://www.curseforge.com/wow/addons/bufftap/comments) thanking them for the report and explaining that 1.35.1 stays quiet when a missing Spellstone cannot be made because there are no Soul Shards. The reminder can return once a shard is available.
+- Replied to drewwww7460 on the [CurseForge comments thread](https://www.curseforge.com/wow/addons/bufftap/comments) with the Target buff settings shortcut and My buffs priority controls. Edited and verified the reply publicly after reload. Asked whether separate Nearby spell choices and priorities would help. This is a feedback question.
 
 ## Standing reference: release & installation workflow
 
@@ -60,9 +67,9 @@
 
 - **Idea (owner, 2026-12-29):** the `wait` setting could serve other rules later, such as a lure running out or a reminder after standing idle. Only fishing uses it now. Owner also asked whether Situational belongs elsewhere in the sidebar; no change made.
 
-- **Situational backburner (owner, 2026-12-29):** Argent Dawn trinket on/off reminder, "Remind me here" for worn gear, and chosen places for Fear Ward, slaying potions and Natural flasks. Owner also wants **add your own buff items** considered here, on the Situational page when it is built. Revisit when more place-based options exist or players ask. Design and sources: `_briefs/025-1.35.0-competitor-and-zone-gear-research.md`.
+- **Situational backburner (owner, 2026-12-29):** A dedicated Argent Dawn on/off reminder, a "Remind me here" shortcut for worn gear, and more chosen places for Fear Ward and slaying potions. Custom item rules already accept bag drops, and the current discovery changes add Argent Dawn guidance and slaying potion suggestions. Design and sources: `_briefs/025-1.35.0-competitor-and-zone-gear-research.md`.
 - **Reagent Economy: detection confirmed live by the owner 2026-12-29** on one character with the perk (`1 true true`) and one without (`0 false false`). Use `A.Known(1225503)`. Coverage for all classes and a proposed **Track class reagents** Supplies switch: `_briefs/026-reagent-economy-coverage.md`. Built in 1.36.0-beta1. Live check left: whether Light Feather, Shiny Fish Scales, Fish Oil and Blinding Powder spells still need their item with the perk.
-- Situational and Prepare remain shelved. Keep the Natural flask tooltip idea under Consumables until the four bonuses and baseline Stamina are verified in Mount Hyjal, Hyjal Summit, Barrow Deeps and an outside control. The [archived reviews and owner decision](archive/handoffs/HANDOFF-1.34.15-and-situational-2026-12-28.md) preserve the prior checks.
+- The standalone Prepare proposal remains shelved. The four Natural flasks are in Situational. The Consumables tooltip follow-up still needs a live check of their zone bonuses and baseline Stamina in Mount Hyjal, Hyjal Summit, Barrow Deeps and an outside control. The [archived reviews](archive/handoffs/HANDOFF-1.34.15-and-situational-2026-12-28.md) preserve the earlier checks.
 
 - December 18 Camping hotfix triage at `v1.34.4`. Blizzard confirmed overlapping class buffs temporarily zero the camp effect while keeping its aura. Source and one inline mocked Lua 5.1 probe confirmed the Camping reminder still tracks the umbrella aura and Wisdom coverage stays separate. A retained Mana Well can still appear by name in the camp tooltip at zero. Live aura visibility and values were not tested. No addon change indicated. Deferred by owner. If revisited, verify suppression and show it in the tooltip only, without a reminder.
 
@@ -77,6 +84,22 @@
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3â€“5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta9-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta12-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta13-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta14-assignment-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta11-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta13-assignment-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta10-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta7-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta6-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta3-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta5-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta8-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta4-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta2-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta1-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.0-stable-candidate-2026-12-30.md`
 - `docs/archive/handoffs/HANDOFF-1.36.0-beta8-2026-12-29.md`
 - `docs/archive/handoffs/HANDOFF-1.36.0-beta3-2026-12-29.md`
 - `docs/archive/handoffs/HANDOFF-1.35.0-beta1-and-hunter-betas-2026-12-29.md`

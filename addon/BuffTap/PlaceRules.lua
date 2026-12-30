@@ -15,7 +15,7 @@ local EQUIP_SLOTS={INVTYPE_HEAD={1},INVTYPE_NECK={2},INVTYPE_SHOULDER={3},INVTYP
   INVTYPE_WEAPON={16},INVTYPE_WEAPONMAINHAND={16},INVTYPE_2HWEAPON={16},INVTYPE_WEAPONOFFHAND={17},INVTYPE_HOLDABLE={17},INVTYPE_SHIELD={17},
   INVTYPE_RANGED={18},INVTYPE_RANGEDRIGHT={18},INVTYPE_THROWN={18},INVTYPE_RELIC={18}}
 local GEAR_SLOTS={}; for _,slots in pairs(EQUIP_SLOTS) do for _,slot in ipairs(slots) do GEAR_SLOTS[slot]=true end end
-local STATES={any=true,foot=true,riding=true,swimming=true,underwater=true}
+local STATES={any=true,foot=true,riding=true,swimming=true,underwater=true,day=true,night=true}
 local GROUPS={any=true,alone=true,group=true,raid=true}
 local setQueue -- defined with the alerts below
 local HOWS={icon=true,queue=true,auto=true,remind=true}
@@ -117,7 +117,7 @@ function B:InitPlaces()
   for slot,mem in pairs(store()) do
     if not GEAR_SLOTS[slot] or type(mem)~="table" or not A.Text(mem.usual) or not A.Number(mem.item) then store()[slot]=nil
     else
-      mem.queue=mem.queue==true or nil; mem.tries=nil; mem.hidden=mem.hidden==true or nil; mem.told=mem.told==true or nil
+      mem.queue=mem.queue==true or nil; mem.tries=nil; mem.hidden=mem.hidden==true or nil; mem.window=mem.window==true or nil; mem.told=mem.told==true or nil
       if not A.Number(mem.rule) then mem.rule=nil end
       if not AFTERS[mem.after] then mem.after="remind" end
       if not A.Text(mem.guid) then mem.guid=nil end
@@ -142,14 +142,10 @@ function B:InitPlaces()
   end
   db.placeRules=clean
   for _,rule in ipairs(clean) do rule.id=rule.id or self:NextPlaceRuleID() end
-  if not A.Number(db.placeSize) then db.placeSize=40 end
-  db.placeSize=math.max(24,math.min(96,db.placeSize))
-  local size,x,y=A.Number(db.size) and db.size or 64,A.Number(db.x) and db.x or 0,A.Number(db.y) and db.y or 0
-  -- Above the main reminder, clear of the other icons. The first beta put it beside it, under their captions.
-  if not A.Number(db.placeX) or not A.Number(db.placeY) or db.placeX==x-size/2-44 and db.placeY==y then
-    db.placeX=x; db.placeY=y+size/2+76
+  for axis,default in pairs({placeWindowX=-380,placeWindowY=120}) do
+    local at=A.Number(db[axis]) and db[axis] or default
+    db[axis]=math.max(-4000,math.min(4000,at))
   end
-  db.placeX=math.max(-4000,math.min(4000,db.placeX)); db.placeY=math.max(-4000,math.min(4000,db.placeY))
   self:SyncPlaces()
 end
 function B:NextPlaceRuleID()
@@ -298,6 +294,13 @@ end
 local function stateMatches(rule,ctx)
   local state,group=true,true
   if rule.state=="riding" then state=ctx.mounted elseif rule.state=="swimming" then state=ctx.swimming elseif rule.state=="underwater" then state=ctx.submerged
+  elseif rule.state=="day" or rule.state=="night" then
+    if not ctx.dayRead then
+      ctx.dayRead=true
+      local day=A.Call(C_DateAndTime and C_DateAndTime.IsDayTime)
+      if type(day)=="boolean" then ctx.day=day end
+    end
+    if ctx.day==nil then state=nil else state=ctx.day==(rule.state=="day") end
   elseif rule.state=="foot" then
     if ctx.mounted or ctx.swimming then state=false elseif ctx.mounted==nil or ctx.swimming==nil then state=nil end
   end
@@ -313,6 +316,8 @@ local function flying()
   if taxi and flag(HasFullControl)==true then return false end
   return taxi
 end
+-- Only when both answers are readable and agree.
+local function surelyFlying() return flag(UnitOnTaxi,"player")==true and flag(HasFullControl)==false end
 
 -- ---------- Items ----------
 function B:PlaceItemSlots(id)
@@ -426,9 +431,10 @@ local function carried()
   return items,complete
 end
 -- A requested identity never falls back to another copy with the same link.
-local function findInBags(id,guid)
+-- "items" is an optional reading of the bags the caller already has.
+local function findInBags(id,guid,items)
   local first
-  for _,found in ipairs(carried()[id] or {}) do
+  for _,found in ipairs((items or carried())[id] or {}) do
     if guid then
       if copyID(found.bag,found.slot)==guid then found.guid=guid; return found end
     else
@@ -443,7 +449,7 @@ local function itemCount(id)
   local count=A.Call(C_Item and C_Item.GetItemCount,id,false,false,false,false)
   return A.Number(count) and count or nil
 end
-B.PlaceTools={wornID=wornID,copyID=copyID,linkKey=linkKey,fullKey=fullKey,findInBags=findInBags,carried=carried,emptySlot=emptySlot}
+B.PlaceTools={surelyFlying=surelyFlying,wornID=wornID,copyID=copyID,linkKey=linkKey,fullKey=fullKey,findInBags=findInBags,carried=carried,emptySlot=emptySlot}
 -- "here", "other" (the paired ring or trinket slot), "bags" with the item to wear, or nil.
 function B:PlaceRuleItem(rule)
   if rule.kind=="spell" or rule.kind=="fishing" then return nil end
@@ -699,53 +705,118 @@ local function consumableGroup(family,item)
   if is["spell-power"] or is.healing or is.intellect or is.spirit or note:find("mana",1,true) or note:find("holy damage",1,true) then return "Elixirs: spells and healing" end
   return "Elixirs: health and defense"
 end
-function B:PlacePresetChoices()
+local function dawnExalted()
+  local reputation=A.Call(C_Reputation and C_Reputation.GetFactionDataByID,529)
+  return type(reputation)=="table" and A.Number(reputation.reaction) and reputation.reaction>=8
+end
+
+local function targetCreatureType()
+  if A.Call(UnitCanAttack,"player","target")~=true or A.Call(UnitIsPlayer,"target")~=false
+     or A.Call(UnitIsDeadOrGhost,"target")~=false or type(UnitCreatureType)~="function" then return end
+  local ok,name,id=pcall(UnitCreatureType,"target")
+  if ok and A.Number(id) then return id,A.Text(name) and name or nil end
+end
+
+function B:PlacePresetChoices(usefulOnly)
   local out,used={},{}
   local class,spells=A.Class("player"),{}
+  local ctx=usefulOnly and self:PlaceContext()
+  if usefulOnly and not ctx then return out end
+  local enemy,enemyName
+  if usefulOnly then enemy,enemyName=targetCreatureType() end
+  local playerLevel=usefulOnly and A.Call(UnitLevel,"player")
+  local exalted=dawnExalted()
   for _,rule in ipairs(self.db.placeRules) do if rule.spell then spells[rule.spell]=true end; for _,id in ipairs(rule.items) do used[id]=true end end
-  for i,entry in ipairs(self.PlaceSpells) do
-    local def=self:PlaceSpell(entry.key)
-    if def.class==class and not spells[entry.key] then
-      local best=self:Resolve(def,"player")
-      out[#out+1]={key="spell:"..entry.key,preset={kind="spell",spell=entry.key,places=entry.places,state=entry.state},order=i,class=true,items={},carried=false,
-        section="Class buffs",source=best and "Class buff" or "Not learned yet",name=self:PlaceSpellName(entry.key)..(best and "" or " \194\183 "..L("Not learned yet")),icon=best and best.icon or def.icon,tipSpell=best and best.id or def.ranks[#def.ranks]}
+  if not usefulOnly then
+    for i,entry in ipairs(self.PlaceSpells) do
+      local def=self:PlaceSpell(entry.key)
+      if def.class==class and not spells[entry.key] then
+        local best=self:Resolve(def,"player")
+        out[#out+1]={key="spell:"..entry.key,preset={kind="spell",spell=entry.key,places=entry.places,state=entry.state},order=i,class=true,items={},carried=false,
+          section="Class buffs",source=best and "Class buff" or "Not learned yet",name=self:PlaceSpellName(entry.key)..(best and "" or " \194\183 "..L("Not learned yet")),icon=best and best.icon or def.icon,tipSpell=best and best.id or def.ranks[#def.ranks]}
+      end
     end
-  end
-  local fishing; for _,rule in ipairs(self.db.placeRules) do if rule.kind=="fishing" then fishing=true end end
-  if not fishing then
-    out[#out+1]={key="fishing",preset={kind="fishing",places={"all"},state="any"},order=0,items={},carried=false,
-      section="Riding, swimming and travel",source="Riding, swimming and travel",name=L("Weapons after fishing"),icon=136245}
+    local fishing; for _,rule in ipairs(self.db.placeRules) do if rule.kind=="fishing" then fishing=true end end
+    if not fishing then
+      out[#out+1]={key="fishing",preset={kind="fishing",places={"all"},state="any"},order=0,items={},carried=false,
+        section="Riding, swimming and travel",source="Riding, swimming and travel",name=L("Weapons after fishing"),icon=136245}
+    end
   end
   local function add(entry,items,name,slots,level)
-    local owned=false
+    local owned,carriedID,worn=false,nil,false
     for _,id in ipairs(items) do
       if used[id] then return end
-      local count=itemCount(id); if count and count>0 then owned=true end
-      for _,slot in ipairs(slots or {}) do if wornID(slot)==id then owned=true end end
+      local equipped=false
+      for _,slot in ipairs(slots or {}) do if wornID(slot)==id then equipped=true end end
+      local count=itemCount(id)
+      if equipped or count and count>0 then
+        owned=true
+        if not carriedID then carriedID=id; worn=equipped end
+      end
     end
-    entry.items=items; entry.tipItem=items[1]; entry.carried=owned; entry.section=owned and "You have this" or entry.group or "Other"; entry.source=entry.section; entry.icon=self:IconFor(items[1],nil,entry.icon)
+    if usefulOnly and not owned then return end
+    if usefulOnly and A.Number(playerLevel) then
+      local ok,_,_,_,_,required=pcall(C_Item and C_Item.GetItemInfo or error,carriedID)
+      if ok and A.Number(required) and required>playerLevel then return end
+    end
+    entry.items=items; entry.tipItem=carriedID or items[1]; entry.carried=owned
+    entry.section=owned and "You have this" or entry.group or "Other"
+    entry.source=entry.section; entry.icon=self:IconFor(entry.tipItem,nil,entry.icon)
+    entry.inventory=owned and (worn and "Equipped" or "In your bags") or nil
     entry.name=#items>1 and L(name) or self:PlaceItemName(items[1],name)
+    entry.searchTerms=name..(entry.hint and " "..entry.hint.." "..L(entry.hint) or "")
     if level then entry.name=entry.name.." ("..level..")" end
     out[#out+1]=entry; if #items==1 then used[items[1]]=true end
   end
   for i,preset in ipairs(self.PlacePresets) do
     local items=preset.items
-    if preset.key=="argent" and PHYSICAL[A.Class("player")] then items={13209,19812,12846} end
-    add({key=preset.key,preset=preset,order=i,icon=preset.icon,group=preset.group},items,preset.name,preset.slots,preset.level)
-  end
-  -- Everything else BuffTap can track, ready to be given a place.
-  for _,family in ipairs(self.ConsumableFamilies or {}) do
-    for _,item in ipairs(family.items or {}) do
-      if not item.equippedSlot and self:ConsumableItemClassEligible(item) then
-        add({key="item:"..item.id,preset={kind="use",places={},state="any"},order=1000,group=consumableGroup(family,item)},{item.id},item.name)
+    local dawn=preset.key=="argent"
+    if dawn and PHYSICAL[class] then items={13209,19812,12846} end
+    if not preset.class or preset.class[class] then
+      local hint=dawn and (exalted and "Exalted with Argent Dawn. Upgraded trinkets still have combat bonuses." or "Collect Scourgestones") or preset.hint
+      local where
+      if usefulOnly and not (dawn and exalted) then
+        for _,key in ipairs(preset.places) do if self:PlaceMatches(key,ctx)==true then where=key; break end end
+        if where and stateMatches(preset,ctx)~=true then where=nil end
+      end
+      local target=usefulOnly and enemy and has(preset.enemies or {},enemy)
+      if not usefulOnly or where or target then
+        local reason=target and enemyName and L("Target: %s",enemyName) or target and L("Matches your current target")
+        if not reason and where and where~="all" then reason=self:PlaceName(where) end
+        add({key=preset.key,preset=preset,order=i,icon=preset.icon,group=preset.group,hint=hint,reason=reason},items,preset.name,preset.slots,preset.level)
       end
     end
   end
-  for _,list in ipairs({self.CoatingChoices or {},self.WeaponChoices or {}}) do
-    for _,choice in ipairs(list) do
-      if choice.class=="ALL" or choice.class==class then
-        for rank,pair in ipairs(type(choice.items)=="table" and choice.items or {}) do
-          add({key="item:"..pair[1],preset={kind="use",places={},state="any"},order=1000+rank,group="Weapon buffs"},{pair[1]},choice.name)
+  for i,set in ipairs(self.PlaceCatalogSets) do
+    local worn,owned=0,0
+    for _,id in ipairs(set.items) do
+      local on=false
+      for _,slot in ipairs(self:PlaceItemSlots(id) or {}) do if wornID(slot)==id then on=true; break end end
+      local count=itemCount(id)
+      if on then worn=worn+1 end
+      if on or count and count>0 then owned=owned+1 end
+    end
+    if not usefulOnly or worn>=set.minimum and stateMatches(set,ctx)==true then
+      out[#out+1]={key="set:"..i,name=L(set.name),items=set.items,tipItem=set.items[1],icon=self:IconFor(set.items[1]),
+        order=i,section=set.group,source=set.group,carried=owned>0,catalogOnly=true,hint=set.hint,
+        setProgress=L("%d worn, %d owned. The bonus needs %d pieces worn.",worn,owned,set.minimum)}
+    end
+  end
+  if not usefulOnly then
+    -- Everything else BuffTap can track, ready to be given a place.
+    for _,family in ipairs(self.ConsumableFamilies or {}) do
+      for _,item in ipairs(family.items or {}) do
+        if not item.equippedSlot and self:ConsumableItemClassEligible(item) then
+          add({key="item:"..item.id,preset={kind="use",places={},state="any"},order=1000,group=consumableGroup(family,item)},{item.id},item.name)
+        end
+      end
+    end
+    for _,list in ipairs({self.CoatingChoices or {},self.WeaponChoices or {}}) do
+      for _,choice in ipairs(list) do
+        if choice.class=="ALL" or choice.class==class then
+          for rank,pair in ipairs(type(choice.items)=="table" and choice.items or {}) do
+            add({key="item:"..pair[1],preset={kind="use",places={},state="any"},order=1000+rank,group="Weapon buffs"},{pair[1]},choice.name)
+          end
         end
       end
     end
@@ -766,17 +837,17 @@ local function newRule(self,preset,items,slots)
   if #self.db.placeRules>=MAX_RULES then return nil,L("You have reached the limit of %d rules.",MAX_RULES) end
   local use=preset.kind=="use"
   local known=use and self:PlaceUseInfo(items[1])
-  local rule=cleanRule({kind=preset.kind,spell=preset.spell,items=items,places=preset.places,state=preset.state,how="icon",after="remind",slot=use and known and known.weapon and 16 or not preset.kind and self:PlaceDefaultSlot(slots) or nil})
+  local rule=cleanRule({kind=preset.kind,spell=preset.spell,items=items,places=preset.places,state=preset.state,how=preset.how or "icon",use=preset.use,after="remind",slot=use and known and known.weapon and 16 or not preset.kind and self:PlaceDefaultSlot(slots) or nil})
   if not rule then return nil end
   rule.id=self:NextPlaceRuleID()
   self.db.placeRules[#self.db.placeRules+1]=rule
   self:PlaceRulesChanged(rule.id)
   return rule
 end
-function B:AddPlacePreset(key,first)
+function B:AddPlacePreset(key,first,usefulOnly)
   if A.Combat() then return nil end
-  for _,choice in ipairs(self:PlacePresetChoices()) do
-    if choice.key==key then
+  for _,choice in ipairs(self:PlacePresetChoices(usefulOnly)) do
+    if choice.key==key and choice.preset then
       local items={first}; for _,id in ipairs(choice.items) do if id~=first then items[#items+1]=id end end
       return newRule(self,choice.preset,items,choice.preset.slots)
     end
@@ -785,7 +856,7 @@ end
 function B:AddPlaceItem(id)
   if A.Combat() or not A.Number(id) then return nil end
   for _,rule in ipairs(self.db.placeRules) do if has(rule.items,id) then return rule,L("That item already has a rule.") end end
-  for _,choice in ipairs(self:PlacePresetChoices()) do if has(choice.items,id) then return self:AddPlacePreset(choice.key,id) end end
+  for _,choice in ipairs(self:PlacePresetChoices()) do if choice.preset and has(choice.items,id) then return self:AddPlacePreset(choice.key,id) end end
   local slots,here=self:PlaceItemSlots(id),{self:PlaceHereKey()}
   if slots then
     local rule,full=newRule(self,{places=here},{id},slots)
@@ -921,19 +992,21 @@ end
 function B:SyncPlaces()
   self:PlaceFishingRules()
   self.placeBags=nil; self.placeArmFailed=nil; self.placeMountFailed=nil
-  -- Nothing stays clickable on old settings. The next check fills the icon again.
+  -- Nothing stays clickable on old settings. The next check fills the window again.
   if self.placeQueueDue then setQueue(self,nil) end
-  if self.placeDue then self.placeDue=nil; self:UpdatePlaceIcon() end
+  if self.placeDue then self.placeDue=nil; self:UpdatePlaceOffers() end
   if not self:PlacesActive() then
+    if self.CancelPlaceEquip then self:CancelPlaceEquip() end
     if self.placeWatching then
       for _,event in ipairs(EVENTS) do pcall(self.placeEvents.UnregisterEvent,self.placeEvents,event) end
       if self.placeAuraEvent then self.placeAuraEvent=nil; pcall(self.placeEvents.UnregisterEvent,self.placeEvents,"UNIT_AURA") end
+      if self.placeDayEvent then self.placeDayEvent=nil; pcall(self.placeEvents.UnregisterEvent,self.placeEvents,"DIEL_CYCLE_CHANGED") end
     end
     for _,event in ipairs(self.placeEvents and CAST_EVENTS or {}) do pcall(self.placeEvents.UnregisterEvent,self.placeEvents,event) end
     self.placeZone=nil; self.placeZoneAt=nil; self.placeQueueBusy=nil
     self.placeFishing=nil; self.placeHandsSeen=nil; self.placeHandsGo=nil
     self.placeWatching=false; self.placeVisits=nil; self.placePending=nil; self.placeReadyAt=nil; self.placeDue=nil; self.placeStatus=nil; self.placeEmpty=nil; self.placeUsing=nil; self.placeHeld=nil; self.placeNews=nil; self.placeAlerted=nil; setQueue(self,nil); self:SetPlaceOwned({})
-    self:CancelTimer("places"); if self.UpdatePlaceIcon then self:UpdatePlaceIcon() end
+    self:CancelTimer("places"); if self.UpdatePlaceOffers then self:UpdatePlaceOffers() end
     return
   end
   if not self.placeWatching then
@@ -943,7 +1016,7 @@ function B:SyncPlaces()
         if event:find("^UNIT_") and unit~=nil and unit~="player" then return end
         if BAG_EVENTS[event] then B.placeBags=nil end
         if event=="PLAYER_ENTERING_WORLD" then B.placeReadyAt=GetTime()+3 end
-        if event=="PLAYER_REGEN_DISABLED" then B:CancelTimer("places"); B.placeDue=nil; B.placeQueueDue=nil; B.placeQueueKey=nil; B:PlaceFishingFight(); B:UpdatePlaceIcon(true); return end
+        if event=="PLAYER_REGEN_DISABLED" then B:CancelTimer("places"); B.placeDue=nil; B.placeQueueDue=nil; B.placeQueueKey=nil; B:PlaceFishingFight(); B:UpdatePlaceOffers(true); return end
         if A.Combat() then return end
         if event:find("^UNIT_SPELLCAST_CHANNEL") then B:PlaceFished(event=="UNIT_SPELLCAST_CHANNEL_START",spell,cast) end
         if event:find("^UNIT_SPELLCAST") then
@@ -969,6 +1042,15 @@ function B:SyncPlaces()
     self.placeAuraEvent=uses or nil
     if uses then pcall(self.placeEvents.RegisterUnitEvent,self.placeEvents,"UNIT_AURA","player") else pcall(self.placeEvents.UnregisterEvent,self.placeEvents,"UNIT_AURA") end
   end
+  local day=false
+  for _,rule in ipairs(self.db.placeRules) do
+    if rule.enabled and (rule.state=="day" or rule.state=="night") then day=true; break end
+  end
+  if day~=(self.placeDayEvent==true) then
+    self.placeDayEvent=day or nil
+    if day then pcall(self.placeEvents.RegisterEvent,self.placeEvents,"DIEL_CYCLE_CHANGED")
+    else pcall(self.placeEvents.UnregisterEvent,self.placeEvents,"DIEL_CYCLE_CHANGED") end
+  end
   self:QueuePlaces(.1)
 end
 function B:QueuePlaces(delay)
@@ -979,7 +1061,7 @@ function B:QueuePlaces(delay)
   self.placeCheckAt=due
   self:StartTimer("places",delay,function() B.placeCheckAt=nil; B:EvaluatePlaces() end)
 end
--- While a Situational icon offers a flask, food or weapon oil, the Consumables and Weapons pages leave it to that icon.
+-- While a Situational rule offers a flask, food or weapon oil, the Consumables and Weapons pages leave it to that rule.
 -- Elixirs and other effects of one line replace each other, so a rule for one of them speaks for the whole line.
 function B:PlaceEffectKey(family)
   local item=family and family.items and family.items[1]
@@ -1004,27 +1086,27 @@ function B:PlaceHolds(family)
   for id,effect in pairs(item and self.placeSpoken or {}) do if self:PlaceClash(item.id,id) and self:PlaceOwns(effect) then return true end end
   return false
 end
--- True means the effect is up or was just used. "icon" and "queue" are offers, and an offer only counts while
+-- True means the effect is up or was just used. "window" and "queue" are offers, and an offer only counts while
 -- it can really be clicked. Both are looked at again on every click, so two reminders never use the same effect.
 function B:PlaceOwns(effect)
   local owned=self.placeOwned and self.placeOwned[effect]
   if not owned then return false elseif owned==true then return true end
   if self:PlaceCasting() or self:ActionPauseReason({source="place"}) or A.Call(UnitIsDeadOrGhost,"player")~=false then return false end
-  if owned=="icon" then
-    local f=self.placeUseIcon
-    return f~=nil and not f.unsafe and not f.refused and f:GetAttribute("state-safety")~="blocked"
-  end
+  if owned=="window" then return self:PlaceWindowOffers(effect) end
   for _,action in ipairs(self.placeQueueDue or {}) do
     if action.effect==effect and self:PlaceCanQueue(self:PlaceActionKey(action)) then return true end
   end
   return false
 end
--- Just after a click nothing shows on the icon, but the effect is still on its way, so the main reminder waits for that too.
-function B:HoldPlaceEffects(effect,waiting)
+-- Just after a click the row is gone, but the effect is still on its way, so the main reminder waits for that too.
+function B:HoldPlaceEffects()
   local owned={}
-  for _,key in ipairs(waiting or {}) do owned[key]="icon" end
   for key in pairs(self.placeUsing or {}) do owned[key]=true end
-  if effect and not owned[effect] then owned[effect]="icon" end
+  if self:PlaceWindowWanted() and not self.placeWindowSample then
+    for _,action in ipairs(self.placeDue or {}) do
+      if action.kind=="use" and action.effect and action.rule.how~="remind" and not owned[action.effect] then owned[action.effect]="window" end
+    end
+  end
   for key in pairs(self.placeHeld or {}) do owned[key]=true end
   for _,action in ipairs(self.placeQueueDue or {}) do if action.effect then owned[action.effect]=owned[action.effect] or "queue" end end
   self:SetPlaceOwned(owned)
@@ -1128,6 +1210,9 @@ function B:PlaceActions(ctx,now)
   if not ok then error(due,0) end
   return due,wake
 end
+-- With the Situational window switched off nobody can click a rule meant for it, so it doesn't stand in the way of one
+-- that works without the window. A window that is only scrolled or hidden for now still counts.
+function B:PlaceNeedsWindow(rule) return self.db.placeWindow~=true and rule.how~="queue" and rule.how~="auto" end
 function B:PlaceActionList(ctx,now)
   local memory,due,wake=store(),{},nil
   local function look(at) local d=math.max(.05,at-now); if not wake or d<wake then wake=d end end
@@ -1151,7 +1236,7 @@ function B:PlaceActionList(ctx,now)
     else
       local mine=ownCopy(mem,slot,worn)
       for _,old in pairs(mem and mem.late or {}) do look(old.untilAt+.05) end
-      local winner,where,item,found,hold
+      local winner,where,item,found,hold,aside
       for _,rule in ipairs(self.db.placeRules) do
         if rule.enabled and rule.slot==slot and not rule.kind then
           local v=self.placeVisits[rule.id]
@@ -1163,6 +1248,10 @@ function B:PlaceActionList(ctx,now)
             else
               local w,id,bag=self:PlaceRuleItem(rule)
               if w=="bags" and taken[bag.bag..":"..bag.slot] then self.placeStatus[rule.id]="waiting"
+              elseif w=="bags" and not v.manual and not v.worn and not (mem and mem.rule==rule.id)
+                and (self:PlaceNeedsWindow(rule) or self.db.placeWindow~=true and rule.how=="auto" and (not bag.bound or (v.tries or 0)>=3)) then
+                -- Only the first of these is kept, for when nothing usable follows.
+                self.placeStatus[rule.id]=aside and "waiting" or "due"; aside=aside or {rule,w,id,bag}
               elseif w then winner,where,item,found=rule,w,id,bag; self.placeStatus[rule.id]=w=="bags" and "due" or "worn"
               else self.placeStatus[rule.id]="missing" end
             end
@@ -1173,6 +1262,8 @@ function B:PlaceActionList(ctx,now)
           end
         end
       end
+      local unseen=aside~=nil and not winner and not hold
+      if unseen then winner,where,item,found=aside[1],aside[2],aside[3],aside[4] end
       local visit=winner and self.placeVisits[winner.id]
       -- You changed the slot yourself: your choice stands until this rule stops applying, and the usual item
       -- stays known for as long as the rule does, in case the rule's own item goes back on.
@@ -1195,15 +1286,16 @@ function B:PlaceActionList(ctx,now)
           if auto and winner.state=="riding" and self:PlaceRidingAddon() then self.placeStatus[winner.id]="paused"
           else
             if not found.bound then auto=false; note="unbound" elseif auto and (visit.tries or 0)>=3 then auto=false; note="failed" end
-            if auto or not visit.hidden then wear={kind="wear",queue=winner.how=="queue" or nil,rule=winner,slot=slot,item=item,found=found,auto=auto,note=note} end
+            if auto or not visit.hidden then wear={kind="wear",queue=winner.how=="queue" or nil,rule=winner,slot=slot,item=item,found=found,auto=auto,note=note,unseen=unseen or nil} end
           end
         end
       end
       local back
       if mem and mine and mem.guid~=mem.usualGUID and not hold and not (wear and wear.auto)
         and not (winner and where=="here") and not holding(self,mem,now) then back=backAction(self,memory,slot,mem) end
-      local action=back and (back.auto or not wear) and back or wear
-      if action then due[#due+1]=action; if action.found then taken[action.found.bag..":"..action.found.slot]=true end end
+      -- What nobody can click neither hides your usual item from the BuffTap key nor holds on to a copy in your bags.
+      local action=back and (back.auto or not wear or wear.unseen) and back or wear
+      if action then due[#due+1]=action; if action.found and not action.unseen then taken[action.found.bag..":"..action.found.slot]=true end end
     end
   end
   local weapons=self:PlaceFishingAction(ctx,now,look,due)
@@ -1243,9 +1335,9 @@ function B:PlaceActionList(ctx,now)
     if status~="due" or v.hidden then return end
     local other=settling[effect]
     if other and other.rule~=rule then self.placeStatus[rule.id]="waiting"; look(other.untilAt+.05); return end
-    -- When the main button can't take this rule, a lower one on the separate icon gets the turn instead.
+    -- When the main button can't take this rule, a lower one in the window gets the turn instead.
     if rule.how=="queue" and not self:PlaceCanQueue(self:PlaceActionKey(action)) then self.placeStatus[rule.id]="unknown"; return end
-    if rule.how=="remind" then hints[#hints+1]={effect=effect,action=action}
+    if rule.how=="remind" or self:PlaceNeedsWindow(rule) then hints[#hints+1]={effect=effect,action=action}
     else claimed[effect]=true; if item then spoken[item]=effect end; action.queue=rule.how=="queue" or nil; due[#due+1]=action end
   end
   for _,rule in ipairs(self.db.placeRules) do
@@ -1342,7 +1434,7 @@ function B:PerformPlaceSwap(action)
   local memory=store(); local mem=memory[slot]
   local before,link=wornID(slot),A.Call(GetInventoryItemLink,"player",slot)
   local request={kind=action.kind,item=found.id,guid=guid,key=full,link=found.link,rule=action.rule and action.rule.id,
-    after=action.rule and action.rule.after,queue=action.rule and action.rule.how=="queue" or nil,auto=action.auto,untilAt=now+3}
+    after=action.rule and action.rule.after,queue=action.rule and action.rule.how=="queue" or nil,window=action.window==true or nil,auto=action.auto,untilAt=now+3}
   if action.kind=="wear" and not has(self:PlaceItemSlots(action.item) or {},slot) then return false,"slot" end
   if action.kind=="wear" and not mem and emptySlot(self,slot,now) then
     self.placePending[slot]=request
@@ -1371,6 +1463,7 @@ local function landed(p,slot,worn,guid)
   return worn==p.item and guid~=nil and (guid==p.guid or p.key~=nil and fullKey(A.Call(GetInventoryItemLink,"player",slot))==p.key)
 end
 local function announce(p)
+  if p.auto and B.NotePlaceApplied then B:NotePlaceApplied(p.kind=="back" and "%s is back on." or "%s is now on.",p.item) end
   if not p.auto or B.db.placeChat==false then return end
   local news=B.placeNews or {}; B.placeNews=news
   local list=news[p.kind] or {}; news[p.kind]=list; list[#list+1]=p.link
@@ -1388,7 +1481,7 @@ end
 -- One sound when reminders start to show. Whatever joins or follows in the same run stays silent, like the main queue.
 -- True asks for a sound. The run only begins once that sound really played, so a suppressed one can't silence the next.
 local function startsRun(self,channel,list,now,played)
-  -- The separate icon and the main reminder share one run, so a mixed set of rules still sounds once.
+  -- The window and the main reminder share one run, so a mixed set of rules still sounds once.
   local run=self.placeAlerted
   local start=not run or run.quietAt and now-run.quietAt>=3
   run=run or {marks={},on={}}
@@ -1413,8 +1506,7 @@ end
 -- How long the pause between sounds still lasts.
 local function soundWait(self,last,now) return (last or -100)+(self.db.soundInterval or 5)-now end
 local function alertPlaces(self,shown,now)
-  local visible=false
-  for _,f in ipairs({self.placeIcon or false,self.placeUseIcon or false}) do if f and f:IsShown() then visible=true end end
+  local visible=not self.placeWindowSample and self:PlaceWindowOffers()
   if not shown[1] or not visible then quiet(self,"icon",now)
   -- Only a surface that may sound starts the run, or it would silence the other one.
   elseif self.db.placeSoundEnabled==true and startsRun(self,"icon",shown,now) then
@@ -1463,7 +1555,7 @@ local function settlePending(self,now)
       pending[slot]=nil; fresh(slot); mem.request=nil; mem.tries=nil
       if mem.late then mem.late[hit.guid]=nil end
       mem.item=worn; mem.guid=guid
-      if hit.kind=="back" then mem.usualGUID=guid; mem.rule=nil else mem.rule=hit.rule; mem.after=hit.after; mem.queue=hit.queue end
+      if hit.kind=="back" then mem.usualGUID=guid; mem.rule=nil else mem.rule=hit.rule; mem.after=hit.after; mem.queue=hit.queue; mem.window=hit.window==true or nil end
       announce(hit)
     elseif p and (now>=p.untilAt or p.untilAt>now+10) and guid then
       -- The slot can be read and nothing arrived, so another item may have its turn. A late arrival is still
@@ -1490,7 +1582,7 @@ function B:EvaluatePlaces()
   if not self.placeWatching or A.Combat() then return end
   self.placeVisits=self.placeVisits or {}
   local now=GetTime()
-  local function wait(delay) self.placeQueueBusy=nil; self.placeQueueWaiting=nil; quiet(self,"icon",now); quiet(self,"queue",now); setQueue(self,nil); self.placeDue=nil; self.placeUsing=nil; self.placeHeld=nil; self:SetPlaceOwned({}); self:UpdatePlaceIcon(); self:QueuePlaces(delay) end
+  local function wait(delay) self.placeQueueBusy=nil; self.placeQueueWaiting=nil; quiet(self,"icon",now); quiet(self,"queue",now); setQueue(self,nil); self.placeDue=nil; self.placeUsing=nil; self.placeHeld=nil; self:SetPlaceOwned({}); self:UpdatePlaceOffers(); self:QueuePlaces(delay) end
   if now<(self.placeReadyAt or 0) then return wait(self.placeReadyAt-now+.05) end
   if self.loadingUntil and now<self.loadingUntil then return wait(self.loadingUntil-now+.05) end
   if self.pauseUntil and now<self.pauseUntil then return wait(math.min(30,self.pauseUntil-now+.05)) end
@@ -1529,7 +1621,7 @@ function B:EvaluatePlaces()
   self.placeDue=shown[1] and shown or nil
   if not queued[1] and not self.placeQueueBusy then quiet(self,"queue",now) end
   setQueue(self,queued)
-  self:UpdatePlaceIcon()
+  self:UpdatePlaceOffers()
   local hold=self.placeNews and self:PlaceHandsNews(now) -- both hands make one line
   if hold then wake=math.min(wake or hold,hold) elseif not busy then tellNews(self) end
   alertPlaces(self,shown,now)
@@ -1551,7 +1643,7 @@ function B:EvaluatePlaces()
 end
 
 -- ---------- Clicks and the restore key ----------
--- An icon can be a moment old, so what it offers is worked out again before anything moves. Returns the current action.
+-- A row can be a moment old, so what it offers is worked out again before anything moves. Returns the current action.
 function B:CurrentPlaceAction(action)
   if A.Combat() or not action or not self.placeWatching or not self:PlacesActive() or self.editModeActive then return nil end
   if A.Call(IsMounted)~=true and self:Stealthed() then return nil end
@@ -1564,13 +1656,14 @@ function B:CurrentPlaceAction(action)
     if now.kind==action.kind and now.slot==action.slot and now.item==action.item and now.spell==action.spell and (now.rule and now.rule.id)==(action.rule and action.rule.id) then return now end
   end
 end
-function B:PlaceClick(action)
+-- "window" marks a click on a row of the Situational window.
+function B:PlaceClick(action,window)
   if A.Combat() or not action or action.kind=="use" or action.kind=="spell" or action.kind=="wear" and action.rule.how=="remind" then return end
   local current=self:CurrentPlaceAction(action)
   if not current then self:EvaluatePlaces(); return end
-  current.auto=false
+  current.auto=false; current.window=window==true or nil
   local ok,why=self:PerformPlaceSwap(current)
-  if ok then if current.queue then setQueue(self,nil) end; self.placeDue=nil; self:UpdatePlaceIcon()
+  if ok then if current.queue then setQueue(self,nil) end; self.placeDue=nil; self:UpdatePlaceOffers()
   elseif why=="ambiguous" then B.Print(L("BuffTap can't tell your copies of %s apart. Put the one you want on yourself.",current.found.link))
   elseif why~="locked" then B.Print(L("Your gear can't be changed right now. Try again in a moment.")) end
 end
@@ -1613,10 +1706,32 @@ function B:HidePlaceAction(action)
   else local v=self.placeVisits and self.placeVisits[action.rule.id]; if v then v.hidden=true end end
   self:EvaluatePlaces()
 end
+-- Whether there is anything a restore could put back now. The second answer counts only what you put on from the
+-- Situational window, plus an off-hand still to follow after fishing. Automatic and BuffTap key changes don't hold it open.
+-- The bags are read at most once, even when part of them can't be read and nothing is kept.
+function B:PlaceGearRestorable()
+  local any,kept=false,false
+  local items,complete
+  for slot,mem in pairs(store()) do
+    local can=mem.request~=nil
+    if not can and mem.usualGUID and mem.guid~=mem.usualGUID and ownCopy(mem,slot,wornID(slot))~=false then
+      if not items then items,complete=carried() end
+      local _,id=linkKey(mem.usual)
+      can=not complete or findInBags(id,mem.usualGUID,items)~=nil
+    end
+    if can then
+      any=true
+      if not mem.hidden and (mem.window or mem.request and mem.request.window) then kept=true end
+    end
+  end
+  if self:PlaceHandsRestorable() then any=true; kept=kept or self:PlaceHandsPending() end
+  return any,kept
+end
 -- Puts back everything BuffTap changed, even with the page off or a reminder hidden.
 function B:RestoreUsualGear()
   if not self.db then return end
   if A.Combat() then B.Print(L("Gear can't be changed in combat.")); return end
+  if self.CancelPlaceEquip then self:CancelPlaceEquip() end
   self.placeBags=nil
   local slots={}; for slot in pairs(store()) do slots[#slots+1]=slot end; table.sort(slots)
   self.placeRestoring=true

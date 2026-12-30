@@ -618,7 +618,7 @@ function B:RefineNearbyPage(ui,tabs)
   f.nearbyTargetLink=ui.button(p,"Target buff settings",28,-424,176,function()
     if not A.Combat() then B:LinkNavigate(function() f.selectTab(tabs.Target) end) end
   end); f.nearbyTargetLink:SetHeight(26)
-  ui.help(f.nearbyTargetLink,B:Text("Target buff settings"),B:Text("Buff offers use your Target preferences for strangers and Groups settings for party or raid members. Outdoor PvP protection still applies."))
+  ui.help(f.nearbyTargetLink,B:Text("Target buff settings"),B:Text("On the Target page, choose which spells appear in the Nearby window."))
   f.nearbyTargetLink.searchCoverageExclusion="Shortcut to existing buff preferences on the Target page."
   f.nearbyLookLink=ui.button(p,"Window appearance",520,-80,168,function() if A.Combat() then return end; B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView("nearby") end) end); f.nearbyLookLink:SetHeight(20)
   -- Friend alerts and their sound live under Customization > Default sounds; this is the way there from the list.
@@ -749,11 +749,11 @@ function B:BuildNearbyAppearance(ui,p)
   f.quietStatus:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   f.nearbyHideHeader=ui.check(p,"Hide the title bar until the mouse is over the window",26,-494,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyHideHeader==true); return end
-    B.db.nearbyHideHeader=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end; B:Options()
+    B.db.nearbyHideHeader=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end; B:UpdatePlaceWindow(); B:Options()
   end)
   f.nearbyKeepLine=ui.check(p,"Keep the hairline",480,-494,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyKeepLine~=false); return end
-    B.db.nearbyKeepLine=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end
+    B.db.nearbyKeepLine=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end; B:UpdatePlaceWindow()
   end)
   f.nearbyAnimate=ui.check(p,"Animated list",480,-528,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyAnimate~=false); return end
@@ -770,7 +770,7 @@ function B:BuildNearbyAppearance(ui,p)
   f.nearbyLock=ui.check(p,"Lock window position",26,-366,function(c) if A.Combat() then c:SetChecked(B.db.nearbyLocked==true); return end; B.db.nearbyLocked=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
   f.nearbyOnTop=ui.check(p,"Keep above other windows",230,-366,function(c)
     if A.Combat() then return end
-    B.db.nearbyOnTop=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end
+    B.db.nearbyOnTop=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:UpdatePlaceWindow()
   end)
   f.nearbyOnTop:SetScript("OnEnter",function(s) T.Tooltip(s,B:Text("Keep above other windows"),B:Text("Off: interface windows such as professions and bags open on top of Nearby. On: Nearby stays above them.")) end)
   f.nearbyOnTop:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
@@ -786,9 +786,9 @@ function B:BuildNearbyAppearance(ui,p)
     B.db.nearbyLocked=false; B.db.nearbyHideHeader=false; B.db.nearbyKeepLine=true; B.db.nearbyAnimate=true; B.db.nearbyCastResult=true
     B:ResetReminderPosition("nearby")
     B.db.quietStatusText=false; B.db.nearbyOnTop=false; B.db.nearbyInCombat=true; B.db.nearbyScale=1; B.db.nearbyRows=5; B.db.nearbyWidth=240; B.db.nearbyOpacity=.5; B.db.nearbyButtonSide="left"; B.db.nearbyFont="default"; B.db.nearbyFontSize=0; B.db.nearbyFontOutline="none"
-    if B.nearbyFrame then B.nearbyFrame.positionX=nil; B.nearbyFrame.positionY=nil; B:UpdateNearbyWindow() end; B:Options()
+    if B.nearbyFrame then B.nearbyFrame.positionX=nil; B.nearbyFrame.positionY=nil; B:UpdateNearbyWindow() end; B:UpdatePlaceWindow(); B:Options()
   end))
-  ui.label(p,"Drag the title bar to move the window. A hidden title bar comes back while the mouse is over it.",26,-610,"GameFontDisableSmall",650)
+  ui.label(p,"Drag the title bar to move the window. A hidden title bar comes back while the mouse is over it. The Situational window uses the same look.",26,-610,"GameFontDisableSmall",650)
 end
 
 function B:BuildPatchNotesPage(ui,tabs)

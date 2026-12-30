@@ -98,7 +98,7 @@ local function selector(parent,text,x,y,width,choices,onSelect,searchable,size)
     local fold=B.SearchFold and function(s) return B:SearchFold(s) end or function(s) return string.lower(s or "") end
     local query=searchable and fold(menu.search:GetText() or "") or ""
     for _,entry in ipairs(all) do
-      local haystack=entry.name.." "..L(entry.name)..(entry.source and (" "..L(entry.source)) or "")
+      local haystack=entry.name.." "..L(entry.name)..(entry.source and (" "..L(entry.source)) or "")..(entry.searchTerms and (" "..entry.searchTerms) or "")
       if query=="" or string.find(fold(haystack),query,1,true) then entries[#entries+1]=entry end
     end
     -- Optional headings that open and close. control.sections holds which are open. A search looks through all of them.
@@ -137,6 +137,7 @@ local function selector(parent,text,x,y,width,choices,onSelect,searchable,size)
           if menu.scroll then menu.scroll:UpdateScrollChildRect() end
           return
         end
+        if btn.entry and btn.entry.catalogOnly then return end
         onSelect(btn.choice); menu:Hide(); B:Options()
       end); menu.rows[i]=row
         -- Optional tooltip per choice, such as the item a rule would add.
@@ -786,6 +787,39 @@ function B:BuildBlessingOptions(parent)
 end
 -- Target page: which classes a friendly target or Nearby player may get one buff on.
 local function className(token) return (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[token]) or token:sub(1,1)..token:sub(2):lower() end
+function B:ShowNearbyBuffOptions(anchor)
+  if A.Combat() then return end
+  local f=self.options; local p=f.nearbyBuffPanel
+  if p and p:IsShown() then p:Hide(); return end
+  if f.activeSelector then f.activeSelector:Hide() end
+  if not p then
+    p=CreateFrame("Frame","BuffTapNearbyBuffOptions",f,"BackdropTemplate"); f.nearbyBuffPanel=p
+    p:SetFrameStrata("DIALOG"); p:SetFrameLevel(f:GetFrameLevel()+100)
+    p:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=1})
+    p:SetBackdropColor(unpack(T.menu)); p:SetBackdropBorderColor(unpack(T.border)); p:SetClampedToScreen(true); p:EnableMouse(true)
+    local title=label(p,"Include in Nearby",16,-14,T.fonts.Section,296); T.SectionTitle(title)
+    p.checks={}
+    p.done=button(p,"Done",16,-50,296,function() p:Hide() end)
+    T.Variant(p.done,"primary")
+    if UISpecialFrames then table.insert(UISpecialFrames,"BuffTapNearbyBuffOptions") end
+  end
+  local defs=self:TargetAssignableBuffs()
+  for _,c in ipairs(p.checks) do c:Hide() end
+  for i,def in ipairs(defs) do
+    local c=p.checks[i]
+    if not c then
+      c=check(p,"",16,-34-(i-1)*28,function(s) B:SetNearbyBuffAllowed(s.def,s:GetChecked()==true) end)
+      c.Text:SetWidth(242); c.Text:SetWordWrap(false)
+      p.checks[i]=c
+    end
+    c.def=def; c.Text:SetText(spellLabel(def)); c:SetChecked(self:NearbyBuffOffered(def)); T.Check(c); c:Show()
+  end
+  p:SetSize(328,84+#defs*28)
+  p.done:ClearAllPoints(); p.done:SetPoint("BOTTOMLEFT",16,12)
+  p:ClearAllPoints(); p:SetPoint("TOPRIGHT",anchor,"BOTTOMRIGHT",0,-4)
+  f.activeSelector=p; p:Show()
+end
+
 function B:ShowTargetClasses(anchor,def)
   if A.Combat() or not def then return end
   local f=self.options; local p=f.targetClassPanel
@@ -3124,14 +3158,14 @@ function B:Options()
     f.nearbyInvites=check(nearby,"Show invite / suggest buttons",364,-128,function(c) setAndRefresh("nearbyInvites",c:GetChecked()==true); B:Options() end)
     addHelp(f.nearbyEnable,"Nearby window","Requires friendly player nameplates (normally Shift+V). Tracks up to 40 observed players, with configurable visible rows and a scrollbar. Shift-left-click the minimap icon toggles the window. Stays open for invites during combat unless Keep open in combat is turned off.")
     addHelp(f.nearbyAll,"Show all nearby players","Keep observed players listed after buffing. Group members appear only while a buff is queued. Use the small people icon in the window header to switch views.")
-    addHelp(f.nearbyBuffing,"Offer nearby buffs","Uses your Target preferences for strangers and group settings for current group members. Every cast requires a click or binding, out of combat. Disable to use the all-players view for invites only.")
+    addHelp(f.nearbyBuffing,"Offer nearby buffs","The Target page decides which spells strangers are offered. Group members follow your Groups settings. Every cast requires a click or binding, out of combat. Disable to use the all-players view for invites only.")
     addHelp(f.nearbyInvites,"Invite / suggest","Small buttons beside player rows: + invites, > suggests an invite to your leader. Each requires your click. Already-grouped players and full groups have no invite button. Available in either view.")
     label(nearby,"Friendly player nameplates required. Five visible rows; scroll up to 40 players.",18,-176,"GameFontDisableSmall",680)
     line(nearby,-210)
     label(nearby,"Using the nearby window",18,-232,"GameFontNormalLarge")
     card(nearby,12,-264,336,118); card(nearby,364,-264,346,118)
     label(nearby,"Buffs first",24,-276,"GameFontNormal")
-    label(nearby,"Buff offers use your Target preferences for strangers and Groups settings for party or raid members. Outdoor PvP protection still applies.",24,-304,"GameFontHighlightSmall",308)
+    label(nearby,"The Target page decides which spells strangers are offered. Party and raid members follow your Groups settings. Outdoor PvP protection still applies.",24,-304,"GameFontHighlightSmall",308)
     label(nearby,"Invite / suggest",376,-276,"GameFontNormal")
     label(nearby,"Buff candidates appear first. The left-side + button invites. A > button suggests an invitation to your leader. Each action requires your click.",376,-304,"GameFontHighlightSmall",316)
     card(nearby,12,-394,698,94)
@@ -3144,6 +3178,8 @@ function B:Options()
     f.targetDefaultSlider=compactSlider(target,30,1800,30,300,formatSeconds,function(_,value)
       B.db.targetSeconds=value; B:InvalidateAura("target"); B:RequestRefresh("target refresh default",0.08)
     end)
+    f.targetNearbyOptions=button(target,"Include in Nearby",484,-100,202,function(s) B:ShowNearbyBuffOptions(s) end)
+    addHelp(f.targetNearbyOptions,"Include in Nearby","Offer this spell in the Nearby window, even when Target is off. Party and raid members also follow your Groups settings.")
     f.targetDefaultSlider:SetScript("OnMouseUp",function() if not A.Combat() then B:Options() end end)
     f.targetDefaultSlider:SetPoint("TOPLEFT",26,-106)
     addHelp(f.targetDefaultSlider,"Target refresh timing","Refresh passing players earlier. Buffs under 2 minutes still wait until they wear off. Target mode may refresh much earlier than normal party/raid timing. BuffTap still caps the effective threshold at half of the aura's full duration, so a one-hour buff can be refreshed at 30 minutes but not earlier.")
@@ -3177,19 +3213,21 @@ function B:Options()
     -- 1.32.1: no full-width rule above the title; the section title draws its own icon and rule.
     header.title=label(header,"Spell availability & refresh timing",26,-20,T.fonts.Section); T.SectionTitle(header.title)
     header:EnableMouse(true)
-    addHelp(header,"Spell availability & refresh timing","Allow controls which spells unrestricted friendly-target mode may offer. Refresh timing applies to that spell across recipient classes. Custom priorities choose the order; this section does not add another blessing assignment. Leaving custom timing off uses the default target refresh above.")
+    addHelp(header,"Spell availability & refresh timing","Target offers a spell to your friendly target. Nearby offers it in the Nearby window. Refresh timing applies to that spell across recipient classes. Custom priorities choose the order; this section does not add another blessing assignment. Leaving custom timing off uses the default target refresh above.")
     header.help=label(header,"Choose allowed spells and optional refresh overrides for friendly targets.",26,-40,"GameFontDisableSmall",660)
-    label(header,L("Allow"),18,-44,"GameFontDisableSmall",48)
-    label(header,L("Buff"),82,-44,"GameFontDisableSmall",160)
-    label(header,L("Override timing"),276,-44,"GameFontDisableSmall",100)
-    label(header,L("Refresh when remaining"),402,-44,"GameFontDisableSmall",180)
+    -- Columns sit 14 px right of the row positions below. The two switches are centered under their headings.
+    header.target=label(header,"Target",13,-44,"GameFontDisableSmall",62); header.target:SetJustifyH("CENTER"); header.target:SetWordWrap(false)
+    header.nearby=label(header,"Nearby",75,-44,"GameFontDisableSmall",62); header.nearby:SetJustifyH("CENTER"); header.nearby:SetWordWrap(false)
+    header.buff=label(header,"Buff",182,-44,"GameFontDisableSmall",170)
+    label(header,L("Override timing"),370,-44,"GameFontDisableSmall",102)
+    label(header,L("Refresh when remaining"),476,-44,"GameFontDisableSmall",190)
     local targetScroll=CreateFrame("ScrollFrame",nil,target,"UIPanelScrollFrameTemplate"); T.SmoothWheel(targetScroll,40)
     targetScroll:SetPoint("TOPLEFT",18,-208); targetScroll:SetPoint("BOTTOMLEFT",18,54); targetScroll:SetWidth(678)
     local targetChild=CreateFrame("Frame",nil,targetScroll); targetChild:SetSize(678,1); targetScroll:SetScrollChild(targetChild)
     f.targetChild=targetChild; f.targetRows={}; f.targetScroll=targetScroll
     local resetTarget; resetTarget=button(target,L("Reset target settings"),0,0,132,function()
       if not A.Combat() then
-        B.db.friendlyTarget=false; B.db.targetSeconds=300; B.db.targetBuffs={}; B.db.targetBuffSeconds={}; B.db.targetClasses={}; B.db.targetClassBlessings=true; B.db.targetBlessingFallback=true; B.db.targetBlessingClasses={}; B.db.targetBlessingPriorities={}
+        B.db.friendlyTarget=false; B.db.targetSeconds=300; B.db.targetBuffs={}; B.db.targetBuffSeconds={}; B.db.targetClasses={}; B.db.nearbyBuffs={}; B.db.targetClassBlessings=true; B.db.targetBlessingFallback=true; B.db.targetBlessingClasses={}; B.db.targetBlessingPriorities={}
         B:InitDB(); B:InvalidateAura("target"); B:RequestRefresh("reset target settings",0); B:Options()
       end
     end)
@@ -3720,7 +3758,8 @@ function B:Options()
   f.targetHeaders.title:SetText(L(simplePal and "Independent target buffs" or "Spell availability & refresh timing")); T.SectionTitle(f.targetHeaders.title)
   f.targetHeaders.help:SetText(L("Choose allowed spells and optional refresh overrides for friendly targets."))
   f.targetHeaders:SetShown(not simplePal); f.targetScroll:SetShown(not simplePal)
-  f.targetHeaders.help:Hide()
+  f.targetNearbyOptions:SetShown(simplePal and true or false)
+  f.targetHeaders.help:Hide(); f.targetHeaders.target:Show(); f.targetHeaders.nearby:Show()
   local blessHeight=simplePal and 200 or 100
   T.CardShown(f.targetBlessCard,paladin); f.targetBlessTitle:SetShown(paladin)
   if f.targetBlessCard.SetHeight then f.targetBlessCard:SetHeight(blessHeight) end
@@ -4032,16 +4071,20 @@ function B:Options()
     if not row then
       row=CreateFrame("Frame",nil,f.targetChild,"BackdropTemplate"); row:SetSize(678,48)
       row:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"}); row:SetBackdropColor(unpack(T.row)); T.Row(row,8)
-      row.enable=check(row,"",8,-12,function(s)
+      row.enable=check(row,"",18,-12,function(s)
         local def=s:GetParent().def
-        if def and not A.Combat() then B.db.targetBuffs[def.key]=s:GetChecked()==true; B:InvalidateAura("target"); B:RequestRefresh("target buff toggle",0); B:Options() end
+        if def and not A.Combat() then B:SetTargetBuffEnabled(def,s:GetChecked()==true); B:Options() end
       end)
-      row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(32,32); row.icon:SetPoint("TOPLEFT",42,-8)
-      row.name=label(row,"",82,-6,"GameFontHighlightSmall",180); row.name:SetWordWrap(false)
-      row.detail=label(row,"",82,-24,"GameFontDisableSmall",180)
-      row.classes=button(row,"",82,-25,170,function(s) B:ShowTargetClasses(s,s:GetParent().def) end); row.classes:SetHeight(18)
+      row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(32,32); row.icon:SetPoint("TOPLEFT",128,-8)
+      row.name=label(row,"",168,-6,"GameFontHighlightSmall",176); row.name:SetWordWrap(false)
+      row.detail=label(row,"",168,-24,"GameFontDisableSmall",180)
+      row.classes=button(row,"",168,-25,170,function(s) B:ShowTargetClasses(s,s:GetParent().def) end); row.classes:SetHeight(18)
       addHelp(row.classes,"Classes","Choose which classes can get this buff when they are your friendly target or a Nearby player.")
-      row.custom=check(row,"Override",270,-12,function(s)
+      row.nearby=check(row,"",80,-12,function(s)
+        B:SetNearbyBuffAllowed(s:GetParent().def,s:GetChecked()==true)
+      end)
+      addHelp(row.nearby,"Include in Nearby","Offer this spell in the Nearby window, even when Target is off. Party and raid members also follow your Groups settings.")
+      row.custom=check(row,"Override",356,-12,function(s)
         local def=s:GetParent().def
         if def and not A.Combat() then
           if s:GetChecked()==true then B.db.targetBuffSeconds[def.key]=B.db.targetSeconds else B.db.targetBuffSeconds[def.key]=nil end
@@ -4050,13 +4093,13 @@ function B:Options()
       end)
       addHelp(row.enable,"Allow on friendly targets","Offer this spell to friendly targets independently of your personal reminders.")
       addHelp(row.custom,"Override target refresh timing","Use a different refresh threshold for this spell. Leave unchecked to use the default target refresh above.")
-      row.threshold=compactSlider(row,0,1800,30,210,formatSeconds,function(slider,value)
+      row.threshold=compactSlider(row,0,1800,30,156,formatSeconds,function(slider,value)
         local def=slider:GetParent().def
         if def and B.db.targetBuffSeconds[def.key]~=nil then
           B.db.targetBuffSeconds[def.key]=value; B:InvalidateAura("target"); B:RequestRefresh("target rebuff threshold",0.08)
         end
       end)
-      row.threshold:SetPoint("TOPLEFT",402,-18)
+      row.threshold:SetPoint("TOPLEFT",462,-18)
       f.targetRows[rowIndex]=row
     end
     row.def=b; row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-(rowIndex-1)*52); row:Show()
@@ -4067,6 +4110,7 @@ function B:Options()
     row.classes:SetShown(picker and true or false); row.detail:SetShown(not picker)
     if picker then row.classes:SetText(L("Classes: %s",self:TargetClassSummary(b))); fitButtonText(row.classes,150) end
     local custom=self.db.targetBuffSeconds[b.key]~=nil
+    row.nearby:SetChecked(self:NearbyBuffOffered(b))
     row.custom:SetChecked(custom)
     local seconds=self:TargetRebuffSeconds(b)
     -- Short buffs on targets wait until they wear off unless given their own timing (see B:Missing).

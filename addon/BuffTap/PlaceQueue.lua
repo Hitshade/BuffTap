@@ -82,7 +82,7 @@ local function send(self,action,...)
 end
 function B:Commit(action,...)
   local result=send(self,action,...)
-  -- The separate icon takes over while the main button can't run rules, and hands them back afterwards.
+  -- The window takes over while the main button can't run rules, and hands them back afterwards.
   -- While something else, or nothing, is on the main reminder, its rules are not what you hear or see.
   if self.placeWatching and not (self.action and self.action.source=="place") then self:PlaceQueueUnseen() end
   if self.placeWatching and not A.Combat() and self.placeRouteWas~=self:PlaceRouteOpen() then self:QueuePlaces(.05) end

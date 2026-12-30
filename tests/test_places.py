@@ -47,10 +47,12 @@ function fire(event) if B.placeEvents and (B.placeEvents.registered[event] or ev
 function on(preset,how,after) B.db.placeEnabled=true; local r=assert(B:AddPlacePreset(preset)); r.how=how or 'icon'; r.after=after or (how=='auto' and 'auto' or 'remind'); B:PlaceRulesChanged(r.id); return r end
 function go(z,k,m) zone=z; kind=k or 'none'; map=m or 0; fire('ZONE_CHANGED_NEW_AREA') end
 function mount(v) mounted=v; fire('PLAYER_MOUNT_DISPLAY_CHANGED') end
-function icon() local f=B.placeIcon; if f and f.shown then return f.action end; f=B.placeUseIcon; return f and f.shown and f.action or nil end
-function click(button) button=button or 'LeftButton'; local f=B.placeUseIcon
- if f and f.shown then f.scripts.PreClick(f,button); local used=button=='LeftButton' and f.attrs.type1=='item' and f.attrs.item; f.scripts.PostClick(f,button); return used end
- B.placeIcon.scripts.OnClick(B.placeIcon,button) end
+-- The window row for the first rule that waits for your own click.
+function use() local f,due=B.placeWindow,B.placeDue and B.placeDue[1]; if not f or not f.shown or not due then return nil end
+ for _,r in ipairs(f.rows) do if r.shown and r.action==due then return r end end end
+function icon() local f=use(); return f and f.action or nil end
+function click(button) button=button or 'LeftButton'; local f=assert(use(),'no row'); f.scripts.PreClick(f,button)
+ local used=button=='LeftButton' and f.attrs.type1=='item' and f.attrs.item; f.scripts.PostClick(f,button); return used end
 function buff(id,left) auras.player=auras.player or {}; table.insert(auras.player,{spellId=id,name='Buff '..id,duration=3600,expirationTime=left and now+left or 0,sourceUnit='player'}); B:InvalidateAura('player'); fire('UNIT_AURA') end
 function worn(slot) return GetInventoryItemID('player',slot) end
 gear[13]=link(500); gear[14]=link(501,77); pack[1]=link(12846)
@@ -213,12 +215,7 @@ assert(text:find('placeRules',1,true) and not text:find('placeGear',1,true) and 
 ''')
 t('the BuffTap action never carries a situational item','''
 on('argent'); go('Eastern Plaguelands'); advance(14); refresh(); assert(icon()); assert(not B.action or B.action.itemID~=12846); assert(B.button.attrs.item~='item:12846')
-for key in pairs(B.placeIcon.attrs or {}) do error('secure attribute '..tostring(key)) end; assert(not B.placeUseIcon)
-''')
-t('dragging the icon saves its place without equipping','''
-on('argent'); go('Eastern Plaguelands'); advance(14); local f=B.placeIcon
-f.GetCenter=function() return 300,200 end; UIParent.GetCenter=function() return 100,100 end
-f.scripts.OnDragStart(f); f.scripts.OnDragStop(f); f.scripts.OnClick(f,'LeftButton'); assert(B.db.placeX==200 and B.db.placeY==100 and #equips==0)
+assert(not use().attrs.type1 and not use().attrs.item and not use().attrs.spell)
 ''')
 t('the usual item is saved before the change is asked for','''
 local real,seen=C_Item.EquipItemByName; C_Item.EquipItemByName=function(...) seen=B:PlaceGearMemory()[14] and B:PlaceGearMemory()[14].usual; return real(...) end
@@ -279,12 +276,16 @@ combat=true; fire('PLAYER_REGEN_DISABLED'); combat=false; fire('PLAYER_REGEN_ENA
 t('a zone name that arrives after its event is still noticed while riding','''
 on('argent'); mount(true); advance(5); fire('ZONE_CHANGED_NEW_AREA'); advance(1); zone='Eastern Plaguelands'; advance(6); assert(icon())
 ''')
-t('every ready-made gear rule shows its icon while you ride','''
-local n=0
-for _,p in ipairs(B.PlacePresets) do if p.kind~='use' and p.state~='swimming' then
+t('every ready-made gear rule keeps its settings and shows its icon when eligible','''
+local n=0; local submerged,daytime=false,false
+C_DateAndTime={IsDayTime=function() return daytime end}; IsSubmerged=function() return submerged end
+for _,p in ipairs(B.PlacePresets) do if p.kind~='use' then
+ if p.class then playerClass=next(p.class) else playerClass='DRUID' end
  n=n+1; local id=p.items[1]; B.db.placeRules={}; LOC[id]=p.slots[1]==13 and 'INVTYPE_TRINKET' or p.slots[1]==11 and 'INVTYPE_FINGER' or p.slots[1]==2 and 'INVTYPE_NECK' or p.slots[1]==8 and 'INVTYPE_FEET' or 'INVTYPE_HAND'
  for _,slot in ipairs(p.slots) do gear[slot]=gear[slot] or LINK(650+slot) end
- pack={LINK(id)}; B.db.placeEnabled=true; local r=assert(B:AddPlaceItem(id),p.name); assert(r.state==p.state and r.places[1]==p.places[1]); r.places={'all'}; B:PlaceRulesChanged(r.id); mount(true); advance(4); assert(icon() and icon().item==id,p.name)
+ if p.slots[1]==17 then gear[16]=LINK(666); LOC[666]='INVTYPE_WEAPONMAINHAND' end
+ pack={LINK(id)}; B.db.placeEnabled=true; local r=assert(B:AddPlaceItem(id),p.name); assert(r.state==p.state and r.places[1]==p.places[1]); r.places={'all'}; swimming=p.state=='swimming'; submerged=p.state=='underwater'; daytime=p.state=='day'
+ B:PlaceRulesChanged(r.id); mount(p.state=='riding'); advance(4); assert(icon() and icon().item==id,p.name)
 end end; assert(n>30)
 ''')
 t('bags are read only when they change','''
@@ -304,34 +305,30 @@ B.Options=function() B.options=B.options or {selectTab=function(n) tab=n end,IsS
 '''
 t('Move reminders always offers the situational handle and hides the live icon',MOVE+'''
 B:MoveAllFrames('place'); assert(B.editPlace.shown and B.db.placeEnabled==false); B:FinishMovingFrames(); assert(tab==16 and not B.editPlace.shown)
-on('argent'); go('Eastern Plaguelands'); advance(4); assert(icon()); local x=B.db.placeX
-B:MoveAllFrames('place'); assert(B.editPlace.shown and not icon()); B.db.placeX=x+50; B:FinishMovingFrames(true); assert(B.db.placeX==x and icon())
-B.db.placeX=999; assert(B:ResetReminderPosition('place') and B.db.placeX~=999)
+on('argent'); go('Eastern Plaguelands'); advance(4); assert(icon()); local x=B.db.placeWindowX
+B:MoveAllFrames('place'); assert(B.editPlace.shown and not icon()); B.db.placeWindowX=x+50; B:FinishMovingFrames(true); assert(B.db.placeWindowX==x and icon())
+B.db.placeWindowX=999; assert(B:ResetReminderPosition('place') and B.db.placeWindowX~=999)
 ''')
 t('the first beta position moves clear of the main icon once','''
-local d=B.db; d.placeX=d.x-d.size/2-44; d.placeY=d.y; B:InitPlaces(); assert(d.placeX==d.x and d.placeY>d.y+60); d.placeX=12; d.placeY=34; B:InitPlaces(); assert(d.placeX==12 and d.placeY==34)
+local d=B.db; d.placeWindowX='x'; d.placeWindowY=9999; B:InitPlaces(); assert(d.placeWindowX==-380 and d.placeWindowY==4000); d.placeWindowX=12; d.placeWindowY=34; B:InitPlaces(); assert(d.placeWindowX==12 and d.placeWindowY==34)
 ''')
 POTION="B.db.placeEnabled=true; COUNT[13457]=2; local r=B:AddPlaceItem(13457); r.places={'map:409'}; B:PlaceRulesChanged(r.id); advance(4);\n"
 t('a potion waits for its place, one click uses it, and it goes once the buff is on',POTION+'''
-assert(r.kind=='use' and r.how=='icon'); advance(5); assert(not icon()); go('Molten Core','raid',409); advance(3); local a=icon(); assert(a and a.kind=='use' and B.placeUseIcon.protected)
-assert(B.placeUseIcon.attrs.unit=='player' and click()=='item:13457' and not icon()); COUNT[13457]=1; buff(17543,3600); advance(3); assert(not icon() and B.placeStatus[r.id]=='active')
+assert(r.kind=='use' and r.how=='icon'); advance(5); assert(not icon()); go('Molten Core','raid',409); advance(3); local a=icon(); assert(a and a.kind=='use' and use().protected)
+assert(use().attrs.unit=='player' and click()=='item:13457' and not icon()); COUNT[13457]=1; buff(17543,3600); advance(3); assert(not icon() and B.placeStatus[r.id]=='active')
 auras.player={}; B:InvalidateAura('player'); fire('UNIT_AURA'); advance(1); assert(icon()); assert(#equips==0)
 ''')
 t('combat empties and hides the item button without Lua touching it',POTION+'''
-go('Molten Core','raid',409); advance(3); local f=B.placeUseIcon; assert(f.shown and f.driver:find('%[combat%]'))
+go('Molten Core','raid',409); advance(3); local f=use(); assert(f.shown and f.driver:find('%[combat%]'))
 combat=true; fire('PLAYER_REGEN_DISABLED'); f.secure=true; assert(loadstring('local self,newstate=...; '..f.attrs['_onstate-safety']))(f,'blocked'); f.secure=false; assert(not f.shown and not f.attrs.type1 and not f.attrs.item)
-B:UpdatePlaceIcon(); combat=false; fire('PLAYER_REGEN_ENABLED'); advance(1); assert(icon() and f.attrs.item=='item:13457')
+B:UpdatePlaceOffers(); combat=false; fire('PLAYER_REGEN_ENABLED'); advance(1); assert(icon() and f.attrs.item=='item:13457')
 ''')
 t('an outdated item button is emptied by the click itself',POTION+'''
 go('Molten Core','raid',409); advance(3); zone='Stormwind City'; kind='none'; map=0; assert(not click())
 ''')
 t('right-click hides an item until you leave, and remind only never arms it',POTION+'''
 go('Molten Core','raid',409); advance(3); assert(not click('RightButton') and not icon()); advance(30); assert(not icon()); go('Stormwind City'); advance(12); go('Molten Core','raid',409); advance(3); assert(icon())
-r.how='remind'; B:PlaceRulesChanged(r.id); advance(3); assert(icon() and not B.placeUseIcon.attrs.type1 and not click())
-''')
-t('dragging the item button never uses the item',POTION+'''
-go('Molten Core','raid',409); advance(3); local f=B.placeUseIcon; f.GetCenter=function() return 300,200 end; UIParent.GetCenter=function() return 100,100 end
-f.scripts.OnDragStart(f); f.scripts.OnDragStop(f); assert(not f.attrs.type1); f.scripts.PreClick(f,'LeftButton'); f.scripts.PostClick(f,'LeftButton'); assert(B.db.placeX==200); advance(1); assert(f.attrs.item=='item:13457')
+r.how='remind'; B:PlaceRulesChanged(r.id); advance(3); assert(icon() and not use().attrs.type1 and not click())
 ''')
 t('an item with no visible buff counts as used once per visit','''
 B.db.placeEnabled=true; COUNT[800]=3; CLASS[800]=0; local r=B:AddPlaceItem(800); advance(4); assert(icon()); click(); COUNT[800]=2; advance(30); assert(not icon() and B.placeStatus[r.id]=='done')
@@ -347,7 +344,7 @@ C_UnitAuras.GetAuraDataByIndex=function() error('restricted') end; B:InvalidateA
 ''')
 t('a weapon oil goes on the main hand and reads the weapon','''
 B.db.placeEnabled=true; gear[16]=LINK(700); CLASS[700]=2; COUNT[23123]=1; local coated=false; B.TemporaryCoatingState=function() return {known=true,hasEnchant=coated,remaining=coated and 900 or nil} end
-local r=B:AddPlaceItem(23123); advance(4); assert(r.slot==16 and r.places[1]=='zone:28'); go('Western Plaguelands'); advance(3); assert(icon().weapon and B.placeUseIcon.attrs['target-slot']==16 and not B.placeUseIcon.attrs.unit)
+local r=B:AddPlaceItem(23123); advance(4); assert(r.slot==16 and r.places[1]=='zone:28'); go('Western Plaguelands'); advance(3); assert(icon().weapon and use().attrs['target-slot']==16 and not use().attrs.unit)
 click(); coated=true; advance(3); assert(not icon() and B.placeStatus[r.id]=='active')
 ''')
 t('items can never be automatic and never reach the BuffTap action','''
@@ -367,7 +364,7 @@ max=0; nomana[9088]=false; assert(B:ItemUsable(9088)==false); C_Item.IsUsableIte
 ''')
 WARD="playerClass='PRIEST'; spells={}; book={}; spell(6346,'Fear Ward',20); B:ScanBook(); SCD={}; C_Spell.GetSpellCooldown=function(id) local c=SCD[id]; return {startTime=c and c[1] or 0,duration=c and c[2] or 0,isEnabled=true} end\nB.db.placeEnabled=true; local r=assert(B:AddPlacePreset('spell:fear-ward')); advance(4); local f\n"
 t('Fear Ward waits for its raid, one click casts it on yourself, and it returns when it is gone',WARD+"""
-assert(r.kind=='spell' and r.spell=='fear-ward' and r.how=='icon' and not r.slot and not icon()); go("Onyxia's Lair",'raid',249); advance(3); f=B.placeUseIcon; local a=icon()
+assert(r.kind=='spell' and r.spell=='fear-ward' and r.how=='icon' and not r.slot and not icon()); go("Onyxia's Lair",'raid',249); advance(3); f=use(); local a=icon()
 assert(a and a.kind=='spell' and f.attrs.type1=='spell' and f.attrs.spell==6346 and f.attrs.unit=='player' and not f.attrs.item)
 click(); assert(not icon()); SCD[6346]={now,180}; auras.player={{spellId=6346,name='Fear Ward',duration=180,expirationTime=now+180,sourceUnit='player'}}; B:InvalidateAura('player'); fire('UNIT_AURA'); advance(3); assert(not icon() and B.placeStatus[r.id]=='active')
 auras.player={}; B:InvalidateAura('player'); fire('UNIT_AURA'); advance(1); assert(not icon() and B.placeStatus[r.id]=='cooldown'); advance(180); assert(icon(),'back after the cooldown')
@@ -393,12 +390,12 @@ C_Spell.GetSpellCooldown=function() return {startTime={secret=true},duration=1,i
 playerClass='MAGE'; B:QueuePlaces(.1); advance(1); assert(B.placeStatus[r.id]=='class')
 """)
 t('combat empties the spell from the button, remind only never arms it, right-click hides it',WARD+"""
-go("Onyxia's Lair",'raid',249); advance(3); f=B.placeUseIcon; combat=true; fire('PLAYER_REGEN_DISABLED'); f.secure=true; assert(loadstring('local self,newstate=...; '..f.attrs['_onstate-safety']))(f,'blocked'); f.secure=false; assert(not f.attrs.spell and not f.attrs.type1 and not f.shown)
+go("Onyxia's Lair",'raid',249); advance(3); f=use(); combat=true; fire('PLAYER_REGEN_DISABLED'); f.secure=true; assert(loadstring('local self,newstate=...; '..f.attrs['_onstate-safety']))(f,'blocked'); f.secure=false; assert(not f.attrs.spell and not f.attrs.type1 and not f.shown)
 combat=false; fire('PLAYER_REGEN_ENABLED'); advance(1); assert(f.attrs.spell==6346); r.how='remind'; B:PlaceRulesChanged(r.id); advance(3); assert(icon() and not f.attrs.spell and not f.attrs.type1)
 click('RightButton'); assert(not icon()); advance(30); assert(not icon())
 """)
 t('an item and a class buff share one button without mixing',WARD+"""
-COUNT[13457]=1; local p=B:AddPlaceItem(13457); p.places={'map:249'}; B:PlaceRulesChanged(p.id); go("Onyxia's Lair",'raid',249); advance(3); f=B.placeUseIcon; assert(f.attrs.type1=='spell','the higher rule first'); B:MovePlaceRule(p.id); advance(3)
+COUNT[13457]=1; local p=B:AddPlaceItem(13457); p.places={'map:249'}; B:PlaceRulesChanged(p.id); go("Onyxia's Lair",'raid',249); advance(3); f=use(); assert(f.attrs.type1=='spell','the higher rule first'); B:MovePlaceRule(p.id); advance(3)
 assert(#B.placeDue==2 and f.attrs.type1=='item' and not f.attrs.spell); click(); COUNT[13457]=0; buff(17543,3600); advance(3); assert(f.attrs.type1=='spell' and not f.attrs.item)
 """)
 t('shared or broken class buff rules are cleaned','''
@@ -425,12 +422,12 @@ t('the usual item is still found after it was enchanted in your bags',GUIDS+'''
 on('argent','auto'); go('Eastern Plaguelands'); advance(14); for i=1,16 do if pack[i]==LINK(501,77) then pack[i]=LINK(501,88) end end; COPY[LINK(501,88)]='U'; fire('BAG_UPDATE_DELAYED'); go('Stormwind City'); advance(15); assert(gear[14]==LINK(501,88) and not next(B:PlaceGearMemory()))
 ''')
 t('a click after switching to Remind only, BuffTap off or taking a flight does nothing',WARD+'''
-go("Onyxia's Lair",'raid',249); advance(3); assert(icon()); r.how='remind'; assert(not B.placeUseIcon.attrs.type1 or (function() local f=B.placeUseIcon; f.scripts.PreClick(f,'LeftButton'); return not f.attrs.type1 and not f.attrs.spell end)()); r.how='icon'; B:PlaceRulesChanged(r.id); assert(not icon(),'old icon stays until the next check'); advance(1); assert(icon())
-local f=B.placeUseIcon; taxi=true; f.scripts.PreClick(f,'LeftButton'); assert(not f.attrs.type1); taxi=false; advance(1); assert(icon() and f.attrs.type1)
+go("Onyxia's Lair",'raid',249); advance(3); assert(icon()); r.how='remind'; assert(not use().attrs.type1 or (function() local f=use(); f.scripts.PreClick(f,'LeftButton'); return not f.attrs.type1 and not f.attrs.spell end)()); r.how='icon'; B:PlaceRulesChanged(r.id); assert(not icon(),'old icon stays until the next check'); advance(1); assert(icon())
+local f=use(); taxi=true; f.scripts.PreClick(f,'LeftButton'); assert(not f.attrs.type1); taxi=false; advance(1); assert(icon() and f.attrs.type1)
 B.db.enabled=false; f.scripts.PreClick(f,'LeftButton'); assert(not f.attrs.type1); B:SyncPlaces(); assert(not icon() and not B.placeWatching); B.db.enabled=true; B:SyncPlaces(); advance(8); assert(icon())
 ''')
 t('an unreadable state keeps what is worn but starts nothing','''
-local r=on('argent'); r.state='foot'; B:PlaceRulesChanged(r.id); go('Eastern Plaguelands'); mounted=false; advance(5); assert(icon()); IsSwimming=function() return nil end; advance(3); assert(not icon() and B.placeStatus[r.id]=='unknown'); click(); assert(#equips==0)
+local r=on('argent'); r.state='foot'; B:PlaceRulesChanged(r.id); go('Eastern Plaguelands'); mounted=false; advance(5); assert(icon()); IsSwimming=function() return nil end; advance(3); assert(not icon() and B.placeStatus[r.id]=='unknown' and #equips==0)
 IsSwimming=function() return false end; advance(3); assert(icon()); click(); advance(1); IsSwimming=function() return nil end; advance(30); assert(worn(14)==12846 and not icon())
 ''')
 t('a lesser potion is not offered over a greater one of the same kind','''
@@ -442,7 +439,7 @@ B.db.placeEnabled=true; COUNT[6372]=2; swimming=true; local r=B:AddPlaceItem(637
 ''')
 t('an item with no buff is done only when it was really used','''
 B.db.placeEnabled=true; COUNT[800]=3; C_Item.GetItemSpell=function(id) if id==800 then return 'Use',4242 end; return useSpell[id] end; local r=B:AddPlaceItem(800); advance(4); assert(icon())
-COUNT[800]=5; click(); cd[800]={now,30}; advance(3); assert(B.placeStatus[r.id]=='cooldown','a shared cooldown is not a use'); advance(31); assert(icon()); click(); B:PlaceCast('other'); advance(3); assert(icon()); do local f=B.placeUseIcon; f.scripts.PreClick(f,'LeftButton'); B:PlaceSent('mine',4242); f.scripts.PostClick(f,'LeftButton') end; B:PlaceCast('mine'); advance(3); assert(not icon() and B.placeStatus[r.id]=='done')
+COUNT[800]=5; click(); cd[800]={now,30}; advance(3); assert(B.placeStatus[r.id]=='cooldown','a shared cooldown is not a use'); advance(31); assert(icon()); click(); B:PlaceCast('other'); advance(3); assert(icon()); do local f=use(); f.scripts.PreClick(f,'LeftButton'); B:PlaceSent('mine',4242); f.scripts.PostClick(f,'LeftButton') end; B:PlaceCast('mine'); advance(3); assert(not icon() and B.placeStatus[r.id]=='done')
 ''')
 t('an imported potion rule cannot claim the weapon slot','''
 B.db.placeRules={{kind='use',items={13457},places={'all'},slot=16},{kind='use',items={23123},places={'all'}}}; B:InitDB(); assert(not B.db.placeRules[1].slot and B.db.placeRules[2].slot==16)
@@ -461,8 +458,8 @@ t('a water breathing potion and spell share one turn in the order you set',"play
 local a=B:AddPlacePreset('spell:water-breathing'); local b=B:AddPlaceItem(5996); a.places={'all'}; b.places={'all'}; B:PlaceRulesChanged(a.id); advance(5); assert(#B.placeDue==1 and icon().kind=='spell' and B.placeStatus[b.id]=='waiting')
 B:MovePlaceRule(b.id,-1); advance(5); assert(#B.placeDue==1 and icon().kind=='use'); buff(7178,1800); advance(1); assert(not icon() and B.placeStatus[a.id]=='waiting' and B.placeStatus[b.id]=='active')
 ''')
-t('without its combat safety the button only reminds',"RegisterStateDriver=function() return false end\n"+WARD+'''
-go("Onyxia's Lair",'raid',249); advance(3); assert(icon() and B.placeUseIcon.unsafe and not B.placeUseIcon.attrs.type1 and not B.placeUseIcon.attrs.spell)
+t('without its combat safety the button only reminds',"RegisterStateDriver=function(_,state) return state~='safety' end\n"+WARD+'''
+go("Onyxia's Lair",'raid',249); advance(3); assert(icon() and use().unsafe and not use().attrs.type1 and not use().attrs.spell)
 ''')
 t('biomes are read again when area names arrive late','''
 local real=C_Map.GetAreaInfo; C_Map.GetAreaInfo=function() end; B.placeAreaNames=nil; B.placeBiomeCache=nil; zone='Winterspring'; assert(not B:PlaceContext().biomes.snowy); C_Map.GetAreaInfo=real; advance(11); assert(B:PlaceContext().biomes.snowy)
@@ -470,6 +467,14 @@ local real=C_Map.GetAreaInfo; C_Map.GetAreaInfo=function() end; B.placeAreaNames
 PAGE='''
 pack[1]=LINK(12846); B.db.placeEnabled=true; B:AddPlacePreset('argent'); B:AddPlacePreset('carrot'); B:ShowPlaceOptions(); local f=B.options
 '''
+t('useful here says how much fits and when nothing does',PAGE+'''
+go('Elwynn Forest','none',0); B:UpdatePlacePage(); assert(f.placeUseful:GetText()=='Nothing extra fits right now' and not f.placeUseful:IsEnabled())
+B.db.placeRules={}; go('Eastern Plaguelands'); f.placeList.scripts.OnUpdate(f.placeList,2.1); assert(f.placeUseful:GetText()=='Suggestions: 1' and f.placeUseful:IsEnabled())
+''')
+test('Situational: a long rule list ends above Useful here',RECORD+GEAR+PAGE+'''
+for i=1,12 do B:AddPlaceItem(500+i) end; B:UpdatePlacePage()
+local p=f.placeScroll.__draw.points[#f.placeScroll.__draw.points]; assert(p[1]=='BOTTOMRIGHT' and p[#p]>=92,'list runs under the section')
+''')
 for loc in ('enUS','deDE','ruRU','zhCN'):
     test('Situational: page builds, lists rules and edits them '+loc,RECORD+GEAR+PAGE+'''
 assert(f.activeTab==16 and f.pages[16].shown and f.placeRows[1].shown and f.placeRows[2].shown and f.placeEditor.shown)
@@ -496,7 +501,7 @@ playerClass='PRIEST'; B:UpdatePlacePage(); f.placePreset.scripts.OnClick(f.place
 first.scripts.OnClick(first); local r=B.db.placeRules[#B.db.placeRules]; assert(r.spell=='fear-ward' and f.placeSelected==r.id and not f.placeAfter.enabled and not f.placeSlot.enabled and f.placeNote:GetText()~=''); local row=f.placeRows[#B.db.placeRules]; row.scripts.OnEnter(row); assert(tip=='spell6346' and row.name:GetText()~='')
 ''',locale=loc)
 test('Situational: page controls stay inside the page',RECORD+GEAR+PAGE+'''
-for _,c in ipairs({f.placeMove,f.placeShowName,f.placeChat}) do local p=c.__draw.points[#c.__draw.points]; local y=type(p[3])=='number' and p[3] or p[5]; assert(-y+26<=798,'below the page') end
+for _,c in ipairs({f.placeMove,f.placeWindow,f.placeChat,f.placeWindowAuto,f.placeWindowReset,f.placeSoundOn,f.placeSoundPreview}) do local p=c.__draw.points[#c.__draw.points]; local y=type(p[3])=='number' and p[3] or p[5]; assert(-y+26<=798,'below the page') end
 ''')
 test('Situational: a food offered there holds back the main reminder until it is done',"""local B=BuffTap; stock(250071,1248401); consumables('food')
 refresh(); assert(B.action and B.action.familyKey=='food'); B:SetPlaceOwned({food=true}); refresh(); assert(not B.action or B.action.familyKey~='food'); assert(not B:SelectConsumable())
@@ -561,9 +566,9 @@ B.Stealthed=function() return true end; fire('UPDATE_STEALTH'); advance(1); asse
 B.Stealthed=function() return false end; fire('UPDATE_STEALTH'); advance(1); assert(B:PlaceOwns('flask'))
 combat=true; fire('PLAYER_REGEN_DISABLED'); assert(not B:PlaceOwns('flask'))
 ''')
-t('driver failure preserves the main flask reminder',"RegisterStateDriver=function() return false end\n"+'''
+t('driver failure preserves the main flask reminder',"RegisterStateDriver=function(_,state) return state~='safety' end\n"+'''
 B.db.placeEnabled=true; COUNT[13510]=1; local r=B:AddPlaceItem(13510); r.places={'all'}; B:PlaceRulesChanged(r.id); advance(5)
-assert(icon() and not B.placeUseIcon.attrs.type1 and not B:PlaceOwns('flask'))
+assert(icon() and not use().attrs.type1 and not B:PlaceOwns('flask'))
 ''')
 t('a cooling or dismissed effect does not block a usable alternative','''
 playerClass='SHAMAN'; spells={}; book={}; spell(131,'Water Breathing',22); B:ScanBook()
@@ -907,9 +912,14 @@ t('ownership: moving a rule between the two reminders never leaves both offering
 advance(5); assert(icon() and not main() and B:PlaceOwns('flask')); r.how='queue'; B:PlaceRulesChanged(r.id); advance(2); assert(main() and not icon() and B:PlaceOwns('flask')); r.how='icon'; B:PlaceRulesChanged(r.id); advance(2); assert(icon() and not main() and B:PlaceOwns('flask'))
 r.how='remind'; B:PlaceRulesChanged(r.id); advance(2); assert(icon() and not B:PlaceOwns('flask')); r.enabled=false; B:PlaceRulesChanged(r.id); advance(2); assert(not B:PlaceOwns('flask'))
 ''')
-t('ownership: a blocked separate icon releases what it shows and what waits behind it',QUEUE+FLASK+'''
-on('argent'); go('Eastern Plaguelands'); advance(5); assert(icon().kind=='wear' and B.placeUseIcon and B:PlaceOwns('flask')); B.placeUseIcon.attrs['state-safety']='blocked'; assert(not B:PlaceOwns('flask')); B.placeUseIcon.attrs['state-safety']='ready'; click('RightButton'); assert(icon().item==13510 and B:PlaceOwns('flask'))
-B.placeUseIcon.attrs['state-safety']='blocked'; assert(not B:PlaceOwns('flask'))
+t('with no window to show, a click rule holds nothing back',"RegisterStateDriver=function() return false end\n"+'''
+B.db.placeEnabled=true; COUNT[13510]=1; local r=B:AddPlaceItem(13510); r.places={'all'}; B:PlaceRulesChanged(r.id); advance(5)
+assert(not B.placeWindow and not B:PlaceOwns('flask'))
+''')
+t('ownership: a blocked window releases what it shows and what waits behind it',QUEUE+FLASK+'''
+local function block(v) for _,x in ipairs(B.placeWindow.rows) do x.attrs['state-safety']=v end end
+on('argent'); go('Eastern Plaguelands'); advance(5); assert(icon().kind=='wear' and use() and B:PlaceOwns('flask')); block('blocked'); assert(not B:PlaceOwns('flask')); block('ready'); click('RightButton'); assert(icon().item==13510 and B:PlaceOwns('flask'))
+block('blocked'); assert(not B:PlaceOwns('flask'))
 ''')
 t('ownership: the everyday click icon waits for a rule and carries on without it',QUEUE+FLASK+'''
 B.db.consumablesEnabled=true; B.db.consumableFamilies.flask=true; B.db.consumableModes=B.db.consumableModes or {}; B.db.consumableModes.flask='manual'; B:InvalidateConsumables(); advance(5); refresh()
@@ -928,23 +938,15 @@ B:ShowPlaceIntro(true); assert(B.placeIntro.foot:GetText():find('optional fine%-
 EVERYDAY="""B.db.consumablesEnabled=true; B.db.consumableFamilies.flask=true; B.db.consumableModes=B.db.consumableModes or {}; B.db.consumableModes.flask='manual'; B:InvalidateConsumables()
 local function everyday() for _,x in ipairs(B:ManualConsumableProjection(B:GetAuras('player',false),B:RebuildConsumableCache(false))) do if x.family.key=='flask' then return true end end; return false end
 """
-t('drag: moving one icon lets go of its own offer only',QUEUE+FLASK+EVERYDAY+"""
-r.how='queue'; B:PlaceRulesChanged(r.id); COUNT[13457]=2; local p=B:AddPlaceItem(13457); p.places={'all'}; B:PlaceRulesChanged(p.id); advance(5); refresh()
-assert(main() and main().item==13510 and icon() and icon().item==13457 and not everyday()); local f=B.placeUseIcon; f.scripts.OnDragStart(f); refresh(); assert(B:PlaceOwns('flask') and not everyday(),'drag start')
-B:EvaluatePlaces(); refresh(); assert(B:PlaceOwns('flask') and not everyday(),'checked while dragging'); local own=B:PlaceEffectKey(B:ConsumableFamily('flask')); assert(B.placeOwned[own]=='queue'); f.scripts.OnDragStop(f); advance(1); assert(icon().item==13457 and not everyday())
-""")
 t('drag: a rejected click on one icon keeps the other holds',QUEUE+FLASK+EVERYDAY+"""
-r.how='queue'; B:PlaceRulesChanged(r.id); COUNT[13457]=2; local p=B:AddPlaceItem(13457); p.places={'all'}; B:PlaceRulesChanged(p.id); advance(5); refresh(); local f=B.placeUseIcon; f.attrs.item='item:1'; f.scripts.PreClick(f,'LeftButton'); assert(not f.attrs.type1 and B:PlaceOwns('flask') and not everyday())
-""")
-t('drag: a flask that was just used stays settled while another icon moves',QUEUE+FLASK+"""
-COUNT[13457]=2; local p=B:AddPlaceItem(13457); p.places={'all'}; B:PlaceRulesChanged(p.id); advance(5); assert(icon().item==13510); click(); assert(icon().item==13457 and B:PlaceOwns('flask')); local f=B.placeUseIcon; f.scripts.OnDragStart(f); assert(B:PlaceOwns('flask'))
+r.how='queue'; B:PlaceRulesChanged(r.id); COUNT[13457]=2; local p=B:AddPlaceItem(13457); p.places={'all'}; B:PlaceRulesChanged(p.id); advance(5); refresh(); local f=use(); f.attrs.item='item:1'; f.scripts.PreClick(f,'LeftButton'); assert(not f.attrs.type1 and B:PlaceOwns('flask') and not everyday())
 """)
 t('ownership: stealth and death let go at once',QUEUE+FLASK+"""
 advance(5); assert(icon() and B:PlaceOwns('flask')); local old=IsStealthed; IsStealthed=function() return true end; assert(not B:PlaceOwns('flask')); IsStealthed=old; assert(B:PlaceOwns('flask')); UnitIsDeadOrGhost=function() return true end; assert(not B:PlaceOwns('flask'))
 """)
-t('ownership: an icon that refuses its item holds nothing back, not even what waits behind it',QUEUE+FLASK+"""
-COUNT[13457]=2; local p=B:AddPlaceItem(13457); p.places={'all'}; B:PlaceRulesChanged(p.id); advance(5); local f=B.placeUseIcon; assert(icon().item==13510 and B:PlaceOwns('flask') and B:PlaceOwns(B.placeDue[2].effect))
-local set,no=f.SetAttribute,true; f.SetAttribute=function(s,k,v) if no and k=='item' and v then return end; return set(s,k,v) end; B:EvaluatePlaces(); assert(f.refused and not f.attrs.type1 and not B:PlaceOwns('flask') and not B:PlaceOwns(B.placeDue[2].effect))
+t('ownership: a row that refuses its item lets go of its effect and leaves the other rows alone',QUEUE+FLASK+"""
+COUNT[13457]=2; local p=B:AddPlaceItem(13457); p.places={'all'}; B:PlaceRulesChanged(p.id); advance(5); local f=use(); assert(icon().item==13510 and B:PlaceOwns('flask') and B:PlaceOwns(B.placeDue[2].effect))
+local set,no=f.SetAttribute,true; f.SetAttribute=function(s,k,v) if no and k=='item' and v then return end; return set(s,k,v) end; B:ArmPlaceButton(f,nil); B:EvaluatePlaces(); assert(f.refused and not f.attrs.type1,'refused'); assert(not B:PlaceOwns('flask'),'lets go'); assert(B:PlaceOwns(B.placeDue[2].effect),'other row')
 no=false; B:EvaluatePlaces(); assert(not f.refused and f.attrs.item=='item:13510' and B:PlaceOwns('flask'))
 """)
 t('riding: a button that stays blocked after riding was allowed gives its rules away for a while',QUEUE+FIRE+"""
@@ -968,6 +970,75 @@ for _,p in ipairs(B.PlacePresets) do if p.items[1]==13457 or p.items[1]==6049 th
 """)
 t('starting places: a fire potion is offered in Onyxia and not outside',"""
 B.db.placeEnabled=true; COUNT[13457]=1; B:AddPlacePreset('item:13457'); go('Stormwind City'); advance(8); assert(not icon()); go("Onyxia's Lair",'raid',249); advance(8); assert(icon() and icon().item==13457)
+""")
+
+t('Useful here only lists carried and equipped matches and never creates rules on open',"""
+local function found(key) for _,choice in ipairs(B:PlacePresetChoices(true)) do if choice.key==key then return choice end end end
+pack[1],pack[2]=LINK(12846),LINK(11122); LOC[286646]='INVTYPE_TRINKET'; gear[13]=LINK(286646)
+go('Western Plaguelands')
+assert(found('argent').tipItem==12846 and not found('carrot') and not found('item:286646'))
+IsSubmerged=function() return true end; assert(found('item:286646').inventory=='Equipped')
+assert(not found('item:9452')); assert(#B.db.placeRules==0 and not B.placeWatching)
+go('Stormwind City'); assert(not B:AddPlacePreset('argent',nil,true))
+mount(true); local r=assert(B:AddPlacePreset('carrot',nil,true)); assert(r.how=='icon' and r.after=='remind' and #equips==0)
+""")
+
+t('Creature suggestions need a readable hostile NPC and leave place selection to the player',"""
+COUNT[250955]=2; COUNT[250954]=2
+local function match(key) for _,v in ipairs(B:PlacePresetChoices(true)) do if v.key==key then return v end end end
+UnitCreatureType=function() return 'Bête',1 end
+UnitCanAttack=function() return true end; UnitIsPlayer=function() return false end
+assert(match('item:250955').reason and not match('item:250954'))
+UnitCreatureType=function() return 'Bête',{secret=true} end; assert(not match('item:250955'))
+UnitCreatureType=function() return 'Bête',1 end; UnitIsPlayer=function() return true end; assert(not match('item:250955'))
+UnitIsPlayer=function() return false end
+local r=assert(B:AddPlacePreset('item:250955',nil,true)); assert(#r.places==0 and r.how=='icon')
+""")
+
+t('Day and night use the game signal and clear offers when it becomes unreadable',"""
+local day=true; C_DateAndTime={IsDayTime=function() return day end}; playerClass='PALADIN'
+LOC[278545]='INVTYPE_WRIST'; pack[1]=LINK(278545); gear[9]=LINK(650)
+B.db.placeEnabled=true; local r=assert(B:AddPlacePreset('item:278545'))
+assert(r.state=='day' and r.how=='remind' and B.placeDayEvent)
+advance(6); assert(icon() and icon().item==278545)
+day=false; fire('DIEL_CYCLE_CHANGED'); advance(4); assert(not icon())
+day=true; fire('DIEL_CYCLE_CHANGED'); advance(4); assert(icon() and #equips==0)
+day={secret=true}; fire('DIEL_CYCLE_CHANGED'); advance(4); assert(not icon())
+B:RemovePlaceRule(r.id); assert(not B.placeDayEvent and not B.placeEvents.registered.DIEL_CYCLE_CHANGED)
+""")
+
+t('Argent Dawn Exalted guidance leaves existing trinket rules available',"""
+go('Western Plaguelands'); pack[1]=LINK(12846)
+local reaction=7; C_Reputation={GetFactionDataByID=function(id) assert(id==529); return {reaction=reaction} end}
+assert(B:PlacePresetChoices(true)[1].key=='argent')
+reaction=8; assert(#B:PlacePresetChoices(true)==0)
+local r=assert(B:AddPlacePreset('argent')); assert(r.items[3]==12846 and #r.places==4)
+""")
+
+t('Holy Water is a manual nudge and the Eskhandar set entry cannot change your gear',"""
+CLASS[13180]=0; COUNT[13180]=2
+local r=assert(B:AddPlacePreset('item:13180')); assert(r.kind=='use' and r.how=='remind' and r.places[1]=='map:329')
+local set; for _,entry in ipairs(B:PlacePresetChoices()) do if entry.key=='set:1' then set=entry end end
+assert(set.catalogOnly and set.setProgress and not B:AddPlacePreset(set.key) and #equips==0)
+""")
+
+t('Set is a night suggestion only when enough pieces are actually equipped',"""
+local day=false; C_DateAndTime={IsDayTime=function() return day end}
+LOC[18202]='INVTYPE_WEAPONOFFHAND'; LOC[18203]='INVTYPE_WEAPONMAINHAND'; LOC[18204]='INVTYPE_CLOAK'; LOC[18205]='INVTYPE_NECK'
+gear[16],gear[17],pack[2]=LINK(18203),LINK(18202),LINK(18204)
+local function found() for _,entry in ipairs(B:PlacePresetChoices(true)) do if entry.key=='set:1' then return entry end end end
+assert(not found())
+gear[15],pack[2]=pack[2],nil
+assert(found().catalogOnly and not B:AddPlacePreset('set:1',nil,true))
+day=true; assert(not found())
+""")
+
+t('Useful here UI adds a matching rule and opens it for editing',"""
+go('Western Plaguelands'); pack[1]=LINK(12846)
+B:ShowPlaceOptions(); local f=B.options; f.placeUseful.scripts.OnClick(f.placeUseful)
+local row=f.placeUseful.menu.rows[1]; assert(row.choice=='argent' and #B.db.placeRules==0)
+row.scripts.OnClick(row)
+assert(#B.db.placeRules==1 and f.placeSelected==B.db.placeRules[1].id and not B.db.placeEnabled)
 """)
 
 if __name__=='__main__':

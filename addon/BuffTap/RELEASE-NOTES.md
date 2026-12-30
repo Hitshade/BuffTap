@@ -1,3 +1,31 @@
+# BuffTap 1.36.1
+
+## See what you can do right now
+
+The new **Situational window** lists the gear, items and spells your rules can offer where you stand, with a short reason for each. Click a row to wear, use or cast what it shows, or let your usual BuffTap key handle the rows that show its key. Rows from **Remind only** rules are there to remind you, so you do those yourself. The gold edge marks the one it takes next. The list holds still while your mouse is on it, and **Reset position** on the **Situational** page brings it back if you lose track of it.
+
+By default the window appears when something is ready and leaves again when you are done. It can stay a little longer to show what was just changed, or to let you put your usual gear back. Untick **Only when something is ready** to keep it on screen. Type `/bt here` to turn the window off or back on.
+
+The window replaces the separate Situational icon from 1.36.0. Rules set to **Show an icon to click** now say **Click it in the window**, and you don't need to change anything. Rules on your BuffTap key still use your main reminder. If you turn the window off, only BuffTap key and automatic rules keep working, and rules that need a click in the window no longer hold them up. When BuffTap changes gear for you, or your key uses a rule, the window shows a short line saying what was applied.
+
+It shares the Nearby window's look: scale, rows, width, background, text and title bar all follow **Customization > Nearby**. The Nearby window is now titled **Nearby**, so you can tell the two apart.
+
+**Equip ready gear** puts on the pieces listed in its preview with one click. Hover the button first to see them, along with anything left out and the reason. Left out are **Remind only** pieces, gear that may bind to you when worn, weapons still waiting to go back after fishing, and pieces that clash with a rule higher in your list or with your other hand. Gear that may bind still has its own row, so putting it on is always your choice. BuffTap checks each piece again just before putting it on. If it no longer qualifies, or BuffTap can't confirm it is the same item you approved, it stays in your bags and chat tells you why. Moving that item to another bag slot is fine. If you carry two versions of an item that BuffTap can't tell apart, it names the item, leaves it for you to put on, and carries on with the other pieces that still qualify. Potions and spells still need their own click.
+
+**Restore usual gear** puts back what you wore before. After you put gear on from this window, the button stays there even when nothing else is ready, as long as your usual piece is in your bags. If you left it in the bank, the window closes as usual. Gear changed automatically or by your BuffTap key doesn't keep the window open. You can always restore from the **Situational** page or with `/bt gear`.
+
+The window hides in combat because the game doesn't let addons change clickable buttons during a fight. If combat starts while gear is going on, BuffTap stops and tells you what is left.
+
+## Find what helps where you are
+
+Look for **Useful here** under **Your rules** on the **Situational** page. It suggests relevant gear and consumables you already have with you, and says so when nothing extra fits. Items that already have a rule aren't suggested again. Hover an item for its tooltip and choose it to start a rule you can edit. The ready-made list gains more than 50 pieces: swim, travel and biome gear, gear that benefits from the game’s day and night cycle, and gear for fighting Undead and Beasts, which BuffTap suggests while you target a matching enemy. Stratholme Holy Water is there too.
+
+## Choose what Nearby offers
+
+On the **Target** page, every spell now has separate **Target** and **Nearby** choices. Offer it when you target someone, in the Nearby window, in both or in neither. For example, leave Fortitude enabled on Target and clear its Nearby checkbox to give Divine Spirit more room in the Nearby window. Or do the opposite and tick only **Nearby** for a spell you never want offered on your target. Your current setup carries over. Party and raid members in the Nearby window also follow your **Groups** settings. The **Target** and **Nearby** checkboxes now sit side by side. Paladins using class-aware blessings can choose **Include in Nearby** to see the checklist.
+
+Thanks to **drewwww7460**, whose comment inspired these Nearby choices.
+
 # BuffTap 1.36.0
 
 ## Give BuffTap a rule of your own

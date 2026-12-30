@@ -41,7 +41,7 @@ function B:TargetBlessingChoice(entry)
   if choice~=nil or not entry.nearby then return choice end
   local choices={}
   for _,def in ipairs(self:ClassList()) do
-    if def.kind=="blessing" and not def.singleKey and self:TargetBuffEnabled(def) then choices[#choices+1]=def end
+    if def.kind=="blessing" and not def.singleKey and self:NearbyBuffOffered(def) then choices[#choices+1]=def end
   end
   if not self.db.targetBlessingFallback then choices=choices[1] and {choices[1]} or {} end
   return self:PickBlessingPriority(entry,choices,true)
@@ -434,7 +434,7 @@ local function fits(def,class)
 end
 -- Compare preferences without allocating a new signature every scan. The copy
 -- changes only when preferences do; it is never written to SavedVariables.
-local NEARBY_NEED_KEYS={"buffs","priorities","seconds","buffSeconds","buffCharges","salvationVersion","soloGroupVersion","group","smartGroup","targetSeconds","targetBuffs","targetBuffSeconds","targetClasses","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities","blessingSelf","blessingSaved","situationSettings","groupContextSettings"}
+local NEARBY_NEED_KEYS={"buffs","priorities","seconds","buffSeconds","buffCharges","salvationVersion","soloGroupVersion","group","smartGroup","targetSeconds","targetBuffs","nearbyBuffs","targetBuffSeconds","targetClasses","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities","blessingSelf","blessingSaved","situationSettings","groupContextSettings"}
 local function sameSettings(current,previous,depth)
   if type(current)~="table" or type(previous)~="table" then return current==previous end
   if depth>8 then return false end
@@ -498,7 +498,7 @@ function B:NearbyNeeds(entry,list)
   local scans,errors={},{}
   local holdShort=self:NearbyHoldsShort()
   for _,def in ipairs(list) do
-    if self:TargetBuffEnabled(def) and not def.singleKey and not (holdShort and def.short)
+    if self:NearbyBuffOffered(def) and not def.singleKey and not (holdShort and def.short)
       and (def.kind=="single" or def.kind=="blessing") and self:Supported(def)
       and (explicit and def.kind=="blessing" or (def.kind=="blessing" and fits(def,entry.class)) or (def.kind~="blessing" and self:TargetClassAllowed(def,entry.class,true))) then
       -- Favor: refresh once a quarter of their buff is gone.
@@ -615,7 +615,7 @@ function B:NearbyGroupActions(unit)
   local plan=self:BlessingAssignmentsActive()
   local blessingOwned=false
   for _,def in ipairs(self:ClassList()) do
-    if not def.singleKey and (def.kind=="single" or def.kind=="blessing")
+    if not def.singleKey and (def.kind=="blessing" or def.kind=="single" and self:NearbyBuffAllowed(def))
       and (self:Enabled(def) or (plan and def.kind=="blessing")) and self:Supported(def)
       and ((plan and def.kind=="blessing" and self:BlessingGroupAllowed(entry)) or self:GroupSelected(def,entry.group))
       and self:RecipientAllowed(def,entry)
@@ -631,7 +631,7 @@ function B:NearbyGroupActions(unit)
           action.ready=valid==true; action.waiting=why=="cooldown / global cooldown"
           if valid or action.waiting then
             action.nearbyGroup=true; action.needState=need.reason; action.remaining=need.remaining; action.threshold=need.threshold
-            actions[#actions+1]=action
+            if self:NearbyBuffAllowed(def) then actions[#actions+1]=action end
             if def.kind=="blessing" then blessingOwned=true end
           end
         elseif def.kind=="blessing" then
@@ -1144,7 +1144,7 @@ function B:ValidateNearby(action)
       and (not def or self:ClickRoleAllowed(action,def))
       and self:Validate(action)==true
   end
-  if not action or A.Combat() or not self.db.enabled or not self.db.nearbyEnabled
+  if not action or A.Combat() or not self.db.enabled or not self.db.nearbyEnabled or self.db.nearbyBuffing==false
     or not platesOn() or self:NearbyPauseReason() then return false end
   local entry=self:NearbyEntry(action.target)
   if not entry or A.Call(UnitGUID,action.target)~=action.targetGUID then return false end
@@ -1370,7 +1370,7 @@ function B:CreateNearbyWindow()
   local c=CreateFrame("Frame",nil,f); f.content=c; c:SetSize(WIDTH,HEIGHT); c:SetPoint("TOPLEFT",24,0); c:EnableMouse(false)
   f.header=wash(c,"BACKGROUND",.055,.07,.09,.50); f.header:SetPoint("TOPLEFT"); f.header:SetWidth(WIDTH); f.header:SetHeight(21)
   f.line=wash(c,"BORDER",.72,.58,.25,.80); f.line:SetPoint("TOPLEFT",0,-21); f.line:SetWidth(WIDTH); f.line:SetHeight(1)
-  f.title=label(c,"BuffTap",5,-5); f.title:SetTextColor(1,.82,0)
+  f.title=label(c,B:Text("Nearby"),5,-5); f.title:SetTextColor(1,.82,0); f.title:SetJustifyH("LEFT"); f.title:SetWordWrap(false)
   f.count=label(c,"0/0",69,-5); f.count:SetWidth(75); f.count:SetJustifyH("RIGHT"); f.count:SetTextColor(.82,.82,.79)
   f.lock=CreateFrame("Button",nil,c); f.lock:SetSize(12,15); f.lock:SetPoint("TOPLEFT",176,-3)
   -- Padlock: closed and gold when locked, open and grey when unlocked.
@@ -1415,7 +1415,7 @@ function B:CreateNearbyWindow()
   hint(f.allPlayers,function() return self.db.nearbyShowAll and "Show only players needing buffs" or "Show all nearby players" end,"Grey: only players who need your buffs. Gold: everyone nearby. Every listed player has an invite button.")
   f.status=label(c,"",6,-31); f.status:SetWidth(198); f.status:SetJustifyH("LEFT"); f.status:SetWordWrap(true)
   f.statusButton=CreateFrame("Button",nil,c); f.statusButton:SetPoint("TOPLEFT",4,-25); f.statusButton:SetSize(198,34)
-  hint(f.statusButton,function() return self.nearbyStatusText or "Nearby buffing" end,"Uses your Target preferences. Friendly player nameplates must be enabled (Shift+V). Shift-click the minimap icon to toggle. Players in combat are skipped; PvP protection skips flagged or unreadable players.")
+  hint(f.statusButton,function() return self.nearbyStatusText or "Nearby buffing" end,"The Target page decides which spells strangers are offered. Friendly player nameplates must be enabled (Shift+V). Shift-click the minimap icon to toggle. Players in combat are skipped; PvP protection skips flagged or unreadable players.")
   f.statusButton:SetScript("OnClick",function() if not self.db.nearbyEnabled then self:ToggleNearby() end end)
   local function dragStart() if not A.Combat() and not self.db.nearbyLocked then self.nearbyDragging=true; f:StartMoving() end end
   local function dragStop()
@@ -1813,7 +1813,7 @@ function B:UpdateNearbyWindow()
     f.close:ClearAllPoints(); f.close:SetPoint("TOPLEFT",WIDTH-17,-3)
     f.allPlayers:ClearAllPoints(); f.allPlayers:SetPoint("TOPLEFT",WIDTH-56,-3)
     f.resting:ClearAllPoints(); f.resting:SetPoint("TOPLEFT",WIDTH-75,-3)
-    f.count:SetWidth(WIDTH-150); f.countHelp:SetWidth(WIDTH-146)
+    f.title:SetWidth(WIDTH-126); f.count:SetWidth(WIDTH-150); f.countHelp:SetWidth(WIDTH-146)
     f.status:SetWidth(WIDTH-12); f.statusButton:SetWidth(WIDTH-12)
     f.scroll:ClearAllPoints(); f.scroll:SetPoint("TOPLEFT",WIDTH-5,-25); f.scroll:SetHeight(ROWS*ROW_HEIGHT-2)
     for i,row in ipairs(f.rows) do
@@ -1854,6 +1854,7 @@ function B:UpdateNearbyWindow()
   local pin=paused and 1 or 0
   if f.keepsCombat and not f.pauseRow then self:ShowNearbyPauseRow(f,"combat",true) end
   self:ShowNearbyPauseRow(f,paused,browse~=nil)
+  f.title:SetText(B:Text("Nearby"))
   f.count:SetText(counts.need.."/"..counts.total..note)
   f.resting:SetShown(self:NearbyCapabilities().actions)
   if self.db.nearbyWhileResting then f.resting.icon:SetVertexColor(1,.82,0,1) else f.resting.icon:SetVertexColor(.65,.65,.62,1) end

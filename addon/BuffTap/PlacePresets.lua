@@ -7,6 +7,8 @@ local _,B=...
 local RINGS,TRINKETS={11,12},{13,14}
 local DAWN={"zone:28","zone:139","map:329","map:289"}
 local HYJAL={"zone:616","map:2981","map:3052"}
+local TRAVEL,ON_USE="Riding, swimming and travel","Gear you use"
+local ENEMY,TIME,SETS="Gear against creatures","Day and night","Gear sets"
 B.PlacePresets={
   {key="argent",name="Argent Dawn trinket",items={19812,13209,12846},places=DAWN,slots=TRINKETS,icon=133440},
   -- Riding and swimming.
@@ -33,6 +35,65 @@ B.PlacePresets={
   {name="Royal Seal of Eldre'Thalas",items={18470},places={"biome:forest"},slots=TRINKETS},
   {name="Royal Seal of Eldre'Thalas",items={18469},places={"biome:cavern"},slots=TRINKETS},
   {name="Royal Seal of Eldre'Thalas",items={18472},places={"biome:haunted"},slots=TRINKETS},
+  -- Weapon choices default to a visual nudge; existing hand conflict and restoration guards still apply.
+  {name="Hydrocane",items={9452},places={"all"},state="underwater",slots={16},how="remind",hint="Longer underwater breath"},
+  {name="Spry Boots",items={18411},places={"all"},state="swimming",slots={8},hint="Swim speed"},
+  {name="Hyjal Postal Clasp",items={260308},places={"all"},state="swimming",slots=TRINKETS,hint="Swim speed"},
+  {name="Gill's Gills",items={286646},places={"all"},state="underwater",slots=TRINKETS,hint="Longer underwater breath"},
+  {name="Deep Flora Bindings",items={286998},places={"all"},state="underwater",slots={9},hint="Longer underwater breath"},
+  {name="Stillwater Striders",items={278930},places={"all"},state="swimming",slots={8},hint="Extra critical strike chance in water"},
+  {name="Hook of the Master Angler",items={19979},places={"all"},state="swimming",slots=TRINKETS,use=true,group=ON_USE,hint="Use while swimming for speed and breathing"},
+  {name="Luffa",items={19141},places={"all"},state="swimming",slots=TRINKETS,use=true,how="remind",group=ON_USE,hint="Extra cleansing in water"},
+  {name="Surfer Shoes",items={276274},places={},slots={8},use=true,group=ON_USE,hint="Use for water walking"},
+  {name="Deep-Sea Waders",items={259890},places={},slots={8},use=true,group=ON_USE,hint="Use for water walking"},
+  {name="Staff of Westfall",items={2042},places={"zone:12","zone:40","zone:44","map:36"},slots={16},how="remind",group=TRAVEL,hint="Movement speed"},
+  {name="Forsaken Greataxe",items={251533},places={"zone:130","zone:267"},slots={16},how="remind",group=TRAVEL,hint="Movement speed"},
+  {name="Gnarled Necromancer's Staff",items={251534},places={"zone:130","zone:267"},slots={16},how="remind",group=TRAVEL,hint="Movement speed"},
+  {name="Predaceous Band",items={287043},places={"biome:forest"},slots=RINGS,hint="Movement speed",enemies={1}},
+  {name="Grovewalker Treads",items={278211},places={"biome:forest"},slots={8},hint="Movement speed"},
+  {name="Foreststalker Treads",items={278480},places={"biome:forest"},slots={8},class={ROGUE=true,DRUID=true},how="remind",hint="Stronger stealth"},
+  {name="Froststride Sabatons",items={278316},places={"biome:snowy"},slots={8},class={WARRIOR=true,PALADIN=true},hint="Movement speed"},
+  {name="Golden Banana",items={270226},places={"biome:forest"},slots=TRINKETS,use=true,group=ON_USE,hint="Stronger and longer attribute boost"},
+  {name="Mirage Mirror",items={277844},places={"biome:desert"},slots=TRINKETS,use=true,group=ON_USE,hint="Extra speed and invisibility out of combat"},
+  {name="Frozen Heart of the Mountain",items={249469},places={"biome:snowy"},slots=TRINKETS,use=true,group=ON_USE,hint="Stronger Frost and Shadow spell damage boost"},
+  {name="Molten Heart of the Mountain",items={249470},places={},slots=TRINKETS,use=true,group=ON_USE,hint="Stronger attack power boost in volcanic areas"},
+  {name="Toy Soldier",items={274386},places={"biome:city"},slots=TRINKETS,use=true,group=ON_USE,hint="Stronger dodge boost"},
+  {name="Everlook Delivery Bot",items={274760},places={"biome:snowy"},slots=TRINKETS,use=true,how="remind",group=ON_USE,hint="Fewer attacks needed in snowy areas"},
+  {name="Gharalis' Nightmare",items={278504},places={},slots={2},group=ENEMY,how="remind",enemies={6},hint="Bonus against Undead"},
+  {name="Bands of the Abyss",items={278435},places={},slots={9},group=ENEMY,how="remind",enemies={6},hint="Bonus against Undead"},
+  {name="Footwraps of the Fallen Watch",items={278254},places={},slots={8},group=ENEMY,how="remind",enemies={6},hint="Bonus against Undead"},
+  {name="Abysswalker Greathammer",items={280206},places={},slots={16},group=ENEMY,how="remind",enemies={3,6},hint="Bonus against Demons and Undead"},
+  {name="Godhunter Grips",items={278390},places={},slots={10},group=ENEMY,how="remind",enemies={1},hint="Bonus against Beasts"},
+  {name="The Tangleclaw",items={278668},places={},slots={16},group=ENEMY,how="remind",enemies={1},hint="Bonus against Beasts"},
+  -- Checked one by one against Forever item tooltips, because the public tables leave out most of these effects.
+  {name="Mark of the Champion",items={23206},places={},slots=TRINKETS,group=ENEMY,how="remind",enemies={3,6},hint="Attack Power against Demons and Undead"},
+  {name="Mark of the Champion",items={23207},places={},slots=TRINKETS,group=ENEMY,how="remind",enemies={3,6},hint="Spell damage against Demons and Undead"},
+  {name="Gauntlets of Undead Slaying",items={23078},places={},slots={10},group=ENEMY,how="remind",enemies={6},class={WARRIOR=true,PALADIN=true},hint="Bonus against Undead"},
+  {name="Handguards of Undead Slaying",items={23082},places={},slots={10},group=ENEMY,how="remind",enemies={6},class={HUNTER=true,SHAMAN=true},hint="Bonus against Undead"},
+  {name="Handwraps of Undead Slaying",items={23081},places={},slots={10},group=ENEMY,how="remind",enemies={6},class={ROGUE=true,DRUID=true},hint="Bonus against Undead"},
+  {name="Gloves of Undead Cleansing",items={23084},places={},slots={10},group=ENEMY,how="remind",enemies={6},class={PRIEST=true,MAGE=true,WARLOCK=true,DRUID=true,SHAMAN=true,PALADIN=true},hint="Bonus against Undead"},
+  {name="Tenets of the Silver Hand",items={249397},places={},slots={18},group=ENEMY,how="remind",enemies={6},class={PALADIN=true},hint="Bonus against Undead"},
+  {name="Argent Avenger",items={13246},places={},slots={16},group=ENEMY,how="remind",enemies={6},hint="Bonus against Undead"},
+  {name="Argent Defender",items={13243},places={},slots={17},group=ENEMY,how="remind",enemies={6},class={WARRIOR=true,PALADIN=true,SHAMAN=true},hint="Bonus against Undead"},
+  {name="Fiendish Machete",items={18310},places={},slots={16},group=ENEMY,how="remind",enemies={4},hint="Bonus against Elementals"},
+  {name="Pip's Skinner",items={12709},places={},slots={16},group=ENEMY,how="remind",enemies={1},hint="Bonus against Beasts"},
+  {name="Beastsmasher",items={11906},places={},slots={16},group=ENEMY,how="remind",enemies={1},hint="Bonus against Beasts"},
+  {name="Beastslayer",items={11907},places={},slots={16},group=ENEMY,how="remind",enemies={1},hint="Bonus against Beasts"},
+  {name="Beaststalker Blade",items={15782},places={},slots={16},group=ENEMY,how="remind",enemies={1},hint="Bonus against Beasts"},
+  {name="Beasthunter Dagger",items={15783},places={},slots={16},group=ENEMY,how="remind",enemies={1},hint="Bonus against Beasts"},
+  {name="Lichbane",items={275347},places={},slots=TRINKETS,group=ENEMY,use=true,how="remind",enemies={6},hint="Use to stun an Undead target"},
+  {name="Thaelemaches' Talisman",items={276337},places={},slots=TRINKETS,group=ENEMY,use=true,how="remind",enemies={3},hint="Use to frighten nearby Demons"},
+  {name="Infernal Lasso",items={219345},places={},slots=TRINKETS,group=ENEMY,use=true,how="remind",enemies={1,3},hint="Use to root Demons and Beasts"},
+  {name="Defender's Grip Stabilizer",items={272440},places={"biome:city"},slots=TRINKETS,group=ON_USE,use=true,how="remind",hint="Stronger block boost"},
+  {name="Mysticbloom Seed",items={277910},places={"biome:forest"},slots=TRINKETS,group=ON_USE,use=true,how="remind",hint="Use for extra Stamina"},
+  {name="Theka's Last Breath",items={274641},places={},slots=TRINKETS,group=ENEMY,use=true,how="remind",hint="Extra effect against Qiraji and silithid"},
+  {name="Dawnbloom Bracers",items={278545},places={"all"},state="day",slots={9},group=TIME,class={PALADIN=true,WARRIOR=true},how="remind",hint="Stronger healing and spell damage during the day"},
+  {name="Moongazer's Wand",items={284193},places={"all"},state="night",slots={18},group=TIME,class={MAGE=true,PRIEST=true,WARLOCK=true},how="remind",hint="Extra Intellect at night"},
+}
+
+-- A set bonus is shown as one catalog entry. Each piece still requires its own rule or manual swap.
+B.PlaceCatalogSets={
+  {name="Spirit of Eskhandar",group=SETS,items={18202,18203,18204,18205},minimum=3,state="night",hint="Stronger critical strike set bonus at night"},
 }
 for _,pair in ipairs({{19120,"Rune of the Guard Captain"},{270225,"Jewel of the Guard Captain"},{270275,"Cleansed Vilebranch Medallion"},{270276,"Cleansed Vilebranch Icon"},
   {21565,"Rune of Perfection",40},{21566,"Rune of Perfection",20},{21567,"Rune of Duty",40},{21568,"Rune of Duty",20},
@@ -56,23 +117,24 @@ for _,use in ipairs({
   {6372,"Swim Speed Potion",{"all"},state="swimming",aura=7840},{5996,"Draught of Water Breathing",{"all"},state="swimming",aura=7178,same="breath"},
   {18294,"Draught of Greater Water Breathing",{"all"},state="swimming",aura=22807,same="breath"},
   {271871,"Gift of Galloping",state="riding",aura=1289654},
-  {9224,"Potion of Demon Slaying",aura=11406},{250954,"Potion of Elemental Purging",aura=1252558},
+  {9224,"Potion of Demon Slaying",aura=11406,enemies={3},hint="Bonus against Demons"},{250954,"Potion of Elemental Purging",aura=1252558,enemies={4},hint="Bonus against Elementals"},
+  {13180,"Stratholme Holy Water",{"map:329"},enemies={6},how="remind",group="Other potions",hint="Area damage against Undead"},
   {6048,"Shadow Protection Potion",SHADOW,aura=7242,same="shadow"},{6049,"Fire Protection Potion",FIRE,aura=7233,same="fire"},{6050,"Frost Protection Potion",FROST,aura=7239,same="frost"},
   {6051,"Holy Protection Potion",aura=7245,same="holy"},{13460,"Greater Holy Protection Potion",aura=17545,same="holy"},{6052,"Nature Protection Potion",NATURE,aura=7254,same="nature"},
   {13456,"Greater Frost Protection Potion",FROST,aura=17544,same="frost"},{13457,"Greater Fire Protection Potion",FIRE,aura=17543,same="fire"},{13458,"Greater Nature Protection Potion",NATURE,aura=17546,same="nature"},
   {13459,"Greater Shadow Protection Potion",SHADOW,aura=17548,same="shadow"},{13461,"Greater Arcane Protection Potion",ARCANE,aura=17549},
   {3384,"Minor Magic Resistance Potion",aura=2380,same="magic"},{9036,"Magic Resistance Potion",aura=11364,same="magic"},
   {4623,"Lesser Stoneshield Potion",aura=4941,same="stone",group="Other potions"},{13455,"Greater Stoneshield Potion",aura=17540,same="stone",group="Other potions"},
-  {250955,"Potion of Beast Slaying",aura=1252559,group="Other potions"},{250327,"Potion of Predatory Senses",aura=1250889,group="Other potions"},
+  {250955,"Potion of Beast Slaying",aura=1252559,group="Other potions",enemies={1},hint="Bonus against Beasts"},{250327,"Potion of Predatory Senses",aura=1250889,group="Other potions"},
   {8827,"Draught of Water Walking",aura=11319,same="walk",group="Riding, swimming and travel"},
   {10592,"Catseye Draught",aura=12608,group="Other potions"},{9233,"Draught of Detect Demon",aura=11407,group="Other potions"},{9154,"Draught of Detect Undead",aura=11389,group="Other potions"},
   {3828,"Draught of Detect Lesser Invisibility",aura=6512,group="Other potions"},{6662,"Elixir of Giant Growth",aura=8212,group="Other potions"},
   {23194,"Lesser Mark of the Dawn",aura=30088,same="dawn",group="Other"},{23195,"Mark of the Dawn",aura=30089,same="dawn",group="Other"},{23196,"Greater Mark of the Dawn",aura=30090,same="dawn",group="Other"},
 }) do
-  B.PlacePresets[#B.PlacePresets+1]={kind="use",fits=use.fits,group=use.group or use.food and "Food" or use.weapon and "Weapon buffs" or use.state and "Riding, swimming and travel" or use[2]:find("^Flask") and "Flasks" or use[2]:find("Slaying") and "Other potions" or use[2]:find("Purging") and "Other potions" or use[2]:find("Shrouding") and "Other potions" or "Protection potions",name=use[2],items={use[1]},places=use[3] or {},state=use.state,aura=use.aura,food=use.food,weapon=use.weapon,same=use.same}
+  B.PlacePresets[#B.PlacePresets+1]={kind="use",fits=use.fits,group=use.group or use.food and "Food" or use.weapon and "Weapon buffs" or use.state and "Riding, swimming and travel" or use[2]:find("^Flask") and "Flasks" or use[2]:find("Slaying") and "Other potions" or use[2]:find("Purging") and "Other potions" or use[2]:find("Shrouding") and "Other potions" or "Protection potions",name=use[2],items={use[1]},places=use[3] or {},state=use.state,aura=use.aura,food=use.food,weapon=use.weapon,same=use.same,how=use.how,hint=use.hint,enemies=use.enemies}
 end
 -- Headings of the ready-made list, in this order.
-B.PlaceGroups={"Class buffs","You have this","Riding, swimming and travel","Gear for certain places","Protection potions","Other potions","Flasks","Food",
+B.PlaceGroups={"Class buffs","You have this",TRAVEL,"Gear for certain places",ON_USE,ENEMY,TIME,SETS,"Protection potions","Other potions","Flasks","Food",
   "Elixirs: attack","Elixirs: spells and healing","Elixirs: health and defense","Weapon buffs","Scrolls","Juju","Zanza","Blasted Lands","Alcohol","Familiar scrolls","Other"}
 for _,preset in ipairs(B.PlacePresets) do
   preset.group=preset.group or preset.state and "Riding, swimming and travel" or "Gear for certain places"

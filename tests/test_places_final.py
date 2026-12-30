@@ -110,7 +110,7 @@ USE+="""
 function ev(name,a,b,c) BuffTapEventFrame.scripts.OnEvent(BuffTapEventFrame,name,a,b,c,name=='UNIT_SPELLCAST_SENT' and ... or nil) end
 function sent(guid,spell) EVENT('UNIT_SPELLCAST_SENT','player','Me',guid,spell or 4242) end
 function ok(guid,spell) EVENT('UNIT_SPELLCAST_SUCCEEDED','player',guid,spell or 4242) end
-function press(inside) local f=B.placeUseIcon; f.scripts.PreClick(f,'LeftButton'); if inside then inside() end; f.scripts.PostClick(f,'LeftButton') end
+function press(inside) local f=use(); f.scripts.PreClick(f,'LeftButton'); if inside then inside() end; f.scripts.PostClick(f,'LeftButton') end
 """
 USE=USE.replace("function ev(name,a,b,c) BuffTapEventFrame.scripts.OnEvent(BuffTapEventFrame,name,a,b,c,name=='UNIT_SPELLCAST_SENT' and ... or nil) end\n","function EVENT(...) B.events.scripts.OnEvent(B.events,...) end\n")
 t('another cast of the same spell after the click proves nothing',USE+"""
@@ -132,7 +132,7 @@ t('a click the game refused is offered again',USE+"""
 press(function() sent('mine') end); EVENT('UNIT_SPELLCAST_FAILED','player','mine',4242); advance(3); assert(st()=='due',st())
 """)
 t('a refused click leaves nothing open for later casts',USE+"""
-local f=B.placeUseIcon; f.scripts.PreClick(f,'LeftButton'); f.scripts.PostClick(f,'LeftButton'); assert(not B.placeClick); f.scripts.PreClick(f,'RightButton'); assert(not B.placeClick)
+local f=use(); f.scripts.PreClick(f,'LeftButton'); f.scripts.PostClick(f,'LeftButton'); assert(not B.placeClick); f.scripts.PreClick(f,'RightButton'); assert(not B.placeClick)
 """)
 MAINUSE=USE+"""
 for _,def in ipairs(B.Buffs) do B.db.buffs[def.key]=false end; B.db.keys={'MOUSEWHEELDOWN'}; B.button.attrs['state-safety']='ready'; r.how='queue'; B:PlaceRulesChanged(r.id); advance(3); assert(B.action and B.action.source=='place',B.reason)

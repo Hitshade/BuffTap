@@ -162,6 +162,19 @@ function B:PlaceHandsStarted(rule)
   if self.placeEmpty then self.placeEmpty[17]=nil end -- an empty off-hand has to be seen anew after the change
 end
 
+-- True when this rule could only go on with a click in the Situational window, and that window is switched off.
+-- An off-hand on its way keeps the rule it began with.
+local function outOfReach(self,rule,visit,known,main,now)
+  if self.db.placeWindow==true or rule.how=="queue" then return false end
+  local tired=(visit.tries or 0)>=3
+  if known.back and (not main or isPole(main)==false) then
+    local go,mine=self.placeHandsGo,terms(rule)
+    if tired then return true end
+    if go and go.terms==mine and (go.fought or now<go.at+LATE) and rule.how~="remind" then return false end
+    return not (rule.how=="auto" and known.back.terms==mine)
+  end
+  return tired or self:PlaceNeedsWindow(rule)
+end
 -- Fills in the status of every fishing rule and returns the one action that is due, if any.
 function B:PlaceFishingAction(ctx,now,look,others)
   local list=rules(self)
@@ -172,14 +185,16 @@ function B:PlaceFishingAction(ctx,now,look,others)
     local v=self.placeVisits[r.id]
     if v and v.on and not v.unsure then
       if now<v.ready then self.placeStatus[r.id]="soon"
-      elseif rule then self.placeStatus[r.id]="waiting"
-      else rule,visit=r,v end
+      elseif not rule then rule,visit=r,v
+      elseif outOfReach(self,rule,visit,known,main,now) and not outOfReach(self,r,v,known,main,now) then
+        self.placeStatus[rule.id]="due"; rule,visit=r,v
+      else self.placeStatus[r.id]="waiting" end
     end
   end
   local function status(text) if rule then self.placeStatus[rule.id]=text end end
   -- A gear rule that changes either hand looks after it by itself.
   local taken=gear[16] or gear[17]
-  for _,other in ipairs(others or {}) do if other.kind~="use" and (other.slot==16 or other.slot==17) then taken=true end end
+  for _,other in ipairs(others or {}) do if other.kind~="use" and not other.unseen and (other.slot==16 or other.slot==17) then taken=true end end
   if taken then self.placeHandsSeen=nil; self.placeHandsGo=nil; status("waiting"); return end
   if self.placeRestoring or self.placePending and (self.placePending[16] or self.placePending[17]) then status("soon"); look(now+.3); return end
   local pole; if main then pole=isPole(main) else pole=false end

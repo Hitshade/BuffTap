@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.36.0"
+B.version = "1.36.1"
 B.API = {}
 local A = B.API
 
@@ -156,9 +156,8 @@ function B:ApplyGameplayLayers()
   for _,frame in ipairs(self.queueButtons or {}) do self:SetGameplayLayer(frame,"buff") end
   self:SetGameplayLayer(self.campReminderIcon,"camp")
   self:SetGameplayLayer(self.supplyBadge,"supply")
-  self:SetGameplayLayer(self.placeIcon,"place")
-  self:SetGameplayLayer(self.placeUseIcon,"place")
   self:SetGameplayLayer(self.nearbyFrame,"nearby")
+  self:SetGameplayLayer(self.placeWindow,"nearby")
 end
 
 function B:InitDB()
@@ -184,10 +183,11 @@ function B:InitDB()
     seconds=45, rebuffVersion=1, sound=false, combatExpiry=false, bgSelfRecovery=false, buffQueue=false, reminderSound="cleanse", alertSoundVersion=0, supplySound="glass", campAlertSound="harp", cleanseSound="bell", socialSound="hello", nearbySocialAlert=false, nearbySocialFriends=true, nearbySocialGuild=true, cleanseEnabled=false, combatCleanse=false, combatCleanseGroup=false, combatGrid={}, cleanseTypes={Magic=true,Curse=true,Poison=true,Disease=true}, cleanseSelf=true, cleanseGroup=true, cleanseTarget=true, cleanseNearby=false, cleansePreferAbolish=true, cleanseBorder=true, reviveEnabled=false, reviveGroup=true, reviveTarget=true, reviveRebirth=false, cleanseFirst=false, smartShift=false, soundChannel="Master", soundInterval=5, glow=true, pulse=false, group=self:DefaultGroupEnabled(), smartGroup=self:HasGroupSpellPairs(),
     nearbyRankUpgrades=false,
     groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={}, righteousFuryDungeonTank=false,
-    pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
+    pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, nearbyBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
     pickerBagsOnly=true, consumableHideEmpty=false, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={}, consumableAutoTypes={},
     suppliesEnabled=false, supplyHunter=false, supplyShards=false, supplyReagents=false, suppliesChat=false, suppliesSound=false, suppliesReadyCheck=false, supplySettings={},
-    placeEnabled=false, placeRules={}, placeChat=true, placeShowName=false, placeSoundEnabled=false, placeSound="crystalchime",
+    placeEnabled=false, placeRules={}, placeChat=true, placeSoundEnabled=false, placeSound="crystalchime",
+    placeWindow=true, placeWindowAuto=true, placeWindowMore=false, placeWindowLocked=false, placeWindowX=-380, placeWindowY=120,
     weaponReminder=true, weaponMainHand=true, weaponOffHand=true,
     consumablesPauseResting=false, weaponsPauseResting=false, weaponLocation="everywhere", weaponSkipEmpty=false, helperTrackingFollow=true,
     weaponApply=false, weaponReplace=false, weaponChoices={}, weaponCoatings={}, weaponSeconds=60,
@@ -351,6 +351,10 @@ function B:InitDB()
   for key,value in pairs(self.db.buffGroupNeed) do
     if type(value) ~= "number" or value ~= value then self.db.buffGroupNeed[key] = nil
     else self.db.buffGroupNeed[key] = math.max(1, math.min(5, math.floor(value + 0.5))) end
+  end
+  if type(self.db.nearbyBuffs)~="table" then self.db.nearbyBuffs={} end
+  for key,value in pairs(self.db.nearbyBuffs) do
+    if type(key)~="string" or type(value)~="boolean" and value~="off" then self.db.nearbyBuffs[key]=nil end
   end
   for key,value in pairs(self.db.targetBuffs) do
     if type(value) ~= "boolean" then self.db.targetBuffs[key] = nil end
@@ -564,7 +568,9 @@ function B:TargetBlessingChoice(entry)
   if selected=="priority" then return self:OrderedBlessingChoice(entry,self.db.targetBlessingPriorities[entry.class],true) end
   local function eligible(def,automatic)
     if not def or def.kind~="blessing" or def.singleKey then return false end
-    if automatic and not self:TargetBuffEnabled(def) then return false end
+    if entry.nearby then
+      if not self:NearbyBuffOffered(def,not automatic) then return false end
+    elseif automatic and not self:TargetBuffEnabled(def) then return false end
     if automatic and def.target then
       local matched=false
       for _,class in ipairs(def.target) do if class==entry.class then matched=true; break end end
@@ -579,7 +585,11 @@ function B:TargetBlessingChoice(entry)
       choices[#choices+1]=def; seen[def.key]=true
     end
   end
-  if selected then add(self:FindBuff(selected),false) end
+  if selected then
+    local def=self:FindBuff(selected)
+    if entry.nearby and def and not self:NearbyBuffOffered(def,true) and not self.db.targetBlessingFallback then return "skip" end
+    add(def,false)
+  end
   if not entry.class then return "skip" end
   for _,def in ipairs(self.blessingClassList or self:ClassList()) do add(def,true) end
   if not self.db.targetBlessingFallback then choices=choices[1] and {choices[1]} or {} end
@@ -773,6 +783,7 @@ function B:OrderedBlessingChoice(entry,order,target)
   for _,key in ipairs(order) do
     local def=self:FindBuff(key)
     if def and def.kind=="blessing" and not def.singleKey
+      and (not entry.nearby or self:NearbyBuffOffered(def,true))
       and self:Supported(def)==true and self:Resolve(def,entry.unit) then
       choices[#choices+1]=def
     end
@@ -793,6 +804,41 @@ function B:DefaultBlessingOrder(class,target,first)
     end
   end
   return order
+end
+
+-- Each spell has its own Nearby choice, separate from Target. Saved values:
+--   true   offered to nearby players, even with Target off
+--   false  kept out of the Nearby window completely, group members included
+--   "off"  not offered to nearby players; group members keep following Groups. Set when Target is changed on a
+--          spell whose Nearby choice was off and never touched, so that one click never moves the other choice.
+--   nil    never touched: follows Target, as before there was a choice
+-- This one is for group members, who otherwise follow the Groups rules.
+function B:NearbyBuffAllowed(def)
+  local key=self:RootKey(def)
+  return key~=nil and (not self.db.nearbyBuffs or self.db.nearbyBuffs[key]~=false)
+end
+-- For players outside your group. chosen=true is a blessing you picked for that class, which counts without Target.
+function B:NearbyBuffOffered(def,chosen)
+  local key=self:RootKey(def)
+  if not key then return false end
+  local saved=self.db.nearbyBuffs and self.db.nearbyBuffs[key]
+  if saved==nil then return chosen==true or self:TargetBuffEnabled(def) end
+  return saved==true
+end
+function B:SetTargetBuffEnabled(def,enabled)
+  local key=self:RootKey(def)
+  if A.Combat() or not key then return end
+  if self.db.nearbyBuffs[key]==nil then self.db.nearbyBuffs[key]=self:NearbyBuffOffered(def) or "off" end
+  self.db.targetBuffs[key]=enabled==true
+  self:InvalidateAura("target"); self:RequestRefresh("target buff toggle",0)
+end
+
+function B:SetNearbyBuffAllowed(def,allowed)
+  local key=self:RootKey(def)
+  if A.Combat() or not key then return end
+  self.db.nearbyBuffs[key]=allowed==true
+  self:InvalidateAura()
+  self:RequestRefresh("nearby spell settings",0)
 end
 
 function B:TargetBuffEnabled(b)
@@ -1751,10 +1797,17 @@ function B:Validate(action)
     return self:ValidateConsumable(action,false)
   end
   if not action then return false,"no action" end
+  if action.nearby or action.nearbyGroup then
+    local def=self:FindBuff(action.key)
+    local offered
+    if action.nearby then offered=self:NearbyBuffOffered(def,def and def.kind=="blessing")
+    else offered=self:NearbyBuffAllowed(def) end
+    if not offered then return false,"buff excluded from Nearby" end
+  end
   if not self:RighteousFuryAllowed(action.key) then return false,"requires an assigned dungeon tank role" end
   if action.quickTarget and not action.blessingAssigned then
     local def=self:FindBuff(action.key)
-    if def and def.kind~="blessing" and (not self:TargetBuffEnabled(def)
+    if def and def.kind~="blessing" and (not action.nearby and not self:TargetBuffEnabled(def)
       or not self:TargetClassAllowed(def,A.Class(action.target),action.nearby)) then return false,"target buff settings changed" end
   end
   if not self:BlessingActionAllowed(action) then return false,"blessing assignment changed" end
@@ -2269,7 +2322,9 @@ function B:BlessingActionAllowed(action)
     if not entry then return false end
     local selected=self.db.targetClassBlessings and self.db.targetBlessingClasses[entry.class]
     local explicit=selected and selected~="skip"
-    if not explicit and not self:TargetBuffEnabled(def) then return false end
+    local offered
+    if action.nearby then offered=self:NearbyBuffOffered(def,explicit) else offered=explicit or self:TargetBuffEnabled(def) end
+    if not offered then return false end
     -- If a group assignment became active after preparation, force a fresh scan.
     if self:BlessingAssignmentsActive() then
       for _,member in ipairs(self:Roster()) do

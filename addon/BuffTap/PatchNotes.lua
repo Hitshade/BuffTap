@@ -2,6 +2,13 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.36.1",title="A window for what helps right now",items={
+  "New Situational window: a small list of the gear, items and spells your rules can offer where you stand. Click a row to use it, or let your BuffTap key take the marked one. Rows set to Remind only just remind you. By default it appears when something is ready. It replaces the separate Situational icon, and your rules carry over. Drag it where you like, or type /bt here to turn it off or on. With it off, rules on your BuffTap key and automatic rules carry on without it.",
+  "Equip ready gear puts on the gear it can safely change in one click. Hover it first to see what goes on, what is left out and why. Gear that may bind to you keeps its own click. After you put gear on from the window, Restore usual gear stays there while your own pieces are in your bags to put back.",
+  "When a rule changes gear for you, the window shows a short line about it. It hides in combat, and if a fight starts while you are changing gear, BuffTap stops and tells you what is left.",
+  "Useful here, under Your rules on the Situational page, suggests gear and consumables you already carry that fit your location or current enemy. It tells you when nothing fits. Pick an item to start a rule.",
+  "The ready-made list has over fifty more pieces, with gear for swimming, travel, certain biomes and fighting Undead or Beasts, plus Stratholme Holy Water. You can also make rules that apply during the day or at night.",
+  "On the Target page, each buff now has separate Target and Nearby choices. Offer it when you target someone, in the Nearby window, in both or in neither. Paladins using class-aware blessings can open Include in Nearby. The Nearby window is now titled Nearby, and the Situational window shares its look settings. Thanks to drewwww7460, whose comment inspired the Nearby choices."}},
  {version="1.36.0",title="Situational reminders for the rules you make",items={
   "Remember building your own WeakAuras triggers? Situational brings that idea to BuffTap. Tell it when you want a buff, an item, or a change of gear.",
   "You don't need it for everyday buffing. My buffs, Consumables and Weapons are still the simplest way to stay covered. Use Situational when you want to fine-tune.",
@@ -51,11 +58,6 @@ B.PatchNotes={
  {version="1.34.10",title="Resize Click-mode consumable icons",items={
   "Open Customization > Buff reminder > Layout and adjust Click icon size. The preview and your Click-mode icons resize, even if you have detached them.",
   "Thanks, justme_39365, for suggesting this!"}},
- {version="1.34.9",title="Controller bindings and action-bar macros",items={
-  "Press and release a controller button in Customization > Binding & sound > Set binding. Use Set Nearby key if you want a separate keyboard or controller button for nearby players.",
-  "To put BuffTap on your action bar, choose Create action-bar macro under Quick access. Open /macro and drag the macro from General Macros to your bar. It follows your main buff queue, including consumables set to Keybind.",
-  "If you want a second action-bar slot just for Nearby, choose Create Nearby macro. This separates Nearby from the main queue. Turn off Separate Nearby slot to put Nearby back on your main binding if you have no Nearby key.",
-  "Thanks, Trickerie, for asking for a BuffTap macro for the Gamepad UI!"}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

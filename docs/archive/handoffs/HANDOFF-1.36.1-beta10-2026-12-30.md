@@ -1,0 +1,9 @@
+## 1.36.1-beta10 independent Nearby choice (Claude, 2026-12-30)
+
+- **Owner report:** Nearby on the Target page only worked with Target ticked. It was a filter on top of `TargetBuffEnabled`.
+- **Now independent.** `nearbyBuffs[root]`: `true` offered to strangers even with Target off; `false` never in Nearby; `"off"` not for strangers while group members keep following Groups; `nil` follows Target (upgrade behavior unchanged). `NearbyBuffOffered` = strangers, `NearbyBuffAllowed` = group members. `SetTargetBuffEnabled` stores the current Nearby state first, so one checkbox never moves the other.
+- Situational page, right card (owner request): chat switch first, sound switch second, sound picker and Preview on the bottom row in line with the left card's buttons.
+- **Tests:** 1,949 distinct focused checks passed, 0 failed, 2 new. Locale audit passed at 2,279 keys. Lua 5.1 mock only; no full suite and no live client check.
+- **Package:** `_releases/betas/BuffTap-1.36.1-beta10.zip`, 181 files, 8,954,675 bytes, SHA-256 `b8280cfc7b08fc621f525745d26480af95b97b105ec6a66bd1c0f9c82a66f7b3`. Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 181 files byte-verified, WTF and SavedVariables untouched. Backup `_releases/betas/installed-before-1.36.1-beta10-20261230-122644.zip`. Receipts: `BuffTap-1.36.1-beta10-receipt.json`, `BuffTap-1.36.1-beta10-installed.json`. No commit, push or publication.
+- **Live checks:** Target off and Nearby on: spell appears in Nearby, casts from the row, never offered on your target. The reverse. Same through Include in Nearby on a Paladin.
+- **Antigravity review (chat only, 2026-12-30):** first pass no findings; second pass traced six cases through listing and click, all PASS. Its two notes were checked and neither is reachable. `SetTargetBuffEnabled` now writes the family key anyway, with a test. That change ships in beta11.
