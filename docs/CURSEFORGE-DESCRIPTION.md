@@ -45,6 +45,8 @@ Open **Situational**, switch it on, and use **Choose a rule to add** or drag an 
 
 For each rule, choose the separate Situational icon, use your regular binding with **Use my BuffTap reminder**, or keep it as a simple nudge. Gear rules can swap equipment out of combat and put your usual piece back afterward. Buffs and consumables wait for your input. The whole feature is opt-in. Keep your regular reminders for everyday buffs, and turn on Situational for the exceptions you want to fine-tune.
 
+![BuffTap Situational rule editor showing the rule list and conditions](https://media.forgecdn.net/attachments/description/1710644/description_9b7f4f3a-03a3-415b-b88b-69f9fe9886c6.png)
+
 ## 📋 Group check: ready before the pull
 
 A small bar appears **only when someone is missing something**, like **Fortitude 3 · Food 5**, and fades away once everyone is covered. Hover an entry to see who needs it, or click **Details** for the full breakdown.

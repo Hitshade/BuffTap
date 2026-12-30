@@ -1,16 +1,16 @@
 ## Active Baton
-- **Active owner:** CurseForge review | **Next owner:** owner (live checks and optional description screenshot)
-- **Base / Target:** 1.36.0 is public on GitHub at release commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6` and tag `v1.36.0`. CurseForge file `10728812` is Under Review with automatic publication enabled.
+- **Active owner:** owner (post-release)
+- **Base / Target:** 1.36.0 is public on GitHub at release commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6` and tag `v1.36.0`. CurseForge file `10728812` is Approved and publicly listed for WoW Forever.
 - **Latest artifact:** `_releases/BuffTap-1.36.0.zip`, SHA-256 `1d87b12379ca6b9f8a2d0bc3789f816f27cb247ebef231b53f4efa427573bd26`.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
-- **CurseForge description:** live and repository match after Markdown normalization. The Situational screenshot is in the public gallery. The optional crop is available for a separate owner decision.
+- **CurseForge description:** live and repository match after Markdown normalization. The full Situational screenshot is in the gallery. The cropped screenshot appears after the Situational setup steps in both descriptions.
 
 ## 1.36.0 publication (Codex)
 
 - Committed, tagged and pushed release commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6`. Reused the full-suite candidate ZIP. Verified CRC and all 180 files against the checkout. The existing full Lua 5.1 mock release run recorded 5,411 passed and 0 failed in `docs/reviews/1.36.0-full-suite.txt`. The candidate's live-check caveats still apply.
 - Published [GitHub release 503407607](https://github.com/Hitshade/BuffTap/releases/tag/v1.36.0) with asset `969308492`. Verified the public download's SHA-256 against the candidate. Receipt `_releases/receipts/BuffTap-1.36.0-github.json`.
-- Submitted [CurseForge file 10728812](https://www.curseforge.com/wow/addons/bufftap/files/10728812) as Release for Forever 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Last observed status **Under Review**. Receipt `_releases/receipts/BuffTap-1.36.0-curseforge.json`. The CDN ZIP already matches the build digest. The public file page was still unlisted (404) while the dashboard showed Under Review.
-- Saved the project description from `docs/CURSEFORGE-DESCRIPTION.md`. Reloaded the saved editor and matched the full text, links and images after normalizing CurseForge's Markdown whitespace. Confirmed the public Situational section and [gallery screenshot](https://media.forgecdn.net/attachments/2547/79/situational-png.png).
+- Submitted [CurseForge file 10728812](https://www.curseforge.com/wow/addons/bufftap/files/10728812) as Release for Forever 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Last observed status **Approved**, verified in the dashboard and on the public project page. Receipt `_releases/receipts/BuffTap-1.36.0-curseforge.json`. The CDN ZIP already matches the build digest. The public project page lists 1.36.0 as the current Forever release.
+- Saved the project description from `docs/CURSEFORGE-DESCRIPTION.md`. Reloaded the saved editor and matched the full text, links and images after normalizing CurseForge's Markdown whitespace. Added the [cropped Situational screenshot](https://media.forgecdn.net/attachments/description/1710644/description_9b7f4f3a-03a3-415b-b88b-69f9fe9886c6.png) after the setup steps and verified it loaded on the public page. Resized to 849 pixels wide to meet the inline uploader limit. Confirmed the public Situational section and [gallery screenshot](https://media.forgecdn.net/attachments/2547/79/situational-png.png).
 - Thanked rowdy82 on [GitHub issue #17](https://github.com/Hitshade/BuffTap/issues/17#issuecomment-8209501979) after the GitHub release became public. Issue status left as reported.
 
 ## 1.36.0 stable candidate (Claude, 2026-12-29)
