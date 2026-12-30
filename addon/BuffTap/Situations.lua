@@ -285,6 +285,8 @@ function B:InvalidateSituationState()
   if self.InvalidateAura then self:InvalidateAura() end
   if self.InvalidateConsumables then self:InvalidateConsumables() end
   if self.InvalidateSupplies then self:InvalidateSupplies(false) end
+  -- My buffs may now cover a different set of buffs.
+  self:QueuePlaces(.2)
 end
 
 function B:SyncSituation()

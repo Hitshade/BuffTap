@@ -575,7 +575,7 @@ function B:SoulstoneCandidate()
   local ok,start,duration,enabled=pcall(fn,itemID)
   if not ok or not A.Number(start) or not A.Number(duration) or not A.Public(enabled) or (enabled~=true and enabled~=1) then return nil,"Soulstone cooldown unreadable" end
   if duration>0 and start+duration>GetTime() then self:ConsiderWake(start+duration-GetTime()+.05); return nil,"Soulstone on cooldown" end
-  if A.Call(C_Item and C_Item.IsUsableItem,itemID)~=true then return nil,"Soulstone not usable" end
+  if self:ItemUsable(itemID)~=true then return nil,"Soulstone not usable" end
   local target
   if raid then
     -- Raids assign Soulstones deliberately: only an assigned player, never a guess.

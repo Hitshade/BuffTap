@@ -1,3 +1,36 @@
+# BuffTap 1.36.0
+
+## Give BuffTap a rule of your own
+
+If you used to spend an evening making a WeakAura for one very specific thing, **Situational** is for you. Maybe you want a Fire Protection Potion in Onyxia's Lair, along with a reminder to cast Fear Ward on yourself, or your Argent Dawn trinket in the Plaguelands. Pick the item or buff, decide when it matters, and tell BuffTap what to do.
+
+You don't need any of this for everyday buffing. **My buffs**, **Consumables** and **Weapons** are still the simplest way to stay covered. Situational is there for fine-tuning. When a Situational rule can offer a consumable or weapon buff, it takes priority over the everyday reminder for that effect. Personal spells you already maintain in **My buffs** stay there.
+
+### Make your first rule
+
+1. Open `/bt`, select **Situational**, and turn it on. It starts off.
+2. Open **Choose a rule to add** and pick a ready-made rule. You can also drag gear or a usable item from your bags onto either half of the page. The ready-made list is searchable, and you can look through it before you own the items.
+3. Set the places where the rule applies. Use **Add my location** for where you are now, **Add a place** to choose others, or **Add an exception** to leave somewhere out. Combine places with conditions such as riding, being underwater, or playing in a raid.
+4. Choose what happens when the rule applies. Use **Show an icon to click**, **Use my BuffTap reminder** for your regular binding, or **Remind only** for a nudge. Gear rules can also use **Automatic**.
+
+### Make it fit how you play
+
+Copy a rule if you use the same item for different reasons. Rules from your other characters are at the bottom of **Choose a rule to add**. BuffTap copies the ones that fit your class. Choose **Show an icon to click** for a rare potion so your usual binding won't use it. For a riding trinket, use **Put my usual item back** to request a swap back when you dismount. You can also ask for a reminder to put it back or leave it on. The **Restore my usual gear** button and `/bt gear` are there when you want your gear back yourself.
+
+The ready-made list includes flasks, food, elixirs, protection potions, oils, stones, riding and swimming gear, and selected personal spells for Priests, Mages, Warlocks and Shamans. Many of these start with sensible places, such as the raids where a protection potion helps, and you can change any of them. A spell or consumable still takes your input. Gear swaps happen out of combat, and BuffTap asks you to choose the item yourself if it can't tell two copies apart. If the slot started empty, there's no previous item to put back.
+
+### Put your weapons back after fishing
+
+It's easy to run into a fight with a fishing pole in your hands. Add **Weapons after fishing** from the ready-made list, and BuffTap remembers the weapon, shield or off-hand you had before. When you haven't cast your line for a minute, it can offer to put your main-hand weapon and any saved off-hand back on. You can change the wait to 30 seconds, 2 minutes or 5 minutes. Mounting up, leaving the zone or finishing a fight can skip the wait. Wear your usual weapons once with the rule on so BuffTap knows what they are. It can't change them during a fight. BuffTap puts your main hand back first. If the off-hand still needs attention, make sure it's in your bags and use **Restore my usual gear** or `/bt gear`. Sold or banked it? Select the fishing rule and press **Keep these weapons** to make what you are holding your usual set.
+
+### Also fixed
+
+Gift of Arthas can now be offered on characters without a mana pool. Thanks to **rowdy82** for reporting it and sharing what the game returned.
+
+Sebacious, Numbing, Atrophic and Occult Poison use the same place on a weapon as oils and sharpening stones. If you choose one of these poisons and an oil or stone that fits the same weapon, BuffTap gives the oil or stone priority. With only the poison chosen, it leaves an active oil or stone alone unless you turn on **Replace a different buff with my preference**. Your other poisons use a separate place, so they work alongside an oil.
+
+Searching for a setting by its full Korean name now finds the matching entry.
+
 # BuffTap 1.35.1
 
 BuffTap can now keep an eye on the reagents your class needs. Open **Supplies**, turn on **Track class reagents**, and make sure **Enable supply warnings** is on too. It’s off by default.

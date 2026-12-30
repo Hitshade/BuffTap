@@ -99,7 +99,7 @@ for _,tab in ipairs(ordered) do
  assert(-y>=previousBottom+4 and -y+tab.height<=f.height-40)
  previousBottom=-y+tab.height
 end
-assert(f.width==932 and #f.tabs==15)
+assert(f.width==932 and #f.tabs==16)
 assert(f.height-98-40==798) -- 1.32.6 page area below the slimmer banner header and above the footer (+36 px for item Setup row).
 """)
 test('Header Close hides options and all tabs still select their own page',setup+"""

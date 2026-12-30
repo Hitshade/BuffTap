@@ -6,18 +6,19 @@ local shared={nearbyAnimateRule=true,nearbyRestingRule=true,quietStatusText=true
   nearbyRankUpgrades=true,nearbyInInstances=true,
   showBuffName=true,showTargetName=true,showTimer=true,showGroupBadge=true,labelFont=true,labelColor=true,
   manualConsumableSize=true,manualConsumablesDetached=true,manualConsumablesX=true,manualConsumablesY=true,
-  sound=true,combatExpiry=true,bgSelfRecovery=true,buffQueue=true,reminderSound=true,alertSoundVersion=true,campAlertSound=true,supplySound=true,soundChannel=true,soundInterval=true,
+  sound=true,combatExpiry=true,bgSelfRecovery=true,buffQueue=true,reminderSound=true,alertSoundVersion=true,campAlertSound=true,supplySound=true,placeSound=true,soundChannel=true,soundInterval=true,
   pvpProtection=true,pauseResting=true,helperDismiss=true,helperBounce=true,helperThanks=true,helperThankEmote=true,helperThanksResting=true,helperThanksOutsiders=true,nearbyRequests=true,groupRequests=true,groupRequestPartyChat=true,nearbyButtonSide=true,requestMessage=true,requestBuffs=true,
   helperQuick=true,helperDiscovery=true,minimap=true,brokerEnabled=true,
   -- Supplies reminder look and position (shared like the camping reminder's).
   supplySize=true,supplyOpacity=true,supplyX=true,supplyY=true,supplyShowName=true,supplyShowCount=true,supplyTextFont=true,
   supplyTextColor=true,supplyTextOutline=true,supplyTextSize=true,supplyTextGap=true,supplyIconStyle=true,
   supplyEffectStyle=true,supplyEffectColor=true,supplyEffectSpeed=true,
+  placeX=true,placeY=true,placeSize=true,placeShowName=true,placeSoundEnabled=true,
   groupCheckX=true,groupCheckY=true,groupCheckStripX=true,groupCheckStripY=true}
 local classKeys={"groupContextSettings","situationSettings","seconds","rebuffVersion","buffs","priorities","buffSeconds","buffCharges","righteousFuryDungeonTank","buffAlerts","group","smartGroup","groupNeed","blessingNeed",
   "salvationVersion","salvationMigration","friendlyTarget","targetSeconds","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities",
   "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","buffRoleSelf","blessingRoleChoices","blessingRolePriorities","roleMarks","roleGuess","targetBuffs","targetBuffSeconds","targetClasses","raidGroups",
-  "blessingSelf","blessingSaved","consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableAutoOrder","consumableAutoTypes","soloGroupVersion","supplyCustom","supplyReminder","supplyAnywhere","pickerBagsOnly","consumableHideEmpty","suppliesEnabled","supplyHunter","supplyShards","supplyReagents","suppliesChat","suppliesSound","suppliesReadyCheck","supplySettings",
+  "blessingSelf","blessingSaved","consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableAutoOrder","consumableAutoTypes","soloGroupVersion","supplyCustom","supplyReminder","supplyAnywhere","pickerBagsOnly","consumableHideEmpty","suppliesEnabled","supplyHunter","supplyShards","supplyReagents","suppliesChat","suppliesSound","suppliesReadyCheck","supplySettings","placeEnabled","placeRules","placeChat",
   "itemSetups","itemLocationsMigrated","weaponLocation","weaponReminder","weaponMainHand","weaponOffHand","weaponApply","weaponReplace","weaponSkipEmpty","helperTrackingFollow","weaponChoices","weaponCoatings","weaponSeconds","weaponsPauseResting","consumablesPauseResting","consumablesInstanceOnly","consumableLocations","buffPets",
   "helperTracking","helperTreasure","helperTracker","helperCoverage","groupCheckAuto","groupCheckReadyCheck","groupCheckChecks","groupCheckConsumablesEverywhere","helperPet","helperPetFeed","petFeedAuto","petFeedFood","helperHealthstone","helperManaGem","helperSoulstone","helperOath","oathAssigned","helperDemon","soulstoneParty","soulstoneRaid","soulstoneAssigned","soulstoneAssignedGUID","cleanseEnabled","cleanseTypes","cleanseSelf","cleanseGroup","cleanseTarget","cleanseNearby","cleansePreferAbolish","cleanseBorder","reviveEnabled","reviveGroup","reviveTarget","reviveRebirth","cleanseFirst","combatCleanse","combatCleanseGroup","combatGrid","smartShift","smartPreset"}
 local function clone(value,seen,depth)
@@ -110,6 +111,10 @@ function B:ProfileSettings(legacy)
     end
     if db.profile.nearbyInInstances==nil and type(rawget(legacy,"nearbyInInstances"))=="boolean" then
       db.profile.nearbyInInstances=rawget(legacy,"nearbyInInstances")
+    end
+    -- The Situational icon's name and sound switches were character-local in test versions.
+    for _,key in ipairs({"placeShowName","placeSoundEnabled"}) do
+      if db.profile[key]==nil and type(rawget(legacy,key))=="boolean" then db.profile[key]=rawget(legacy,key) end
     end
     -- Existing AceDB values already reflect the old character-local migrations.
     for _,profile in pairs(db.sv.profiles) do
@@ -243,7 +248,11 @@ function B:ResetCharacterSettings()
   local db=self.profileDB
   local current=db and db:GetCurrentProfile()
   local own=current~=nil and self:ProfileUsers(current)<=1
+  -- What BuffTap still has to put back on is not a setting, so a reset keeps it.
+  local gear=type(BuffTapDB)=="table" and BuffTapDB.placeGear or nil
+  local hands=type(BuffTapDB)=="table" and BuffTapDB.placeHands or nil
   BuffTapDB=own and {profilesMigrated=1} or {}
+  BuffTapDB.placeGear=gear; BuffTapDB.placeHands=hands
   self.blessingPlayers=nil
   if own then db:ResetProfile() end
   self:InitDB(); self:FinishProfileChange(); return true

@@ -417,7 +417,7 @@ function B:SupplyEntryState(entry)
       if entry.kind=="custom" or entry.plain then entry.count=entry.count+count
       elseif count>0 then
         local info=self:ConsumableItemInfo(itemID)
-        local usable=A.Call(C_Item and C_Item.IsUsableItem,itemID)
+        local usable=self:ItemUsable(itemID)
         if not info or not info.loaded or not A.Number(info.spellID) then
           unknown=true; self:RequestItemData(itemID)
         elseif info.spellID~=entry.effects[itemID] then entry.mappingMismatch=true

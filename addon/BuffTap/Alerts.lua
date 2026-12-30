@@ -77,7 +77,7 @@ function B:SoundChoices()
   local own={}; for _,sound in ipairs(bundled) do own["BuffTap: "..sound.name]=true end
   for _,name in ipairs(names) do if not own[name] then choices[#choices+1]={key="lsm:"..name,name=name,source="SharedMedia"} end end
   local preserved={}
-  for _,field in ipairs({"reminderSound","supplySound","campAlertSound","cleanseSound","socialSound"}) do preserved[#preserved+1]=self.db and self.db[field] end
+  for _,field in ipairs({"reminderSound","supplySound","campAlertSound","cleanseSound","socialSound","placeSound"}) do preserved[#preserved+1]=self.db and self.db[field] end
   local settings=self.db and self.db.buffAlerts
   for _,context in ipairs({"personal","party","raid"}) do
     local map=type(settings)=="table" and settings[context]
@@ -118,13 +118,13 @@ function B:NormalizeAlerts()
     local id=definition.id or (type(SOUNDKIT)=="table" and SOUNDKIT[definition.constant])
     if A.Number(id) and id>0 then valid[definition.key]=true end
   end
-  for _,key in ipairs({"reminderSound","supplySound","campAlertSound","cleanseSound","socialSound"}) do
+  for _,key in ipairs({"reminderSound","supplySound","campAlertSound","cleanseSound","socialSound","placeSound"}) do
     local value=self.db[key]
     if retiredBetaSounds[value] then value=retiredBetaSounds[value]; self.db[key]=value end
     local shared=type(value)=="string" and value:sub(1,4)=="lsm:" and #value>4 and #value<=512 and not value:find("[%c|]")
     -- Unknown or retired choices fall back to the BuffTap default for that alert.
     -- 1.22.0 defaults (new characters): Cleansing wash, Glass chime, Harp arpeggio, Warm bell, Happy hello.
-    if not valid[value] and not shared then self.db[key]=key=="campAlertSound" and "harp" or key=="cleanseSound" and "bell" or key=="socialSound" and "hello" or key=="supplySound" and "glass" or "cleanse" end
+    if not valid[value] and not shared then self.db[key]=key=="campAlertSound" and "harp" or key=="cleanseSound" and "bell" or key=="socialSound" and "hello" or key=="supplySound" and "glass" or key=="placeSound" and "crystalchime" or "cleanse" end
   end
   if self.db.soundChannel~="Master" and self.db.soundChannel~="SFX" then self.db.soundChannel="Master" end
   local interval=self.db.soundInterval
@@ -226,7 +226,7 @@ function B:BuffAlertMuteReason(action)
   if action and action.source=="smartshift" then return self:Text("SmartShift returns are always silent.") end
   if not self:ActionAlertEnabled(action) then return self:Text("This reminder sound category is turned off.") end
 end
-local categorySoundFields={reminder="sound",supply="suppliesSound",camp="campSound",cleanse="cleanseSoundEnabled",social="socialSoundEnabled"}
+local categorySoundFields={reminder="sound",supply="suppliesSound",camp="campSound",cleanse="cleanseSoundEnabled",social="socialSoundEnabled",place="placeSoundEnabled"}
 function B:AlertCategoryEnabled(kind)
   local key=categorySoundFields[kind or "reminder"] or "sound"
   return self.db and self.db[key]==true
@@ -245,24 +245,27 @@ function B:PlayAlert(kind,preview,previewSound,alertAction)
   if kind=="reminder" and not preview and not self:BuffAlertAllowed(alertAction or self.action) then return false end
   local soundAction=alertAction or self.action
   local social=kind=="social"
-  local supply=kind=="supply"
+  local supply,place=kind=="supply",kind=="place"
   local independent=kind=="reminder" and soundAction and (soundAction.source=="consumable" or soundAction.source=="weapon-reminder")
   if not preview and not social then
     local reason
-    if independent then reason=self:ActionPauseReason(soundAction)
+    if independent or kind=="reminder" and soundAction and soundAction.source=="place" then reason=self:ActionPauseReason(soundAction)
     elseif self.ReminderPauseReason then reason=self:ReminderPauseReason() end
     if supply and reason=="resting" then reason=nil end
+    -- Situational reminders have their own places, and some are only for riding.
+    if place and (reason=="resting" or reason=="mounted") then reason=nil end
     if reason then return false end
   end
   -- A temporarily unavailable resting read must not let an automatic sound
   -- escape an enabled pause. Explicit previews, supply warnings and opt-in social alerts differ.
-  local restPause=not supply and self.db.pauseResting
-  if independent then restPause=self:Preference(soundAction.source=="consumable" and "consumablesPauseResting" or "weaponsPauseResting") end
+  local restPause=not supply and not place and self.db.pauseResting
+  if kind=="reminder" and soundAction and soundAction.source=="place" then restPause=false
+  elseif independent then restPause=self:Preference(soundAction.source=="consumable" and "consumablesPauseResting" or "weaponsPauseResting") end
   if not preview and not social and restPause and A.Call(IsResting)~=false then return false end
   if not preview and not self:AlertCategoryEnabled(kind) then return false end
   local now=GetTime()
   if not preview and not social and self.lastAlertSound and now-self.lastAlertSound<self.db.soundInterval then return false end
-  local selected=self.db[kind=="supply" and "supplySound" or kind=="camp" and "campAlertSound" or kind=="cleanse" and "cleanseSound" or social and "socialSound" or "reminderSound"]
+  local selected=self.db[kind=="supply" and "supplySound" or kind=="camp" and "campAlertSound" or kind=="cleanse" and "cleanseSound" or social and "socialSound" or place and "placeSound" or "reminderSound"]
   if preview and previewSound then selected=previewSound
   elseif kind=="reminder" and not preview then
     local context=self:BuffAlertContext(soundAction)
@@ -309,6 +312,7 @@ function B:FriendlyStatus()
     if extraActive then return self:Text("Class buffs pause in cities and inns.") end
     return self:Text("Reminders pause in cities and inns.")
   end
+  if self.reason=="mounted" and self.db.placeEnabled then return self:Text("Regular reminders pause while mounted. Situational rules keep working.") end
   if self.reason=="mounted" then return self:Text("Reminders pause while mounted.") end
   if self.reason=="dead / ghost / player unavailable" then return self:Text("Player is dead, a ghost, or unavailable.") end
   if self.reason=="not enough mana" then

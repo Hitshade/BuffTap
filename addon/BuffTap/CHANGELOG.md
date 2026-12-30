@@ -1,3 +1,38 @@
+# BuffTap 1.36.0
+
+## Added
+
+**Situational** lets players make their own rules for the places they actually play. Set up a reminder for a potion in one raid, wear swim gear when you go underwater, or keep a personal spell on your list only in the zones you choose. The page is opt-in. Start with a preset or a supported item, then combine places, exceptions, movement and group conditions. Rules can use the shared Situational icon, the usual BuffTap binding, or a plain reminder. Gear can also swap automatically between fights, with a choice of what to do afterward.
+
+- `PlaceRules.lua`, `PlaceData.lua` and `PlacePresets.lua` handle rule evaluation, location data, and the ready-made gear, consumable, coating and personal-spell choices. `PlaceOptions.lua` provides the editor, grouped selectors and bag-item drop target. `PlaceIntro.lua` adds a one-time introduction and `/bt new` can open it again.
+- Rule order and conditions stay with the character. Same-class settings copies can include rules. `CopyPlaceRulesFrom` copies the rules in another character's current setup that fit this class, without duplicates. Gear recovery stays in `BuffTapDB.placeGear` and `BuffTapDB.placeHands` and is excluded from exports. The icon's position, size, name and sound follow the general profile. Situational starts off on upgrade. No migration is required for the public 1.35.1 settings. Imported rules with invalid state or group restrictions are switched off.
+- Items and spells use secured click actions through `PlaceIcon.lua` or `PlaceQueue.lua`. The main button allows mounted Situational actions only when its state driver is confirmed. Gear uses `C_Item.EquipItemByName` out of combat, with `C_Item.GetItemGUID` to identify the original piece. The restore command and binding go through changed slots in sequence.
+- The empty rule editor, the page switch tooltip and the introduction say that Situational is optional fine-tuning, that the everyday pages cover normal buffing, and that an available rule comes before the everyday consumable or weapon reminder for that effect.
+- Ready-made rules for nine protection potions start with suggested raids for that kind of damage (`PlacePresets.lua`). Onyxia's Lair, Hyjal Summit and Barrow Deeps follow Forever raid guides. Molten Core, Blackwing Lair, Ahn'Qiraj Temple and Naxxramas follow Classic guides. Holy protection and other potions whose best place is unclear still start empty.
+- **Weapons after fishing** (`PlaceFishing.lua`) records the usual weapons per character. After a recognized Fishing cast, the wait is 30, 60, 120 or 300 seconds. Mounting, changing zones or finishing combat can shorten it. A cast only counts for the pole it was made with. The main hand goes first. A pending off-hand is saved for recovery through **Restore my usual gear** or `/bt gear`, and **Keep these weapons** gives it up. If an edit, import or settings copy changes the rule during a swap, the swap needs a new click.
+- Situational rules track main-hand imbues and coatings separately. A recognized poison, imbue scroll or Warlock stone can satisfy its own rule while an oil or sharpening stone has a separate reminder. Sebacious, Numbing, Atrophic and Occult Poison count as coatings, because their spells use the coating effect. Uncertain enchant data is handled conservatively.
+- When the main button cannot offer a rule, the separate icon can take over. An available Situational action, a use awaiting confirmation, or an active effect can suppress the matching everyday reminder.
+- The Consumables page has a line that opens Situational.
+- The editor shows your current location in its own strip above the conditions.
+
+## Fixed
+
+- Gift of Arthas could be marked unusable on a character without mana. BuffTap now accounts for the client's separate no-mana flag on a character that has no mana pool. Thanks to rowdy82 for the report. [Issue #17](https://github.com/Hitshade/BuffTap/issues/17)
+- Weapon reminders now check the slot the selected poison uses. Sebacious, Numbing, Atrophic and Occult Poison use spell effect 54 and the coating slot, like oils. Before, their reminder read the imbue slot. It could offer to replace an active oil, or stay silent while the coating slot was empty and another poison was active. A selected oil or stone that fits the weapon takes precedence on that hand (`WeaponChoiceState` and `WeaponActionFor` in `WeaponCoatings.lua`).
+- Searching settings for an exact title in Korean could find nothing. The search treated a byte inside a Korean letter as a space. Only plain spaces are trimmed now.
+
+## Known limits
+
+- Situational spells target you. Spells and items require input. Gear swaps wait for combat to end and require readable item identity. If the game has never named a rule's zones, BuffTap may keep your gear on until your location is clear. Use `/bt gear` to request a restore. An originally empty slot has no previous item to put back.
+- Automatic gear changes never equip an unbound item, and leave two-handed and off-hand conflicts alone, except when putting weapons back after fishing.
+- The implementation history is in [the 1.36.0 beta history](../../docs/reviews/1.36.0-beta-history.md).
+
+## Verification
+
+In the Forever client, the owner confirmed with a test script that an addon can equip a trinket while mounted and put the previous one back. The finished feature was checked against the mocked game API only, apart from owner feedback on beta reminders and the settings page.
+
+- Full mocked Lua 5.1 release suite passed 5,411 scenarios with zero failures.
+
 # BuffTap 1.35.1
 
 **Added**

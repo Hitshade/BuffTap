@@ -3,7 +3,7 @@
 local _,B=...
 local A,T=B.API,B.OptionsTheme
 local function L(s,...) return B:Text(s,...) end
-local pages={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies"}
+local pages={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies","Situational"}
 local views={buff="Buff reminder",camp="Camping",supply="Supplies",nearby="Nearby window",binding="Binding & sound",interface="Interface",cleansing="Cleansing",combat="Combat cleansing",helpers="Class helpers"}
 local registry={}
 local helpGroups,helpExclusions
@@ -222,6 +222,13 @@ add("weapons.spec",7,nil,"Different settings per spec","context.weapons.specChec
 add("cons.setup",5,nil,"Item setups","consumablesSetup","solo group dungeon raid food flask elixir utility setup choices",nil,nil)
 add("weap.setup-reset",7,nil,"Follow broader setups","weaponsSetupReset","reset inherit weapon setup",nil,nil)
 add("cons.setup-reset",5,nil,"Follow broader setups","consumablesSetupReset","reset inherit consumable setup",nil,nil)
+add("place.enable",16,nil,"Enable situational reminders","placeEnable","potion flask elixir food oil consumable trinket carrot argent dawn commission fear ward levitate class buff spell riding fishing pole swim belt automatic equip swap zone biome",nil,nil)
+add("place.preset",16,nil,"Ready-made rules","placePreset","potion flask elixir food oil consumable protection trinket carrot argent dawn commission seal rune riding swim belt suggestion",nil,nil)
+add("place.add",16,nil,"Add your own item","placeAddBox","custom item gear ring trinket cloak boots speed weapon shield relic rule drag bags zone biome dungeon",nil,nil)
+add("place.restore",16,nil,"Restore my usual gear","placeRestore","put back old trinket usual gear key",nil,nil)
+add("place.name",16,nil,"Name under the icon","placeShowName","situational icon label text",nil,nil)
+add("place.sound",16,nil,"Play a sound","placeSoundOn","situational sound alert ding mute",nil,nil)
+add("place.chat",16,nil,"Tell me about automatic changes","placeChat","chat message automatic gear",nil,nil)
 add("look.buff.layout",8,"buff","Layout","finderVisual.size","buff reminder size opacity icon style")
 add("look.buff.clickIconSize",8,"buff","Click icon size","finderVisual.manualConsumableSize","resize small consumable icons click mode detached size")
 add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing visible position split above below left right side")
@@ -250,9 +257,10 @@ add("page.12",12,nil,"Patch notes",nil,"page")
 add("page.13",13,nil,"Blacklist",nil,"page")
 add("page.14",14,nil,"Cleanse",nil,"page")
 add("page.15",15,nil,"Supplies",nil,"page")
+add("page.16",16,nil,"Situational",nil,"page place gear trinket")
 add("global.enable",1,nil,"Enable BuffTap","enable","enable disable all features","Controls every BuffTap feature. Untick individual buffs in My buffs to stop only their reminders.")
 local domain={
- [1]="personal self buff class tracking",[2]="party raid group blessing",[3]="friendly target buff blessing",[4]="nearby players list",[5]="consumable food flask elixir utility",[6]="camp sleeping bag",[7]="weapon oil stone poison imbue",[8]="customization appearance look",[9]="helpers convenience",[10]="profiles settings",[11]="diagnostics debug report log",[12]="patch notes release",[13]="blacklist ignore block guild",[14]="cleanse dispel decurse",[15]="supplies stock ammo arrows bullets reagent"}
+ [1]="personal self buff class tracking",[2]="party raid group blessing",[3]="friendly target buff blessing",[4]="nearby players list",[5]="consumable food flask elixir utility",[6]="camp sleeping bag",[7]="weapon oil stone poison imbue",[8]="customization appearance look",[9]="helpers convenience",[10]="profiles settings",[11]="diagnostics debug report log",[12]="patch notes release",[13]="blacklist ignore block guild",[14]="cleanse dispel decurse",[15]="supplies stock ammo arrows bullets reagent",[16]="situational place zone biome gear trinket equip riding mount swimming dungeon"}
 local aliases={
  ol="oil",ole="oil",huile="oil",aceite="oil",oleo="oil",town="resting",city="resting",inn="resting",
  ding="sound",chime="sound",ask="request",bigger="size",larger="size",tiny="size",small="size",
@@ -554,7 +562,8 @@ function B:FindSettings(query)
  local needle=normalized(query):match("^[ \t\r\n]*(.-)[ \t\r\n]*$")
  if #needle<2 then return {} end
  local tokens,strictOnly=queryTokens(needle)
- local exactNeedle=(" "..needle.." "):gsub("%f[%S]%d+%f[%s]",""):gsub("%s+"," "):match("^%s*(.-)%s*$")
+ -- Plain spaces only: %s can match a byte inside a Korean letter and break the exact title.
+ local exactNeedle=(" "..needle.." "):gsub("%f[^ ]%d+%f[ ]",""):gsub(" +"," "):match("^ *(.-) *$")
  local results={}
  for order,row in ipairs(self.settingsIndex) do
   if applicable(row.entry) then
@@ -802,6 +811,7 @@ end
 
 -- Help coverage is explicit: an actual anchor/subtree, a documented group, or an exclusion.
 helpGroups={
+ ["When"]={"place.preset"},["Also remind me to use it"]={"place.add"},["Copy"]={"place.add"},["Except"]={"place.preset"},["Group"]={"place.preset"},["Slot"]={"place.preset"},["Wait"]={"place.preset"},["Keep these weapons"]={"place.preset"},["How"]={"place.preset"},["Afterward"]={"place.preset"},["Move down"]={"place.preset"},["Add my location"]={"place.preset"},["Move up"]={"place.preset"},
  ["Blessing priority order"]={"groups.paladin","target.blessings"},
  ["Custom blessing priorities"]={"groups.paladin","target.blessings"},
  ["Move earlier"]={"buffs.list","groups.paladin","target.blessings"},

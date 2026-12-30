@@ -62,12 +62,7 @@ local function safeItemSpell(itemID)
 end
 
 local function safeUsable(itemID)
-  local fn=C_Item and C_Item.IsUsableItem
-  if type(fn)~="function" then return nil,"item usability API unavailable" end
-  local ok,usable=pcall(fn,itemID)
-  if not ok then return nil,"item usability API failed" end
-  if not A.Public(usable) or type(usable)~="boolean" then return nil,"item usability unreadable" end
-  return usable
+  return B:ItemUsable(itemID)
 end
 
 local function safeCooldown(itemID,slot)
@@ -624,6 +619,7 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
   local family=self:ConsumableFamily(action.familyKey)
   local resting=self:CategoryRestingPause("consumables",family); if resting then return false,"consumables "..resting end
   if not family or not self:ConsumableFamilyEnabled(family) then return false,"consumable family disabled" end
+  if self:PlaceHolds(family) then return false,"handled by a Situational rule" end
   if (self:ConsumableMode(family)=="manual")~=(action.manualConsumable==true) then return false,"consumable mode changed" end
 
   local static

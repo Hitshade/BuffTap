@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="BUFFTAP_RESTOREGEAR" header="BUFFTAP" category="ADDONS">
+		BuffTap:RestoreUsualGear()
+	</Binding>
+</Bindings>

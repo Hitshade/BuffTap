@@ -7,8 +7,8 @@ local A=B.API
 local T=B.OptionsTheme
 local function L(key,...) return B:Text(key,...) end
 local roleSelfChoices={{key="role",name="Follow my role"},{key="include",name="Always include me"},{key="skip",name="Skip me"}}
-local TAB={Buffs=1,Groups=2,Target=3,Nearby=4,Consumables=5,Camping=6,Weapons=7,Appearance=8,Helpers=9,Profiles=10,Diagnostics=11,PatchNotes=12,Blacklist=13,Cleanse=14,Supplies=15}
-local TAB_NAMES={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies"}
+local TAB={Buffs=1,Groups=2,Target=3,Nearby=4,Consumables=5,Camping=6,Weapons=7,Appearance=8,Helpers=9,Profiles=10,Diagnostics=11,PatchNotes=12,Blacklist=13,Cleanse=14,Supplies=15,Situational=16}
+local TAB_NAMES={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies","Situational"}
 local OPTIONS_WIDTH,OPTIONS_HEIGHT=932,936
 -- Page area inside the window: right of the 196 px sidebar, below the 120 px header, above the footer.
 -- 1.32: the banner is kept but slimmer (86 px instead of 120), so every page starts 34 px higher.
@@ -68,13 +68,14 @@ local function arrowButton(parent,text,x,y,w,fn)
 end
 
 -- One selector convention: explicit choices, a visible arrow and toggle-to-close.
-local function selector(parent,text,x,y,width,choices,onSelect,searchable)
+local function selector(parent,text,x,y,width,choices,onSelect,searchable,size)
   local scrollable=searchable==true or searchable=="scroll"
   searchable=searchable==true
   local control,menu,render
   -- Scrolling lists follow their box's width; searchable lists keep room for the search field.
-  local menuWidth=searchable and 340 or scrollable and math.max(width,160) or width
-  local visibleRows=searchable and 7 or 5
+  -- size: {width=,rows=} for lists that are much longer than usual.
+  local menuWidth=size and size.width or searchable and 340 or scrollable and math.max(width,160) or width
+  local visibleRows=size and size.rows or searchable and 7 or 5
   control=flatButton(parent,text,x,y,width,function()
     if A.Combat() then return end
     if menu:IsShown() then menu:Hide(); return end
@@ -100,6 +101,24 @@ local function selector(parent,text,x,y,width,choices,onSelect,searchable)
       local haystack=entry.name.." "..L(entry.name)..(entry.source and (" "..L(entry.source)) or "")
       if query=="" or string.find(fold(haystack),query,1,true) then entries[#entries+1]=entry end
     end
+    -- Optional headings that open and close. control.sections holds which are open. A search looks through all of them.
+    local grouped=control.sections and query==""
+    if grouped then
+      local flat,bySection,order={},{},{}
+      for _,entry in ipairs(entries) do
+        local section=entry.section
+        if not section then flat[#flat+1]=entry
+        else if not bySection[section] then bySection[section]={}; order[#order+1]=section end; table.insert(bySection[section],entry) end
+      end
+      for _,section in ipairs(order) do
+        local open=control.sections[section]==true
+        flat[#flat+1]={header=section,name=L(section).." ("..#bySection[section]..")",icon=open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up"}
+        if open then for _,entry in ipairs(bySection[section]) do flat[#flat+1]=entry end end
+      end
+      entries=flat
+    end
+    if control.showTip and GameTooltip and menu.tipRow and (not GameTooltip.IsOwned or GameTooltip:IsOwned(menu.tipRow)) then GameTooltip:Hide() end
+    menu.tipRow=nil
     local count=#entries
     local top=searchable and 34 or 4
     menu:SetSize(menuWidth,top+(scrollable and math.max(28,math.min(visibleRows,count)*28) or count*28)+4)
@@ -112,11 +131,20 @@ local function selector(parent,text,x,y,width,choices,onSelect,searchable)
       local entry=entries[i]; local row=menu.rows[i]
       if not row then row=flatButton(scrollable and menu.content or menu,"",4,-(scrollable and 0 or top)-(i-1)*28,(scrollable and menuWidth-28 or width)-8,function(btn)
         if A.Combat() then return end
+        if btn.entry and btn.entry.header then
+          control.sections[btn.entry.header]=not control.sections[btn.entry.header]
+          menu.keepScroll=menu.scroll and menu.scroll:GetVerticalScroll() or 0; render()
+          if menu.scroll then menu.scroll:UpdateScrollChildRect() end
+          return
+        end
         onSelect(btn.choice); menu:Hide(); B:Options()
       end); menu.rows[i]=row
+        -- Optional tooltip per choice, such as the item a rule would add.
+        row:HookScript("OnEnter",function(btn) if control.showTip and btn.entry and not btn.entry.header then menu.tipRow=btn; control.showTip(btn,btn.entry) end end)
+        row:HookScript("OnLeave",function(btn) if control.showTip and GameTooltip and (not GameTooltip.IsOwned or GameTooltip:IsOwned(btn)) then GameTooltip:Hide() end end)
         local fs=row:GetFontString(); if fs then fs:ClearAllPoints(); fs:SetPoint("LEFT",8,0); fs:SetPoint("RIGHT",-6,0); fs:SetJustifyH("LEFT") end
       end
-      row.choice=entry.key; row:SetText((searchable and entry.source and L(entry.source)..": " or "")..L(entry.name))
+      row.choice=entry.key; row.entry=entry; row:SetText((searchable and not grouped and entry.source and L(entry.source)..": " or "")..L(entry.name))
       B:PreviewChoiceFont(row,B.locale==B.clientLocale and entry.font or nil)
       -- Optional icon per choice; text always left-aligned (styling can re-centre it after SetText).
       if entry.icon and not row.icon then row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(18,18); row.icon:SetPoint("LEFT",6,0) end
@@ -129,18 +157,22 @@ local function selector(parent,text,x,y,width,choices,onSelect,searchable)
       local r,g,b=T.accent[1],T.accent[2],T.accent[3]
       if selected and scrollable and menu.openAtSelection then menu.selectionOffset=math.max(0,(i-1-math.floor(visibleRows/2))*28) end
       if selected then row:SetBackdropColor(r*.16+.04,g*.16+.046,b*.16+.056,1); row:SetBackdropBorderColor(r,g,b,.55)
+      elseif entry.header then row:SetBackdropColor(1,1,1,.06); row:SetBackdropBorderColor(0,0,0,0)
       else row:SetBackdropColor(0,0,0,0); row:SetBackdropBorderColor(0,0,0,0) end
       row:Show()
     end
-    if scrollable then
+    if scrollable and menu.keepScroll then
+      T.ScrollTo(menu.scroll,math.min(menu.keepScroll,menu.scroll.optionsScrollRange),true)
+    elseif scrollable then
       if menu.openAtSelection then menu.openScrollOffset=menu.selectionOffset or 0 end
       T.ScrollTo(menu.scroll,menu.openAtSelection and (menu.selectionOffset or 0) or 0,true)
     end
-    menu.openAtSelection=nil; menu.selectionOffset=nil
+    menu.openAtSelection=nil; menu.selectionOffset=nil; menu.keepScroll=nil
   end
+  menu:HookScript("OnHide",function() if control.showTip and menu.tipRow and GameTooltip and (not GameTooltip.IsOwned or GameTooltip:IsOwned(menu.tipRow)) then GameTooltip:Hide() end; menu.tipRow=nil end)
   if searchable then
     label(menu,L("Search"),8,-10,"GameFontHighlightSmall")
-    menu.search=CreateFrame("EditBox",nil,menu,"InputBoxTemplate"); menu.search:SetSize(256,22); menu.search:SetPoint("TOPLEFT",68,-5); menu.search:SetAutoFocus(false)
+    menu.search=CreateFrame("EditBox",nil,menu,"InputBoxTemplate"); menu.search:SetSize(menuWidth-84,22); menu.search:SetPoint("TOPLEFT",68,-5); menu.search:SetAutoFocus(false)
     menu.search:SetScript("OnTextChanged",function() if not menu.loading then render() end end)
     menu.search:SetScript("OnEscapePressed",function(box) box:ClearFocus(); menu:Hide() end)
   end
@@ -2776,18 +2808,19 @@ function B:Options()
       if index==TAB.Blacklist then B:UpdateBlacklistPage() end
       if index==TAB.Cleanse then B:UpdateCleansePage() end
       if index==TAB.Supplies then B:UpdateSupplyOptions() end
+      if index==TAB.Situational then B:UpdatePlacePage() end
       if B.itemPicker and index~=TAB.Consumables then B.itemPicker:Hide() end
     end
     f.selectTab=setTab
     f.navBackground=f.sidebarFill
-    local navIcons={"Buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Helpers","Profiles","Diagnostics","PatchNotes","Blacklist","Cleanse","Supplies"}
+    local navIcons={"Buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Helpers","Profiles","Diagnostics","PatchNotes","Blacklist","Cleanse","Supplies","Situational"}
     f.navIcons=navIcons
     -- Sidebar order: pages you switch on (with a status light) first, then settings-only pages.
     -- Cleanse (14) follows My buffs and is left out for classes that cannot remove anything.
     -- 1.32: three labelled groups instead of one long list. Buffing pages first, then items, then settings.
     -- Cleanse is left out for classes that cannot remove anything; the rest of its group closes up.
     local sections={
-      {title="Buffing",tabs={TAB.Buffs,TAB.Groups,TAB.Target,TAB.Nearby,TAB.Cleanse}},
+      {title="Buffing",tabs={TAB.Buffs,TAB.Groups,TAB.Target,TAB.Nearby,TAB.Cleanse,TAB.Situational}},
       {title="Items",tabs={TAB.Consumables,TAB.Weapons,TAB.Supplies,TAB.Camping}},
       {title="Settings",tabs={TAB.Helpers,TAB.Appearance,TAB.Blacklist,TAB.Profiles,TAB.Diagnostics,TAB.PatchNotes}},
     }
@@ -2916,7 +2949,6 @@ function B:Options()
     f.weaponModeHint=label(weapons,"",18,-530,"GameFontDisableSmall",660)
     -- Width stops short of the Retry reminders button to its right.
     f.weaponStatus=label(weapons,"",18,-550,"GameFontHighlightSmall",500)
-    f.weaponUnavailable=label(weapons,"Class imbues are available to Rogues, Shamans and Mages.",18,-72,"GameFontDisableSmall",660)
     self:BuildContextControls(weaponsPage,"weapons",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check,selector=selector})
     local timingLabel=buffs:CreateFontString(nil,"OVERLAY","GameFontNormal")
     timingLabel:SetPoint("BOTTOMLEFT",28,88); timingLabel:SetText(L("Default refresh timings")); f.timingLabel=timingLabel
@@ -3106,7 +3138,6 @@ function B:Options()
     label(nearby,"Show all nearby players",24,-406,"GameFontNormal")
     label(nearby,"The all-players view keeps observed strangers listed after buffing. Group members appear only while an eligible group buff is queued.",24,-434,"GameFontHighlightSmall",660)
     label(nearby,"Five visible rows keep the window compact. Scroll over Nearby to browse players; use your buff binding after moving the pointer away.",18,-510,"GameFontHighlightSmall",660)
-    label(nearby,"Shift-left-click the minimap icon to toggle the window. Drag its header when unlocked. The window hides during combat.",18,-562,"GameFontDisableSmall",660)
     f.targetRefreshCard=card(target,12,-72,698,64)
     f.targetRefreshTitle=label(target,"Default target refresh",26,-86,T.fonts.Section); T.SectionTitle(f.targetRefreshTitle)
     -- 1.32: the sentence that used to sit under the title is in the slider's tooltip.
@@ -3173,6 +3204,7 @@ function B:Options()
     -- Supplies has its own sidebar page (1.24.4); its body is built there.
     local supplyPanel=panel(f); f.pages[TAB.Supplies]=supplyPanel
     self:BuildSupplyOptions(supplyPanel)
+    f.pages[TAB.Situational]=panel(f)
     f.selectConsumableView=function() f.consumableBody:Show(); f.supplyBody:Show() end
     f.selectConsumableView()
     label(consume,L("Consumables"),18,-16,"GameFontNormalLarge")
@@ -3270,12 +3302,18 @@ function B:Options()
         y=y-h-(legacy and 4 or 6)
       end
       if f.consumeRetry then f.consumeRetry:ClearAllPoints(); f.consumeRetry:SetPoint("TOPLEFT",550,y-(legacy and 8 or 6)) end
+      if f.placePointer then
+        f.placePointer:ClearAllPoints(); f.placePointer:SetPoint("TOPLEFT",12,y-47); f.placePointerButton:ClearAllPoints(); f.placePointerButton:SetPoint("TOPLEFT",550,y-40)
+      end
       if f.consumePauseStatus then f.consumePauseStatus:ClearAllPoints(); f.consumePauseStatus:SetPoint("TOPLEFT",12,y-(legacy and 15 or 13)) end
     end
 
         f.consumeRetry=button(consume,L("Retry reminders"),550,consumeFooterY-20,154,function() B:RetryConsumableReminders(); B:Options() end)
     addHelp(f.consumeRetry,L("Retry reminders"),L("Restarts item loading and consumable reminders paused after an effect was not detected. It does not bring back dismissed reminders; use Restore reminders on the Conveniences page for those. Changed item effects remain blocked. If reminders stay blocked, run Full check-up on the Diagnostics page."))
     f.consumePauseStatus=label(consume,"",12,consumeFooterY-27,"GameFontHighlightSmall",510)
+    -- Rules for certain places live on Situational; this line only points there and changes no setting.
+    f.placePointer=label(consume,L("Want a potion only in certain places? Set it up in Situational."),12,consumeFooterY-61,"GameFontDisableSmall",520)
+    f.placePointerButton=button(consume,L("Open Situational"),550,consumeFooterY-54,154,function() B:LinkNavigate(function() B:ShowPlaceOptions() end) end)
     f.layoutConsumables()
 
     self:BuildContextControls(consumePage,"consumables",{label=label,flatButton=flatButton,button=button,addHelp=addHelp,check=check,selector=selector})
@@ -4188,7 +4226,6 @@ function B:Options()
   end
 
   local weaponClass=self.WeaponReminderClass and self:WeaponReminderClass()
-  f.weaponUnavailable:Hide()
   f.weaponSectionHeading:SetText(L(weaponClass and "Poisons / class imbues" or "Hands to maintain")); T.SectionTitle(f.weaponSectionHeading)
   -- Classes without imbues choose their hands directly beside the coating rows.
   local function place(control,x,y) control:ClearAllPoints(); control:SetPoint("TOPLEFT",x,y) end
@@ -4279,7 +4316,7 @@ function B:Options()
       local incompatible=choiceKey and B:ItemImbueClass(choice.class) and B:CoatingWeaponMatches(16,choice)~=true
       row:SetText(choice.name..(choiceKey and (incompatible and L(" (incompatible weapon)") or source and (source.count and L(" (in bags: %d)",source.count) or L(" (learned)")) or L(" (unavailable)")) or "")); fitButtonText(row,420); row:Show()
       row.searchCoverageId="weap.main"
-      addHelp(row,choice.name,why or "Select this buff for this hand. Highest available rank is used.")
+      addHelp(row,choice.name,L(why or "Select this buff for this hand. Highest available rank is used.")..(choice.coating and "\n\n"..L("Uses the same slot as oils and sharpening stones. If you also choose one that fits this weapon, BuffTap uses the oil or stone.") or ""))
     end
     pick.menu.child:SetHeight(#choices*28)
   end
@@ -4337,7 +4374,7 @@ function B:Options()
       row:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"}); row:SetBackdropColor(unpack(T.card)); T.Row(row,8)
       row.check=check(row,"",14,-15,function(s)
         local parent=s:GetParent(); local def=parent.def
-        if def and not A.Combat() then B:EditorSettings("buffs").buffs[def.key]=s:GetChecked()==true; B:RequestRefresh("buff toggle",0); if B.UpdateNavStatus then B:UpdateNavStatus() end end
+        if def and not A.Combat() then B:EditorSettings("buffs").buffs[def.key]=s:GetChecked()==true; B:RequestRefresh("buff toggle",0); B:QueuePlaces(.2); if B.UpdateNavStatus then B:UpdateNavStatus() end end
         if parent.applyDim then parent.applyDim(s:GetChecked()==true) end
       end)
       row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(34,34); row.icon:SetPoint("TOPLEFT",46,-10)

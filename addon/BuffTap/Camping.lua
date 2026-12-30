@@ -129,7 +129,7 @@ function B:CampingEntries()
       end
       local known=learned[entry.recipe]
       if count>0 or (skill and skill>=entry.skill and known~=false) then
-        local usable=count>0 and read(C_Item and C_Item.IsUsableItem,entry.item)==true
+        local usable=count>0 and self:ItemUsable(entry.item)==true
         local score=count>0 and (usable and 20000 or 10000)+entry.skill or known and 5000+entry.skill or 1000-entry.skill
         local old=best[entry.family]
         if not old then order[#order+1]=entry.family end
@@ -165,7 +165,7 @@ function B:CampItemReady(entry,cachedState,cachedBag,cachedSlot)
   local state=cachedState or self:CampingState()
   if state.globalUnknown then return nil end
   if entry.family~="sleeping-bag" and (state.campUnknown or state.nearUnknown or (entry.family~="feuer" and not state.near)) then return nil end
-  if read(C_Item and C_Item.IsUsableItem,entry.item)~=true then return nil end
+  if B:ItemUsable(entry.item)~=true then return nil end
   if not C_Item or type(C_Item.GetItemSpell)~="function" then return nil end
   local spellOK,_,spellID=pcall(C_Item.GetItemSpell,entry.item)
   if not spellOK or not A.Number(spellID) or spellID~=entry.use then return nil end

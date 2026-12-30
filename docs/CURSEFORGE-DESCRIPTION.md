@@ -4,10 +4,11 @@
 
 **Never hunt for a missing buff again. Scroll once, you're buffed. Check your raid in one glance.**
 
-BuffTap watches your buffs, your group's buffs, weapon enhancements and consumables, then lines up the exact spell or item you need. Roll the mouse wheel, press your keybind or click the reminder. Every cast still needs your input, so nothing runs on its own.
+BuffTap watches your buffs, your group's buffs, weapon enhancements and consumables, then lines up the exact spell or item you need. Roll the mouse wheel, press your keybind or click the reminder. Every cast and consumable still needs your input.
 
 - **One input to rebuff:** yourself, your target, your party or the whole raid, in your priority order.
 - **Buff your way.** Use the mouse wheel, a keybind, a controller button, or an action-bar macro. Find the binding and macro options under **Customization → Binding & sound**.
+- **Situational reminders you build yourself.** Pick when BuffTap should offer a buff, a potion, or a gear swap, with the freedom of an old-school WeakAura trigger.
 - **Check readiness before the pull.** See missing buffs, low ranks, and consumable gaps at a glance. Open **Details** to see who needs what, or click **Report to party** or **Report to raid** to share it.
 - **Cleanse from the grid:** click a party or raid frame in combat to remove the debuff your class can cure.
 - **Share buffs with strangers:** Nearby shows players around you who could use one of your buffs.
@@ -35,6 +36,14 @@ _Your next buff at a glance, with a compact Nearby window for sharing buffs and 
 ![Party buffing settings with shared controls and per-buff recipient filters.](https://media.forgecdn.net/attachments/2368/455/03-groups-party-png.png)
 
 _Set shared party preferences, then refine who receives each buff._
+
+## 🗺️ Situational reminders you build yourself
+
+Miss making a WeakAura for that one trinket you always forgot? **Situational** lets you combine places and conditions to make a reminder for the way you play. Ask for Fire Protection in Onyxia's Lair, give Fear Ward a reminder of its own there, make a rule for swim gear when you go underwater, or have BuffTap remind you to swap your fishing pole for your weapons.
+
+Open **Situational**, switch it on, and use **Choose a rule to add** or drag an item from your bags. Combine zones, specific spots, dungeons or entire biomes with conditions such as riding, swimming or being in a group. **Add my location** starts where you stand, and **Add an exception** lets you leave a place out.
+
+For each rule, choose the separate Situational icon, use your regular binding with **Use my BuffTap reminder**, or keep it as a simple nudge. Gear rules can swap equipment out of combat and put your usual piece back afterward. Buffs and consumables wait for your input. The whole feature is opt-in. Keep your regular reminders for everyday buffs, and turn on Situational for the exceptions you want to fine-tune.
 
 ## 📋 Group check: ready before the pull
 

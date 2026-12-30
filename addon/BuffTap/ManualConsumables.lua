@@ -67,7 +67,8 @@ local function manualConsumableProjectionInner(self,auras,cache)
   if not self:Preference("consumablesEnabled") then return entries end
   local nextWake
   for _,family in ipairs(self.ConsumableFamilies or {}) do
-    if not family.multi and self:ConsumableMode(family)=="manual" and self:ConsumableFamilyEnabled(family) and not self:CategoryRestingPause("consumables",family) then
+    if not family.multi and self:ConsumableMode(family)=="manual" and self:ConsumableFamilyEnabled(family) and not self:CategoryRestingPause("consumables",family)
+      and not self:PlaceHolds(family) then -- one reminder per effect
       local missing,state,_,_,wake=self:ConsumableFamilyState(family,auras)
       if A.Number(wake) and wake>0 then nextWake=math.min(nextWake or wake,wake) end
       if missing~=false then

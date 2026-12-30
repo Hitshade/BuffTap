@@ -140,9 +140,9 @@ function B:Select()
   if action and not optional then return action,reason end
   local restore,waiting=self:SmartShiftAction()
   if restore then return restore,"SmartShift restore" end
-  -- Keep the self-buff/return sequence ahead of optional reminders even
+  -- Keep the self-buff/return sequence ahead of optional reminders, Situational included, even
   -- when conservative cooldown checks need one more wake before restoration.
-  if optional and waiting=="return form cooldown" then return nil,"waiting to restore previous form" end
+  if waiting=="return form cooldown" then return nil,"waiting to restore previous form" end
   return action,reason
 end
 

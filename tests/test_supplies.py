@@ -172,7 +172,7 @@ assert(BuffTap.db.supplySettings['poison:instant-poison'].minimum==9999 and Buff
 ''')
 test('Supplies view is integrated and preserves all eight main tabs', flask+'''
 BuffTap:ShowSuppliesOptions(); local f=BuffTap.options
-assert(#f.pages==15 and f.activeTab==15 and f.pages[15].shown and f.supplyBody.shown and not f.pages[5].shown)
+assert(#f.pages==16 and f.activeTab==15 and f.pages[15].shown and f.supplyBody.shown and not f.pages[5].shown)
 assert(f.supplyRows[1].shown and not f.supplyRows[2].shown and f.supplyRows[1].icon.texture==12345)
 f.selectTab(5); assert(f.pages[5].shown and f.consumableBody.shown and not f.pages[15].shown)
 ''')

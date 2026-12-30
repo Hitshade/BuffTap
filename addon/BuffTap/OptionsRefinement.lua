@@ -489,10 +489,10 @@ function B:BuildRefinedOptions(ui,tabs)
   T.Variant(restoreInterface,"danger")
   f.restoreInterface=restoreInterface -- anchor for SettingsFinder "interface.reset" (P2-12)
   -- Keep the sidebar status lights in step with each page switch.
-  for _,control in ipairs({f.friendlyTarget,f.weaponEnable,f.consumablesEnable,f.supplyEnable,f.campingEnable,f.nearbyEnable,f.groupEnable,f.blessingGroupEnable}) do
+  for _,control in ipairs({f.friendlyTarget,f.weaponEnable,f.consumablesEnable,f.supplyEnable,f.placeEnable,f.campingEnable,f.nearbyEnable,f.groupEnable,f.blessingGroupEnable}) do
     if control then control:HookScript("OnClick",function() B:UpdateNavStatus() end) end
   end
-  self:RefineCampingPage(ui,tabs); self:RefineNearbyPage(ui,tabs); self:BuildPatchNotesPage(ui,tabs); self:BuildCleansePage(ui,tabs,headerSwitch,section); self:StandardizeOptionsPages(ui,tabs)
+  self:RefineCampingPage(ui,tabs); self:RefineNearbyPage(ui,tabs); self:BuildPatchNotesPage(ui,tabs); self:BuildCleansePage(ui,tabs,headerSwitch,section); self:BuildPlacePage(ui,tabs,headerSwitch); self:StandardizeOptionsPages(ui,tabs)
   f:HookScript("OnShow",function() B:UpdateOptionsPreviews() end); f:HookScript("OnHide",function() B:StopOptionsPreviews() end)
   self:SetAppearanceView("buff")
 end
@@ -855,8 +855,8 @@ function B:BuildPatchNotesPage(ui,tabs)
 end
 function B:StandardizeOptionsPages(ui,tabs)
   local f=self.options; f.pageHeaders={}
-  local titles={"My buffs","Party & raid buffing","Friendly target buffing","Nearby buffing & players","Consumables","Camping & sleeping bag","Weapon buffs","Customization","Conveniences","Profiles","Diagnostics & performance","Patch notes","Blacklist","Cleanse & revive","Supplies"}
-  local descriptions={"Your class buffs: what to cast, when to refresh, and in what order.","Independent preferences for your five-player party and raid.","Offer selected single-target buffs to the friendly player you target.","Buff players around you, invite someone new, or browse the list.","Maintain your chosen food, flask, elixirs and special buffs.","Separate camp and sleeping-bag reminders, without blocking buffing.","Maintain your preferred weapon buffs with your normal binding.","Make your reminders and interface feel right for you.","Small extras that make playing smoother. Turn on only what you like.","Save, switch and copy named profiles between your characters.","Check what BuffTap is doing and collect information for a report.","A short, plain-language history of recent changes.","Players and guilds that BuffTap never offers buffs or invites to.","Out-of-combat reminders, prepared combat clicks, and resurrection settings.","Track anything you carry and get a warning when you run low."}
+  local titles={"My buffs","Party & raid buffing","Friendly target buffing","Nearby buffing & players","Consumables","Camping & sleeping bag","Weapon buffs","Customization","Conveniences","Profiles","Diagnostics & performance","Patch notes","Blacklist","Cleanse & revive","Supplies","Situational reminders"}
+  local descriptions={"Your class buffs: what to cast, when to refresh, and in what order.","Independent preferences for your five-player party and raid.","Offer selected single-target buffs to the friendly player you target.","Buff players around you, invite someone new, or browse the list.","Maintain your chosen food, flask, elixirs and special buffs.","Separate camp and sleeping-bag reminders, without blocking buffing.","Maintain your preferred weapon buffs with your normal binding.","Make your reminders and interface feel right for you.","Small extras that make playing smoother. Turn on only what you like.","Save, switch and copy named profiles between your characters.","Check what BuffTap is doing and collect information for a report.","A short, plain-language history of recent changes.","Players and guilds that BuffTap never offers buffs or invites to.","Out-of-combat reminders, prepared combat clicks, and resurrection settings.","Track anything you carry and get a warning when you run low.","The right gear or potion for a place, riding or swimming, and your usual gear back afterward."}
   local contextPages={[1]=true,[2]=true,[5]=true,[7]=true}
   for index,page in ipairs(f.pages) do
     local function hideHead(container)
@@ -1024,6 +1024,7 @@ function B:NavStatus(index)
   elseif index==4 then return d.nearbyEnabled==true
   elseif index==5 then return self:Preference("consumablesEnabled")==true
   elseif index==15 then return d.suppliesEnabled==true
+  elseif index==16 then return d.placeEnabled==true
   elseif index==6 then return d.campReminder==true
   elseif index==7 then return self:Preference("weaponReminder")==true end
 end

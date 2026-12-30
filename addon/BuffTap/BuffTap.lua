@@ -242,12 +242,16 @@ function B:BuildButtonVisuals(b)
     end
     local paused=B:ReminderPauseReason()
     if paused=="stealthed" and B:StealthSafeAction(action) then paused=nil end
+    if action and action.source=="place" then paused=B:ActionPauseReason(action) end
     if B.db.showReminder==false or A.Combat() or paused or not action or not action.valid or not GameTooltip then return end
     GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
     if action.source=="smartshift" then
       if GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(action.id) else GameTooltip:SetText(action.name) end
       GameTooltip:AddLine(L("SmartShift: click or use your BuffTap binding to restore your previous form."),0.4,1,0.8,true)
       GameTooltip:AddLine(L("This return is silent and always requires your input."),0.75,0.75,0.75,true)
+    elseif action.source=="place" then
+      GameTooltip:SetText(action.name,1,0.82,0.1)
+      GameTooltip:AddLine(L("Click or use your BuffTap binding to use it."),0.75,0.75,0.75,true)
     elseif action.source=="weapon-reminder" then
       GameTooltip:SetText(action.name,1,0.82,0.1)
       GameTooltip:AddLine(action.targetName,0.4,1,0.8)
@@ -273,6 +277,7 @@ function B:BuildButtonVisuals(b)
       if action.rangeSource then GameTooltip:AddLine(L("Range check: %s",tostring(action.rangeSource)),0.75,0.75,0.75) end
     end
     if action.source=="cleanse" then GameTooltip:AddLine(L("Right-click: never offer to cleanse %s (undo on the Cleanse page).",action.debuffName or "?"),0.8,0.8,0.8,true)
+    elseif action.source=="place" then GameTooltip:AddLine(L(action.place.hands and "Right-click: hide until you fish again." or "Right-click: hide until you leave."),0.8,0.8,0.8,true)
     elseif B:HelperEnabled("helperDismiss") then GameTooltip:AddLine(B:DismissHelpText(),0.8,0.8,0.8,true) end
     if B:HelperEnabled("helperQuick") and action.source=="consumable" then B:ShowQuickChoices(action) end
     local mute=B:BuffAlertMuteReason(action)
@@ -285,6 +290,7 @@ function B:BuildButtonVisuals(b)
 
   -- Never select a different action during PreClick. The displayed action is the action clicked.
   b:SetScript("PreClick",function(_,button,down)
+    b.placePress=nil; B.placeClick=nil
     if button and button~="LeftButton" then return end
     local upAction=B.action and (B.action.source=="consumable" or b:GetAttribute("useOnKeyDown")==false)
     if down==false and b.leftPressed and not upAction then b.leftPressed=nil; return end
@@ -300,6 +306,10 @@ function B:BuildButtonVisuals(b)
       B:Commit(nil,'Nearby waiting for cooldown'); B:RequestRefresh('nearby cooldown click',0); return
     end
     if B:HelperSuppressed(action) then B:Commit(nil,"dismissed"); return end
+    if action.source=="place" then
+      if not B:ValidatePlaceQueue(action) then B:Commit(nil,"situational rule changed"); B:QueuePlaces(.05); B:RequestRefresh("situational",.1) end
+      return
+    end
     if action.source=="smartshift" then
       if not B:ValidateSmartShift(action,true) then B:ClearSmartShift("restore changed before click"); B:Commit(nil,"SmartShift changed") end
       return
@@ -379,7 +389,9 @@ function B:BuildButtonVisuals(b)
     if ok and not A.Combat() and down~=false then B:BeginHelperAttempt(B.action) end
   end)
   b:SetScript("PostClick",function(_,button,down)
+    B:ClosePlaceClick()
     if not A.Combat() and button=="RightButton" and not down and B.action and B.action.source=="cleanse" then B:SetCleanseNever(B.action.debuffName,true,B.action.debuffIcon); B:Commit(nil,"never cleanse"); return end
+    if not A.Combat() and button=="RightButton" and not down and B.action and B.action.source=="place" then B:HidePlaceAction(B.action.place); return end
     if not A.Combat() and button=="RightButton" and not down and B:HelperEnabled("helperDismiss") then B:DismissHelper(B.action); return end
     if A.Combat() or (button and button~="LeftButton") then return end
     local upAction=B.action and (B.action.source=="consumable" or b:GetAttribute("useOnKeyDown")==false)
@@ -387,6 +399,7 @@ function B:BuildButtonVisuals(b)
     b.leftPostHandled=(down==true) or nil
     local action=B.action
     local paused=B:ActionPauseReason(action); if paused then B:Commit(nil,paused); return end
+    if action and action.source=="place" then B:RunPlaceQueue(action,down); return end
     if action then
       if action.source=="weapon-reminder" then B:AfterWeaponClick(action,down)
       elseif action.source=="readiness" then B:AfterReadinessClick(action,down)
@@ -459,6 +472,7 @@ function B:Commit(action,reason)
     elseif action.nearby and action.secureType=="macro" then
       secureMatches=b:GetAttribute("type1")=="macro" and b:GetAttribute("macrotext")==action.macroText
         and b:GetAttribute("spell")==nil and b:GetAttribute("unit")==nil
+    elseif action.source=="place" then secureMatches=self:PlacePayloadMatches(action)
     elseif action.source=="readiness" and action.secureType=="item" then
       secureMatches=b:GetAttribute("type1")=="item" and b:GetAttribute("item")==action.itemToken and b:GetAttribute("unit")==action.target
     elseif action.source=="consumable" or (action.source=="weapon-reminder" and action.secureType=="item") then
@@ -472,6 +486,7 @@ function B:Commit(action,reason)
     self.action=action; self.reason=reason
     if self.UpdatePetFeedClick then self:UpdatePetFeedClick(action) end
     self:UpdateOverlay(); self:UpdatePulse()
+    if action.source=="place" and self.placeSoundOwed then self:PlaceQueueSound() end
     return
   end
 
@@ -529,6 +544,8 @@ function B:Commit(action,reason)
     if b:GetAttribute("macrotext")~=action.macroText or b:GetAttribute("type1")~="macro" then
       b:SetAttribute("type1",nil); b:SetAttribute("macrotext",nil); self.reason="nearby macro verification failed"; return
     end
+  elseif action.source=="place" then
+    if not self:ArmPlaceQueue(action) then self.reason="situational action verification failed"; return end
   elseif action.source=="readiness" and action.secureType=="item" then
     -- Item used on an explicit unit (Soulstone). Never relies on the current target.
     b:SetAttribute("item",action.itemToken)
@@ -570,6 +587,7 @@ function B:Commit(action,reason)
   self.action=action
   b:Show()
   self:UpdateOverlay(); self:UpdatePulse()
+  if action.source=="place" then self:PlaceQueueSound(); return end -- one sound per run, also when it has to wait
   if self:ActionAlertEnabled(action) and self:BuffAlertAllowed(action) and action.source~="smartshift" and not action.nearby and self:BuffQueueSoundAllowed(action) and (not self.ReminderSoundAllowed or self:ReminderSoundAllowed(action)) and (not previous or previous.key~=action.key or previous.target~=action.target)
     and GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) then
     if self:PlayAlert("reminder") then self.lastSound=GetTime() end
@@ -1089,6 +1107,8 @@ end
 local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   if event=="ADDON_LOADED" then if arg==ADDON then B:InitDB() end; if B.SyncEditMode then B:SyncEditMode() end; return end
   if not B.db then return end
+  if event=="UNIT_SPELLCAST_SENT" then B:PlaceSent(spellID,extraSpellID)
+  elseif event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then B.placeBorderAt=GetTime() end
   B:BGSelfRecoveryEvent(event,arg,event=="UNIT_SPELLCAST_SENT" and spellID or castGUID,event=="UNIT_SPELLCAST_SENT" and extraSpellID or spellID)
   B:ObserveNearbyBlessingCast(event,arg,event=="UNIT_SPELLCAST_SENT" and spellID or castGUID,event=="UNIT_SPELLCAST_SENT" and extraSpellID or spellID)
   if event=="PLAYER_DEAD" or event=="PLAYER_ALIVE" or event=="PLAYER_UNGHOST" then
@@ -1250,6 +1270,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   if castEvents[event] and arg~="player" then return end
   if event=="UNIT_SPELLCAST_SUCCEEDED" then B:ConfirmBGSelfCast(arg,spellID,castGUID); B:BuffCastSucceeded(arg,spellID,castGUID) end
   if event=="UNIT_SPELLCAST_SUCCEEDED" and B.ObserveConsumableUse then B:ObserveConsumableUse(spellID) end
+  if event=="UNIT_SPELLCAST_SUCCEEDED" then B:PlaceCast(castGUID) end
 
   if event=="PLAYER_REGEN_DISABLED" then
     if B.button then B.button.leftPressed=nil; B.button.leftPostHandled=nil end
@@ -1358,6 +1379,9 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="setup" then B:ShowOnboarding(true); return
   elseif cmd=="helpers" then B:HelperOptions(); return
   elseif cmd=="supplies" then B:ShowSuppliesOptions(); return
+  elseif cmd=="new" then B:ShowPlaceIntro(true); return
+  elseif cmd=="situational" then B:ShowPlaceOptions(); return
+  elseif cmd=="gear" then B:RestoreUsualGear(); return
   elseif cmd=="supplycheck" then B:ReportSupplies(); return
   elseif cmd=="restore" then B:RestoreHelpers(); return
   elseif cmd=="checkup" then B:ShowReport("checkup"); return
@@ -1376,7 +1400,7 @@ SlashCmdList.BUFFTAP=function(text)
     -- Destructive: requires an explicit confirmation word, like the button in the settings window.
     if arg~="confirm" then say("This erases this character's BuffTap settings. Type /bt reset confirm to continue."); return end
     B:ResetEverything(); if B.options then B.options:Hide() end
-  elseif cmd=="toggle" then B.db.enabled=not B.db.enabled
+  elseif cmd=="toggle" then B.db.enabled=not B.db.enabled; B:SyncPlaces()
   elseif cmd=="refresh" then B.bookDirty=true
   elseif cmd=="enable" or cmd=="disable" then
     local found=false

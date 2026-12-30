@@ -2,6 +2,18 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.36.0",title="Situational reminders for the rules you make",items={
+  "Remember building your own WeakAuras triggers? Situational brings that idea to BuffTap. Tell it when you want a buff, an item, or a change of gear.",
+  "You don't need it for everyday buffing. My buffs, Consumables and Weapons are still the simplest way to stay covered. Use Situational when you want to fine-tune.",
+  "Open Situational and turn it on. Start with Choose a rule to add, or drag a piece of gear or a usable item from your bags onto the page.",
+  "Use Add my location to start where you stand, or pick places from the list. Add an exception to skip a place. You can also limit a rule to riding, swimming, being on foot, or playing with a group.",
+  "Try a Fire Protection Potion reminder just for Onyxia's Lair, or a Carrot on a Stick rule for riding. Many ready-made rules already have places filled in, and you can change them. Copy a rule to use the same item in a different situation, or copy rules from your other characters.",
+  "Choose a separate clickable reminder, Use my BuffTap reminder for your usual binding, or Remind only. Gear can also swap automatically out of combat. Spells and consumables still need your input.",
+  "For gear, decide whether to put your usual item back, get a reminder, or leave the new piece on. Use /bt gear to request your usual gear back.",
+  "Add Weapons after fishing while wearing your usual gear. Choose how long BuffTap waits after your last fishing cast before offering to put your weapons back.",
+  "Gift of Arthas can now be offered to characters without mana. Thanks to rowdy82 for finding the issue.",
+  "Rogues: Sebacious, Numbing, Atrophic and Occult Poison share a weapon slot with oils and sharpening stones. If you choose both for one hand, BuffTap gives a compatible oil or stone priority.",
+  "Searching for a setting by its full Korean name works again."}},
  {version="1.35.1",title="Class reagents and pet feeding fixes",items={
   "Turn on Track class reagents on the Supplies page for low-stock warnings on Arcane Powder, candles, Ankhs, Flash Powder and other reagents your spells use. It starts off and only warns while supply warnings are on.",
   "Have the Reagent Economy perk? Reagents it covers show Not needed and never warn.",
@@ -44,9 +56,6 @@ B.PatchNotes={
   "To put BuffTap on your action bar, choose Create action-bar macro under Quick access. Open /macro and drag the macro from General Macros to your bar. It follows your main buff queue, including consumables set to Keybind.",
   "If you want a second action-bar slot just for Nearby, choose Create Nearby macro. This separates Nearby from the main queue. Turn off Separate Nearby slot to put Nearby back on your main binding if you have no Nearby key.",
   "Thanks, Trickerie, for asking for a BuffTap macro for the Gamepad UI!"}},
- {version="1.34.8",title="Rumsey Rum and Utility categories",items={
-  "Find Rumsey Rum Light, Dark, and Black Label under Consumables > Utility > Choose > Alcohol. Thanks, Drakamas, for the suggestion!",
-  "Expand the new Utility categories to browse. Choose one Alcohol buff and one Blasted Lands buff per setup."}},
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

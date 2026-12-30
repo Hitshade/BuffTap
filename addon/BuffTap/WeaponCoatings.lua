@@ -70,10 +70,11 @@ B.WeaponChoices={
   {key="crippling-poison",class="ROGUE",name="Crippling Poison",ranks={11202,3408},enchants={603,22},items={{3776,11202},{3775,3408}}},
   {key="mind-poison",class="ROGUE",name="Mind-numbing Poison",ranks={11399,8693,5761},enchants={35,23,643},items={{9186,11399},{6951,8693},{5237,5761}}},
   {key="wound-poison",class="ROGUE",name="Wound Poison",ranks={13227,13226,13225,13219},enchants={704,705,706,703},items={{10922,13227},{10921,13226},{10920,13225},{10918,13219}}},
-  {key="atrophic-poison",class="ROGUE",name="Atrophic Poison",ranks={439465},enchants={7256},items={{217347,439465}}},
-  {key="numbing-poison",class="ROGUE",name="Numbing Poison",ranks={439464},enchants={7255},items={{217346,439464}}},
-  {key="sebacious-poison",class="ROGUE",name="Sebacious Poison",ranks={439462},enchants={7254},items={{217345,439462}}},
-  {key="occult-poison",class="ROGUE",name="Occult Poison",ranks={1214171,458821},enchants={7651,7542},items={{234444,1214171},{226374,458821}}},
+  -- These four go where oils and stones go (spell effect 54). The poisons above are imbues (effect 360).
+  {key="atrophic-poison",class="ROGUE",coating=true,name="Atrophic Poison",ranks={439465},enchants={7256},items={{217347,439465}}},
+  {key="numbing-poison",class="ROGUE",coating=true,name="Numbing Poison",ranks={439464},enchants={7255},items={{217346,439464}}},
+  {key="sebacious-poison",class="ROGUE",coating=true,name="Sebacious Poison",ranks={439462},enchants={7254},items={{217345,439462}}},
+  {key="occult-poison",class="ROGUE",coating=true,name="Occult Poison",ranks={1214171,458821},enchants={7651,7542},items={{234444,1214171},{226374,458821}}},
 }
 
 -- Verified Mage scrolls: research/mage-and-coating-review-1.7.0/mage-scroll-candidates.json.
@@ -113,7 +114,8 @@ function B:ItemImbueClass(class) return class~=nil and itemImbueClasses[class]==
 
 -- Read all weapon-enchant categories. Inventory slots (16/17) are NOT the
 -- WeaponSlot enum values (0/1). Permanent enchants never satisfy a reminder.
-local function modernEnchant(slot)
+-- imbueOnly leaves out poisons that go where oils and stones go; they say nothing about the imbue.
+local function modernEnchant(slot,imbueOnly)
   if not (C_Item and type(C_Item.GetWeaponEnchantInfo)=="function") then return nil end
   local enums=Enum and Enum.WeaponSlot
   local weaponSlot=enums and (slot==16 and enums.MainHand or enums.OffHand)
@@ -136,23 +138,25 @@ local function modernEnchant(slot)
         return {known=false,reason="weapon enchant identity or timer unreadable"}
       end
       if info.timeLeft>0 then
-        local key
+        local key,skip
         for _,choice in ipairs(B.WeaponChoices) do
           if choice.class==class then
-            for _,id in ipairs(choice.enchants) do if id==info.enchantID then key=choice.key; break end end
+            for _,id in ipairs(choice.enchants) do if id==info.enchantID then key=choice.key; skip=imbueOnly and choice.coating; break end end
           end
           if key then break end
         end
         -- Rogue oils/stones are a different family; unknown temporary effects
         -- are retained conservatively, while recognized poisons are actionable.
-        if class=="SHAMAN" or itemImbueClasses[class] or key then
+        if skip then -- known, and in the other slot
+        elseif class=="SHAMAN" or itemImbueClasses[class] or key then
           if (class=="SHAMAN" or itemImbueClasses[class]) and not key then state.unknownImbue=true end
           local entry={key=key,id=info.enchantID,remaining=info.timeLeft/1000}
           state.entries[#state.entries+1]=entry
           state.hasEnchant=true; state.enchantID=entry.id
           state.remaining=state.remaining and math.min(state.remaining,entry.remaining) or entry.remaining
         elseif class=="ROGUE" then
-          local recognized=false
+          -- Consecrated Sharpening Stone and Blessed Wizard Oil are only offered on the Situational page.
+          local recognized=info.enchantID==2684 or info.enchantID==2685
           for _,coating in ipairs(B.CoatingChoices or {}) do
             for _,id in ipairs(coating.enchants) do if id==info.enchantID then recognized=true; break end end
           end
@@ -194,10 +198,10 @@ function B:WeaponReminderAvailable()
   return false
 end
 
-function B:WeaponCoatingState(slot)
+function B:WeaponCoatingState(slot,imbueOnly)
   local isWeapon,why=equippedWeapon(slot)
   if isWeapon~=true then return {known=isWeapon==false,weapon=false,reason=why} end
-  local enchant=modernEnchant(slot)
+  local enchant=modernEnchant(slot,imbueOnly)
   local err
   if not enchant then enchant,err=paperDollEnchant(slot) end
   if not enchant then return {known=false,weapon=true,reason=err} end
@@ -219,7 +223,7 @@ local function selectManualReminder(self)
   local enabled={main=self:Preference("weaponMainHand")~=false,off=class=="ROGUE" and self:Preference("weaponOffHand")~=false}
   local unreadableReason
   for _,hand in ipairs(HANDS) do
-    if enabled[hand.key] then
+    if enabled[hand.key] and not (hand.slot==16 and self:PlaceOwns("weapon-imbue")) then
       local state=self:WeaponCoatingState(hand.slot)
       if state.known and state.weapon and not state.hasEnchant then
         local poison=class=="ROGUE"
@@ -245,7 +249,7 @@ local function validateManualReminder(self,action)
   if not (action and action.manual and action.source=="weapon-reminder" and action.slot) then return false end
   if not (self.db and self:Preference("weaponReminder") and self:WeaponReminderAvailable()) then return false end
   if action.slot==17 and self:WeaponReminderClass()~="ROGUE" then return false end
-  if action.slot==16 and self:Preference("weaponMainHand")==false then return false end
+  if action.slot==16 and (self:Preference("weaponMainHand")==false or self:PlaceOwns("weapon-imbue")) then return false end
   if action.slot==17 and self:Preference("weaponOffHand")==false then return false end
   local state=self:WeaponCoatingState(action.slot)
   return state.known and state.weapon and not state.hasEnchant
@@ -259,7 +263,8 @@ function B:ImbueReminderSummary(localized)
   for _,hand in ipairs(HANDS) do
     local enabled=hand.key=="main" and self:Preference("weaponMainHand")~=false or hand.key=="off" and self:WeaponReminderClass()=="ROGUE" and self:Preference("weaponOffHand")~=false
     if enabled then
-      local state=self:WeaponCoatingState(hand.slot)
+      local choice=self:Preference("weaponApply") and self:WeaponPreference(hand.key)
+      local state=self:WeaponChoiceState(hand,choice or nil)
       local label=say(self,localized,hand.label)
       if state.known and not state.weapon then parts[#parts+1]=say(self,localized,"%s: no weapon",label)
       elseif state.known then parts[#parts+1]=say(self,localized,state.hasEnchant and "%s: coated" or "%s: missing",label)
@@ -332,7 +337,7 @@ function B:WeaponChoiceSource(choice)
     local id=pair[1]
     local count=A.Call(C_Item and C_Item.GetItemCount,id,false,choice.uses==true,false,false)
     if A.Number(count) then carried=carried+math.max(0,count) else unknown=true end
-    local usable=count and A.Number(count) and count>0 and A.Call(C_Item and C_Item.IsUsableItem,id)
+    local usable=count and A.Number(count) and count>0 and B:ItemUsable(id)
     if A.Number(count) and count>0 and usable~=true and usable~=false then unknown=true end
     if A.Number(count) and count>0 and usable==true then
       local spellFn=C_Item and C_Item.GetItemSpell
@@ -386,11 +391,22 @@ function B:WeaponNeed(state,choice)
   return self:Preference("weaponReplace")==true,"different"
 end
 
+-- Reads the slot this choice really uses. Four Rogue poisons share the slot of oils and sharpening stones.
+function B:WeaponChoiceState(hand,choice)
+  if hand.coating or choice and choice.coating then return self:TemporaryCoatingState(hand.slot) end
+  return self:WeaponCoatingState(hand.slot,choice~=nil)
+end
 function B:WeaponActionFor(hand)
   local choice=hand.choice or (hand.coating and self:CoatingPreference(hand.key) or self:WeaponPreference(hand.key))
+  if hand.slot==16 and self:PlaceOwns((hand.coating or choice and choice.coating) and "weapon-coating" or "weapon-imbue") then return nil,"handled by a Situational rule" end
   if hand.coating and not choice then return nil end
   if hand.coating and self:CoatingWeaponMatches(hand.slot,choice)~=true then return nil,"Selected coating does not match this weapon." end
-  local state=hand.coating and self:TemporaryCoatingState(hand.slot) or self:WeaponCoatingState(hand.slot)
+  -- An oil or stone chosen for this hand always comes before a poison that uses the same slot, so the two never take turns.
+  if choice and choice.coating and not hand.coating then
+    local oil=self:CoatingPreference(hand.key)
+    if oil and self:CoatingWeaponMatches(hand.slot,oil)~=false then return nil,"your oil or stone uses the same slot" end
+  end
+  local state=self:WeaponChoiceState(hand,choice)
   local needed,need,remaining=self:WeaponNeed(state,choice)
   if not needed then return nil,state.reason end
   if choice and itemImbueClasses[choice.class] and (hand.slot~=16 or self:CoatingWeaponMatches(hand.slot,choice)~=true) then return nil,(choice.class=="MAGE" and "Mage scroll" or choice.name).." does not match the equipped main-hand weapon." end
@@ -584,6 +600,9 @@ function B:TemporaryCoatingState(slot)
         for _,choice in ipairs(self.CoatingChoices) do
           for _,id in ipairs(choice.enchants) do if id==info.enchantID then key=choice.key; break end end
           if key then break end
+        end
+        for _,choice in ipairs(not key and self.WeaponChoices or {}) do
+          if choice.coating then for _,id in ipairs(choice.enchants) do if id==info.enchantID then key=choice.key end end end
         end
         local remaining=info.timeLeft/1000
         state.entries[#state.entries+1]={key=key,id=info.enchantID,remaining=remaining}

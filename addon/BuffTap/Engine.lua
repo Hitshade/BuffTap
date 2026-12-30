@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.35.1"
+B.version = "1.36.0"
 B.API = {}
 local A = B.API
 
@@ -88,6 +88,18 @@ function A.CarriedBagIDs()
   local list={}; for bag=0,last do list[#list+1]=bag end
   return list
 end
+-- A character without mana (Warrior, Rogue) is told it lacks the mana for these, although using them costs none.
+local NO_MANA_NEEDED={[9088]=true} -- Gift of Arthas
+-- True or false, or nil when the game's answer can't be read.
+function B:ItemUsable(id)
+  local fn=C_Item and C_Item.IsUsableItem
+  if type(fn)~="function" then return nil,"item usability API unavailable" end
+  local ok,usable,noMana=pcall(fn,id)
+  if not ok then return nil,"item usability API failed" end
+  if not A.Public(usable) or type(usable)~="boolean" then return nil,"item usability unreadable" end
+  if usable==false and NO_MANA_NEEDED[id] and A.Public(noMana) and noMana==true and A.Call(UnitPowerMax,"player",0)==0 then return true end
+  return usable
+end
 function A.Combat() return not InCombatLockdown or InCombatLockdown() end
 -- Forever is the "camelot" game type (project 18). Checked by game type, not version text, so it
 -- keeps working after Forever patches past 1.60; the 16xxx interface number is the fallback.
@@ -144,6 +156,8 @@ function B:ApplyGameplayLayers()
   for _,frame in ipairs(self.queueButtons or {}) do self:SetGameplayLayer(frame,"buff") end
   self:SetGameplayLayer(self.campReminderIcon,"camp")
   self:SetGameplayLayer(self.supplyBadge,"supply")
+  self:SetGameplayLayer(self.placeIcon,"place")
+  self:SetGameplayLayer(self.placeUseIcon,"place")
   self:SetGameplayLayer(self.nearbyFrame,"nearby")
 end
 
@@ -173,6 +187,7 @@ function B:InitDB()
     pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
     pickerBagsOnly=true, consumableHideEmpty=false, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={}, consumableAutoTypes={},
     suppliesEnabled=false, supplyHunter=false, supplyShards=false, supplyReagents=false, suppliesChat=false, suppliesSound=false, suppliesReadyCheck=false, supplySettings={},
+    placeEnabled=false, placeRules={}, placeChat=true, placeShowName=false, placeSoundEnabled=false, placeSound="crystalchime",
     weaponReminder=true, weaponMainHand=true, weaponOffHand=true,
     consumablesPauseResting=false, weaponsPauseResting=false, weaponLocation="everywhere", weaponSkipEmpty=false, helperTrackingFollow=true,
     weaponApply=false, weaponReplace=false, weaponChoices={}, weaponCoatings={}, weaponSeconds=60,
@@ -360,6 +375,7 @@ function B:InitDB()
   self:NormalizeRoles()
   self.auraCache=self.auraCache or {}
   if self.InitSupplies then self:InitSupplies() end
+  if self.InitPlaces then self:InitPlaces() end
   if self.NormalizeCamping then self:NormalizeCamping() end
   if self.NormalizeVisualOptions then self:NormalizeVisualOptions() end
   self:NormalizeSituations(); self:NormalizeItemSetups(); self:NormalizeGroupContexts(); self:SyncSituation()
@@ -514,6 +530,10 @@ function B:ActionPauseReason(action)
   -- interval before a scheduled settings refresh revokes the old payload.
   if not self.db or not self.db.enabled then return "disabled" end
   if action and action.nearby and self.NearbyPauseReason then return self:NearbyPauseReason() end
+  if action and action.source=="place" then
+    -- Situational rules bring their own places, and some are only for riding.
+    local base=self:BasePauseReason(); return base~="mounted" and base or nil
+  end
   if action and action.source=="consumable" then
     local base=self:BasePauseReason(); if base then return base end
     if self:Preference("consumablesPauseResting") and A.Call(IsResting)==true then return "resting" end
