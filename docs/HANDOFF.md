@@ -1,14 +1,22 @@
 ## Active Baton
-- **Active owner:** Codex
-- **Next owner:** Codex publishes 1.36.1 and posts the reply, following `_briefs/061-1.36.1-codex-publish.md`.
-- **Base / Target:** uncommitted final 1.36.1 on `0d32b74`. Public release is still 1.36.0, commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6`, tag `v1.36.0`.
-- **Current goal:** publish the prepared 1.36.1 ZIP unchanged (owner request, 2026-12-30). The client still has beta15.
+- **Active owner:** owner
+- **Next owner:** owner. Check CurseForge approval if needed. The reply was posted with the owner's go-ahead while moderation was pending.
+- **Base / Target:** stable 1.36.1 release commit `17809c1af99502085f944ce3867e697bbdbc90a9`, tag `v1.36.1`. GitHub release is live. CurseForge file `10748189` was last observed **Under Review** with automatic publication enabled.
+- **Current goal:** publication submitted, description synced and reply posted. The local client still has beta15.
 - **Latest artifact:** `_releases/BuffTap-1.36.1.zip`, SHA-256 `31eb6da00033078279b365408e531b8d3e7bf20d077db5acc1831d493538535a`.
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
-- **When publishing 1.36.1 (owner request, 2026-12-30):** after the release is live, post another reply to **drewwww7460** on the [CurseForge comments thread](https://www.curseforge.com/wow/addons/bufftap/comments). Say their Nearby question made the owner think more about how target buffing and Nearby buffing connect, and that this led to separate **Target** and **Nearby** choices for each spell, which makes things easier. Mention where to find them (Target page) and thank them. The text is in brief 061 and was shown to the owner on 2026-12-30.
-- **CurseForge description:** `docs/CURSEFORGE-DESCRIPTION.md` is updated for 1.36.1 and is **ahead of the live page** until Codex publishes it. Two paragraphs changed (Situational rule choices, Nearby).
+- **CurseForge description:** the live and repository copies match after normalizing Markdown whitespace and bullet markers.
+
+## 1.36.1 publication (Codex)
+
+- Preflight passed for stable 1.36.1 with 75 Lua files compiled, 181 package files and the locale audit clean. The prepared ZIP passed its SHA-256 and CRC checks and all 181 package files matched the checkout. Reused the existing final-suite result of 5,516 passed and zero failed under mocked Lua 5.1, in `docs/reviews/1.36.1-full-suite.txt`. Rechecked GitHub issues and found none open. The ZIP was published as prepared.
+- Pushed release commit `17809c1af99502085f944ce3867e697bbdbc90a9` and tag `v1.36.1`, with the instructed public no-reply identity. The unrelated `CLAUDE.md` edit stayed outside the commit.
+- Published [GitHub release 504446406](https://github.com/Hitshade/BuffTap/releases/tag/v1.36.1) with asset `973771106`. Downloaded the public asset and verified its digest. Receipt `_releases/receipts/BuffTap-1.36.1-github.json`.
+- Submitted [CurseForge file 10748189](https://www.curseforge.com/wow/addons/bufftap/files/10748189) as a Release for Forever 1.60.1. Automatic publication and Embedded LibDBIcon-1.0 were retained. Dashboard showed **Processing**, then **Under Review**. Receipt `_releases/receipts/BuffTap-1.36.1-curseforge.json`.
+- Verified the complete prior description against `0d32b74` under Markdown normalization. Updated the two prepared paragraphs and verified the complete saved text against `docs/CURSEFORGE-DESCRIPTION.md` after reload. The public description showed both changes and the existing Situational screenshot.
+- Replied as Hitshade to **drewwww7460** in their existing [CurseForge thread](https://www.curseforge.com/wow/addons/bufftap/comments). Their latest message described their Spirit priority workaround, and the approved reply explained the new independent choices. Verified the posted reply in the same thread. The owner authorized posting before the download became available.
 
 ## 1.36.1 stable package (Claude, 2026-12-30)
 
