@@ -1,12 +1,17 @@
 ## Active Baton
-- **Active owner:** owner (live check, publication approval) | **Next owner:** Codex (publication, when the owner asks)
-- **Base / Target:** public `v1.35.1` (`24a6488`), stable candidate `1.36.0`, uncommitted working tree.
-- **Current goal:** publish 1.36.0 with `_briefs/051-1.36.0-publication/BRIEF.md` once the owner approves. Any change to addon or test files means a new full suite and a new ZIP.
-- **Owner rule (2026-12-29):** 1.36.0 is unreleased, so confirmed findings are fixed in it. Do not defer them to a later version.
+- **Active owner:** CurseForge review | **Next owner:** owner (live checks and optional description screenshot)
+- **Base / Target:** 1.36.0 is public on GitHub at release commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6` and tag `v1.36.0`. CurseForge file `10728812` is Under Review with automatic publication enabled.
 - **Latest artifact:** `_releases/BuffTap-1.36.0.zip`, SHA-256 `1d87b12379ca6b9f8a2d0bc3789f816f27cb247ebef231b53f4efa427573bd26`.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
-- **CurseForge description:** `docs/CURSEFORGE-DESCRIPTION.md` has a new Situational section and is ahead of the live page. Update the live page when 1.36.0 is public, then read it back.
-- **Pending reply:** thank rowdy82 on GitHub issue 17 once the fix is public and owner approves.
+- **CurseForge description:** live and repository match after Markdown normalization. The Situational screenshot is in the public gallery. The optional crop is available for a separate owner decision.
+
+## 1.36.0 publication (Codex)
+
+- Committed, tagged and pushed release commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6`. Reused the full-suite candidate ZIP. Verified CRC and all 180 files against the checkout. The existing full Lua 5.1 mock release run recorded 5,411 passed and 0 failed in `docs/reviews/1.36.0-full-suite.txt`. The candidate's live-check caveats still apply.
+- Published [GitHub release 503407607](https://github.com/Hitshade/BuffTap/releases/tag/v1.36.0) with asset `969308492`. Verified the public download's SHA-256 against the candidate. Receipt `_releases/receipts/BuffTap-1.36.0-github.json`.
+- Submitted [CurseForge file 10728812](https://www.curseforge.com/wow/addons/bufftap/files/10728812) as Release for Forever 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Last observed status **Under Review**. Receipt `_releases/receipts/BuffTap-1.36.0-curseforge.json`. The CDN ZIP already matches the build digest. The public file page was still unlisted (404) while the dashboard showed Under Review.
+- Saved the project description from `docs/CURSEFORGE-DESCRIPTION.md`. Reloaded the saved editor and matched the full text, links and images after normalizing CurseForge's Markdown whitespace. Confirmed the public Situational section and [gallery screenshot](https://media.forgecdn.net/attachments/2547/79/situational-png.png).
+- Thanked rowdy82 on [GitHub issue #17](https://github.com/Hitshade/BuffTap/issues/17#issuecomment-8209501979) after the GitHub release became public. Issue status left as reported.
 
 ## 1.36.0 stable candidate (Claude, 2026-12-29)
 
@@ -63,7 +68,7 @@
 
 - **Queued for the next update: December 11 consumables hotfix.** Include the existing 38 local tooltip corrections in ConsumableData.lua. Verify the freshly applied live aura durations of Bloodkelp Elixir of Dodging, Bloodkelp Elixir of Resistance, and Gift of Arthas. Update their tooltip durations only if verified. See the December 11 hotfix follow-up in `docs/archive/handoffs/HANDOFF-1.32.0-to-1.32.11.md`.
 
-- **Future (owner wants it, backburner, needs research first):** Group check "raid requirements" — turn the full party/raid view into its own options window where a leader sets which flasks, elixirs and food count as acceptable (or are required) for the group. Needs research on readable consumable auras per player, sensible presets and how it interacts with the per-player Consumables pages. Not scheduled. (Recorded 2026-12-16.)
+- **Future (owner wants it, backburner, needs research first):** Group check "raid requirements" â€” turn the full party/raid view into its own options window where a leader sets which flasks, elixirs and food count as acceptable (or are required) for the group. Needs research on readable consumable auras per player, sensible presets and how it interacts with the per-player Consumables pages. Not scheduled. (Recorded 2026-12-16.)
 - Auto flask order decision and stale `ForeverDataBuild` label (`71091` vs client `71346`).
 - Watch list: ~800 legacy hard-coded `y` offsets in options code (new rows must use `T.PlaceCentered` and `T.ControlHeight`); profile import re-validation trace; mocked `layout_audit` covers geometry within 30 units, not native FreeType rendering.
 - Active two-spec live behavior, two-Paladin live ownership edge cases, and exhaustive raid roster transitions remain mocked-only unless confirmed in game by the owner.
@@ -71,7 +76,7 @@
 
 ## History & rolling window policy
 
-Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3–5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3â€“5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
 - `docs/archive/handoffs/HANDOFF-1.36.0-beta8-2026-12-29.md`
 - `docs/archive/handoffs/HANDOFF-1.36.0-beta3-2026-12-29.md`
 - `docs/archive/handoffs/HANDOFF-1.35.0-beta1-and-hunter-betas-2026-12-29.md`
