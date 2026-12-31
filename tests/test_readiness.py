@@ -221,6 +221,13 @@ locked=false; event('ITEM_LOCK_CHANGED',5,1); advance(.3); assert(button.attrs.s
 bags[117]=0; refresh()
 assert(not button.attrs.type1 and BuffTap.action.feedClickReason=='Out of stock')
 ''')
+test('The pet food button only takes clicks when its card is in place',local_feed+'''
+local B=BuffTap; B.db.petFeedFood=117; refresh(); local b=B.petFeedButton; assert(b and b:IsShown() and b.attrs.type1=='spell')
+b.EnableMouse=function(s,v) s.mouse=v end; b.mouse=true; B.button.EnableMouse=function(s,v) s.mouse=v end
+B.db.cardMotion='full'; B:SetReminderStyle('cards'); local _,moves=B:CardsState(); assert(#moves>0 and b.mouse==false and B.button.mouse==false)
+B.db.cardMotion='off'; B:SyncCards(); assert(#moves==0 and b.mouse==true)
+B:SetReminderStyle('icons'); assert(b.mouse==true)
+''')
 auto_feed=local_feed+'''
 local level=60
 local foods={[0]={117,3771,4599,8952,8957,8953},[6]={8952}}

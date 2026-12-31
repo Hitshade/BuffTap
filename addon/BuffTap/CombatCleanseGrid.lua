@@ -12,7 +12,22 @@ local function rgb(v,fallback)
   return {number(v[1],fallback[1],0,1),number(v[2],fallback[2],0,1),number(v[3],fallback[3],0,1)}
 end
 
-function B:CombatGridSettings()
+-- Frames that were never placed start beside your self-cleanse icon, clear of the card stack.
+local function beside(self,g)
+  local own=self:CombatSelfSettings(true); local half=UIParent:GetWidth(); half=A.Number(half) and half>0 and half/2 or 10000
+  local ox=math.max(own.size/2-half,math.min(half-own.size/2,own.x))
+  local left,right=ox-own.size/2,ox+own.size/2
+  if self:CardsOn() then
+    local cx,cy=self:CardPosition(); local w=self:CardFootprint(); cx=math.max(w/2-half,math.min(half-w/2,cx))
+    if math.abs(ox-cx)<w/2+own.size/2 and math.abs(own.y-cy)<200 then left,right=math.min(left,cx-w/2),math.max(right,cx+w/2) end
+  end
+  -- To the right, or to the left when the right side has no room for all 40.
+  local layout=self:CombatGridLayout(40,g); local wide=layout.width; local x=right+12
+  if x+wide>half and left-12-wide>=-half then x=left-12-wide end
+  g.x,g.y=x-layout.minX,own.y+own.size/2-layout.maxY
+end
+-- fresh: work out the starting place even if the frames are in use.
+function B:CombatGridSettings(fresh)
   local d=self.db or {}; local raw=type(d.combatGrid)=="table" and d.combatGrid or {}
   local g={size=math.floor(number(raw.size,20,18,64)),gap=math.floor(number(raw.gap,3,0,12)),
     columns=math.floor(number(raw.columns,5,1,10)),groupGap=math.floor(number(raw.groupGap,6,0,16)),
@@ -21,6 +36,10 @@ function B:CombatGridSettings()
     classColors=raw.classColors==true,follow=raw.follow==true,x=number(raw.x,240,-10000,10000),y=number(raw.y,-140,-10000,10000),colors={}}
   if g.direction~="right-down" and g.direction~="down-right" and g.direction~="left-down" and g.direction~="right-up" then g.direction="right-down" end
   for _,kind in ipairs(KINDS) do g.colors[kind]=rgb(type(raw.colors)=="table" and raw.colors[kind],self.CleanseColors[kind]) end
+  -- Every setup from before this default keeps the place its frames have always had, because "off" does not
+  -- say whether they were ever used. Only a new setup carries the fresh mark and starts beside the icon.
+  g.placed=A.Number(raw.x) and A.Number(raw.y)
+  if not g.placed and not g.follow and (fresh or raw.fresh==true and d.combatCleanseGroup~=true and not A.Number(raw.x) and not A.Number(raw.y)) and self.db then beside(self,g) end
   if g.follow then g.x=(d.x or 0)-g.size/2; g.y=(d.y or 0)+g.size/2 end
   return g
 end
@@ -95,7 +114,7 @@ end
 
 function B:ScheduleCombatGridSync()
   self.combatGridSyncPending=true
-  self:StartTimer("combat-grid-setup",.15,function() B.combatGridSyncPending=nil; B:SyncCombatGrid() end)
+  self:StartTimer("combat-grid-setup",.15,function() B.combatGridSyncPending=nil; B:SyncCombatGrid(); B:SyncCombatCleanse() end)
 end
 
 function B:SyncCombatGrid()
@@ -106,7 +125,7 @@ function B:SyncCombatGrid()
   local g=self:CombatGridSettings(); local plan=self:CombatCleansePlan()
   if #plan==0 then retire(self); self.combatGridError=L("No learned cleanse spell for the selected types."); return end
   local sig=signature(g,plan)
-  local key={sig,self:GameplayStrata("buff"),tostring(self.combatGridRosterRevision or 0)}
+  local key={sig,self:GameplayStrata("cleanse"),tostring(self.combatGridRosterRevision or 0)}
   for _,name in ipairs({"gap","columns","groupGap","subgroup","direction","idleOpacity","classColors","follow","x","y"}) do key[#key+1]=tostring(g[name]) end
   for _,v in ipairs(g.idleColor) do key[#key+1]=tostring(v) end
   key=table.concat(key,"|")
@@ -151,7 +170,7 @@ function B:SyncCombatGrid()
     end
     self.combatGridFrame=f; self.combatGridSignature=sig; self.combatGridError=nil
   end
-  local f=self.combatGridFrame; place(f,g,layout); f:SetFrameStrata(self:GameplayStrata("buff"))
+  local f=self.combatGridFrame; place(f,g,layout); f:SetFrameStrata(self:GameplayStrata("cleanse"))
   local raid=self:CombatGridRaidPositions(g)
   for _,b in ipairs(f.buttons) do
     local index=b.raidIndex and raid[b.raidIndex] or b.partyIndex
@@ -160,6 +179,20 @@ function B:SyncCombatGrid()
     local c=idleColor(g,b.unitToken); b.idle:SetColorTexture(c[1],c[2],c[3],g.idleOpacity)
   end
   f.layout=layout; f:Show(); self.combatGridLayoutKey=key
+end
+
+-- Switching the frames on or off settles their place, so it never changes by itself later.
+local function settle(self)
+  local g=self:CombatGridSettings()
+  if not g.placed and not g.follow then
+    if type(self.db.combatGrid)~="table" then self.db.combatGrid={} end
+    self.db.combatGrid.x,self.db.combatGrid.y=g.x,g.y
+  end
+end
+function B:SetCombatGroupCleanse(on)
+  if A.Combat() or (self.db.combatCleanseGroup==true)==on then return end
+  settle(self)
+  self.db.combatCleanseGroup=on
 end
 
 function B:SetCombatGridSetting(key,value)
@@ -299,10 +332,11 @@ function B:BuildCleansePage(ui,...)
   section(ui,p,"Combat cleansing",12,-108,692,82)
   controls.enabled=ui.check(p,"Party and raid",250,-137,function(c)
     if A.Combat() then return end
-    B.db.combatCleanseGroup=c:GetChecked()==true; B:SyncCombatGrid(); B:UpdateCombatGridOptions()
+    B:SetCombatGroupCleanse(c:GetChecked()==true); B:SyncCombatGrid(); B:UpdateCombatGridOptions()
   end)
   ui.help(controls.enabled,"Party and raid",L("Prepared click-to-cleanse frames for current party or raid members, including you. Frames remain visible while grouped. No automatic casts or normal binding changes.").."\n\n"..L(B.CombatCleanseSafetyText))
-  ui.label(p,"Main-icon and group warnings are independent. L = left click; R = right click.",28,-165,"GameFontDisableSmall",650)
+  ui.label(p,"Your own and group warnings are independent. L = left click; R = right click.",28,-165,"GameFontDisableSmall",650)
+  p=f.combatSections.grid
   section(ui,p,"Layout",12,-198,410,204)
   local function slider(key,title,y,low,high,unit)
     controls[key.."Label"]=ui.label(p,title,28,y,"GameFontHighlightSmall",116)
@@ -343,13 +377,14 @@ function B:BuildCleansePage(ui,...)
   controls.status=ui.label(p,"Edit Mode shows all 40 at actual size.",452,-612,"GameFontDisableSmall",240)
   section(ui,p,"Position",12,-652,692,68)
   controls.follow=ui.check(p,"Follow my buff icon",28,-683,function(c) B:SetCombatGridSetting("follow",c:GetChecked()==true) end)
+  ui.help(controls.follow,"Follow my buff icon","Keeps the frames at the saved place of your main buff icon. Moving your cards does not move them.")
   controls.move=ui.button(p,"Move frames",378,-681,148,function()
     if A.Combat() then return end
     B:MoveAllFrames("cleanse-combat")
   end)
   controls.reset=B.OptionsTheme.Confirm(ui.button(p,"Reset frames",538,-681,148,function()
     if A.Combat() then return end
-    B.db.combatGrid={}; B:ScheduleCombatGridSync(); B:UpdateCombatGridOptions()
+    B.db.combatGrid={}; local g=B:CombatGridSettings(true); B.db.combatGrid.x,B.db.combatGrid.y=g.x,g.y; B:ScheduleCombatGridSync(); B:UpdateCombatGridOptions()
     if B.editCombatGrid and B.editCombatGrid:IsShown() then B:ShowCombatGridEditPreview() end
   end))
   self:UpdateCombatGridOptions()
@@ -371,6 +406,7 @@ function B:UpdateCombatGridOptions()
     local color=kind=="idle" and g.idleColor or g.colors[kind]; b.swatch:SetColorTexture(color[1],color[2],color[3],1)
     b:SetEnabled(ColorPickerFrame and type(ColorPickerFrame.SetupColorPickerAndShow)=="function" or false)
   end
+  self:UpdateCombatSelfOptions()
   local layout=self:CombatGridLayout(40,g); local f=c.preview
   self:RenderCombatGridPreview(f,g,layout)
   f:SetScale(math.min(1,242/layout.width,340/layout.height)); f:ClearAllPoints(); f:SetPoint("CENTER",f:GetParent(),"CENTER",0,0); f:Show()

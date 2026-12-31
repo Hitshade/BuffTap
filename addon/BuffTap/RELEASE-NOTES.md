@@ -1,3 +1,37 @@
+# BuffTap 1.37.0
+
+## Reminders with a little more flair
+
+By popular demand, BuffTap has a second look. Open **Customization** and use the **Icons | Cards** switch at the top. **Icons** is what you have today and stays the default. **Cards** shows your reminders on cards instead, painted or plain.
+
+The first card is what your BuffTap key does right now. It is large unless you choose small cards only. Small cards show what else is waiting: your next buffs, food, elixirs, flasks and weapon buffs that are due, your camp and low supplies. Cards are clicked just like the icons, and your key works the same. If more is waiting than fits, a **+number** appears. Hover it to see the list. Missing buffs come first, then consumables, camp and supplies.
+
+- **Twelve painted styles:** BuffTap, WoW Classic, WoW Forever and one for each class. **My class** follows the character you are playing.
+- **Minimal:** a plain style that matches the BuffTap settings window, with no artwork. It stays sharp when small, so it can be made smaller, narrower and slimmer than the painted cards. You can also give it any background color, and text and timers adjust so they stay readable.
+- **One place for everything:** cards move together. Small cards can sit above or below and line up left, center or right.
+- **Small cards only:** turn off **Show large card** and every reminder uses a small card. The first one is what your BuffTap key does now, and you can click it.
+- **Your size:** change the size, width, opacity, font, text size and how many small cards to show. Animation can be full, fades only or off. When reminders change very quickly, such as in a busy raid, cards update without animation so you can keep clicking.
+- **Timer:** the first card shows the global cooldown and the time left on a buff that is running out. Choose a sweep on the icon, a thin line that counts down to the left, both or neither.
+- **Nothing is lost:** your icon settings are kept separately and return when you switch back.
+
+People who already use BuffTap see a short introduction once. You can open it again with `/bt new`.
+
+## Good to know
+
+- Cards hide in combat, as the icons do. If you use the combat expiry warning, it appears as a card.
+- A card can be clicked once it has settled into place. While cards are moving, your BuffTap key still works.
+- Small cards for food, elixirs and weapon buffs on your BuffTap key only show what comes later. You use them from the first card when it is their turn. Consumables set to Click stay clickable.
+- Combat self-cleansing stays an icon, whichever look you choose. Nearby, Situational and Group Check keep their own windows.
+- On a very small screen, cards shrink to fit.
+- The card art makes the download larger.
+- If you use icons with the swipe for buffs that are running out, it now clears clockwise like a normal cooldown.
+
+## Your own cleanse icon
+
+The combat self-cleanse icon used to copy your main buff icon. It can now have its own size, opacity, style and place. Open **Cleanse > Combat cleansing** and choose **Icon settings** to see its options and a preview. **Frame settings** next to it has the party and raid frames. Nothing moves until you change something, and **Match my main icon** puts it back. Its border uses the same debuff colors as the party and raid frames. If you use Cards with the combat expiry warning, move the icon so the two don't overlap.
+
+On a new BuffTap profile, the party and raid frames start beside your self-cleanse icon. If you already use BuffTap, their place does not change. To use the new spot, choose **Reset frames** under Frame settings. This also resets their other settings.
+
 # BuffTap 1.36.1
 
 ## See what you can do right now

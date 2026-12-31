@@ -1002,7 +1002,7 @@ function B:UpdatePetFeedClick(action)
   if A.Combat() then return end
   local id=self.db.petFeedFood
   local auto=id==0 and self.db.petFeedAuto==true
-  if not action or action.key~="petFeed" or self.editModeActive or self.db.showReminder==false
+  if not action or action.key~="petFeed" or self.editModeActive or not self:ReminderShown()
     or not A.Number(id) or (id<=0 and not auto) then
     self:ClearPetFeedClick(); return
   end

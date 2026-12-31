@@ -184,3 +184,38 @@ nativeDisplay('Disease'); f.scripts.PostClick(f,'RightButton',false)
 assert(B.combatCleanseInputCount==2 and B.combatCleanseLastInput=='RightButton')
 assert(nativeWrites==writes and not nativeSlots.BUFFTAP_SELF_Disease.button.mouse)
 """)
+
+test('Self cleanse icon keeps its own size, place, look and debuff colors in either reminder style',NATIVE+"""
+B.db.x=10; B.db.y=20; B.db.size=64; B.db.combatGrid={colors={Magic={1,0,1}}}; prepare('PRIEST',{988,552}); local f=B.combatCleanseFrame; assert(f.width==64 and f.testPoint[4]==10)
+assert(B:SetCombatSelfSetting('size',40) and f.width==40 and f.testPoint[4]==10,'place still follows'); B:SetCombatSelfSetting('opacity',.5); B:SetCombatSelfSetting('style','classic'); B.db.combatSelf.x=300; B:SetCombatSelfSetting('y',-50)
+B.db.x=99; B.db.size=80; B.db.opacity=1; B.db.iconStyle='modern'; B:Refresh(); assert(B.combatCleanseFrame==f and f.width==40 and f.testAlpha==.5 and f.testPoint[4]==300 and f.testPoint[5]==-50)
+local b=nativeSlots.BUFFTAP_SELF_Magic.button; assert(b.buffTapIconStyle=='classic' and b.nativeBorder.customDispelColorMap.Magic.g==0 and b.nativeBorder.customDispelColorMap.Magic.r==1)
+B:SetReminderStyle('cards'); assert(B.combatCleanseFrame==f and f.width==40 and f.testPoint[4]==300 and f.testAlpha==.5,'Cards leave it alone'); B:SetReminderStyle('icons')
+B:SetCombatGridSetting('colors',{Magic={0,1,0}}); advance(1); assert(b.nativeBorder.customDispelColorMap.Magic.g==1,'a new color reaches the icon without group frames')
+combat=true; local writes=nativeWrites; assert(B:SetCombatSelfSetting('size',90)==false and nativeWrites==writes); combat=false
+B.db.combatSelf={size='x',opacity=9,x=1,style=4}; B:SyncCombatCleanse(); assert(f.width==80 and f.testAlpha==1 and f.testPoint[4]==99)
+""")
+test('Self cleanse icon settings page, mover and cancel',NATIVE+"""
+prepare('PRIEST',{988,552}); B:Options(); local o=B.options; local c=o.combatSelfUI; o.combatSelfButton.scripts.OnClick(o.combatSelfButton); assert(o.combatSelfPane:IsShown())
+B:MoveAllFrames(); assert(not (B.editCombatSelf and B.editCombatSelf:IsShown()),'one handle while it sits on the main icon'); B:FinishMovingFrames()
+c.move.scripts.OnClick(c.move); local m=B.editCombatSelf; assert(m:IsShown() and not B.db.combatSelf.x); m.GetCenter=function() return 700,500 end; UIParent.GetCenter=function() return 500,400 end; m.scripts.OnDragStop(m)
+assert(B.db.combatSelf.x==200 and B.db.combatSelf.y==100 and B.combatCleanseFrame.testPoint[4]==200); B:FinishMovingFrames(true); assert(not B.db.combatSelf.x and not m:IsShown(),'cancel puts it back')
+B:SetCombatSelfSetting('size',30); B:PreviewCombatCleanse(); assert(B.combatCleansePreview.width==30); B:SetCombatSelfSetting('size',50); assert(B.combatCleansePreview.width==50)
+""")
+test('Icon settings and Frame settings swap the section below, each with a preview',NATIVE+"""
+B.db.combatCleanse=true; prepare('PRIEST',{988,552}); B:Options(); local o=B.options; local s=o.combatSections; o.selectTab(14); B:SetCleanseView('combat')
+local a,b=o.combatSectionButtons.self,o.combatSectionButtons.grid; b.scripts.OnClick(b); assert(s.grid:IsShown() and not s.self:IsShown()); a.scripts.OnClick(a); assert(s.self:IsShown() and not s.grid:IsShown())
+local c=o.combatSelfUI; B:SetCombatSelfSetting('size',30); assert(c.preview.width==30); B:SetCombatSelfSetting('size',90); assert(c.preview.width==90)
+B:SetCombatGridSetting('colors',{Magic={0,1,0}}); assert(c.colorButtons.Magic and s.self:IsShown(),'colors are shared'); B:UpdateCleansePage(); assert(s.self:IsShown(),'an update keeps the page')
+""")
+test('A refused self cleanse move leaves nothing behind',NATIVE+"prepare('PRIEST',{988,552}); B:Options(); B.MoveAllFrames=function() end; local c=B.options.combatSelfUI; c.move.scripts.OnClick(c.move); assert(B.moveCombatSelf==nil)")
+test('Group frames start beside the self icon and existing places never change',NATIVE+"""
+prepare('PRIEST',{988,552}); B.db.x=100; B.db.y=-50; B.db.size=60; B.db.combatSelf=nil
+B.db.combatCleanseGroup=true; B.db.combatGrid={size=24}; local g=B:CombatGridSettings(); assert(g.x==240 and g.y==-140,'in use and never moved'); B:SetCombatGroupCleanse(false); g=B:CombatGridSettings(); assert(g.x==240 and g.y==-140,'also after switching off')
+B.db.combatGrid={x=-300,y=90}; g=B:CombatGridSettings(); assert(g.x==-300 and g.y==90); B:SetCombatGroupCleanse(true); assert(B.db.combatGrid.x==-300)
+B.db.combatCleanseGroup=false; B.db.combatGrid={}; g=B:CombatGridSettings(); assert(g.x==240 and g.y==-140,'an older setup, off'); B.db.combatGrid={x=-300}; assert(B:CombatGridSettings().x==-300,'half a place'); B.db.combatGrid={fresh=true}; g=B:CombatGridSettings(); assert(g.x==142 and g.y==-20,g.x..','..g.y); B:SetCombatGroupCleanse(true); B.db.x=500; g=B:CombatGridSettings(); assert(g.x==142 and g.y==-20,'settled when switched on')
+B.db.combatCleanseGroup=false; B.db.combatGrid={fresh=true,direction='left-down'}; g=B:CombatGridSettings(); assert(g.x+B:CombatGridLayout(40,g).minX==542,'clear of the icon in every direction')
+B.db.combatGrid={fresh=true}; B:SetReminderStyle('cards'); g=B:CombatGridSettings(); assert(g.x>=500+B:CardFootprint()/2,'and of the cards')
+B.db.combatGrid={follow=true}; assert(B:CombatGridSettings().x==500-10)
+B:SetReminderStyle('icons'); UIParent.GetWidth=function() return 1920 end; B.db.combatGrid={fresh=true}; B.db.x=900; g=B:CombatGridSettings(); local l=B:CombatGridLayout(40,g); assert(g.x+l.minX+l.width<=900-30,'no room on the right, so on the left')
+""")

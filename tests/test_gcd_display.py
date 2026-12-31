@@ -28,7 +28,7 @@ cooldown(); local action=B.action
 action.needState='expiring'; action.remaining=20; action.threshold=45; B.db.showSwipe=true
 B:UpdateOverlay(); assert(swipe.testDuration==1.5 and swipe.testReverse==false)
 action.gcdStart=nil; action.gcdDuration=nil; B:UpdateOverlay()
-assert(swipe.shown and swipe.testDuration==45 and swipe.testReverse==true)
+assert(swipe.shown and swipe.testDuration==45 and swipe.testReverse==false)
 """)
 
 test('GCD display: cancelling the action hides the sweep', SETUP+SWIPE+"""

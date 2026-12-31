@@ -4,7 +4,7 @@ local _,B=...
 local A,T=B.API,B.OptionsTheme
 local function L(s,...) return B:Text(s,...) end
 local pages={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies","Situational"}
-local views={buff="Buff reminder",camp="Camping",supply="Supplies",nearby="Nearby window",binding="Binding & sound",interface="Interface",cleansing="Cleansing",combat="Combat cleansing",helpers="Class helpers"}
+local views={buff="Buff reminder",camp="Camping",supply="Supplies",nearby="Nearby window",binding="Binding & sound",interface="Interface",cards="Cards",cleansing="Cleansing",combat="Combat cleansing",helpers="Class helpers"}
 local registry={}
 local helpGroups,helpExclusions
 -- Stable IDs are independent of labels, order and locale. Repeated data rows are section destinations.
@@ -35,7 +35,8 @@ add("cleanse.revive",14,"cleansing","Offer resurrection","reviveEnable","resurre
 add("cleanse.order",14,"cleansing","Cleanse before resurrection","cleanseFirst","order revive cleanse",nil,nil)
 add("cleanse.never",14,"cleansing","Never cleanse","cleanseNeverButton","ignore blacklist debuff dangerous injection","Shared by all characters.",nil)
 add("cleanse.restore",14,"cleansing","Restore built-in entries","cleanseNeverButton","reset dangerous exclusion",nil,nil)
-add("cleanse.self",14,"combat","Yourself (main icon)","combatCleanse","combat cleanse self solo click left right","Prepared self clicks use your main icon's size and position.",nil)
+add("cleanse.self",14,"combat","Yourself","combatCleanse","combat cleanse self solo click left right","Icon settings has its size, opacity, style and place.",nil)
+add("cleanse.selficon",14,"combat","Icon settings","combatSelfButton","combat cleanse self icon size opacity style move position",nil,nil)
 add("cleanse.preview",14,"combat","Self preview","combatCleansePreviewButton","combat cleanse preview",nil,nil)
 add("cleanse.group",14,"combat","Party and raid","combatGridUI.enabled","combat cleanse group grid frames boxes","Prepared group clicks are independent of the main icon. No reminder sounds.",nil)
 add("cleanse.size",14,"combat","Icon size","combatGridUI.size","combat cleanse tiny small boxes grid size",nil,nil)
@@ -238,6 +239,13 @@ add("look.buff.clickIconSize",8,"buff","Click icon size","finderVisual.manualCon
 add("look.buff.text",8,"buff","Text","fontButton","buff reminder font names labels size outline color colour spacing visible position split above below left right side")
 add("look.buff.effect",8,"buff","Effect","effectButton","buff reminder glow pulse color speed")
 add("look.buff.position",8,"buff","Move reminders",nil,"buff reminder move position lock unlock strata top reset")
+add("look.cards.style",8,"cards","Card","cards.cardFrame","cards placards card style frame class minimal plain slim wow classic forever size width height opacity background")
+add("look.cards.color",8,"cards","Background","cards.cardColor","cards minimal background color colour custom tint panel")
+add("look.cards.rows",8,"cards","Small cards","cards.cardRows","cards small next queue align left center right above below large card only small")
+add("look.cards.text",8,"cards","Text","cards.cardFont","cards font text size outline")
+add("look.cards.timer",8,"cards","Timer","cards.cardTimer","cards timer cooldown sweep swipe line countdown global cooldown")
+add("look.cards.position",8,"cards","Move cards",nil,"cards move position animation motion reset")
+add("look.style",8,nil,"Icons or cards","styleSwitch.cards","switch reminder style icons cards placards flair minimal")
 add("look.camp.layout",8,"camp","Layout","finderVisual.campSize","camp reminder size opacity icon style")
 add("look.camp.text",8,"camp","Text","campingTextFont","camp reminder font names labels size outline color colour spacing")
 add("look.camp.effect",8,"camp","Effect","campingEffect","camp reminder glow pulse color speed")
@@ -402,6 +410,7 @@ local nearbyRequirements={["nearby.buff"]="buffs",["nearby.rest"]="actions",["ne
 local groupCapRequirements={["groups.smart"]="pairs",["groups.threshold"]="pairs",["groups.pets"]="pets",["groups.ready"]="maintenance",["groups.role"]="roles",["groups.self"]="roles"}
 local legacyContextCategory={["buffs.context"]="buffs",["buffs.solo"]="buffs",["consumables.context"]="consumables",["consumables.solo"]="consumables",["weapons.context"]="weapons",["weapons.solo"]="weapons",["buffs.reset"]="buffs",["consumables.reset"]="consumables",["weapons.reset"]="weapons"}
 local function applicable(e)
+ if e.tab==8 and e.view and not B:AppearanceViewShown(e.view) then return false end
  local class=A.Class("player")
  if e.tab==14 and not B:CanCleanseAnything() and not B:CanConfigureRevive() then return false end
  if (e.id=="cleanse.revive" or e.id=="cleanse.order") and not B:CanConfigureRevive() then return false end
@@ -682,6 +691,8 @@ function B:OpenSettingsDestination(id)
   f.selectTab(e.tab)
   if e.tab==8 and e.view then self:SetAppearanceView(e.view) end
   if e.tab==14 and e.view then self:SetCleanseView(e.view) end
+  if e.id=="cleanse.selficon" or e.id=="cleanse.preview" then self:SetCombatSection("self")
+  elseif type(e.anchor)=="string" and e.anchor:find("^combatGridUI%.") and e.id~="cleanse.group" then self:SetCombatSection("grid") end
  end)
  f.finderNavigating=nil
  if not ok then self:ClearSettingsBack(); error(err,0) end

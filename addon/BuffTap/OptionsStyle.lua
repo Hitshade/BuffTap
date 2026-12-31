@@ -100,6 +100,10 @@ function B:GameplayFontPath()
   if loc=="ruRU" or CJK_LOCALES[self.clientLocale] then return FONT_DIR.."Regular.ttf" end
   return fallback
 end
+-- The settings window's own font, for the Minimal cards.
+function B:OptionsFontPath()
+  local loc=effectiveCJKLocale(); return loc and CJK_NATIVE_FONT[loc].regular or FONT_DIR.."Medium.ttf"
+end
 -- SetFont with a fallback when the requested face cannot load.
 function B:SetGameplayFont(fs,size,flags)
   if not fs then return end

@@ -449,7 +449,9 @@ function B:WeaponActionFor(hand)
   elseif source and state.unknownImbue then
     why="An unrecognized imbue is active; apply your preference manually."
   end
-  if self.weaponPending and self.weaponPending.untilTime>GetTime() then
+  -- Shown as coming up: the same checks and the same answer, except that the global cooldown is ignored.
+  local upcoming=hand.upcoming==true; if upcoming then action.projected=true end
+  if not upcoming and self.weaponPending and self.weaponPending.untilTime>GetTime() then
     self:ConsiderWake(self.weaponPending.untilTime-GetTime()); return nil,"weapon application settling"
   end
   if source and not why then
@@ -463,7 +465,7 @@ function B:WeaponActionFor(hand)
         local ok,start,duration,enabled=pcall(fn,source.itemID)
         if not ok or not A.Number(start) or not A.Number(duration) or not A.Public(enabled) or (enabled~=true and enabled~=1) then
           action.manual=true; why="Weapon consumable cooldown unavailable."
-        elseif duration>0 and start+duration>GetTime() then self.cooldownBlocked=true; self:ConsiderWake(start+duration-GetTime()+0.03); return nil,"poison cooldown" end
+        elseif duration>(upcoming and self.ProjectedCooldownFloor or 0) and start+duration>GetTime() then self.cooldownBlocked=true; self:ConsiderWake(start+duration-GetTime()+0.03); return nil,"poison cooldown" end
       end
     end
   else action.manual=true end
@@ -640,6 +642,34 @@ function B:SelectWeaponReminder()
   if self.EndItemSetupPass then self:EndItemSetupPass() end
   if not ok then error(action,0) end
   return action,reason
+end
+
+-- Every weapon buff that is due, in the order the reminder offers them. Display only.
+local function upcomingInner(self)
+  local out={}
+  if self:CategoryRestingPause("weapons") or not self:Preference("weaponReminder") then return out end
+  if self.weaponPending and self.weaponPending.untilTime>GetTime() then self:ConsiderWake(self.weaponPending.untilTime-GetTime()+0.03); return out end
+  local function add(action) if action and not (self.HelperSuppressed and self:HelperSuppressed(action)) then out[#out+1]=action end end
+  local class=self:WeaponReminderClass()
+  local function on(hand) return self:Preference(hand.key=="main" and "weaponMainHand" or "weaponOffHand")~=false end
+  if class and self:WeaponReminderAvailable() and not (itemImbueClasses[class] and not self:WeaponPreference("main")) then
+    if not self:Preference("weaponApply") and not itemImbueClasses[class] then add((selectManualReminder(self)))
+    else for _,hand in ipairs(HANDS) do
+      if (hand.key=="main" or class=="ROGUE") and on(hand) then add((self:WeaponActionFor({slot=hand.slot,key=hand.key,label=hand.label,upcoming=true}))) end
+    end end
+  end
+  for _,hand in ipairs(HANDS) do
+    local choice=on(hand) and self:CoatingPreference(hand.key)
+    if choice then add((self:WeaponActionFor({slot=hand.slot,key=hand.key,coating=true,choice=choice,upcoming=true}))) end
+  end
+  return out
+end
+function B:WeaponsUpcoming()
+  if self.BeginItemSetupPass then self:BeginItemSetupPass() end
+  local ok,out=pcall(upcomingInner,self)
+  if self.EndItemSetupPass then self:EndItemSetupPass() end
+  if not ok then error(out,0) end
+  return out
 end
 
 -- Returns the sentinel "disabled" untranslated so callers can test for it.

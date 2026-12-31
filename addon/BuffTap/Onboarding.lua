@@ -402,7 +402,7 @@ function B:OnboardingTilesPage()
   end
   local tiles={
     {"Change binding","The key or mouse action that casts the reminder.",function() B:CaptureBinding() end},
-    {"Reminder look","Icon style, size, glow, labels and countdown.",function() page("buff") end},
+    {"Icons or cards","Keep reminders as simple icons, or show them on detailed cards.",function() page("buff") end},
     {"Sounds","Choose or mute the sound for each kind of alert.",function() page("binding") end},
     {"Set up supplies","Track reagents, ammo or any item and get low-stock warnings.",function() B:FinishOnboarding(); B:ShowSuppliesOptions() end},
     {"How BuffTap works","A short guide to Nearby, groups and shortcuts.",function() B:OnboardingFeaturesPage() end},

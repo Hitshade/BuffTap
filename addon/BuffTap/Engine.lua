@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.36.1"
+B.version = "1.37.0"
 B.API = {}
 local A = B.API
 
@@ -180,7 +180,7 @@ function B:InitDB()
   if type(self.db.showGroupBadge)~="boolean" and type(self.db.showGroupIndicator)=="boolean" then self.db.showGroupBadge=self.db.showGroupIndicator end
   self.db.showRemaining=nil; self.db.showGroupIndicator=nil
   local defaults = {enabled=true, showReminder=true, size=64, manualConsumableSize=22, opacity=1, x=0, y=-180,
-    seconds=45, rebuffVersion=1, sound=false, combatExpiry=false, bgSelfRecovery=false, buffQueue=false, reminderSound="cleanse", alertSoundVersion=0, supplySound="glass", campAlertSound="harp", cleanseSound="bell", socialSound="hello", nearbySocialAlert=false, nearbySocialFriends=true, nearbySocialGuild=true, cleanseEnabled=false, combatCleanse=false, combatCleanseGroup=false, combatGrid={}, cleanseTypes={Magic=true,Curse=true,Poison=true,Disease=true}, cleanseSelf=true, cleanseGroup=true, cleanseTarget=true, cleanseNearby=false, cleansePreferAbolish=true, cleanseBorder=true, reviveEnabled=false, reviveGroup=true, reviveTarget=true, reviveRebirth=false, cleanseFirst=false, smartShift=false, soundChannel="Master", soundInterval=5, glow=true, pulse=false, group=self:DefaultGroupEnabled(), smartGroup=self:HasGroupSpellPairs(),
+    seconds=45, rebuffVersion=1, sound=false, combatExpiry=false, bgSelfRecovery=false, buffQueue=false, reminderSound="cleanse", alertSoundVersion=0, supplySound="glass", campAlertSound="harp", cleanseSound="bell", socialSound="hello", nearbySocialAlert=false, nearbySocialFriends=true, nearbySocialGuild=true, cleanseEnabled=false, combatCleanse=false, combatCleanseGroup=false, combatGrid={fresh=true}, combatSelf={}, cleanseTypes={Magic=true,Curse=true,Poison=true,Disease=true}, cleanseSelf=true, cleanseGroup=true, cleanseTarget=true, cleanseNearby=false, cleansePreferAbolish=true, cleanseBorder=true, reviveEnabled=false, reviveGroup=true, reviveTarget=true, reviveRebirth=false, cleanseFirst=false, smartShift=false, soundChannel="Master", soundInterval=5, glow=true, pulse=false, group=self:DefaultGroupEnabled(), smartGroup=self:HasGroupSpellPairs(),
     nearbyRankUpgrades=false,
     groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={}, righteousFuryDungeonTank=false,
     pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, nearbyBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
@@ -1751,6 +1751,8 @@ function B:ObserveGlobalCooldown()
 end
 
 function B:OnlyGlobalCooldown(action,cd)
+  -- Shown as coming up: a cooldown this short is over before its turn. Every other check still applies.
+  if action and action.projected then return A.Number(cd.startTime) and A.Number(cd.duration) and cd.duration<=(self.ProjectedCooldownFloor or 0) end
   if not action or (action.source~=nil and action.source~="spell" and action.source~="smartshift") then return false end
   if not A.Number(cd.startTime) or not A.Number(cd.duration) or cd.duration<=0 or cd.startTime+cd.duration<=GetTime() then return false end
   local evidence=self.gcdEvidence and self.gcdEvidence[action.id]

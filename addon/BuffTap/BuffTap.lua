@@ -58,14 +58,14 @@ end
 function B:ApplyReminderVisibility()
   local b=self.button
   if not b or A.Combat() then return end
-  local visible=self.db.showReminder~=false and not self.nearbyQuietAction
+  local visible=self:ReminderShown() and not self.nearbyQuietAction
   b:SetAlpha(visible and self.db.opacity or 0)
   b:EnableMouse(visible)
   if not visible and GameTooltip then GameTooltip:Hide() end
 end
 
 function B:UpdatePulse()
-  if self.ApplyIconEffect then self:ApplyIconEffect(self.button,self.action~=nil and self.db.showReminder~=false and not self.nearbyQuietAction) end
+  if self.ApplyIconEffect then self:ApplyIconEffect(self.button,self.action~=nil and self:ReminderShown() and not self.nearbyQuietAction) end
 end
 
 -- One initial reminder can alert; explicit presses keep an ordinary class-buff
@@ -116,7 +116,7 @@ function B:UpdateOverlay()
       if b.swipeKey~=key then b.swipeKey=key; pcall(b.swipe.SetCooldown,b.swipe,action.gcdStart,action.gcdDuration) end
       b.swipe:Show()
     elseif self.db.showSwipe and action.needState=="expiring" and type(action.remaining)=="number" and threshold and threshold>0 and action.remaining<=threshold then
-      if b.swipe.SetReverse then b.swipe:SetReverse(true) end
+      if b.swipe.SetReverse then b.swipe:SetReverse(false) end
       if not action.selectedAt then action.selectedAt=GetTime() end
       local now=action.selectedAt
       local key=tostring(action.key)..":"..tostring(action.targetGUID)..":"..tostring(now)
@@ -202,7 +202,7 @@ function B:BuildButtonVisuals(b)
     b.swipe=swipe; swipe:SetAllPoints(b.icon); swipe:EnableMouse(false)
     if swipe.SetHideCountdownNumbers then swipe:SetHideCountdownNumbers(true) end
     if swipe.SetDrawEdge then swipe:SetDrawEdge(false) end
-    if swipe.SetReverse then swipe:SetReverse(true) end
+    if swipe.SetReverse then swipe:SetReverse(false) end
     swipe:Hide()
   end
   b.glow=b:CreateTexture(nil,"OVERLAY"); b.glow:SetAllPoints()
@@ -235,7 +235,7 @@ function B:BuildButtonVisuals(b)
 
   b:SetScript("OnEnter",function()
     local action=B.action
-    if B.manaWaitVisible and not A.Combat() and B.db.showReminder~=false and not B:ActionPauseReason(nil) and GameTooltip then
+    if B.manaWaitVisible and not A.Combat() and B:ReminderShown() and not B:ActionPauseReason(nil) and GameTooltip then
       GameTooltip:SetOwner(b,"ANCHOR_RIGHT"); GameTooltip:SetText(B.manaWaitTitle,1,.82,0.1)
       GameTooltip:AddLine(L("BuffTap will check again as your power recovers. No spell or item is armed while waiting."),.85,.85,.85,true)
       GameTooltip:Show(); return
@@ -243,7 +243,7 @@ function B:BuildButtonVisuals(b)
     local paused=B:ReminderPauseReason()
     if paused=="stealthed" and B:StealthSafeAction(action) then paused=nil end
     if action and action.source=="place" then paused=B:ActionPauseReason(action) end
-    if B.db.showReminder==false or A.Combat() or paused or not action or not action.valid or not GameTooltip then return end
+    if not B:ReminderShown() or A.Combat() or paused or not action or not action.valid or not GameTooltip then return end
     GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
     if action.source=="smartshift" then
       if GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(action.id) else GameTooltip:SetText(action.name) end
@@ -461,7 +461,7 @@ function B:Commit(action,reason)
   if self.ApplyReminderStyle then self:ApplyReminderStyle(b) end
   local previous=self.action
   if self.quickChoices then self.quickChoices:Hide() end
-  local appearance=table.concat({tostring(self.db.showReminder),tostring(self.nearbyQuietAction),self.db.size,self.db.opacity,self.db.x,self.db.y,tostring(self.db.glow),tostring(self.db.pulse),
+  local appearance=table.concat({tostring(self:ReminderShown()),tostring(self.nearbyQuietAction),self.db.size,self.db.opacity,self.db.x,self.db.y,tostring(self.db.glow),tostring(self.db.pulse),
     tostring(self.db.showBuffName),tostring(self.db.showTargetName),tostring(self.db.showTimer),tostring(self.db.showGroupBadge),table.concat(self.db.keys,",")},"|")
   local secureMatches=false
   if action and previous and action.id==previous.id and action.source==previous.source and action.target==previous.target and action.targetGUID==previous.targetGUID and action.slot==previous.slot and action.icon==previous.icon then
@@ -482,7 +482,7 @@ function B:Commit(action,reason)
     end
   end
   if action and action.source=="weapon-reminder" and not action.manual then secureMatches=secureMatches and b:GetAttribute("target-slot")==action.slot end
-  if secureMatches and self.appearance==appearance and b:GetAttribute("state-safety")=="ready" and (self.db.showReminder==false or b:IsShown()) then
+  if secureMatches and self.appearance==appearance and b:GetAttribute("state-safety")=="ready" and (not self:ReminderShown() or b:IsShown()) then
     self.action=action; self.reason=reason
     if self.UpdatePetFeedClick then self:UpdatePetFeedClick(action) end
     self:UpdateOverlay(); self:UpdatePulse()
@@ -1379,7 +1379,7 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="setup" then B:ShowOnboarding(true); return
   elseif cmd=="helpers" then B:HelperOptions(); return
   elseif cmd=="supplies" then B:ShowSuppliesOptions(); return
-  elseif cmd=="new" then B:ShowPlaceIntro(true); return
+  elseif cmd=="new" then B:ShowCardIntro(true); return
   elseif cmd=="situational" then B:ShowPlaceOptions(); return
   elseif cmd=="gear" then B:RestoreUsualGear(); return
   elseif cmd=="here" and arg:lower()=="test" then B:TogglePlaceWindowSample(); return -- test builds only
@@ -1436,7 +1436,9 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="position" then
     local x,y=arg:match("^([%-%.%d]+)%s+([%-%.%d]+)$")
     if not tonumber(x) or not tonumber(y) then say("Usage: /bt position 0 -180"); return end
-    B.db.x,B.db.y=tonumber(x),tonumber(y); B:InitDB()
+    -- Moves what is on screen: the card stack, or the main icon.
+    if B:CardsOn() then B.db.cardX,B.db.cardY=tonumber(x),tonumber(y) else B.db.x,B.db.y=tonumber(x),tonumber(y) end
+    B:InitDB()
   elseif cmd=="rebuff" then
     local buffKey,value=arg:match("^(%S+)%s+(%d+)$")
     if buffKey then

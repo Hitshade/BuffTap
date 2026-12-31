@@ -1,13 +1,51 @@
 ## Active Baton
-- **Active owner:** owner
-- **Next owner:** owner. Check CurseForge approval if needed. The reply was posted with the owner's go-ahead while moderation was pending.
+- **Active owner:** Claude, publishing 1.37.0 with the owner's approval
+- **Next owner:** none until publication is recorded
 - **Base / Target:** stable 1.36.1 release commit `17809c1af99502085f944ce3867e697bbdbc90a9`, tag `v1.36.1`. GitHub release is live. CurseForge file `10748189` was last observed **Under Review** with automatic publication enabled.
-- **Current goal:** publication submitted, description synced and reply posted. The local client still has beta15.
-- **Latest artifact:** `_releases/BuffTap-1.36.1.zip`, SHA-256 `31eb6da00033078279b365408e531b8d3e7bf20d077db5acc1831d493538535a`.
+- **Current goal:** publish 1.37.0: commit, tag, GitHub release, CurseForge upload. Leave the unrelated CLAUDE.md edit out.
+- **Latest artifact:** `_releases/BuffTap-1.37.0.zip` (unpublished), SHA-256 `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`. Latest published stable: `_releases/BuffTap-1.36.1.zip`.
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
 - **CurseForge description:** the live and repository copies match after normalizing Markdown whitespace and bullet markers.
+
+## 1.37.0 publication (ChatGPT/Codex, 2026-12-30)
+
+- Owner explicitly approved publication. Reused the unbroken mocked Lua 5.1 full suite: 5,617 PASS / 0 FAIL, `docs/reviews/1.37.0-full-suite.txt`. Preflight independently passed 79 compiled Lua files, 2,330 locale keys, zero errors, 10 in-game patch notes. Verified all 258 ZIP files against the build manifest and current checkout, SHA-256 and CRC; 16,289,553 bytes, `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`. No rebuild or reinstall. No final-build live test independently performed.
+- GitHub issues rechecked: zero open; #17 (rowdy82), #15/#16 (mexyn), previously shipped and answered; relevant comments reread. No new issue in scope. Three release notes checked for 1.37.0 and final-suite evidence.
+- Publication blocked at `git add`: `.git/index.lock` permission denied by read-only `.git` sandbox. No index changes, commit, push, tag, GitHub release or CurseForge submission made. Do not publish ZIP before its matching source commit/tag. Leave unrelated `CLAUDE.md` out. Owner approval already recorded; resume after access restored.
+
+## 1.37.0 stable candidate (Claude, 2026-12-30)
+
+- **Source:** beta10 with only the version changed. After the suite, only the Verification text in `CHANGELOG.md` was edited; no Lua, TOC or test file changed (checked by hash).
+- **Tests:** full release suite 5,617 PASS, 0 FAIL in one unbroken run on the final source, mocked Lua 5.1. Log `docs/reviews/1.37.0-full-suite.txt`. Locale audit passed at 2,330 keys.
+- **GitHub issues:** read through the public API. None open, nothing new since the 1.36.1 review. #17 (rowdy82) and #15/#16 (mexyn) were already shipped and answered.
+- **Live evidence:** the owner tried Cards in several betas. beta10 and this build have no confirmed live test.
+- **Package:** `_releases/BuffTap-1.37.0.zip`, 258 files, 16,289,553 bytes, SHA-256 `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`. Receipt `_releases/receipts/BuffTap-1.37.0-build.json`.
+- **Install:** 258 byte-verified files to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. Backup `_releases/betas/installed-before-1.37.0-20261230-221455.zip`, receipt `_releases/receipts/BuffTap-1.37.0-installed.json`. WTF and SavedVariables untouched.
+- **Not done, needs the owner's approval:** commit, push, tag, GitHub release, CurseForge upload, and a Cards section and screenshots for the CurseForge description. New files need `git add` (Cards Lua files, `Media/Cards/`, `tests/test_cards_1370.py`, `tools/build_card_assets.py`, archives; `docs/reviews/1.37.0-full-suite.txt` with `-f`). Leave the unrelated `CLAUDE.md` edit out.
+
+## 1.37.0-beta10 final-review fixes, popup rule (Claude, 2026-12-30)
+
+- **Both beta9 reviews compared** (`_briefs/068-1.37.0-beta9-final-review/`): both say ready for the full release suite. Antigravity no findings. GPT three Low items, all fixed.
+- **Fixed:** GPT-31 a refused import, the same style or the same frame no longer closes the color picker. GPT-32 the hover outline on a chosen Minimal background is solid enough to keep 3:1 after blending. GPT-23 rest: cleanup is protected twice, so the first error is always the one reported.
+- **Antigravity's two failing probes were rechecked:** both are probe mistakes. A new profile does start with default settings (its report says otherwise); the probe expected a click during that profile's default animation.
+- **Owner rule added to `AGENTS.md`:** the new-feature popup is only for new version releases with a genuinely new feature.
+- **Tests:** 9,618 focused passes, 0 failures, 53 module runs on the final source, mocked Lua 5.1 (shared base tests are counted in each run). Log `docs/reviews/1.37.0-beta10-focused.txt`. Each fix was removed in a scratch copy and a test failed. Locale audit passed at 2,330 keys. Full suite NOT run yet. Nothing in beta10 has been seen in the game.
+- **GitHub issues:** GPT found none open the same day.
+- **Package:** `_releases/betas/BuffTap-1.37.0-beta10.zip`, 258 files, 16,289,606 bytes, SHA-256 `a52a7b9ff3b14bde9fc5272c12341aa0c2deb072ce340ed4094d0f9aa8b93935`. Receipt `_releases/betas/BuffTap-1.37.0-beta10-receipt.json`.
+- **Install:** 258 byte-verified files to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. Backup `_releases/betas/installed-before-1.37.0-beta10-20261230-220724.zip`, receipt `_releases/betas/BuffTap-1.37.0-beta10-installed.json`. WTF and SavedVariables untouched.
+
+## 1.37.0-beta9 fourth-review fixes, visible Minimal colors (Claude, 2026-12-30)
+
+- **Both beta8 reviews compared** (`_briefs/067-1.37.0-beta8-fourth-review/`): GPT "ready for the full release suite", no blockers, GPT-28 to 30 (Medium) plus rests of GPT-23 and GPT-26. Antigravity F6 (High) and F7 (Low). No overlap, all confirmed, all fixed.
+- **Fixed:** F6 existing small cards kept sliding while `restless`, so clicks stayed off (`slide` now needs `not still`). F7 picker values clamped. GPT-28 the color picker is one transaction (`cardColorPick`), ended by `EndCardColor` on profile, reset, import, style and frame changes; Cancel in combat restores the saved color. GPT-29 small-only weapon cards show the hand. GPT-30 `readable`/`onCard` check text, count, line, bar and highlight against the background by relative luminance; the +N label is checked against its black outline. GPT-23 a card counts as Minimal only when its panel exists, `purge` survives a card it cannot clean. GPT-26 handle is resized and re-anchored after a drag.
+- **Owner feedback:** the background color was barely visible because the picker opened at the panel's 5% brightness. It now opens on a clear blue and applies it at once.
+- **Tests:** 9,616 focused passes, 0 failures, 53 module runs on the final source, mocked Lua 5.1 (shared base tests are counted in each run). Log `docs/reviews/1.37.0-beta9-focused.txt`. Each fix was removed in a scratch copy and a test failed. The early state reset in `purge` is a second safety net without its own failing test. Locale audit passed at 2,330 keys. Full suite NOT run (beta). Nothing in beta9 has been seen in the game.
+- **GitHub issues:** GPT found none open the same day.
+- **Next review round:** `_briefs/068-1.37.0-beta9-final-review/` has both prompts, shared facts and `beta8-to-beta9.diff`. Meant to be the last one.
+- **Package:** `_releases/betas/BuffTap-1.37.0-beta9.zip`, 258 files, 16,289,418 bytes, SHA-256 `6c3a37d4097cf9cf1b797611adfc033f075ef0f492e8ac0296480926a41d7110`. Receipt `_releases/betas/BuffTap-1.37.0-beta9-receipt.json`.
+- **Install:** 258 byte-verified files to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. Backup `_releases/betas/installed-before-1.37.0-beta9-20261230-213801.zip`, receipt `_releases/betas/BuffTap-1.37.0-beta9-installed.json`. WTF and SavedVariables untouched.
 
 ## 1.36.1 publication (Codex)
 
@@ -17,50 +55,6 @@
 - Submitted [CurseForge file 10748189](https://www.curseforge.com/wow/addons/bufftap/files/10748189) as a Release for Forever 1.60.1. Automatic publication and Embedded LibDBIcon-1.0 were retained. Dashboard showed **Processing**, then **Under Review**. Receipt `_releases/receipts/BuffTap-1.36.1-curseforge.json`.
 - Verified the complete prior description against `0d32b74` under Markdown normalization. Updated the two prepared paragraphs and verified the complete saved text against `docs/CURSEFORGE-DESCRIPTION.md` after reload. The public description showed both changes and the existing Situational screenshot.
 - Replied as Hitshade to **drewwww7460** in their existing [CurseForge thread](https://www.curseforge.com/wow/addons/bufftap/comments). Their latest message described their Spirit priority workaround, and the approved reply explained the new independent choices. Verified the posted reply in the same thread. The owner authorized posting before the download became available.
-
-## 1.36.1 stable package (Claude, 2026-12-30)
-
-- Owner tested beta15 in game: "it all works". Asked Claude to prepare the final build and Codex to publish and reply.
-- **Changes since beta15:** version, release notes and one renamed field in the beta-only sample list (`why`, `PlaceWindow.lua`). No player-facing behavior changed. The three notes and the CurseForge description were finalized.
-- **Full release suite:** 5,516 passed, 0 failed in one unbroken run on the final source, mocked Lua 5.1. Log `docs/reviews/1.36.1-full-suite.txt`. After the run only the test count in `CHANGELOG.md` was filled in, which no test reads. Locale audit passed at 2,281 keys. A first run found 3 failures and stopped early: two search tests used "banana" as a word with no result, which now rightly finds the Golden Banana preset, and the translation scan read the sample list's `status` codes as text. Both were corrected before the clean run.
-- **GitHub issues checked 2026-12-30:** none open.
-- **Package:** `_releases/BuffTap-1.36.1.zip`, 181 files, 8,958,830 bytes, SHA-256 `31eb6da00033078279b365408e531b8d3e7bf20d077db5acc1831d493538535a`. Every file matches the checkout. Receipts in `_releases/receipts/`. Not installed, committed, pushed or published. WTF and SavedVariables untouched.
-- **Not separately confirmed live:** portals and loading screens during a gear change, and combat at every point of one.
-
-## 1.36.1-beta15 fixes for the beta14 verification (Claude, 2026-12-30)
-
-Codex's report `_briefs/060-1.36.1-beta14-codex-verification.md` closed all four earlier findings and raised two new ones. Both were reproduced on beta14 first and are fixed.
-
-- **P2, false flight stop:** beta14's early batch stop read `UnitOnTaxi` alone. It now uses `surelyFlying` (on a taxi and `HasFullControl` false), next to `flying()` in `PlaceRules.lua`. A flight flag with full control no longer stops the batch, a certain flight stops it at once even while loading, and an unreadable answer waits during loading within the five-second limit.
-- **P3, stop message:** `StopPlaceEquip` uses the same identity test as arrival (`isOn`), without waiting for settlement. An identical copy from our own request is no longer listed as still to equip. A different or unreadable copy still is.
-- Release notes: batch continuation is limited to pieces that still qualify, as the report advised.
-- **GitHub issues checked 2026-12-30:** none open.
-- **Tests:** 1,990 distinct focused checks passed, 0 failed, 28 modules, 4 new. Logs: `_releases/betas/BuffTap-1.36.1-beta15-focused.txt` and `BuffTap-1.36.1-beta15-repro-on-beta14.txt` (3 failures expected there). Locale audit passed at 2,281 keys. Lua 5.1 mock only; no full suite and no live client check.
-- **Package:** `_releases/betas/BuffTap-1.36.1-beta15.zip`, 181 files, 8,958,797 bytes, SHA-256 `8235294c86278b162d89a93bc79a8e12523381db29cdf9188a58f8013ecae143`. Every file matches the checkout. Receipt `_releases/betas/BuffTap-1.36.1-beta15-receipt.json`. Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 181 files byte-verified, WTF and SavedVariables untouched. Backup `_releases/betas/installed-before-1.36.1-beta15-20261230-143905.zip`. Install receipt `_releases/betas/BuffTap-1.36.1-beta15-installed.json`. No commit, push or publication.
-
-## 1.36.1-beta14 fixes for the beta13 verification (Claude, 2026-12-30)
-
-All four findings in `_briefs/058-1.36.1-beta13-codex-verification.md` are fixed. A to C were reproduced as failing tests on beta13 first.
-
-- **A, window off:** `PlaceActionList` skips every gear rule that needs the disabled window and keeps the first only as a fallback. That fallback (`unseen`) reserves no bag copy and no hand, and never hides a queued return. In fishing, `outOfReach` counts an Automatic rule that gave up after three refusals as needing a click. An off-hand under way stays with the rule it began with, also after a reload. Order with the window on is unchanged.
-- **B, ambiguous copy:** the piece is named with the existing "can't tell your copies apart" line and later slots go on, because the preflight refuses before anything is requested. A slot that depends on a refused hand is left out as "Blocked by your other hand", and slots that don't depend on it continue.
-- **C, bag reads:** `PlaceGearRestorable` returns both answers (`any`, `kept`) from one reading. An incomplete refresh went from four readings to one; a complete cache needs none.
-- **D, wording:** all three records corrected.
-- **Loading during a batch:** the loading check now comes before the swap checks, so unreadable answers make it wait, within the five-second limit. Combat, confirmed death or a flight stops at once. A piece already worn is no longer listed as still to equip.
-- **GitHub issues checked 2026-12-30:** none open.
-- **Tests:** 1,986 distinct focused checks passed, 0 failed, 28 modules, 15 new. Logs: `_releases/betas/BuffTap-1.36.1-beta14-focused.txt` and `BuffTap-1.36.1-beta14-repro-on-beta13.txt` (10 failures expected there). Locale audit passed at 2,281 keys. Lua 5.1 mock only; no full suite and no live client check.
-- **Package:** `_releases/betas/BuffTap-1.36.1-beta14.zip`, 181 files, 8,958,715 bytes, SHA-256 `a3305f00b89a47a0ab8f5bff91155f605771e25804e4428dec992c3c109862cc`. Every file matches the checkout. Receipt `_releases/betas/BuffTap-1.36.1-beta14-receipt.json`. Installed to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`, 181 files byte-verified, WTF and SavedVariables untouched. Backup `_releases/betas/installed-before-1.36.1-beta14-20261230-143046.zip`. Install receipt `_releases/betas/BuffTap-1.36.1-beta14-installed.json`. No commit, push or publication.
-- **Live checks pending:** window off with a click rule above a BuffTap key or Automatic rule for the same slot; usual gear returning on the key with the window off; two versions of one item during Equip ready gear; a portal and a fight mid-batch.
-
-## 1.36.0 publication (Codex)
-
-- Committed, tagged and pushed release commit `8ebcb0bb09143e0cc5a9d5f710b7cf0d68673de6`. Reused the full-suite candidate ZIP. Verified CRC and all 180 files against the checkout. The existing full Lua 5.1 mock release run recorded 5,411 passed and 0 failed in `docs/reviews/1.36.0-full-suite.txt`. The candidate's live-check caveats still apply.
-- Published [GitHub release 503407607](https://github.com/Hitshade/BuffTap/releases/tag/v1.36.0) with asset `969308492`. Verified the public download's SHA-256 against the candidate. Receipt `_releases/receipts/BuffTap-1.36.0-github.json`.
-- Submitted [CurseForge file 10728812](https://www.curseforge.com/wow/addons/bufftap/files/10728812) as Release for Forever 1.60.1 with automatic publication and Embedded LibDBIcon-1.0. Last observed status **Approved**, verified in the dashboard and on the public project page. Receipt `_releases/receipts/BuffTap-1.36.0-curseforge.json`. The CDN ZIP already matches the build digest. The public project page lists 1.36.0 as the current Forever release.
-- Saved the project description from `docs/CURSEFORGE-DESCRIPTION.md`. Reloaded the saved editor and matched the full text, links and images after normalizing CurseForge's Markdown whitespace. Added the [cropped Situational screenshot](https://media.forgecdn.net/attachments/description/1710644/description_9b7f4f3a-03a3-415b-b88b-69f9fe9886c6.png) after the setup steps and verified it loaded on the public page. Resized to 849 pixels wide to meet the inline uploader limit. Confirmed the public Situational section and [gallery screenshot](https://media.forgecdn.net/attachments/2547/79/situational-png.png).
-- Thanked rowdy82 on [GitHub issue #17](https://github.com/Hitshade/BuffTap/issues/17#issuecomment-8209501979) after the GitHub release became public. Issue status left as reported.
-
-- Replied to drewwww7460 on the [CurseForge comments thread](https://www.curseforge.com/wow/addons/bufftap/comments) with the Target buff settings shortcut and My buffs priority controls. Edited and verified the reply publicly after reload. Asked whether separate Nearby spell choices and priorities would help. This is a feedback question.
 
 ## Standing reference: release & installation workflow
 
@@ -92,6 +86,13 @@ All four findings in `_briefs/058-1.36.1-beta13-codex-verification.md` are fixed
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3â€“5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.37.0-beta8-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.37.0-beta7-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.37.0-beta6-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.37.0-beta5-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-card-test-to-1.37.0-beta4-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.1-beta15-to-card-art-2026-12-30.md`
+- `docs/archive/handoffs/HANDOFF-1.36.0-to-1.36.1-beta14-2026-12-30.md`
 - `docs/archive/handoffs/HANDOFF-1.36.1-beta9-2026-12-30.md`
 - `docs/archive/handoffs/HANDOFF-1.36.1-beta12-2026-12-30.md`
 - `docs/archive/handoffs/HANDOFF-1.36.1-beta13-2026-12-30.md`

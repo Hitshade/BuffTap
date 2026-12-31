@@ -368,26 +368,24 @@ function B:BuildRefinedOptions(ui,tabs)
   for _,region in ipairs({app:GetRegions()}) do if region.optionsLabel or region.optionsDecoration then region:Hide() end end
   f.appearancePanes={}; f.appearanceTabs={}; f.appearanceView="buff"
   -- Sub-tabs are sized to their labels with equal padding and centred on the page rule, so the gaps look even.
-  local tabList={{"buff","Buff reminder"},{"camp","Camping"},{"supply","Supplies"},{"nearby","Nearby window"},{"binding","Binding & sound"},{"interface","Interface"}}
-  local probe=app:CreateFontString(nil,"OVERLAY",T.fonts.Tab); local textTotal=0; local textWidths={}
+  local tabList={{"buff","Buff reminder"},{"camp","Camping"},{"supply","Supplies"},{"cards","Cards"},{"nearby","Nearby window"},{"binding","Binding & sound"},{"interface","Interface"}}
+  local probe=app:CreateFontString(nil,"OVERLAY",T.fonts.Tab); local textWidths={}
   for i,entry in ipairs(tabList) do
-    probe:SetText(self:Text(entry[2])); local w=probe:GetStringWidth(); textWidths[i]=type(w)=="number" and w or 80; textTotal=textTotal+textWidths[i]
+    probe:SetText(self:Text(entry[2])); local w=probe:GetStringWidth(); textWidths[i]=type(w)=="number" and w or 80
   end
   probe:Hide()
-  local available=692
-  local pad=math.max(16,math.min(36,(available-textTotal)/#tabList))
-  local fit=math.min(1,(available-pad*#tabList)/math.max(1,textTotal))
-  local tabX=12+math.floor((available-textTotal*fit-pad*#tabList)/2)
+  -- LayoutAppearanceTabs places them: Icons and Cards show different tabs.
+  f.appearanceTabOrder={}; f.appearanceTabWidths={}
   for i,entry in ipairs(tabList) do
     local key=entry[1]; local pane=CreateFrame("Frame",nil,app); pane:SetPoint("TOPLEFT",0,-104); pane:SetPoint("BOTTOMRIGHT",0,0); pane:Hide(); f.appearancePanes[key]=pane
-    local tabWidth=math.floor(textWidths[i]*fit+pad)
-    f.appearanceTabs[key]=ui.flatButton(app,entry[2],tabX,-68,tabWidth,function() B:SetAppearanceView(key) end)
-    tabX=tabX+tabWidth
+    f.appearanceTabOrder[i]=key; f.appearanceTabWidths[key]=textWidths[i]
+    f.appearanceTabs[key]=ui.flatButton(app,entry[2],12,-68,math.floor(textWidths[i]+36),function() B:SetAppearanceView(key) end)
     f.appearanceTabs[key].navStyle="underline"
   end
   T.Rule(app,12,-95,692)
   self:BuildReminderEditor(f.appearancePanes.buff,"buff",ui); self:BuildReminderEditor(f.appearancePanes.camp,"camp",ui)
   self:BuildSupplyAppearance(f.appearancePanes.supply,ui)
+  self:BuildCardOptions(f.appearancePanes.cards,ui,section); self:BuildStyleSwitch(app,ui); self:LayoutAppearanceTabs()
   local binding=f.appearancePanes.binding
   section(ui,binding,"Binding",12,-12,692,140); place(f.bindingText,binding,26,-52,340)
   T.Variant(ui.button(binding,"Set binding",398,-46,134,function() B:CaptureBinding() end),"primary")

@@ -192,7 +192,7 @@ function B:UpdateManualThanks()
     if f and (f.entry or f:IsShown()) then f.entry=nil; f.layoutKey=nil; f:Hide() end
     return
   end
-  if not entry or self.action or self.db.showReminder==false then self:HideManualThanks(); return end
+  if not entry or self.action or not self:ReminderShown() then self:HideManualThanks(); return end
   self:CreateManualThanksButton(); f=self.manualThanksButton; if not f then return end
   if self.manualThanksBindingOwner and self.manualThanksBindingOwner:GetAttribute("state-safety")=="blocked" then
     self.manualThanksBound=nil; self.manualThanksBindKey=nil

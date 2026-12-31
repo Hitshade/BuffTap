@@ -2,6 +2,14 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.37.0",title="Cards for your reminders",items={
+  "By popular demand, your reminders can now have a little more flair. Open Customization and choose Cards at the top to show them on detailed cards. Icons are still the default, and nothing changes unless you switch.",
+  "The first card, large unless you choose otherwise, is what your BuffTap key does now. Small cards show what else is waiting: your next buffs, food, elixirs, flasks and weapon buffs, plus camp and low supplies. Click a card just like you would click its icon. Cards for what your BuffTap key does later are only there to show you. Hover the +number to see what else is waiting.",
+  "The first card shows cooldowns and time left as a sweep on its icon, a thin line that counts down, or both. Choose under Timer.",
+  "Your combat self-cleanse icon now has its own size, opacity, style and place, and uses your debuff colors. Look for Icon settings under Cleanse, Combat cleansing, with a preview. It stays an icon with either look.",
+  "Pick a look: BuffTap, WoW Classic, WoW Forever, or a style for any class. My class follows the character you play. Want it plain? Minimal matches the BuffTap settings window, can be made much smaller and slimmer, and takes any background color.",
+  "All cards share one place, so there is only one thing to move. Set the size, width, opacity, font and animation, and choose where the small cards line up. Prefer to keep it small? Turn off Show large card and every reminder uses a small one.",
+  "Switch back to Icons whenever you like. Your icon sizes, places and effects come back just as you left them."}},
  {version="1.36.1",title="A window for what helps right now",items={
   "New Situational window: a small list of the gear, items and spells your rules can offer where you stand. Click a row to use it, or let your BuffTap key take the marked one. Rows set to Remind only just remind you. By default it appears when something is ready. It replaces the separate Situational icon, and your rules carry over. Drag it where you like, or type /bt here to turn it off or on. With it off, rules on your BuffTap key and automatic rules carry on without it.",
   "Equip ready gear puts on the gear it can safely change in one click. Hover it first to see what goes on, what is left out and why. Gear that may bind to you keeps its own click. After you put gear on from the window, Restore usual gear stays there while your own pieces are in your bags to put back.",
@@ -54,11 +62,7 @@ B.PatchNotes={
  {version="1.34.11",title="Mage mana gems and familiars",items={
   "Open My buffs > Class helpers and turn on Conjure a mana gem for a reminder when you are missing your highest learned gem.",
   "Choose Rat, Frog, or Cat Familiar under Consumables > Utility > Choose > Familiar scrolls. The reminder waits while any familiar buff is active.",
-  "Thanks, Bendo14, for suggesting mana gem and familiar support!"}},
- {version="1.34.10",title="Resize Click-mode consumable icons",items={
-  "Open Customization > Buff reminder > Layout and adjust Click icon size. The preview and your Click-mode icons resize, even if you have detached them.",
-  "Thanks, justme_39365, for suggesting this!"}},
-}
+  "Thanks, Bendo14, for suggesting mana gem and familiar support!"}}}
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version
 end

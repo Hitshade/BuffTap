@@ -734,7 +734,7 @@ local rings=0; local now=B.PlayAlert; B.PlayAlert=function(self,kind,...) if kin
 rules('queue','remind'); go('Eastern Plaguelands'); advance(5); assert(rings==1 and main()); for i=1,4 do assert(main(),i); press(); advance(6) end; all(NEW); assert(rings==1 and not main())
 go('Stormwind City'); advance(13); assert(rings==2); for i=1,4 do press(); advance(6) end; all(OLD); assert(rings==2 and not next(B:PlaceGearMemory()))
 ''')
-INTRO="""B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=true; local g=B.profileDB.global; g.placeIntroSeen=nil; IsInInstance=function() return inside or false,inside and 'party' or 'none' end
+INTRO="""B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=true; local g=B.profileDB.global; g.cardIntroSeen=true; g.placeIntroSeen=nil; IsInInstance=function() return inside or false,inside and 'party' or 'none' end
 local function up() return B.placeIntro~=nil and B.placeIntro.shown==true end
 """
 t('pop-up: existing players see it once and Not now keeps it closed',INTRO+'''

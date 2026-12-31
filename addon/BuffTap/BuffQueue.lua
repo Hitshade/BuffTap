@@ -9,6 +9,8 @@ local MAX_ICONS=4
 local MAX_PASSES=12
 local GAP=4
 B.BuffQueueLimit=MAX_ICONS
+-- The Cards stack has room for one more than the icon row.
+local function room(self) return self.CardsOn and self:CardsOn() and MAX_ICONS+1 or MAX_ICONS end
 
 function B:BuffQueueEnabled() return self.db and self.db.enabled==true and self.db.buffQueue==true end
 function B:BuffQueueIconSize() return math.max(16,math.floor((A.Number(self.db.size) and self.db.size or 64)*0.55+.5)) end
@@ -23,6 +25,8 @@ end
 local SAVED={"nextWakeDelay","rangeBlocked","rangeBlockedActions","rangeBlockedKeys","powerBlocked","manaFloorBlocked","manaBlocked","mainManaBlocked",
   "cooldownBlocked","dataPending","targetDataPending","buffDataUnavailable","ownershipUnavailable","pvpBlocked","deferredBlocked",
   "blessingClassList","diagnostics","captureDiagnostics"}
+
+B.BuffQueueSaved=SAVED
 
 local function exclude(self,action)
   local def=self:FindBuff(action.key); if not def then return false end
@@ -43,7 +47,7 @@ end
 -- Runs the buff-only selection again with everything already shown excluded. One icon per buff
 -- family; its count is how many further players need that buff. Out of combat only.
 function B:CollectBuffQueue(main)
-  local out={}
+  local out={}; self.buffQueueMore=nil
   if A.Combat() or not self:BuffQueueEnabled() or not self.EngineSelect then return out end
   if self:ReminderPauseReason() or self:BGSelfMode() then return out end
   if main and main.nearby then return out end
@@ -51,7 +55,7 @@ function B:CollectBuffQueue(main)
   self.queueExclude={}; self.queueExcludeFamily={}; self.queueBlessingGUIDs={}; self.queueNoBlessings=nil
   if main and main.key and self:FindBuff(main.key) and (main.source==nil or main.source=="spell") then exclude(self,main) end
   self.queuePass=true; self.captureDiagnostics=false
-  local families={}; local passes=0; local lastRoot
+  local families={}; local passes=0; local lastRoot,more; local limit=room(self)
   local ok,err=pcall(function()
     for _=1,MAX_PASSES do
       passes=passes+1
@@ -60,14 +64,15 @@ function B:CollectBuffQueue(main)
       local def=self:FindBuff(action.key); local root=self:RootKey(def)
       local entry=families[root]
       if entry then entry.count=entry.count+1; lastRoot=root
-      elseif #out<MAX_ICONS then entry={action=action,count=1}; families[root]=entry; out[#out+1]=entry; lastRoot=root
-      else lastRoot=nil; break end
+      elseif #out<limit then entry={action=action,count=1}; families[root]=entry; out[#out+1]=entry; lastRoot=root
+      else lastRoot=nil; more=true; break end
     end
   end)
   if passes>=MAX_PASSES and lastRoot and families[lastRoot] then families[lastRoot].atLeast=true end
   self.queuePass=nil; self.queueExclude=nil; self.queueExcludeFamily=nil; self.queueBlessingGUIDs=nil; self.queueNoBlessings=nil
   for _,k in ipairs(SAVED) do self[k]=saved[k] end
   if not ok then self.buffQueueError=tostring(err); return {} end
+  self.buffQueueMore=more
   return out
 end
 
@@ -90,7 +95,7 @@ end
 function B:ClearBuffQueue()
   if A.Combat() then return end
   for _,button in ipairs(self.queueButtons or {}) do clear(button) end
-  self.buffQueue=nil; self.buffQueueShown=0
+  self.buffQueue=nil; self.buffQueueShown=0; self.buffQueueMore=nil
 end
 
 -- Click-time check, mirroring the main reminder's spell path. Never swaps in another action.
@@ -195,14 +200,14 @@ end
 
 function B:UpdateBuffQueue(main)
   if A.Combat() then return end
-  local hidden=self.db.showReminder==false or not (self.button and self.button:IsShown()) or (self.SpecUnresolved and self:SpecUnresolved())
+  local hidden=not self:ReminderShown() or not (self.button and self.button:IsShown()) or (self.SpecUnresolved and self:SpecUnresolved())
   local entries=hidden and {} or self:CollectBuffQueue(main)
-  self.buffQueue=entries; self.buffQueueShown=0
+  self.buffQueue=entries; self.buffQueueShown=0; if hidden then self.buffQueueMore=nil end
   local size=self:BuffQueueIconSize()
   local total=#entries
   local width=total*size+(total-1)*GAP
   local y=self.db.y-self.db.size/2-self:ReminderLabelsBelow()-GAP-2-size/2
-  for i=1,MAX_ICONS do
+  for i=1,math.max(MAX_ICONS,total,#(self.queueButtons or {})) do
     local entry=entries[i]
     local b=(entry and self:CreateQueueButton(i)) or (self.queueButtons and self.queueButtons[i])
     if b then

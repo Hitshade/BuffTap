@@ -588,8 +588,9 @@ function B:CreateSupplyBadge()
   end
   f.time=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); f.count=f.time
   f:SetScript("OnHide",function(s) if B.StopIconEffect then B:StopIconEffect(s) end end)
-  f:SetScript("OnDragStart",function(s) if not A.Combat() then s.dragged=true; s.dragging=true; s:StartMoving() end end)
+  f:SetScript("OnDragStart",function(s) if not A.Combat() and not B:CardsOn() then s.dragged=true; s.dragging=true; s:StartMoving() end end)
   f:SetScript("OnDragStop",function(s)
+    if not s.dragging then return end
     s:StopMovingOrSizing(); s.dragging=nil
     local x,y=s:GetCenter(); local px,py=UIParent:GetCenter()
     if A.Number(x) and A.Number(y) and A.Number(px) and A.Number(py) then B.db.supplyX=x-px; B.db.supplyY=y-py end
@@ -604,7 +605,7 @@ function B:CreateSupplyBadge()
     if A.Combat() or not GameTooltip then return end
     GameTooltip:SetOwner(s,"ANCHOR_RIGHT"); GameTooltip:SetText(L("Low supplies"),1,0.82,0.1)
     for _,entry in ipairs(B:SupplyVisibleWarnings()) do GameTooltip:AddLine(B:SupplyWarningText(entry),1,0.8,0.4,true) end
-    GameTooltip:AddLine(L("Left-click: Supplies options. Right-click: snooze for 10 minutes. Drag to move."),0.8,0.8,0.8,true)
+    GameTooltip:AddLine(L(B:CardsOn() and "Left-click: Supplies options. Right-click: snooze for 10 minutes." or "Left-click: Supplies options. Right-click: snooze for 10 minutes. Drag to move."),0.8,0.8,0.8,true)
     GameTooltip:Show()
   end)
   f:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)

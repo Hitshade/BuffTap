@@ -35,7 +35,11 @@ function B:PlaceIntroPending()
   return self.db.enabled==true
 end
 function B:ShowPlaceIntro(force)
-  if A.Combat() or not self.db then return end
+  if not self.db then return end
+  if A.Combat() then
+    if not force and self:PlaceIntroPending() then self:StartTimer("place-intro",15,function() B:ShowPlaceIntro() end) end
+    return
+  end
   if not force then
     if not self:PlaceIntroPending() then return end
     local inside=A.Call(IsInInstance)

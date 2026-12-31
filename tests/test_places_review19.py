@@ -50,7 +50,7 @@ B:SetPlaceOwned({[B:PlaceEffectKey(by[20709])]=true}); assert(B:PlaceOwns(B:Plac
 for _,id in ipairs({20079,20081}) do CLASS[id]=0; COUNT[id]=1 end; weapon(700); local one=rule(20079); local two=rule(20081); assert(icon().item==20079 and status(two)=='waiting',status(two))
 """)
 t('the introduction knows rules made on another character',"""
-B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=true; local g=B.profileDB.global; g.placeIntroSeen=nil; g.characterSetups={}; assert(B:PlaceIntroPending())
+B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=true; local g=B.profileDB.global; g.cardIntroSeen=true; g.placeIntroSeen=nil; g.characterSetups={}; assert(B:PlaceIntroPending())
 g.characterSetups={Other={['Alt - Realm']={class='MAGE',settings={placeRules={{id=1}}}}}}; assert(not B:PlaceIntroPending() and g.placeIntroSeen)
 g.placeIntroSeen=nil; g.characterSetups={Other={['Alt - Realm']={class='MAGE',settings={placeEnabled=false,placeRules={}}}}}; assert(B:PlaceIntroPending())
 """)

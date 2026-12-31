@@ -86,7 +86,7 @@ B.db.placeRules={{id=1,slot=13,items={12846},places={'all'},except={[1]='rest',[
 B:InitPlaces(); assert(not B.db.placeRules[1].enabled and B.db.placeRules[2].enabled and not B.db.placeRules[3].enabled)
 """)
 t('someone who never finished the guide still hears about Situational',"""
-local g=B.profileDB.global; B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=nil; B.db.onboardingVersion=nil; g.placeIntroSeen=nil; g.characterSetups=nil; g.patchNotesSeen='1.35.1'; assert(B:OnboardingPending()); assert(not B:PlaceIntroPending() and not g.placeIntroSeen); B.db.welcomeSeen=true; assert(B:PlaceIntroPending())
+local g=B.profileDB.global; g.cardIntroSeen=true; B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=nil; B.db.onboardingVersion=nil; g.placeIntroSeen=nil; g.characterSetups=nil; g.patchNotesSeen='1.35.1'; assert(B:OnboardingPending()); assert(not B:PlaceIntroPending() and not g.placeIntroSeen); B.db.welcomeSeen=true; assert(B:PlaceIntroPending())
 g.patchNotesSeen=nil; B.db.welcomeSeen=nil; B.profileDB.sv.profileKeys={Me='x'}; assert(not B:PlaceIntroPending() and g.placeIntroSeen,'a new install has the guide')
 """)
 t('a scroll and an elixir of one stat share a turn',"""
@@ -96,7 +96,7 @@ local e=assert(B:AddPlaceItem(13452)); e.places={'all'}; local s=assert(B:AddPla
 assert(icon().item==13452 and B.placeStatus[s.id]=='waiting' and B.placeStatus[o.id]=='due',B.placeStatus[s.id]); B:RemovePlaceRule(s.id); advance(4); assert(B:PlaceHolds(by[3012]) and not B:PlaceHolds(by[1181])); B:MovePlaceRule(o.id)
 """)
 t('rules can be copied from another character where they fit',"""
-playerClass='PRIEST'; for _,id in ipairs({6947,274947}) do CLASS[id]=0 end; local g=B.profileDB.global; g.characterSetups={Default={['Alt - Realm']={class='ROGUE',settings={placeRules={
+playerClass='PRIEST'; for _,id in ipairs({6947,274947}) do CLASS[id]=0 end; local g=B.profileDB.global; g.cardIntroSeen=true; g.characterSetups={Default={['Alt - Realm']={class='ROGUE',settings={placeRules={
  {id=1,kind='use',items={6947},places={'all'}},{id=2,slot=13,items={11122},places={'all'},state='riding',how='auto'},{id=3,kind='use',items={6372},places={'all'}},{id=4,kind='spell',spell='fearward',places={'all'}},{id=5,kind='fishing',wait=120,places={'all'}}}}}}}
 local list=B:PlaceRuleSources(); assert(#list==1 and list[1].name=='Alt'); on('argent'); local before=#B.db.placeRules; local n=B:CopyPlaceRulesFrom('Alt - Realm'); assert(n>=3 and #B.db.placeRules==before+n,n); local ids={}; for _,r in ipairs(B.db.placeRules) do assert(not ids[r.id] and not (r.items or {})[1]~=6947); ids[r.id]=true; assert(r.items[1]~=6947) end
 assert(B:CopyPlaceRulesFrom('Alt - Realm')==0); combat=true; assert(B:CopyPlaceRulesFrom('Alt - Realm')==0)
@@ -198,12 +198,12 @@ B.lastAlertSound=now+3; arm('icon'); advance(4); assert(icon() and plays==0); ad
 """)
 # Other characters
 t('only the current setup of another character is offered',"""
-local g=B.profileDB.global; local old={placeRules={{id=2,slot=13,items={11122},places={'all'},state='riding',how='auto'}}}; g.characterSetups={Old={['Alt - Realm']={class='ROGUE',settings=old}},New={['Alt - Realm']={class='ROGUE',settings={placeRules={}}}}}
+local g=B.profileDB.global; g.cardIntroSeen=true; local old={placeRules={{id=2,slot=13,items={11122},places={'all'},state='riding',how='auto'}}}; g.characterSetups={Old={['Alt - Realm']={class='ROGUE',settings=old}},New={['Alt - Realm']={class='ROGUE',settings={placeRules={}}}}}
 B.profileDB.sv.profileKeys=B.profileDB.sv.profileKeys or {}; B.profileDB.sv.profileKeys['Alt - Realm']='New'; assert(#B:PlaceRuleSources()==0 and B:CopyPlaceRulesFrom('Alt - Realm')==0); B.profileDB.sv.profileKeys['Alt - Realm']='Old'; assert(#B:PlaceRuleSources()==1 and B:CopyPlaceRulesFrom('Alt - Realm')==1)
 """)
 # Introduction
 GUIDE="""
-local g=B.profileDB.global; B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=nil; B.db.onboardingVersion=nil; g.placeIntroSeen=nil; g.characterSetups=nil; IsInInstance=function() return false,'none' end
+local g=B.profileDB.global; g.cardIntroSeen=true; B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=nil; B.db.onboardingVersion=nil; g.placeIntroSeen=nil; g.characterSetups=nil; IsInInstance=function() return false,'none' end
 local function up() return B.placeIntro~=nil and B.placeIntro.shown==true end
 """
 t('the introduction follows the end of the setup guide',GUIDE+"""

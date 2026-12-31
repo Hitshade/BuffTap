@@ -391,14 +391,14 @@ function B:WhyNothingLines()
     line("Right now: you are in combat. BuffTap reads nothing and changes nothing until combat ends.")
   elseif self.action then
     line("Right now: a reminder is available ("..tostring(self.action.name or "unknown")..").")
-    if db.showReminder==false then line("But the reminder icon is hidden: turn on Show icon under Customization.") end
+    if not self:ReminderShown() then line("But the reminder icon is hidden: turn on Show icon under Customization.") end
   else
     local why=WHY_REASONS[tostring(reason)]
     line("Right now: "..(why or ("no reminder. Last reason: "..tostring(reason or "none yet")..".")))
   end
   line("")
   row(db.enabled==true,"BuffTap is on.","BuffTap is switched off. Turn it on in the window header or with /bt toggle.")
-  row(db.showReminder~=false,"The reminder icon is allowed to show.","Show icon is off under Customization, so an available reminder stays hidden.")
+  row(self:ReminderShown(),"The reminder icon is allowed to show.","Show icon is off under Customization, so an available reminder stays hidden.")
   local pause=self:ReminderPauseReason()
   row(not pause,"No pause is active.","Paused: "..tostring(pause)..".")
   row(A.Call(UnitIsDeadOrGhost,"player")==false,"Your character is alive.","Your character is dead, a ghost, or unreadable.")
@@ -534,12 +534,14 @@ function B:MoveAllFrames(returnView)
   if A.Combat() then self.Print(L("Settings are available after combat.")); return end
   if not self.movingFrames then
     local snapshot={db=self.db,profile=self.profileDB and self.profileDB.profile,values={}}
-    for _,key in ipairs({"x","y","nearbyX","nearbyY","campX","campY","supplyX","supplyY","placeWindowX","placeWindowY","manualConsumablesX","manualConsumablesY"}) do
+    for _,key in ipairs({"x","y","nearbyX","nearbyY","campX","campY","supplyX","supplyY","placeWindowX","placeWindowY","manualConsumablesX","manualConsumablesY","cardX","cardY"}) do
       snapshot.values[key]={value=self.db[key]}
     end
     if self.CombatGridSettings then
-      local g=self:CombatGridSettings(); snapshot.combatGrid={x=g.x,y=g.y,follow=g.follow}
+      -- What is saved, not where it ends up: a place that was never chosen stays that way after Cancel.
+      local g=type(self.db.combatGrid)=="table" and self.db.combatGrid or {}; snapshot.combatGrid={x=g.x,y=g.y,follow=g.follow}
     end
+    local own=type(self.db.combatSelf)=="table" and self.db.combatSelf or {}; snapshot.combatSelf={x=own.x,y=own.y}
     self.movePositionSnapshot=snapshot
   end
   local bar=self.moveDoneBar
@@ -566,9 +568,10 @@ function B:FinishMovingFrames(cancel,enteringCombat)
   local snapshot=self.movePositionSnapshot; self.movePositionSnapshot=nil
   if cancel and snapshot and snapshot.db==self.db and snapshot.profile==(self.profileDB and self.profileDB.profile) then
     for key,saved in pairs(snapshot.values) do self.db[key]=saved.value end
+    if type(self.db.combatSelf)=="table" then self.db.combatSelf.x=snapshot.combatSelf.x; self.db.combatSelf.y=snapshot.combatSelf.y end
     if snapshot.combatGrid then
       self.db.combatGrid=self.db.combatGrid or {}
-      for key,value in pairs(snapshot.combatGrid) do self.db.combatGrid[key]=value end
+      for _,key in ipairs({"x","y","follow"}) do self.db.combatGrid[key]=snapshot.combatGrid[key] end
       if self.ScheduleCombatGridSync then self:ScheduleCombatGridSync() end
     end
     self.appearance=nil; self:Refresh(false)

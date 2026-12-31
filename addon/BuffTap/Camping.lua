@@ -337,8 +337,10 @@ function B:CreateCampReminder()
   end
   icon:SetScript("OnHide",function(s) if s.dragging then s:StopMovingOrSizing(); s.dragging=nil; s.dragged=nil end; B:StopIconEffect(s); B:CancelTimer("camp-text") end)
   icon.time=icon:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); self:StyleCampLabel(icon)
-  icon:SetScript("OnDragStart",function(s) s.dragged=true; s.dragging=true; s:StartMoving() end)
+  icon:SetScript("OnDragStart",function(s) if B:CardsOn() then return end; s.dragged=true; s.dragging=true; s:StartMoving() end)
   icon:SetScript("OnDragStop",function(s)
+    -- The game can report the end of a drag that Cards never let start.
+    if not s.dragging then return end
     s:StopMovingOrSizing(); s.dragging=nil
     local x,y=s:GetCenter(); local px,py=UIParent:GetCenter()
     if A.Number(x) and A.Number(y) and A.Number(px) and A.Number(py) then B.db.campX=x-px; B.db.campY=y-py end
@@ -360,7 +362,7 @@ function B:CreateCampReminder()
   end)
   icon:SetScript("OnEnter",function(s)
     GameTooltip:SetOwner(s,"ANCHOR_RIGHT"); GameTooltip:SetText(L("Camp setup"))
-    GameTooltip:AddLine(L("Left-click: camp items and recipes. Right-click: snooze. Drag to move."),1,1,1,true)
+    GameTooltip:AddLine(L(B:CardsOn() and "Left-click: camp items and recipes. Right-click: snooze." or "Left-click: camp items and recipes. Right-click: snooze. Drag to move."),1,1,1,true)
     local state=B:CampingState()
     if B.db.campTrackBag then
       local bagText=(state.globalUnknown or state.bagUnknown) and "?" or state.bagNotNeeded and L("not needed") or state.bagActive and tostring(state.bagStacks).."/3" or state.bagCount==0 and L("Out of stock") or L("missing")

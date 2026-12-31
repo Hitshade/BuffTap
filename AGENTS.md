@@ -57,6 +57,10 @@ In-game notes describe worthwhile player-visible features and fixes, not routine
 
 Before publishing: read all three records and confirm their versions agree with `BuffTap.toc` and `Engine.lua`. Do not publish without owner approval.
 
+## New-feature popup: new versions with new features only
+
+The popup that announces a change in the game (like `CardIntro.lua` in 1.37.0 and `PlaceIntro.lua` before it) is reserved for a new version release, such as 1.37.0, that contains a genuinely new feature. Never add, reuse or re-trigger it for fixes, small improvements, betas of an already announced feature, or patch releases such as 1.37.1. Those go in the three release notes only. It is shown once per account, never in combat, and never to new installs. If it is unclear whether something counts as a new feature, ask the owner.
+
 ## Class configuration ahead of learning
 
 Show and allow configuration of class-applicable spells regardless of level or learned status. Label unavailable spells honestly. Keep learned, level, resource, identity and protected-action checks in runtime action eligibility. Hide only controls that do not apply to the character's class or racial abilities.

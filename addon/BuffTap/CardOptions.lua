@@ -1,0 +1,178 @@
+-- This Source Code Form is subject to the Mozilla Public License, v. 2.0.
+-- Customization: the Icons | Cards switch and the Cards page.
+local _,B=...
+local A,T=B.API,B.OptionsTheme
+local ICON_VIEWS={buff=true,camp=true,supply=true}
+local WIDTH=692
+
+-- One style is shown at a time, so only that style's tabs are too.
+function B:AppearanceViewShown(key)
+  if self:CardsOn() then return not ICON_VIEWS[key] end
+  return key~="cards"
+end
+function B:LayoutAppearanceTabs()
+  local f=self.options; if not f or not f.appearanceTabOrder then return end
+  local total,count=0,0
+  for _,key in ipairs(f.appearanceTabOrder) do
+    local on=self:AppearanceViewShown(key); f.appearanceTabs[key]:SetShown(on)
+    if on then total=total+f.appearanceTabWidths[key]; count=count+1 end
+  end
+  local pad=math.max(16,math.min(36,(WIDTH-total)/count)); local fit=math.min(1,(WIDTH-pad*count)/math.max(1,total))
+  local x=12+math.floor((WIDTH-total*fit-pad*count)/2)
+  for _,key in ipairs(f.appearanceTabOrder) do
+    if self:AppearanceViewShown(key) then
+      local tab,w=f.appearanceTabs[key],math.floor(f.appearanceTabWidths[key]*fit+pad)
+      tab:SetWidth(w); tab:ClearAllPoints(); tab:SetPoint("TOPLEFT",x,-68); x=x+w
+    end
+  end
+end
+
+local ALIGN={{key="left",name="Left"},{key="center",name="Center"},{key="right",name="Right"}}
+local GROW={{key="below",name="Below"},{key="above",name="Above"}}
+local MOTION={{key="full",name="Full"},{key="subtle",name="Fades only"},{key="off",name="Off"}}
+local TIMER={{key="both",name="Icon and line"},{key="icon",name="Sweep on icon"},{key="line",name="Thin line"},{key="off",name="Off"}}
+local function frames()
+  local out={}; for _,key in ipairs(B.CardFrameOrder) do out[#out+1]={key=key,name=B:CardFrameName(key)} end; return out
+end
+local function fonts()
+  local list=B:NearbyFonts(B.db.cardFont); if B:CardIsMinimal() then list[1]={key="default",name="BuffTap"} end; return list
+end
+function B:CardSetting(key,value)
+  if A.Combat() then return end
+  if key=="cardFrame" and value~=self.db.cardFrame then self:EndCardColor() end
+  -- Minimal reads best without an outline, like the settings window. Any other choice is left alone.
+  if key=="cardFrame" and (value=="minimal")~=(self.db.cardFrame=="minimal") then
+    if value=="minimal" then if self.db.cardOutline=="outline" then self.db.cardOutline="none" end
+    elseif self.db.cardOutline=="none" then self.db.cardOutline="outline" end
+  end
+  self.db[key]=value; self:NormalizeCards(); self:ApplyGameplayLayers()
+  self:RequestRefresh("card preference",.05); self:UpdateCardOptions()
+end
+function B:BuildCardOptions(parent,ui,section)
+  local f=self.options; f.cards={sliders={}}
+  local o=f.cards
+  local function row(text,y) return ui.label(parent,text,26,y-3,"GameFontHighlightSmall",122) end
+  local function slider(key,text,y,min,max,step,by,unit,name,shared)
+    local label=not shared and row(text,y) or nil
+    local s=ui.slider(parent,min,max,step,228,function(v) return tostring(v) end,function(_,v) B:CardSetting(key,by and v/by or v) end)
+    s:SetPoint("TOPLEFT",152,y); s.cardKey=key; s.cardBy=by; if unit and s.SetUnit then s:SetUnit(unit) end
+    o.sliders[#o.sliders+1]=s; o[name or key]=s; s.cardLabel=label; return s
+  end
+  local function choose(key,text,y,choices,scroll)
+    row(text,y-5); o[key]=ui.selector(parent,"",152,y,228,choices,function(v) B:CardSetting(key,v) end,scroll); o[key].choices=choices
+  end
+  section(ui,parent,"Card",12,-12,416,196)
+  choose("cardFrame","Style",-44,frames,"scroll")
+  slider("cardScale","Size",-84,60,180,5,100,"%"); slider("cardWidth","Width",-114,100,180,5,100,"%")
+  -- Minimal can be made smaller, narrower and slimmer than the painted cards.
+  slider("cardScale","Size",-84,40,180,5,100,"%","miniScale",true); slider("cardWidth","Width",-114,50,180,5,100,"%","miniWidth",true); slider("cardHeight","Height",-172,70,140,5,100,"%")
+  slider("cardOpacity","Opacity",-144,20,100,5,100,"%")
+  o.cardScenes=ui.check(parent,"Painted backgrounds",26,-172,function(c) B:CardSetting("cardScenes",c:GetChecked()==true) end)
+  section(ui,parent,"Small cards",12,-220,416,142)
+  slider("cardRows","Show up to",-256,0,5,1)
+  choose("cardAlign","Line up",-284,function() return ALIGN end); choose("cardGrow","Place",-318,function() return GROW end)
+  section(ui,parent,"Text",12,-374,416,142)
+  choose("cardFont","Font",-406,fonts,true)
+  slider("cardTextScale","Text size",-446,80,130,5,100,"%"); choose("cardOutline","Outline",-474,function() return B:TextOutlineChoices() end)
+  section(ui,parent,"Preview",444,-12,260,196)
+  o.preview=CreateFrame("Frame",nil,parent); o.preview:SetPoint("TOPLEFT",452,-44); o.preview:SetSize(244,156)
+  section(ui,parent,"Behavior",444,-220,260,176)
+  ui.label(parent,"Animation",458,-259,"GameFontHighlightSmall",80)
+  o.cardMotion=ui.selector(parent,"",540,-252,150,function() return MOTION end,function(v) B:CardSetting("cardMotion",v) end); o.cardMotion.choices=function() return MOTION end
+  ui.label(parent,"Timer",458,-293,"GameFontHighlightSmall",80)
+  o.cardTimer=ui.selector(parent,"",540,-286,150,function() return TIMER end,function(v) B:CardSetting("cardTimer",v) end); o.cardTimer.choices=function() return TIMER end
+  o.cardOnTop=ui.check(parent,"Keep above other windows",458,-322,function(c) B:CardSetting("cardOnTop",c:GetChecked()==true) end)
+  o.cardLarge=ui.check(parent,"Show large card",458,-354,function(c) B:CardSetting("cardLarge",c:GetChecked()==true) end)
+  o.cardLarge:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Show large card"),B:Text("Off: every reminder uses a small card, and the first one is what your BuffTap key does now.")) end)
+  o.cardLarge:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  ui.label(parent,"Every reminder shares one place on screen. The large card is what your BuffTap key does now, and small cards show what else is waiting. Your icon settings are kept for when you switch back.",448,-412,"GameFontDisableSmall",252)
+  -- Only Minimal has a plain background to color.
+  o.colorLabel=ui.label(parent,"Background",448,-539,"GameFontHighlightSmall",88)
+  o.cardColor=ui.button(parent,"Choose",540,-532,80,function() B:OpenCardColor() end)
+  o.colorReset=ui.button(parent,"Reset",626,-532,74,function() if A.Combat() then return end; B:EndCardColor(); B:CardSetting("cardColor","") end)
+  ui.button(parent,"Move cards",26,-532,184,function() B:MoveAllFrames("cards") end)
+  T.Confirm(ui.button(parent,"Reset look & position",230,-532,184,function()
+    if A.Combat() then return end
+    B:EndCardColor()
+    for key,value in pairs(B.CardDefaults) do B.db[key]=value end
+    B.db.cardX,B.db.cardY=B.db.x,B.db.y; B:CardSetting("cardFrame",B.CardDefaults.cardFrame)
+  end))
+end
+function B:OpenCardColor()
+  if A.Combat() or not ColorPickerFrame or type(ColorPickerFrame.SetupColorPickerAndShow)~="function" then return end
+  self:EndCardColor()
+  local before=self.db.cardColor; local r,g,b=self:CardColor()
+  -- The picker keeps the brightness it opens with. Starting from a nearly black panel would turn every
+  -- color you try nearly black too, so it starts from a clear blue instead.
+  local fresh=not r or math.max(r,g,b)<.12; if fresh then r,g,b=.20,.36,.60 end
+  local pick={}
+  local function byte(v) return math.floor(math.max(0,math.min(1,v))*255+.5) end
+  pick.swatch=function()
+    if B.cardColorPick~=pick then return end
+    local x,y,z=ColorPickerFrame:GetColorRGB(); if not A.Number(x) or not A.Number(y) or not A.Number(z) then return end
+    B:CardSetting("cardColor",string.format("%02x%02x%02x",byte(x),byte(y),byte(z)))
+  end
+  pick.cancel=function()
+    if B.cardColorPick~=pick then return end
+    B.cardColorPick=nil
+    -- In combat only the saved color changes. The cards are drawn again when the fight is over.
+    if A.Combat() then B.db.cardColor=before; B.dirty=true else B:CardSetting("cardColor",before) end
+  end
+  self.cardColorPick=pick
+  ColorPickerFrame:SetupColorPickerAndShow({r=r,g=g,b=b,swatchFunc=pick.swatch,cancelFunc=pick.cancel})
+  -- What the picker shows is what the cards show, from the start.
+  if fresh then pick.swatch() end
+end
+-- An open color picker belongs to the profile and style it was opened for.
+function B:EndCardColor()
+  local pick=self.cardColorPick; if not pick then return end
+  self.cardColorPick=nil
+  local f=ColorPickerFrame; if f and f.swatchFunc==pick.swatch and f.Hide then f:Hide() end
+end
+-- A profile switch, copy, reset or import that really happens goes through one of these. One that is refused does not.
+for _,name in ipairs({"FinishProfileChange","ResetEverything"}) do
+  local original=B[name]
+  B[name]=function(self,...) if not A.Combat() then self:EndCardColor() end; return original(self,...) end
+end
+function B:BuildStyleSwitch(page,ui)
+  local f=self.options; f.styleSwitch={}
+  for i,spec in ipairs({{"icons","Icons","Plain icons, each with its own size, look and place."},{"cards","Cards","Detailed cards that share one place. What's next lines up beside the main one."}}) do
+    local b=ui.flatButton(page,spec[2],520+(i-1)*94,-10,90,function() if not A.Combat() then B:SetReminderStyle(spec[1]) end end)
+    b.navStyle="segment"; b.style=spec[1]; f.styleSwitch[i]=b; f.styleSwitch[spec[1]]=b
+    b:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text(spec[2]),B:Text(spec[3])) end)
+    b:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  end
+end
+local function named(control,value)
+  for _,choice in ipairs(control.choices()) do if choice.key==value then control:SetText(B:Text(choice.name)); return end end
+end
+function B:UpdateCardOptions(styleChanged)
+  local f=self.options; if not f or not f.cards then return end
+  local d,o=self.db,f.cards
+  for _,b in ipairs(f.styleSwitch or {}) do T.Navigation(b,b.style==d.reminderStyle) end
+  self:LayoutAppearanceTabs()
+  -- Changing style swaps the tabs, so leave a page that is no longer offered.
+  if not A.Combat() and (not self:AppearanceViewShown(f.appearanceView) or styleChanged and self:CardsOn() and f.appearanceView~="cards") then
+    self:SetAppearanceView(self:CardsOn() and "cards" or "buff"); return
+  end
+  for _,s in ipairs(o.sliders) do s.silent=true; s:SetValue(math.floor(d[s.cardKey]*(s.cardBy or 1)+.5)); s.silent=false end
+  for _,key in ipairs({"cardAlign","cardGrow","cardFont","cardOutline","cardMotion","cardTimer"}) do named(o[key],d[key]) end
+  o.cardFrame:SetText(self:CardFrameName(d.cardFrame))
+  local plain=d.cardFrame=="minimal"
+  o.cardScale:SetShown(not plain); o.cardWidth:SetShown(not plain); o.cardScenes:SetShown(not plain)
+  o.miniScale:SetShown(plain); o.miniWidth:SetShown(plain); o.cardHeight:SetShown(plain); o.cardHeight.cardLabel:SetShown(plain)
+  o.colorLabel:SetShown(plain); o.cardColor:SetShown(plain); o.colorReset:SetShown(plain); o.colorReset:SetEnabled(d.cardColor~="")
+  o.cardColor:SetEnabled(ColorPickerFrame and type(ColorPickerFrame.SetupColorPickerAndShow)=="function" or false)
+  o.cardScenes:SetChecked(d.cardScenes); o.cardOnTop:SetChecked(d.cardOnTop); o.cardLarge:SetChecked(d.cardLarge)
+  if f.appearanceView=="cards" then
+    local w,_,scale=self:CardFootprint(); w=w/scale; self:CardPreview(o.preview,math.min(.9,232/w),nil,2)
+  end
+end
+local view=B.SetAppearanceView
+function B:SetAppearanceView(key,...)
+  -- Links written for the icon pages open the matching page of the style in use.
+  if not self:AppearanceViewShown(key) then key=self:CardsOn() and "cards" or "buff" end
+  return view(self,key,...)
+end
+local update=B.UpdateRefinedOptions
+function B:UpdateRefinedOptions(...) update(self,...); self:UpdateCardOptions() end

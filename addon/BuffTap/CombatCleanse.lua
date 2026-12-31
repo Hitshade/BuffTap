@@ -35,13 +35,26 @@ local function retire(self)
   self.combatCleanseFrame=nil; self.combatCleanseSignature=nil
 end
 
-local function position(self,f,size)
-  local d=self.db
-  local x=A.Number(d.x) and d.x or 0
-  local y=A.Number(d.y) and d.y or 0
+-- Size, place, opacity and style match the main buff icon until they are changed here.
+-- The border uses the same debuff colors as the group frames.
+function B:CombatSelfSettings(placeOnly)
+  local d=self.db; local raw=type(d.combatSelf)=="table" and d.combatSelf or {}
+  local function pick(v,low,high,main,fallback)
+    if A.Number(v) then return math.max(low,math.min(high,v)) end
+    return A.Number(main) and main or fallback
+  end
+  local own=A.Number(raw.x) and A.Number(raw.y)
+  local out={size=pick(raw.size,24,128,d.size,64),opacity=pick(raw.opacity,.2,1,d.opacity,1),own=own,
+    x=own and raw.x or A.Number(d.x) and d.x or 0,y=own and raw.y or A.Number(d.y) and d.y or 0}
+  if placeOnly then return out end
+  out.style,out.colors=(raw.style=="modern" or raw.style=="classic") and raw.style or d.iconStyle,self:CombatGridSettings().colors
+  return out
+end
+local function position(self,f,g)
+  local x,y,size=g.x,g.y,g.size
   f:SetSize(size,size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",x,y)
-  f:SetAlpha(A.Number(d.opacity) and d.opacity or 1)
-  f:SetFrameStrata(self:GameplayStrata("buff")); f:SetClampedToScreen(true)
+  f:SetAlpha(g.opacity)
+  f:SetFrameStrata(self:GameplayStrata("cleanse")); f:SetClampedToScreen(true)
 end
 
 -- GetAuraSlotFrame is used only out of combat. Keep cosmetic resources, never
@@ -154,15 +167,16 @@ function B:SyncCombatCleanse()
   local d=self.db
   local preview=self.combatCleansePreview
   if preview and preview:IsShown() then
-    position(self,preview,d.size or 64)
-    self:ApplyIconStyle(preview,preview.icon,d.iconStyle)
+    self:PlaceCombatCleansePreview()
   end
   if not d.enabled or d.combatCleanse~=true or d.cleanseEnabled~=true or d.cleanseSelf==false then
     retire(self); self.combatCleanseSignature=nil; self.combatCleanseError=nil; self.combatCleanseErrorDetail=nil; return
   end
   local plan=self:CombatCleansePlan()
-  local size=A.Number(d.size) and d.size or 64
-  local signature={tostring(size),tostring(d.x),tostring(d.y),tostring(d.opacity),tostring(d.iconStyle),self:GameplayStrata("buff")}
+  local g=self:CombatSelfSettings(); local size=g.size; local colors={}
+  for _,kind in ipairs(ORDER) do for _,v in ipairs(g.colors[kind]) do colors[#colors+1]=v end end
+  local look=tostring(size).."|"..tostring(g.style).."|"..table.concat(colors,",")
+  local signature={look,tostring(g.x),tostring(g.y),tostring(g.opacity),self:GameplayStrata("cleanse")}
   signature[#signature+1]=self:CombatCleansePlanKey(plan)
   signature=table.concat(signature,"|")
   if self.combatCleanseSignature==signature then return end
@@ -177,10 +191,10 @@ function B:SyncCombatCleanse()
       root=CreateFrame("Button",nil,UIParent,"SecureActionButtonTemplate,SecureHandlerStateTemplate"); self.combatCleansePool=root
     end
     root:Hide(); root:EnableMouse(true)
-    position(self,root,size)
-    local visualKey=tostring(size).."|"..tostring(d.iconStyle).."|"..self:CombatCleansePlanKey(plan)
+    position(self,root,g)
+    local visualKey=look.."|"..self:CombatCleansePlanKey(plan)
     if root.cleanseVisualKey~=visualKey then
-      self:ConfigureCombatCleanseButton(root,"player",plan,size); root.cleanseVisualKey=visualKey
+      self:ConfigureCombatCleanseButton(root,"player",plan,size,{style=g.style,colors=g.colors}); root.cleanseVisualKey=visualKey
     else root.container:SetEnabled(true) end
     RegisterStateDriver(root,"visibility",VISIBILITY)
     self.combatCleanseSignature=signature
@@ -210,13 +224,68 @@ function B:PreviewCombatCleanse()
     f.caption:SetPoint("BOTTOM",0,5)
     f.kind=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); f.kind:SetPoint("TOP",0,-5)
     local label=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    label:SetPoint("TOP",f,"BOTTOM",0,-5); label:SetText(text("Preview: uses your buff icon position"))
+    label:SetPoint("TOP",f,"BOTTOM",0,-5); label:SetText(text("Preview"))
     self.combatCleansePreview=f
   end
   local first=self:CombatCleansePlan()[1]
+  f.first=first and first.kind or "Magic"
   f.caption:SetText(text(first and first.button==2 and "Right click" or "Left click"))
   f.kind:SetText(text(first and first.kind or "Preview"))
-  position(self,f,self.db.size or 64); self:ApplyIconStyle(f,f.icon,self.db.iconStyle); f:Show()
+  self:PlaceCombatCleansePreview(); f:Show()
+end
+function B:PlaceCombatCleansePreview()
+  local f=self.combatCleansePreview; if not f or A.Combat() then return end
+  local g=self:CombatSelfSettings(); position(self,f,g); self:ApplyIconStyle(f,f.icon,g.style); self:ColorCombatCleanseSample(f,g.colors[f.first or "Magic"])
+end
+function B:ColorCombatCleanseSample(f,color)
+  if not f.edges then
+    f.edges={}
+    for i,edge in ipairs({{"TOPLEFT","TOPRIGHT"},{"BOTTOMLEFT","BOTTOMRIGHT"},{"TOPLEFT","BOTTOMLEFT"},{"TOPRIGHT","BOTTOMRIGHT"}}) do
+      local t=f:CreateTexture(nil,"OVERLAY"); t:SetPoint(edge[1]); t:SetPoint(edge[2]); if i<=2 then t:SetHeight(2) else t:SetWidth(2) end; f.edges[i]=t
+    end
+  end
+  for _,t in ipairs(f.edges) do t:SetColorTexture(color[1],color[2],color[3],1) end
+end
+function B:SetCombatSelfSetting(key,value)
+  if A.Combat() then return false end
+  if type(self.db.combatSelf)~="table" then self.db.combatSelf={} end
+  self.db.combatSelf[key]=value; self:SyncCombatCleanse(); self:UpdateCombatSelfOptions(); return true
+end
+
+-- Move reminders. The icon gets its own handle once it has its own place, or when you ask to move it;
+-- until then it sits exactly on the main icon and moves with it.
+function B:ShowCombatSelfMover()
+  if A.Combat() or not self.db then return end
+  local f=self.editCombatSelf
+  if not f then
+    f=CreateFrame("Frame",nil,UIParent); self.editCombatSelf=f; f:SetFrameStrata("DIALOG"); f:SetFrameLevel(60); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
+    f.icon=f:CreateTexture(nil,"ARTWORK"); f.icon:SetAllPoints(); f.icon:SetTexture("Interface\\Icons\\Spell_Holy_DispelMagic")
+    f.caption=f:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); f.caption:SetPoint("BOTTOM",f,"TOP",0,6); f.caption:SetText(text("Self-cleanse: drag to move"))
+    f:SetScript("OnDragStart",function(s) if not A.Combat() then s.dragging=true; s:StartMoving() end end)
+    f.savePosition=function(s)
+      s:StopMovingOrSizing(); s.dragging=false; if A.Combat() then return end
+      local x,y=s:GetCenter(); local cx,cy=UIParent:GetCenter()
+      if A.Number(x) and A.Number(y) and A.Number(cx) and A.Number(cy) then
+        if type(B.db.combatSelf)~="table" then B.db.combatSelf={} end
+        B.db.combatSelf.x=x-cx; B:SetCombatSelfSetting("y",y-cy)
+      end
+    end
+    f:SetScript("OnDragStop",f.savePosition)
+  end
+  local g=self:CombatSelfSettings(); f:SetSize(g.size,g.size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",g.x,g.y)
+  self:ApplyIconStyle(f,f.icon,g.style); self:ColorCombatCleanseSample(f,g.colors.Magic); f:Show()
+end
+local showMovers=B.ShowEditMovers
+function B:ShowEditMovers(...)
+  showMovers(self,...)
+  local wanted=self.moveCombatSelf; self.moveCombatSelf=nil
+  if wanted or self.db.combatCleanse==true and self:CanCleanseAnything() and self:CombatSelfSettings().own then self:ShowCombatSelfMover() end
+end
+local hideMovers=B.HideEditMovers
+function B:HideEditMovers(enteringCombat,...)
+  local f=self.editCombatSelf
+  if f then if f.dragging and not enteringCombat and not A.Combat() then f.savePosition(f) end; f:StopMovingOrSizing(); f.dragging=false; f:Hide() end
+  hideMovers(self,enteringCombat,...)
 end
 
 local build=B.BuildCleansePage
@@ -224,20 +293,93 @@ function B:BuildCleansePage(ui,...)
   build(self,ui,...)
   local f=self.options; if not f or not f.cleanseBorder then return end
   local p=f.cleansePanes and f.cleansePanes.combat or f.cleanseBorder:GetParent()
-  f.combatCleanse=ui.check(p,"Yourself (main icon)",28,-137,function(c)
+  f.combatCleanse=ui.check(p,"Yourself",28,-137,function(c)
     if A.Combat() then return end
     B.db.combatCleanse=c:GetChecked()==true; B:SyncCombatCleanse(); B:UpdateCleansePage()
   end)
   f.combatCleanse:HookScript("OnEnter",function(s)
-    B.OptionsTheme.Tooltip(s,text("Combat cleansing: yourself"),text("Self-targeted combat cleansing, including while grouped. Enable cleansing and You. Follow the Left click or Right click label. The invisible click area stays active throughout combat, even without a warning. Uses your main buff icon settings; your normal binding is unchanged.").."\n\n"..text(B.CombatCleanseSafetyText),B.combatCleanseError or nil)
+    B.OptionsTheme.Tooltip(s,text("Combat cleansing: yourself"),text("Self-targeted combat cleansing, including while grouped. Enable cleansing and You. Follow the Left click or Right click label. The invisible click area stays active throughout combat, even without a warning. Change its look and place with Icon settings; your normal binding is unchanged.").."\n\n"..text(B.CombatCleanseSafetyText),B.combatCleanseError or nil)
   end)
   f.combatCleanse:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.combatCleansePreviewButton=ui.button(p,"Self preview",550,-137,138,function() B:PreviewCombatCleanse() end)
+  -- One set of options at a time below the two switches, each with its own preview.
+  f.combatSections={}; f.combatSectionButtons={}
+  for i,spec in ipairs({{"self","Icon settings"},{"grid","Frame settings"}}) do
+    local key=spec[1]
+    local pane=CreateFrame("Frame",nil,p); pane:SetAllPoints(p); pane:Hide(); f.combatSections[key]=pane
+    local b=ui.flatButton(p,spec[2],404+(i-1)*146,-137,138,function() B:SetCombatSection(key) end); b:SetHeight(24)
+    b.navStyle="segment"; f.combatSectionButtons[key]=b
+  end
+  f.combatSelfButton,f.combatSelfPane=f.combatSectionButtons.self,f.combatSections.self
+  local T,s=B.OptionsTheme,f.combatSelfPane
+  local function section(title,x,y,w,h)
+    ui.card(s,x,y,w,h); local fs=ui.label(s,title,x+16,y-14,"GameFontNormalSmall",w-32); fs.sectionRight=x+w-16; T.SectionTitle(fs)
+  end
+  local c={colorButtons={}}; f.combatSelfUI=c
+  section("Self-cleanse icon",12,-198,410,190)
+  local function slider(key,title,y,low,high,unit,by)
+    ui.label(s,title,28,y,"GameFontHighlightSmall",116)
+    local v=ui.slider(s,low,high,1,246,function(n) return tostring(n).." "..unit end,function(_,n) B:SetCombatSelfSetting(key,n/by) end)
+    v:SetPoint("TOPLEFT",154,y+4); v.by=by; c[key]=v
+  end
+  slider("size","Size",-241,24,128,"px",1); slider("opacity","Opacity",-277,20,100,"%",100)
+  ui.label(s,"Style",28,-314,"GameFontHighlightSmall",110)
+  c.style=ui.selector(s,"",154,-307,246,function() return {{key="modern",name="Modern square"},{key="classic",name="Classic"}} end,function(key) B:SetCombatSelfSetting("style",key) end)
+  ui.label(s,"It matches your main buff icon until you change something here.",28,-346,"GameFontDisableSmall",372)
+  section("Debuff colors",12,-402,410,118)
+  ui.label(s,"Shared with the party and raid frames.",28,-440,"GameFontDisableSmall",118)
+  for i,kind in ipairs({"Magic","Curse","Poison","Disease"}) do
+    local b=ui.button(s,kind,154+((i-1)%2)*128,-438-math.floor((i-1)/2)*36,118,function() B:OpenCombatGridColor(kind) end)
+    b.swatch=b:CreateTexture(nil,"OVERLAY"); b.swatch:SetSize(12,12); b.swatch:SetPoint("LEFT",6,0); c.colorButtons[kind]=b
+  end
+  section("Preview",438,-198,266,322)
+  local host=CreateFrame("Frame",nil,s); host:SetPoint("TOPLEFT",450,-238); host:SetSize(242,200); host:EnableMouse(false)
+  local v=CreateFrame("Frame",nil,host); c.preview=v; v:SetPoint("CENTER"); v:EnableMouse(false)
+  v.icon=v:CreateTexture(nil,"ARTWORK"); v.icon:SetAllPoints(); v.icon:SetTexture("Interface\\Icons\\Spell_Holy_DispelMagic")
+  v.kind=v:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); v.kind:SetPoint("TOP",0,-5)
+  v.caption=v:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); v.caption:SetPoint("BOTTOM",0,5)
+  ui.label(s,"Shown at its real size.",452,-448,"GameFontDisableSmall",240)
+  f.combatCleansePreviewButton=ui.button(s,"Self preview",502,-478,138,function() B:PreviewCombatCleanse() end)
   f.combatCleansePreviewButton:SetHeight(24)
-  f.combatCleansePreviewButton:HookScript("OnEnter",function(s)
-    B.OptionsTheme.Tooltip(s,text("Preview"),text("Uses your buff reminder position, size, opacity and icon style. Move or resize your usual buff icon to customize both. This preview cannot cast."),B.combatCleanseErrorDetail or B.combatCleanseError)
+  f.combatCleansePreviewButton:HookScript("OnEnter",function(b)
+    T.Tooltip(b,text("Preview"),text("Shows your self-cleanse icon at its own size and place. This preview cannot cast."),B.combatCleanseErrorDetail or B.combatCleanseError)
   end)
   f.combatCleansePreviewButton:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  section("Position",12,-534,692,68)
+  ui.label(s,"It sits on your main buff icon until you move it.",28,-568,"GameFontDisableSmall",280)
+  c.move=ui.button(s,"Move icon",322,-563,170,function()
+    if A.Combat() then return end
+    -- Only this move gets the handle, even when the move is refused.
+    B.moveCombatSelf=true; B:MoveAllFrames("cleanse-combat"); B.moveCombatSelf=nil
+  end)
+  c.reset=T.Confirm(ui.button(s,"Match my main icon",504,-563,182,function()
+    if A.Combat() then return end
+    B.db.combatSelf={}; B:SyncCombatCleanse(); B:UpdateCombatSelfOptions()
+  end))
+  self:UpdateCombatSelfOptions(); self:SetCombatSection()
+end
+-- Without a choice, opens on whichever of the two you use.
+function B:SetCombatSection(key)
+  local f=self.options; if not f or not f.combatSections then return end
+  if key then self.combatSection=key end
+  local able=self:CanCleanseAnything()
+  local shown=able and (self.combatSection or self.db.combatCleanse==true and self.db.combatCleanseGroup~=true and "self") or "grid"
+  for name,pane in pairs(f.combatSections) do
+    pane:SetShown(name==shown); f.combatSectionButtons[name]:SetShown(able); B.OptionsTheme.Navigation(f.combatSectionButtons[name],name==shown)
+  end
+end
+function B:UpdateCombatSelfOptions()
+  local c=self.options and self.options.combatSelfUI; if not c or not self.db then return end
+  local g=self:CombatSelfSettings()
+  for _,key in ipairs({"size","opacity"}) do local s=c[key]; s.silent=true; s:SetValue(math.floor(g[key]*s.by+.5)); s.silent=nil end
+  c.style:SetText(text(g.style=="modern" and "Modern square" or "Classic"))
+  for kind,b in pairs(c.colorButtons) do
+    local color=g.colors[kind]; b.swatch:SetColorTexture(color[1],color[2],color[3],1)
+    b:SetEnabled(ColorPickerFrame and type(ColorPickerFrame.SetupColorPickerAndShow)=="function" or false)
+  end
+  local v,first=c.preview,self:CombatCleansePlan()[1]; local kind=first and first.kind or "Magic"
+  v:SetSize(g.size,g.size); v:SetAlpha(g.opacity); self:ApplyIconStyle(v,v.icon,g.style); self:ColorCombatCleanseSample(v,g.colors[kind])
+  local side=first and first.button==2 and "Right click" or "Left click"
+  v.caption:SetText(g.size<40 and (side=="Right click" and "R" or "L") or text(side)); v.kind:SetText(text(kind)); v.kind:SetShown(g.size>=48)
 end
 local update=B.UpdateCleansePage
 function B:UpdateCleansePage(...)
@@ -245,7 +387,7 @@ function B:UpdateCleansePage(...)
   local f=self.options
   if f and f.combatCleanse then
     f.combatCleanse:SetShown(self:CanCleanseAnything()); f.combatCleanse:SetChecked(self.db.combatCleanse==true)
-    f.combatCleansePreviewButton:SetShown(self:CanCleanseAnything())
+    self:UpdateCombatSelfOptions(); self:SetCombatSection()
     if self.combatCleanseError then f.combatCleansePreviewButton:SetText(text("Setup unavailable"))
     else f.combatCleansePreviewButton:SetText(text("Self preview")) end
   end

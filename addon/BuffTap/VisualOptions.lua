@@ -143,7 +143,7 @@ function B:FontPathForKey(key)
   for _,f in ipairs(BUILTIN_FONTS) do if f.key==key then return f.path end end
   return path
 end
-function B:NearbyFonts()
+function B:NearbyFonts(current)
   local choices={{key="default",name=self.GameFontLabel and self:GameFontLabel() or "Game font"}}
   for _,f in ipairs(BUILTIN_FONTS) do choices[#choices+1]={key=f.key,name=f.name} end
   if type(UNIT_NAME_FONT)=="string" and self.NormalizeTextFontKey and self:NormalizeTextFontKey("names")=="names" then choices[#choices+1]={key="names",name="Unit-name font"} end
@@ -156,10 +156,11 @@ function B:NearbyFonts()
       for _,name in ipairs(list) do if type(name)=="string" and not seen[name] then seen[name]=true; choices[#choices+1]={key="lsm:"..name,name=name} end end
     end
   end
-  local d=self.db or {}
-  if type(d.nearbyFont)=="string" and d.nearbyFont:match("^lsm:") then
-    local found=false; for _,c in ipairs(choices) do if c.key==d.nearbyFont then found=true end end
-    if not found then choices[#choices+1]={key=d.nearbyFont,name=self:Text("%s (not installed)",d.nearbyFont:sub(5)),missing=true} end
+  local chosen=current or (self.db or {}).nearbyFont
+  local label=type(chosen)=="string" and (chosen:match("^lsm:(.+)") or chosen=="names" and self:Text("Unit-name font") or chosen=="numbers" and self:Text("Combat-number font"))
+  if label then
+    local found=false; for _,c in ipairs(choices) do if c.key==chosen then found=true end end
+    if not found then choices[#choices+1]={key=chosen,name=self:Text("%s (not installed)",label),missing=true} end
   end
   for _,c in ipairs(choices) do if not c.missing then c.font=self:FontPathForKey(c.key) end end
   return choices

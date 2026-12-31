@@ -384,7 +384,8 @@ local function editMover(key,caption,iconTexture)
 end
 function B:ShowEditMovers()
   local d=self.db
-  if d.manualConsumablesDetached then
+  local cards=self:CardsOn()
+  if d.manualConsumablesDetached and not cards then
     self.editManualConsumables=self.editManualConsumables or editMover("manual","Consumables: drag to move")
     local f=self.editManualConsumables; local x,y=self:ManualConsumableAnchor()
     local mcSize=self.ManualConsumableIconSize and self:ManualConsumableIconSize() or 22
@@ -398,12 +399,14 @@ function B:ShowEditMovers()
     local nx,ny=A.Number(d.nearbyX) and d.nearbyX or 240,A.Number(d.nearbyY) and d.nearbyY or 0
     if self.PlaceNearbyFrame then self:PlaceNearbyFrame(f,nx,ny) else f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",nx,ny) end; f:Show()
   end
-  do
+  if cards then
+    if self.editCamp then self.editCamp:Hide() end; if self.editSupply then self.editSupply:Hide() end
+  else
     self.editCamp=self.editCamp or editMover("camp","Camp reminder: drag to move",135805)
     local f=self.editCamp; local size=A.Number(d.campSize) and d.campSize or 40
     f:SetSize(size,size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",A.Number(d.campX) and d.campX or 100,A.Number(d.campY) and d.campY or 0); f:Show()
   end
-  do
+  if not cards then
     if self.NormalizeSupplyReminder then self:NormalizeSupplyReminder() end
     self.editSupply=self.editSupply or editMover("supply","Supplies reminder: drag to move",132912)
     local f=self.editSupply; local size=A.Number(d.supplySize) and d.supplySize or 40
@@ -452,12 +455,17 @@ function B:SetEditModeActive(active,enteringCombat)
         s:StopMovingOrSizing(); s.dragging=false
         if A.Combat() then return end
         local x,y=s:GetCenter(); local cx,cy=UIParent:GetCenter()
-        if A.Number(x) and A.Number(y) and A.Number(cx) and A.Number(cy) then B.db.x=x-cx; B.db.y=y-cy; B.appearance=nil end
+        if A.Number(x) and A.Number(y) and A.Number(cx) and A.Number(cy) then
+          if B:CardsOn() then B.db.cardX=x-cx; B.db.cardY=y-cy else B.db.x=x-cx; B.db.y=y-cy; B.appearance=nil end
+        end
       end
-      f.savePosition=savePosition; f:SetScript("OnDragStop",savePosition)
+      f.savePosition=savePosition; f:SetScript("OnDragStop",function(s) savePosition(s); B:RefreshCardHandle() end)
       f:SetScript("OnEvent",function(s) s:StopMovingOrSizing(); s.dragging=false; s:Hide(); B.editModeActive=false; B.dirty=true end)
     end
-    local f=self.editAnchor; f:SetSize(self.db.size,self.db.size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",self.db.x,self.db.y); f:Show()
+    local f=self.editAnchor; local cards=self:CardsOn(); local x,y=self:ReminderPosition()
+    -- Cards move as one stack, shown here as a live sample.
+    if cards then self:RefreshCardHandle() else f:SetSize(self.db.size,self.db.size); self:HideCardPreview(f) end
+    f.icon:SetShown(not cards); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",x,y); f:Show()
     self:ShowEditMovers()
     if self.UpdateCamping then self:UpdateCamping() end
   elseif self.editAnchor then
@@ -466,6 +474,13 @@ function B:SetEditModeActive(active,enteringCombat)
   end
   if not active then self:HideEditMovers(enteringCombat) end
   if not enteringCombat and not A.Combat() then self:Refresh(false) else self.dirty=true end
+end
+-- Also runs when the screen changes while the handle is open, unless it is being dragged.
+function B:RefreshCardHandle()
+  local f=self.editAnchor; if not f or f.dragging or not self.editModeActive or not self:CardsOn() then return end
+  local w,h,scale=self:CardFootprint(); f:SetSize(w,h); self:CardPreview(f,scale,nil,0)
+  -- Dragging ties the handle to a corner of the screen; a new size must not push it off its place.
+  local x,y=self:ReminderPosition(); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",x,y)
 end
 function B:SyncEditMode()
   local manager=EditModeManagerFrame

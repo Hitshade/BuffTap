@@ -611,6 +611,9 @@ function B:PreferredConsumableItem(family,settings)
   return nil,"no supported item in bags"
 end
 
+-- action.projected: the same checks for something that is only shown as coming up. It writes nothing
+-- about items or uses, and ignores the global cooldown, which will be over when its turn comes.
+B.ProjectedCooldownFloor=1.6
 function B:ValidateConsumable(action,forceAura,forceInventory)
   if not self:SituationActionCurrent(action) then return false,"setup changed before item validation" end
   if not action or action.source~="consumable" then return false,"not a consumable action" end
@@ -641,6 +644,7 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
     return false,"item metadata loading or unavailable"
   end
   if info.spellID~=static.useSpell then
+    if action.projected then return false,"item mapping changed" end
     self.itemQuarantine[action.itemID]="item mapping changed; disabled until reload"
     return false,self.itemQuarantine[action.itemID]
   end
@@ -674,6 +678,12 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
   end
   local missing,state,threshold,remaining,wake=self:ConsumableFamilyState(family,auras)
   local record=self.confirmedItems and self.confirmedItems[family.key]
+  if action.projected and record then
+    -- Just used: wait for its effect. An old record no longer counts, and only the reminder itself clears it.
+    local left=type(record)=="table" and A.Number(record.at) and record.at+30-GetTime()
+    if left and left>=0 then self:ConsiderWake(missing==true and left+0.05 or wake); return false,"recent item use settling" end
+    record=nil
+  end
   local used=type(record)=="table" and record.id or (A.Number(record) and record or nil)
   local confirmedAt=type(record)=="table" and record.at or nil
   if used and confirmedAt and GetTime()-confirmedAt>30 then
@@ -704,7 +714,7 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
   local startTime,duration,enabled,cdWhy=safeCooldown(action.itemID,static.equippedSlot)
   if not startTime then return false,cdWhy end
   if enabled==false then return false,"item cooldown disabled" end
-  if duration>0 and startTime+duration>GetTime() then
+  if duration>(action.projected and self.ProjectedCooldownFloor or 0) and startTime+duration>GetTime() then
     self.cooldownBlocked=true
     self:ConsiderWake(startTime+duration-GetTime()+0.03)
     return false,"item cooldown"
@@ -715,7 +725,7 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
   return true
 end
 
-function B:ResolveConsumableItem(family,item,manual,forceInventory)
+function B:ResolveConsumableItem(family,item,manual,forceInventory,projected)
   local info=self:ConsumableItemInfo(item.id,item)
   if not info or not info.loaded then return nil,"item metadata unavailable" end
   local level=A.Call(UnitLevel,"player")
@@ -725,13 +735,13 @@ function B:ResolveConsumableItem(family,item,manual,forceInventory)
     key="consumable:"..family.key,familyKey=family.key,target="player",targetName=A.Call(UnitName,"player") or "player",
     targetGUID=A.Call(UnitGUID,"player"),source="consumable",secureType="item",valid=false,pendingSeconds=item.pendingSeconds or family.pendingSeconds or 2,
     confirmSeconds=item.confirmSeconds or family.confirmSeconds,
-    manualConsumable=manual==true,situationRevision=self.situationRevision or 0,equippedSlot=item.equippedSlot}
+    manualConsumable=manual==true,situationRevision=self.situationRevision or 0,equippedSlot=item.equippedSlot,projected=projected}
   local valid,reason=self:ValidateConsumable(action,false,forceInventory)
   if not valid then return nil,reason end
   return action
 end
 
-function B:ResolveConsumable(family,manual,forceInventory)
+function B:ResolveConsumable(family,manual,forceInventory,projected)
   local chosen=self:ConsumableChoiceID(family)
   if family.explicitChoice and not chosen then return nil,"choose an item in options" end
   local reason="no supported item in bags"
@@ -740,7 +750,7 @@ function B:ResolveConsumable(family,manual,forceInventory)
     if not chosen or chosen==item.id then
       local count=self:ConsumableCount(item.id)
       if count>0 then
-        local ok,action,why=pcall(self.ResolveConsumableItem,self,family,item,manual,forceInventory)
+        local ok,action,why=pcall(self.ResolveConsumableItem,self,family,item,manual,forceInventory,projected)
         if ok and action and not (self.HelperSuppressed and self:HelperSuppressed(action)) then return action end
         reason=ok and why or "item provider unavailable"
         self:AddDiag("item "..item.id..": "..tostring(reason))
@@ -791,6 +801,32 @@ local function selectConsumableInner(self)
     end
   end
   return nil,"no consumable action"
+end
+
+-- Everything the BuffTap key would offer in turn, chosen and checked like the reminder itself. Display only.
+local function upcomingInner(self)
+  local out,seen={},{}
+  if not self.db or not self:Preference("consumablesEnabled") then return out end
+  self:RebuildConsumableCache(false)
+  for _,family in ipairs(self.ConsumableFamilies or {}) do
+    if not family.multi and self:ConsumableFamilyEnabled(family) and self:ConsumableMode(family)=="auto" then
+      local action=self:ResolveConsumable(family,nil,nil,true)
+      if action then
+        -- Items that share an effect take one turn: using the first covers the others.
+        local ids={}; for _,id in ipairs(family.auraSpellIDs or {}) do ids[#ids+1]=id end; table.sort(ids)
+        local effect=(family.parent and family.parent.key or family.key)..":"..(family.line or table.concat(ids,","))
+        if not seen[effect] then seen[effect]=true; out[#out+1]=action end
+      end
+    end
+  end
+  return out
+end
+function B:ConsumablesUpcoming()
+  if self.BeginItemSetupPass then self:BeginItemSetupPass() end
+  local ok,out=pcall(upcomingInner,self)
+  if self.EndItemSetupPass then self:EndItemSetupPass() end
+  if not ok then error(out,0) end
+  return out
 end
 
 function B:SelectConsumable()

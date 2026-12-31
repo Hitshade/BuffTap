@@ -112,7 +112,7 @@ end
 function B:UpdateCombatExpiryFrame()
   local active=self.combatExpiryActive
   local f=self.combatExpiryFrame
-  if not active or #active==0 or not self:CombatExpiryEnabled() or self.db.showReminder==false then
+  if not active or #active==0 or not self:CombatExpiryEnabled() or not self:ReminderShown() then
     if f then f:SetScript("OnUpdate",nil); f:Hide() end
     return
   end
