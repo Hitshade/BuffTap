@@ -23,7 +23,7 @@ Install BuffTap, finish the short first-run setup, and choose what you want to m
 
 ![BuffTap settings beside the buff reminder and Nearby window, with a choice of simple icons or detailed cards.](https://media.forgecdn.net/attachments/description/1710644/description_f5100463-27b9-4f05-9bb4-1d62ded6b915.png)
 
-![BuffTap advances from Power Word: Fortitude through Divine Spirit, Touch of Weakness and Inner Fire as each buff is cast.](https://raw.githubusercontent.com/Hitshade/BuffTap/main/docs/bufftap-demo.gif)
+![BuffTap demo showing class card animations, the Nearby and Situational windows, and queued buff icons.](https://raw.githubusercontent.com/Hitshade/BuffTap/main/docs/bufftap-showcase.gif)
 
 _Your next buff at a glance, as simple icons or detailed cards, with a compact Nearby window for sharing buffs and inviting players._
 
