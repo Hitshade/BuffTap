@@ -488,20 +488,24 @@ function B:ShowReport(kind)
   self:Options(); if self.options and self.options.selectTab then self.options.selectTab(11) end
   self:ShowDiagnosticsReport(kind or "diagnostics")
 end
--- Diagnostics page: show captured output in the page's copyable box, selected for Ctrl+C.
+-- Diagnostics page: Select all marks everything for Ctrl+C.
 function B:SelectDiagnosticsText()
   local f=self.options; if not f then return end
   local text=f.discoveryScroll and f.discoveryScroll:IsShown() and f.discoveryReport or f.diagText
-  if text then text:SetFocus(); text:HighlightText() end
+  if text then text:SetFocus(); text:HighlightText(); text.allMarked=true end
+end
+-- Every captured report opens the same way. Nothing is marked, so a few lines can be picked with the mouse.
+function B:ShowCapturedText(text)
+  local f=self.options; local report=f.discoveryReport
+  report:ClearFocus(); report.snapshotText=text; report:SetText(text)
+  if f.resizeDiscoveryReport then f.resizeDiscoveryReport() end
+  f.diagText:Hide(); f.diagScroll:Hide(); f.discoveryScroll:Show(); f.discoveryScroll:SetVerticalScroll(0)
+  report:HighlightText(0,0); report:SetCursorPosition(0); report.allMarked=nil
 end
 
 function B:ShowDiagnosticsReport(kind)
   local f=self.options; if A.Combat() or not f or not f.discoveryReport then return end
-  local text=self:ReportText(kind,self.reportHideNames~=false)
-  f.discoveryReport:SetText(text.."\n\n"..L("Press Ctrl+C to copy."))
-  if f.resizeDiscoveryReport then f.resizeDiscoveryReport() end
-  f.diagText:Hide(); f.diagScroll:Hide(); f.discoveryScroll:Show(); f.discoveryScroll:SetVerticalScroll(0)
-  f.discoveryReport:SetFocus(); f.discoveryReport:HighlightText()
+  self:ShowCapturedText(self:ReportText(kind,self.reportHideNames~=false))
 end
 
 -- Export and import window.

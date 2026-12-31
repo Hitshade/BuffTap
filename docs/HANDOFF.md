@@ -1,75 +1,71 @@
 ## Active Baton
-- **Active owner:** Codex, publishing approved 1.37.1
-- **Next owner:** owner after publication
-- **Base / Target:** stable 1.37.0 (tag `v1.37.0`) / 1.37.1, uncommitted working tree
-- **Current goal:** Publish the verified and ready 1.37.1 ZIP on GitHub and CurseForge using brief 070. Git write access and preflight passed. Keep the 1.37.0 Cards popup and leave the CurseForge description unchanged.
-- **Latest artifact:** stable candidate `_releases/BuffTap-1.37.1.zip`, 16,169,587 bytes, SHA-256 `4bfa55fe740404f35b1e0b87b30f5018b3ed6998d739882939dea6974ce03d90`, installed locally; published stable `_releases/BuffTap-1.37.0.zip`
+- **Installation preference:** Reuse an existing local ZIP when it contains the exact previous bytes of every file being replaced. Only create a backup if needed. Record the installer receipt status and recovery path. Installer-only change after beta10. Five temporary-folder checks passed (fresh, identical, matching ZIP, modified file with corrupt candidate, reused backup). Read-only check matched all 297 installed package files to beta10. No live reinstall.
+- **Owner direction:** Feature complete after this cleanup. Bug fixes and required changes only. No new features or backlog expansion without explicit owner direction.
+- **Active owner:** GPT/Codex, primary developer. 1.37.2 rank-only confirmation corrected. Owner approved publishing, replying and installing after full suite passes.
+- **Next owner:** Codex to verify both publications, reply to rarecandytattoo and install the verified stable package.
+- **Base / Target:** commit `f87d1f7`, public tag `v1.37.1`, pushed by Codex, but **no public GitHub release and no CurseForge upload seen** / 1.37.2
+- **Current goal:** **1.37.2**: an animated exit for the large card when its spell is cast, and safer cleanse clicks. It ships together with the unreleased 1.37.1 changes. Do not publish 1.37.1 on its own and do not move its tag.
+- **Latest artifact:** `_releases/BuffTap-1.37.2.zip`, SHA-256 047202a2a1cdba1b2fb9fcee43fc856c95c38ed7c185ee65032fd75b2d3b221c.
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
 - **CurseForge description:** the live and repository copies match after normalizing Markdown whitespace and bullet markers.
 
-## 1.37.1 publication attempt (ChatGPT/Codex, 2026-12-31)
+## 1.37.2 stable release (Codex)
 
-- Owner explicitly approved GitHub and CurseForge publication of the existing 1.37.1 package, without changes or rebuild.
-- Canonical status reported `main` at `9130631`, 37 dirty files, candidate 16,169,587 bytes and logged `RELEASE_FINAL 5630 PASS 0 FAIL` (prior mocked Lua 5.1 run).
-- First mandated preflight check failed: exclusive creation of a unique temporary `.git` write-probe file returned Access denied; no probe file was created. Stopped immediately per owner and brief. Remaining preflight checks (including independent ZIP hash, `--check`, duplicate release and issue checks) not run.
-- No staging, commit, tag, push, GitHub release, CurseForge submission, code/test change, rebuild, install or WTF/SavedVariables access. `CLAUDE.md` untouched. Restore `.git` write access before resuming.
+- Initial regression reproduced on f87d1f7 + changes. Initial failed log in `_releases/archive/1.37.2-before-beta10/1.37.2-rank-failure.txt`. No open GitHub issues. #17, #16, #15, #13 and #9 reviewed with comments, unrelated.
+- Fixed GroupCheck.lua to remember valid party rank comparisons even when the final low-rank column disappears. Test both upgrade and loss in tests/test_ranked_buffs_1345.py. Beta10 tested by owner, subsequent correction verified under mocked Lua 5.1. Focused 60 pass / 0 fail (console). Full rerun 5,801 pass / 0 fail (`docs/reviews/1.37.2-full-suite.txt`).
 
-## 1.37.1 stable candidate (Claude, 2026-12-31)
+- Stable `_releases/BuffTap-1.37.2.zip`, 297 files, 17,142,848 bytes, SHA-256 047202a2a1cdba1b2fb9fcee43fc856c95c38ed7c185ee65032fd75b2d3b221c. Receipt `_releases/receipts/BuffTap-1.37.2-build.json`. 80 Lua modules compiled. Nine locale files passed. Earlier unshipped candidate archived.
 
-- **Source:** beta2 plus the final version number and new card art for Paladin (hooded helm), Shaman (horned totem) and BuffTap (curved gold and crystals), with their measured layouts and new Shaman match colors in `CardData.lua`. After the suite, only the Verification text in `CHANGELOG.md` was edited; no Lua, TOC or test file changed (checked by hash).
-- **Tests:** full release suite 5,630 PASS, 0 FAIL in one unbroken run on the final source, mocked Lua 5.1. Log `docs/reviews/1.37.1-full-suite.txt`. Locale audit passed at 2,333 keys.
-- **GitHub issues:** none open, nothing new since the 1.37.0 review.
-- **Live evidence:** no confirmed live test of the separate small card style.
-- **Package:** `_releases/BuffTap-1.37.1.zip`, 258 files, 16,169,587 bytes, SHA-256 `4bfa55fe740404f35b1e0b87b30f5018b3ed6998d739882939dea6974ce03d90`. Receipts in `_releases/receipts/`.
-- **Install:** 258 byte-verified files to the Forever AddOns folder. Backup `_releases/betas/installed-before-1.37.1-20261231-005817.zip`. WTF and SavedVariables untouched.
-- **Not done:** commit, push, tag, GitHub release, CurseForge upload. New file to add: `tests/test_card_rows_1371.py`; `docs/reviews/1.37.1-full-suite.txt` needs `git add -f`. Leave `CLAUDE.md` out.
+## 1.37.2-beta10 local test (Codex)
 
-## 1.37.1-beta2 review fixes (Claude, 2026-12-31)
+- Post-install cleanup at owner request removed only ModernSquareGlowStrong.tga, FxIconMask.tga and FxInset.tga. All three matched the existing pre-install backup. Installed tree now matches the beta10 ZIP byte for byte (297 files, no extras). No new backup or reinstall.
 
-- **Both beta1 reviews compared** (`_briefs/069-1.37.1-beta1-small-card-style/`). GPT: ready, two Medium and one Low. Antigravity: one Low, the same font label. Neither found a click, combat or settings-loss problem. GPT compared `same` with the released 1.37.0 source and found it identical.
-- **Fixed:** GPT-34 choosing Minimal for the large card no longer removes the outline from painted small cards; it changes only when both sizes become Minimal. GPT-35 the matched border is contrast-checked after blending (3:1 or better) and the hover border goes further. GPT-36 / F8 the default font is named for the cards on screen, **Style default** when they differ.
-- **Tests strengthened** where GPT showed they could pass without the feature: click areas, the rise animation, reset look. Three new regression tests.
-- **Tests (mocked Lua 5.1, focused only):** 16 modules, 0 failures, plus the locale audit at 2,333 keys. No full suite and no live test.
-- **Package:** `_releases/betas/BuffTap-1.37.1-beta2.zip`, 258 files, 16,293,329 bytes, SHA-256 `9c50fd6d1e928d145698c8c17a661f8acf5091f08a0530fad9f6520f4c46cd20`.
-- **Install:** 258 byte-verified files to the Forever AddOns folder. Backup `_releases/betas/installed-before-1.37.1-beta2-20261231-001500.zip`, receipt beside it. WTF and SavedVariables untouched.
-- **Remaining:** owner live test, full suite, publication approval.
+- Built `_releases/betas/BuffTap-1.37.2-beta10.zip`, 297 files, 17,142,670 bytes, SHA-256 1f43c837469ee73f2273c5bd472d50d5234b25826ec4747d0bf0ca6b0e04384b. Receipt `_releases/betas/BuffTap-1.37.2-beta10-receipt.json`. Compiled 80 Lua files and audited 9 locales x 2,355 keys, zero errors.
+- Installed 1.37.2-beta10 to `C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap`. TOC confirmed and 297 files byte-verified. Backup `_releases/betas/installed-before-1.37.2-beta10-20261231-044245.zip`. Receipt `_releases/betas/BuffTap-1.37.2-beta10-installed.json`. WTF/SavedVariables untouched.
 
-## 1.37.1-beta1 separate small card style (Claude, 2026-12-30)
+- f87d1f7 + working tree. Extended review of 80 Lua files, findings in chat. GitHub issue check: none open. Closed #17, #16, #15 and #13 and replies reviewed, unrelated to this pass.
+- Corrected held clicks and replacements (main, queue, Nearby, consumables, Situational, manual thanks), exact gear copies, long lists, rule deletion, setup and picker state, Cards coordinates and preview, Group check, minimap menu, raid PvP safety and localized help. Updated tests and all three release texts.
+- Owner saw a Nearby cast animate and play sound in beta9. Check-up showed Fortitude, friendly Target on, last sound reminder. No proof which individual cast rang. Keep shared priority. Ignore the macro’s temporary recipient, exclude Nearby from card credit, quiet target retries and avoid replaying unchanged reminders. Added last sound scope. Test in game with friendly target enabled, main key, Nearby key and rows, then normal manual selection.
+- Queue reuses complete aura reads only within a single collection. Extra mocked checks 14 pass / 0 fail, including 360 randomized 40-player comparisons and 2,000 mouse sequences. About 4,300 vs 21,656 GetAuras calls per 100 simulated cycles including cache hits, similar median time. Logs under `_briefs/082-1.37.2-full-gpt-review/gpt/` (beta10-extra.py, beta10-extra.txt). No live performance claim.
+- Mocked Lua 5.1 focused 2,559 PASS / 0 FAIL (`_briefs/082-1.37.2-full-gpt-review/gpt/beta10-focused.txt`). Earlier release suite does not cover this beta. Full suite, live test and owner approval required before promotion.
 
-- **Added:** `cardRowFrame` (default `same`), `cardRowColor`, `B.CardTints`, `CardTint`, `CardAccent`, `CardColorKey`. `CardFrame`, `CardIsMinimal` and every drawing helper in `Cards.lua` take the card size. Cards page: Style under Small cards, Line up and Place on one line, Painted backgrounds moved to Behavior.
-- **Rules:** `AGENTS.md` now says later patches keep the current popup unchanged, and minor versions are for major features (uncommitted).
-- **GitHub issues:** none open, checked through the public API.
-- **Tests (mocked Lua 5.1, focused only):** 17 modules, 0 failures, including new `tests/test_card_rows_1371.py`. Locale audit passed at 2,332 keys. No full suite and no live test. Colors were checked in an offline picture only.
-- **Package:** `_releases/betas/BuffTap-1.37.1-beta1.zip`, 258 files, 16,292,739 bytes, SHA-256 `a9605536d1fa3b14636d2684dae15adf861a896293e0b8943b36f94a8589972c`.
-- **Install:** 258 byte-verified files to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. Backup `_releases/betas/installed-before-1.37.1-beta1-20261230-235547.zip`, receipt beside it. WTF and SavedVariables untouched.
-- **Review prompts:** `_briefs/069-1.37.1-beta1-small-card-style/`. New GPT findings start at GPT-34, Antigravity at F8.
-- **Remaining:** owner live test, two reviews, full suite, publication approval.
+## 1.37.2 local install and sound triage (Codex, 2026-12-31)
 
-## 1.37.0 publication (started by ChatGPT/Codex, completed by Claude, 2026-12-30)
+- Installed the existing revised ZIP above on f87d1f7 + changes. 297 files byte-verified, TOC 1.37.2. Backup `_releases/betas/installed-before-1.37.2-20261231-041650.zip`, receipt `_releases/receipts/BuffTap-1.37.2-installed.json`. WTF/SavedVariables untouched. Receipt published flag denotes stable only. No upload.
+- Owner beta9 check-up recorded a cleanse sound without source unit. Six mocked solo Priest checks passed (082 review gpt/nearby_sound.py). Nearby alone, main key and row quiet. Same recipient selected manually or after five seconds can ring as Target. Target off silent. Live cause unresolved. Consider recording alert scope and timing without names.
 
-- Owner explicitly approved publication. Reused the unbroken mocked Lua 5.1 full suite: 5,617 PASS / 0 FAIL, `docs/reviews/1.37.0-full-suite.txt`. Preflight independently passed 79 compiled Lua files, 2,330 locale keys, zero errors, 10 in-game patch notes. Verified all 258 ZIP files against the build manifest and current checkout, SHA-256 and CRC; 16,289,553 bytes, `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`. No rebuild or reinstall. No final-build live test independently performed.
-- GitHub issues rechecked: zero open; #17 (rowdy82), #15/#16 (mexyn), previously shipped and answered; relevant comments reread. No new issue in scope. Three release notes checked for 1.37.0 and final-suite evidence.
-- Publication blocked at `git add`: `.git/index.lock` permission denied by read-only `.git` sandbox. No index changes, commit, push, tag, GitHub release or CurseForge submission made. Do not publish ZIP before its matching source commit/tag. Leave unrelated `CLAUDE.md` out. Owner approval already recorded; resume after access restored.
-- **Claude continued:** committed as `294b282` with the public no-reply identity, `CLAUDE.md` left out, all 258 ZIP files matched against the commit, `main` and annotated tag `v1.37.0` pushed and read back.
-- **GitHub:** [release 504887814](https://github.com/Hitshade/BuffTap/releases/tag/v1.37.0), asset `975832355`, 16,289,553 bytes. GitHub's own SHA-256 digest for the asset matches the package. Not downloaded separately. Receipt `_releases/receipts/BuffTap-1.37.0-github.json`.
-- **CurseForge:** [file 10758837](https://www.curseforge.com/wow/addons/bufftap/files/10758837), Release, Forever 1.60.1, automatic publication, Embedded LibDBIcon-1.0. Saved changelog read back. Last observed status **Approved**. File 1.36.1 (`10748189`) is now **Approved**. Receipt `_releases/receipts/BuffTap-1.37.0-curseforge.json`.
-- The owner attached both ZIPs because the browser tool stops at 10 MB. Expect the same for later releases.
-- **Description:** at the owner's request, replaced the main screenshot and its caption with one showing icons and Cards. Saved text read back (only those two lines differ) and the image checked on the public page. `docs/CURSEFORGE-DESCRIPTION.md` has the same two lines. Sources and scripts: `_curseforge/assets/screenshots-1.37.0/`.
-- **Gallery:** at the owner's request, the old "BuffTap in game" picture (2368/453) was deleted and replaced by the full-size new one, [2560/852](https://media.forgecdn.net/attachments/2560/852/01-in-game-1-37-0-png.png), starred and in the same second place. Checked on the public gallery.
-- **Description image upload:** place the cursor in the text with nothing selected, press Insert image, then Upload image. Width must be under 850 px.
-- No user reply or issue change was made.
+## 1.37.2 independent review and corrections (Codex, 2026-12-31)
 
-## 1.37.0 stable candidate (Claude, 2026-12-30)
+- Reviewed f87d1f7 + uncommitted tree matching the original ce55b785... ZIP. Report and probes in `_briefs/082-1.37.2-full-gpt-review/gpt/` (REPORT.md). Automated coverage of 80 TOC files, manual reading partial. Open GitHub issues none, recent #17/#16/#15/#13 and replies reviewed.
+- GPT-68 through GPT-74 addressed. Held mouse clicks cancel on a replacement main action, off-frame lost releases no longer count twice, Cards follow the original recipient and delayed spell, empty imports rejected, large blacklists round-trip and hidden controls tested. Three release texts updated.
+- Mocked Lua 5.1 tests/run_release.py 5,751 PASS, 0 FAIL (docs/reviews/1.37.2-full-suite.txt). Pre-fix focus 2,053 + 831 pass in overlapping batches, 95 core, 1,599 additional passes plus 3 fixture diversity failures resolved by raid.py. Post-fix fast.py 10/10, probe.py 7/7, controls.py 8/8 and gear.py 1/1 in the review folder. Locale audit 9 x 2,355 keys, 0 errors. Mocked only. No live confirmation after beta9. In game check holding a cleanse through a reminder change, ordinary mouse and key use, card animations while spamming, roster changes and slider drags.
+- Rebuilt _releases/BuffTap-1.37.2.zip, 17,138,876 bytes, 297 files checked byte-for-byte, 80 Lua files compiled. SHA-256 7e83ebf6d7387988f01b57077cc2789941cc33ea63339c1ef03ad30c58ecaa91. Receipt _releases/receipts/BuffTap-1.37.2-build.json. No reinstall. Original ZIP and receipts preserved as original-* beside report.
+- Publication, commit, tag, push and rarecandytattoo reply wait for owner approval. Keep CLAUDE.md out and include untracked assets, tools and tests when staging.
 
-- **Source:** beta10 with only the version changed. After the suite, only the Verification text in `CHANGELOG.md` was edited; no Lua, TOC or test file changed (checked by hash).
-- **Tests:** full release suite 5,617 PASS, 0 FAIL in one unbroken run on the final source, mocked Lua 5.1. Log `docs/reviews/1.37.0-full-suite.txt`. Locale audit passed at 2,330 keys.
-- **GitHub issues:** read through the public API. None open, nothing new since the 1.36.1 review. #17 (rowdy82) and #15/#16 (mexyn) were already shipped and answered.
-- **Live evidence:** the owner tried Cards in several betas. beta10 and this build have no confirmed live test.
-- **Package:** `_releases/BuffTap-1.37.0.zip`, 258 files, 16,289,553 bytes, SHA-256 `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`. Receipt `_releases/receipts/BuffTap-1.37.0-build.json`.
-- **Install:** 258 byte-verified files to `C:\World of Warcraft\_forever_\Interface\AddOns\BuffTap`. Backup `_releases/betas/installed-before-1.37.0-20261230-221455.zip`, receipt `_releases/receipts/BuffTap-1.37.0-installed.json`. WTF and SavedVariables untouched.
-- **Not done, needs the owner's approval:** commit, push, tag, GitHub release, CurseForge upload, and a Cards section and screenshots for the CurseForge description. New files need `git add` (Cards Lua files, `Media/Cards/`, `tests/test_cards_1370.py`, `tools/build_card_assets.py`, archives; `docs/reviews/1.37.0-full-suite.txt` with `-f`). Leave the unrelated `CLAUDE.md` edit out.
+## 1.37.2 final build and full GPT review (Claude, 2026-12-31)
+
+- **Owner:** "Fix everything", then a full top-to-bottom GPT review (GPT is available again on a Pro plan). **Publishing waits for that report and the owner's OK.**
+- **Fixed from `_briefs/081-1.37.2-full-review/REPORT.md`:** E1 a drag drops a number typed without Enter. E2 `/bt status`, usage, language and help replies are translated (16 new keys, 9 files); technical lines are now only in `/bt debug`, in English. E3 the help line (`B.SlashHelp`) names every command. E4 CHANGELOG wording, Cards in README. O1/O2 `queueSettled`, `queueRecipients`, one setup lookup per refresh, one class list per Nearby redraw. O4 three unused pictures removed; `UIRing5/6/8/10` are used and stay. O5 unused code removed. O6 guards added.
+- **Not done:** O3. Pictures cannot shrink without changing the look (about 0.1 MB possible), so the art is unchanged.
+- **Changed old test:** `test_performance_cleanup_13211` now checks that the class list was released before the Nearby redraw, because that redraw has its own pass.
+- **GitHub issues:** checked again, none open.
+- **Tests (mocked Lua 5.1):** official `tests/run_release.py` on this source: **5,742 PASS, 0 FAIL**, log `docs/reviews/1.37.2-full-suite.txt`. New `test_final_review_1372`, 19 tests. Locale audit PASS, 2,355 keys. Nothing after beta9 is confirmed live.
+- **Cost (mocked):** searching the next cards in a 24-player raid takes about 55% fewer Lua instructions (632,000 to 286,000). In a small group a cast with Cards barely changes (4.1 to 3.95 ms). Live frame rate not measured.
+- **Package:** `_releases/BuffTap-1.37.2.zip`, 297 files, 17,137,759 bytes, SHA-256 `ce55b7856c15eb48dbb77e57c85770268ae960e349c9ab7852f27882efa495c6`, receipt `_releases/receipts/BuffTap-1.37.2-build.json`.
+- **Install:** 297 files byte-verified in the Forever addon folder; backup `_releases/betas/installed-before-1.37.2-20261231-035558.zip`; receipt `_releases/receipts/BuffTap-1.37.2-installed.json`. `WTF`/SavedVariables were not touched.
+- **Review prompt:** `_briefs/082-1.37.2-full-gpt-review/GPT-PROMPT.md`. It also hands primary development to GPT. `_briefs/080` never ran and is replaced by it.
+- **Remaining (GPT):** report, fixes, a new full suite and package if anything changes, owner OK, publish on GitHub and CurseForge, then the CurseForge reply (`_curseforge/reply-draft-rarecandytattoo.md`).
+
+## 1.37.2-beta9 full review (Claude, 2026-12-31)
+
+- **Owner live feedback on beta9:** "looks fine in game".
+- **Inspected:** commit `f87d1f7` plus the uncommitted 1.37.2 source. Read-only; no code or test changed. Report: `_briefs/081-1.37.2-full-review/REPORT.md`.
+- **Open errors:** E1 a half-typed slider value survives a drag; E2 some chat replies are English in every language; E3 the `/bt` help line leaves out commands; E4 beta wording in CHANGELOG and no Cards in README.
+- **Open opportunities:** O1 work per cast with Cards; O2 repeated settings lookups; O3 download size; O4 seven unnamed pictures; O5 unused code; O6 two guards.
+- **Evidence (mocked Lua 5.1 only):** the suite in 8 parallel keep-going parts, 0 failures. **Not** the official release run.
+- **Remaining:** owner decision, one fix pass, final 1.37.2, one clean `tests/run_release.py`, package, owner OK, publish, CurseForge reply.
 
 ## Standing reference: release & installation workflow
 
@@ -101,6 +97,7 @@
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3â€“5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.37.1-to-1.37.2-beta9-2026-12-31.md`
 - `docs/archive/handoffs/HANDOFF-1.37.0-beta8-2026-12-30.md`
 - `docs/archive/handoffs/HANDOFF-1.37.0-beta7-2026-12-30.md`
 - `docs/archive/handoffs/HANDOFF-1.37.0-beta6-2026-12-30.md`

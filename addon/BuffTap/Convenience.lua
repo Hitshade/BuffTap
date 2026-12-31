@@ -246,7 +246,7 @@ end
 function B:ShowQuickMenu()
   if A.Combat() then self.Print(self:Text("Settings are available after combat.")); return end
   if not self.quickMenu then
-    local f=window("BuffTapQuickMenu","BuffTap",248,302); self.quickMenu=f; f.width=248
+    local f=window("BuffTapQuickMenu","BuffTap",248,302); self.quickMenu=f; f.width=248; f:Hide()
     f.status=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); f.status:SetPoint("TOPLEFT",16,-44); f.status:SetWidth(216); f.status:SetHeight(34); f.status:SetWordWrap(true)
     control(f,"Open settings",-82,function() B:Options() end)
     f.toggle=control(f,"Disable BuffTap",-112,function()

@@ -42,13 +42,13 @@ function B:PvPActionAllowed(action)
   local members={{unit="player",group=1}}
   if raid then
     local count=A.Call(GetNumGroupMembers)
-    if not A.Number(count) then self.pvpBlocked=true; return false,"PvP protection: roster unavailable" end
+    if not A.Number(count) or count<1 or count>40 then self.pvpBlocked=true; return false,"PvP protection: roster unavailable" end
     members={}
     for i=1,math.min(count,40) do
       local unit="raid"..i
       if A.Call(UnitExists,unit)==true then
         local group=A.Call(function() local _,_,value=GetRaidRosterInfo(i); return value end)
-        members[#members+1]={unit=unit,group=A.Number(group) and group or nil}
+        members[#members+1]={unit=unit,group=A.Number(group) and group>=1 and group<=8 and group or nil}
       else self.pvpBlocked=true; return false,"PvP protection: roster unavailable" end
     end
   else
@@ -60,9 +60,17 @@ function B:PvPActionAllowed(action)
       else self.pvpBlocked=true; return false,"PvP protection: roster unavailable" end
     end
   end
-  local targetGroup=raid and nil or 1
-  for _,entry in ipairs(members) do
-    if entry.unit==action.target or A.Call(UnitIsUnit,entry.unit,action.target)==true then targetGroup=entry.group end
+  -- Never assume subgroup one during a raid roster transition.
+  local targetGroup
+  if not raid then targetGroup=1 else
+    local guid=A.Call(UnitGUID,action.target)
+    for _,entry in ipairs(members) do
+      if entry.unit==action.target or A.Call(UnitIsUnit,entry.unit,action.target)==true
+        or (A.Text(guid) and A.Call(UnitGUID,entry.unit)==guid) then
+        targetGroup=entry.group
+        break
+      end
+    end
   end
   local targetClass=A.Call(function() local _,value=UnitClass(action.target); return value end)
   local classWide=def.classWide or def.kind=="blessing"

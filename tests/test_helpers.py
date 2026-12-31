@@ -1,12 +1,25 @@
 from test_bufftap import test
 
+test('Quick choices opens All items on a visible consumables page after settings close',"""
+local B=BuffTap; B:Options(); B.options:Hide(); B.db.helperQuick=true
+B.ConsumableCount=function() return 5 end
+local old,frames=CreateFrame,{}
+CreateFrame=function(...) local f=old(...); table.insert(frames,f); return f end
+B:ShowQuickChoices({source='consumable',familyKey='food'}); assert(B.quickChoices:IsShown())
+for _,c in ipairs(frames) do
+  if c:GetText()=='All items' and c:GetParent()==B.quickChoices then c.scripts.OnClick(c); break end
+end
+assert(B.itemPicker:IsShown() and B.itemPicker:GetParent()==B.options and B.options:IsShown() and B.options.activeTab==5)
+""")
+
 test('Helpers default off and preserve existing saved choices', '''
 for _,k in ipairs({'helperDismiss','helperBounce','helperTracking','helperCoverage','helperDiscovery','helperThanks','helperQuick'}) do assert(BuffTap.db[k]==false) end
 BuffTap.db.helperThanks=true; BuffTap:InitDB(); assert(BuffTap.db.helperThanks)
 ''')
 test('Dismiss advances to next buff and restores on zone change', '''
 BuffTap.db.helperDismiss=true
-BuffTap.button.scripts.PostClick(nil,'RightButton',false); advance(.1)
+BuffTap.button.scripts.PostClick(nil,'RightButton',false); advance(.1); assert(BuffTap.action.key=='motw','a release alone is no click')
+for _,s in ipairs({'PreClick','PostClick'}) do BuffTap.button.scripts[s](nil,'RightButton',true) end; for _,s in ipairs({'PreClick','PostClick'}) do BuffTap.button.scripts[s](nil,'RightButton',false) end; advance(.1)
 assert(BuffTap.action.key=='thorns')
 BuffTap.events.scripts.OnEvent(nil,'ZONE_CHANGED_NEW_AREA'); advance(.1)
 assert(BuffTap.action.key=='motw')
@@ -18,7 +31,7 @@ BuffTap:RestoreHelpers(); advance(.1); assert(BuffTap.action.key=='motw')
 ''')
 test('Right click down does not dismiss two consecutive actions', '''
 BuffTap.db.helperDismiss=true
-BuffTap.button.scripts.PostClick(nil,'RightButton',true); advance(.1); assert(BuffTap.action.key=='motw')
+BuffTap.button.scripts.PreClick(nil,'RightButton',true); BuffTap.button.scripts.PostClick(nil,'RightButton',true); advance(.1); assert(BuffTap.action.key=='motw')
 BuffTap.button.scripts.PostClick(nil,'RightButton',false); advance(.1); assert(BuffTap.action.key=='thorns')
 ''')
 test('Dismissed consumable family does not block another family', '''

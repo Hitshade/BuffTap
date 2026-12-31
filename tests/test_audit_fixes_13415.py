@@ -91,6 +91,7 @@ UnitIsGhost=function() return false end
 refresh()
 assert(B.action and B.action.source=='revive' and B.action.target=='party1')
 B.button.scripts.PreClick(B.button,'RightButton',false)
+B.button.scripts.PreClick(B.button,'RightButton',true); B.button.scripts.PostClick(B.button,'RightButton',true)
 B.button.scripts.PostClick(B.button,'RightButton',false)
 advance(0.1)
 assert(not B.action or B.action.source~='revive', 'dismissed resurrection must not stay selected')

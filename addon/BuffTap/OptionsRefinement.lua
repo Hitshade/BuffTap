@@ -402,7 +402,7 @@ function B:BuildRefinedOptions(ui,tabs)
     local kind=entry[3]
     local field=({reminder="reminderSound",supply="supplySound",camp="campAlertSound",cleanse="cleanseSound",social="socialSound"})[kind]
     entry[1].getSelection=function() return B.db[field] end
-    if kind=="cleanse" then ui.help(entry[1],"Cleanse sound","Out-of-combat reminders only. Combat cleansing frames are silent.") end
+    if kind=="cleanse" then ui.help(entry[1],"Cleanse sound","Out of combat only. Nearby actions and combat cleanse frames are silent.") end
     ui.button(binding,"Preview",510,y,124,function() B:PlayAlert(kind,true) end)
     local toggle=ui.button(binding,"",644,y,44,function() B:SetAlertCategoryEnabled(kind,not B:AlertCategoryEnabled(kind)); B:Options() end)
     toggle.glyph=toggle:CreateTexture(nil,"ARTWORK"); toggle.glyph:SetSize(18,18); toggle.glyph:SetPoint("CENTER")

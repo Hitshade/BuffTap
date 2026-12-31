@@ -34,3 +34,26 @@ test('Mounted manual thanks displays binds and sends',manual+"mounted=true; B:Re
 test('Mounted thanks does not bypass resting choice',manual+"mounted=true; B.db.helperThanksResting=false; IsResting=function() return true end; assert(not B:SoloThanksAllowed()); B:OfferManualThanks(a); assert(not next(B.manualThanksQueue or {})); B.db.helperThanksResting=true; B:OfferManualThanks(a); assert(B.manualThanksButton:IsShown())")
 test('Thanks safety owner excludes mount but clears binding on combat',manual+"mounted=true; B:OfferManualThanks(a); local owner=B.manualThanksBindingOwner; assert(owner and not owner.driver:find('[mounted]',1,true) and B.button.driver:find('[mounted]',1,true)); combat=true; owner.secure=true; local run=assert(loadstring('local self,newstate=...; '..owner.attrs['_onstate-safety'])); run(owner,'blocked'); owner.secure=false; assert(not bindings.MOUSEWHEELDOWN); B.manualThanksButton.scripts.OnClick(nil,'LeftButton',false); assert(#sent==0)")
 test('Mounted thanks still respects temporary pause and stealth',manual+"mounted=true; B.pauseUntil=now+2; assert(not B:SoloThanksAllowed()); B.pauseUntil=nil; IsStealthed=function() return true end; assert(not B:SoloThanksAllowed())")
+
+for button in ('LeftButton','RightButton'):
+ test('Manual thanks release cannot act on the next giver after expiry '+button,manual+"local button='"+button+"'"+"""
+ UnitNameFromGUID=function(g) if g==a.casterGUID then return 'Giver','Surname' end return 'Second','Person' end
+ B:OfferManualThanks(a); now=now+10
+ B:OfferManualThanks({casterGUID='Player-Second',spellId=1243,name='Fortitude'})
+ local f=B.manualThanksButton; assert(f.entry.guid==a.casterGUID)
+ now=now+4.95; f.scripts.OnClick(f,button,true)
+ now=now+.1; B:UpdateManualThanks(); assert(f.entry.guid=='Player-Second')
+ f.scripts.OnClick(f,button,false)
+ assert(#sent==0 and f.entry.guid=='Player-Second' and B.manualThanksQueue['Player-Second'])
+ """)
+
+test('Automatic thank-you while button held cannot redirect a manual thank-you',manual+"""
+ UnitNameFromGUID=function(g) if g==a.casterGUID then return 'Giver','Surname' end return 'Second','Person' end
+ B:OfferManualThanks(a); now=now+1
+ B:OfferManualThanks({casterGUID='Player-Second',spellId=1243,name='Fortitude'})
+ local f=B.manualThanksButton; f.scripts.OnClick(f,'LeftButton',true)
+ B:DropManualThanks(a.casterGUID); f.scripts.OnClick(f,'LeftButton',false)
+ assert(#sent==0 and f.entry.guid=='Player-Second')
+ f.scripts.OnClick(f,'LeftButton',true); f.scripts.OnClick(f,'LeftButton',false)
+ assert(#sent==1 and sent[1][4]=='Second Person')
+""")

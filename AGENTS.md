@@ -1,5 +1,7 @@
 # BuffTap contributor rules
 
+**Maintenance scope.** The owner considers BuffTap feature complete after the 1.37.2 cleanup. Limit work to bug fixes and required changes, including compatibility. Treat feature suggestions and older backlog ideas as discussion only unless the owner explicitly reopens them.
+
 ## Handoff between assistants (mandatory per-build & per-action gate)
 
 Read `docs/HANDOFF.md` **first** before inspecting or changing anything. It holds the current state, how publishing works from each environment, working rules and deferred ideas.
@@ -7,7 +9,7 @@ Read `docs/HANDOFF.md` **first** before inspecting or changing anything. It hold
 **Do NOT wait until "the end of a conversation" to update `docs/HANDOFF.md`** (quotas, context resets and cross-agent switches happen mid-session). Every assistant (Codex/ChatGPT, Claude, Antigravity/Gemini) **MUST prepend or update the top entry in `docs/HANDOFF.md` in the same turn** whenever ANY of the following happens:
 
 1. **Every packaged build** (alpha, `betaN`, candidate or stable `.zip`): record version, exact ZIP path, file count, byte size, SHA-256, receipt path and exact tests actually run (`PASS / FAIL` counts + log path, stating mocked Lua 5.1 vs. live client).
-2. **Every local WoW Forever installation**: record installed version, pre-install backup ZIP path, install receipt path, byte-verified file count and explicit confirmation that `WTF`/`SavedVariables` were not touched.
+2. **Every local WoW Forever installation**: record installed version, backup status and ZIP path if applicable (reuse a verified local ZIP covering all files being replaced, create a backup only if needed), install receipt path, byte-verified file count and explicit confirmation that `WTF`/`SavedVariables` were not touched.
 3. **Every independent review, audit or bug-triage pass**: record the base commit/working tree inspected, report/probe paths and open findings or owner decisions.
 4. **Every Git commit/tag, GitHub release, CurseForge upload or public comment reply**: record commit SHA, release/file IDs, observed CurseForge status (`Processing` / `Under Review` / `Approved`) and exact usernames/threads replied to.
 5. **Any code or test edit left uncommitted at turn end**: record what changed in the working tree and what gates remain before promotion.

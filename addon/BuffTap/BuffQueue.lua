@@ -54,7 +54,7 @@ function B:CollectBuffQueue(main)
   local saved={}; for _,k in ipairs(SAVED) do saved[k]=self[k] end
   self.queueExclude={}; self.queueExcludeFamily={}; self.queueBlessingGUIDs={}; self.queueNoBlessings=nil
   if main and main.key and self:FindBuff(main.key) and (main.source==nil or main.source=="spell") then exclude(self,main) end
-  self.queuePass=true; self.captureDiagnostics=false
+  self.queuePass=true; self.queueReads={}; self.queueRecipients={}; self.queueSettled={}; self.captureDiagnostics=false
   local families={}; local passes=0; local lastRoot,more; local limit=room(self)
   local ok,err=pcall(function()
     for _=1,MAX_PASSES do
@@ -69,7 +69,7 @@ function B:CollectBuffQueue(main)
     end
   end)
   if passes>=MAX_PASSES and lastRoot and families[lastRoot] then families[lastRoot].atLeast=true end
-  self.queuePass=nil; self.queueExclude=nil; self.queueExcludeFamily=nil; self.queueBlessingGUIDs=nil; self.queueNoBlessings=nil
+  self.queuePass=nil; self.queueReads=nil; self.queueRecipients=nil; self.queueSettled=nil; self.queueExclude=nil; self.queueExcludeFamily=nil; self.queueBlessingGUIDs=nil; self.queueNoBlessings=nil
   for _,k in ipairs(SAVED) do self[k]=saved[k] end
   if not ok then self.buffQueueError=tostring(err); return {} end
   self.buffQueueMore=more
@@ -163,8 +163,15 @@ function B:CreateQueueButton(index)
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  b:SetScript("OnMouseDown",function(s,button)
+    if button=="LeftButton" then s.press=s.action or false end
+  end)
   b:SetScript("PreClick",function(s,button)
     if A.Combat() or (button and button~="LeftButton") then return end
+    local old,a=s.press,s.action; s.press=nil
+    if old~=nil and (not old or not a or old.id~=a.id or old.key~=a.key or old.target~=a.target or old.targetGUID~=a.targetGUID) then
+      clear(s); B:RequestRefresh("queue recipient changed",.05); return
+    end
     local okClick,valid,why=pcall(B.ValidateQueueClick,B,s)
     if not okClick or not valid then
       clear(s)

@@ -388,6 +388,16 @@ local function clock(seconds)
   local s=seconds%60; return math.floor(seconds/60).."m"..(s>0 and s.."s" or "")
 end
 local function join(list) return table.concat(list,"  ") end
+-- Which cast finishes an action: its own spell, or the use effect of its item.
+local function castOf(self,action)
+  if action.secureType~="item" then return action.id end
+  if action.source=="consumable" then
+    local family=self:ConsumableFamily(action.familyKey)
+    for _,item in ipairs(family and family.items or {}) do if item.id==action.itemID and item.useSpell then return item.useSpell end end
+  end
+  local read=action.itemID and C_Item and C_Item.GetItemSpell; if type(read)~="function" then return end
+  local ok,_,spell=pcall(read,action.itemID); return ok and A.Number(spell) and spell or nil
+end
 local function identity(action) return table.concat({tostring(action.source or "spell"),tostring(action.key or action.id),tostring(action.targetGUID or action.target),tostring(action.slot)},":") end
 local function oneLine(fs)
   local text=fs and fs:GetText(); return type(text)=="string" and (text:gsub("\n",", ")) or ""
@@ -416,13 +426,7 @@ local function mainEntry(self)
   if A.Number(action.gcdStart) and A.Number(action.gcdDuration) and action.gcdDuration>0 and action.gcdStart+action.gcdDuration>GetTime() then
     timer={start=action.gcdStart,duration=action.gcdDuration,back=timer}
   end
-  -- Which cast finishes this card: its own spell, or the use effect of its item.
-  local cast=action.secureType~="item" and action.id or nil
-  if action.source=="consumable" then
-    local family=self:ConsumableFamily(action.familyKey)
-    for _,item in ipairs(family and family.items or {}) do if item.id==action.itemID then cast=item.useSpell end end
-  end
-  return {key=identity(action),cast=cast,weapon=action.source=="weapon-reminder",scene=self:CardScene(action),icon=action.icon,title=action.name or "",detail=action.targetName or "",who=(action.target~="player" or action.source=="weapon-reminder") and action.targetName or nil,count=join(count),dim=action.outOfRange==true,button=b,ticking=clockAt,timer=timer}
+  return {key=identity(action),cast=castOf(self,action),scene=self:CardScene(action),icon=action.icon,title=action.name or "",detail=action.targetName or "",who=(action.target~="player" or action.source=="weapon-reminder") and action.targetName or nil,count=join(count),dim=action.outOfRange==true,button=b,ticking=clockAt,timer=timer}
 end
 -- What the BuffTap key will offer after the current action. Read-only: nothing is armed, confirmed or
 -- retried, and the state the selection left behind is put back. A failure only means no extra cards.
@@ -526,7 +530,7 @@ local function fadeLabel(f,to,now)
   end)
 end
 local gleam
-local function give(c) if not owned[c] then return end; owned[c]=nil; c:Hide(); if c.gleam then c.gleam:Hide() end; flash(c,0); words(c,1); hideTimer(c); c.moving=nil; c.key=nil; pool[c.kind][#pool[c.kind]+1]=c end
+local function give(c) if not owned[c] then return end; owned[c]=nil; c:Hide(); if c.gleam then c.gleam:Hide() end; flash(c,0); words(c,1); hideTimer(c); c.moving=nil; c.key=nil; if not c.spoiled then pool[c.kind][#pool[c.kind]+1]=c end end
 -- A soft band of light crosses a card that has just become the large one. Drawn inside its own window,
 -- so it never leaves the card, and skipped where the client cannot draw it.
 local function runGleam(f,dt)
@@ -562,7 +566,7 @@ local function settle(m)
   if m.gleam then gleam(c) end
   if c.waiting then setTimer(c,c.waiting) end
 end
-local function finish() for i=#moves,1,-1 do local m=moves[i]; moves[i]=nil; m.gleam=nil; settle(m) end; driver:SetScript("OnUpdate",nil) end
+local function finish() for i=#moves,1,-1 do local m=moves[i]; moves[i]=nil; m.gleam=nil; settle(m) end; driver:SetScript("OnUpdate",nil); if not B:CardMagicRunning() then live.magic=nil end end
 -- Position and fade run on their own clocks: from and to are parts of the move in which it fades.
 local function faded(m,t) return m.fa+(m.a-m.fa)*math.min(1,math.max(0,(t-m.from)/(m.to-m.from))) end
 -- Arrivals settle with a tiny overshoot, like something with weight.
@@ -576,7 +580,7 @@ local function step(_,dt)
     if t>=m.time then table.remove(moves,i); settle(m)
     elseif t>=0 then local e=(m.gone and not m.words and ease or land)(t/m.time); place(c,m.fx+(m.x-m.fx)*e,m.fy+(m.y-m.fy)*e,m.s,faded(m,t/m.time)) end
   end
-  if #moves==0 then driver:SetScript("OnUpdate",nil); live.busy=nil; clickable() end
+  if #moves==0 then driver:SetScript("OnUpdate",nil); live.busy=nil; if not B:CardMagicRunning() then live.magic=nil end; clickable() end
 end
 local function move(c,x,y,s,a,time,delay,gone,glow,from,to)
   c.moving=true; if gone then hideTimer(c) end; live.busy=live.busy or GetTime()
@@ -587,8 +591,9 @@ function B:CardMotion()
   if self.db.cardMotion~="full" then return self.db.cardMotion end
   return self.db.optionsReduceMotion==true and "subtle" or "full"
 end
+local casts,nearby={},{}
 function B:HideCards()
-  finish(); live.busy=nil; live.calm=nil; live.lead=nil
+  finish(); self:StopCardMagic(); for id in pairs(casts) do casts[id]=nil end; live.magic=nil; live.covered=nil; live.ghost=nil; live.left=nil; live.heard=nil; live.click=nil; live.prior=nil; live.busy=nil; live.calm=nil; live.lead=nil
   if live.main then give(live.main); live.main=nil end
   for i=#live.rows,1,-1 do give(live.rows[i]); live.rows[i]=nil end
   if live.more then fadeLabel(live.more,0,true) end
@@ -596,12 +601,190 @@ function B:HideCards()
 end
 -- After a failed draw nothing on screen can be trusted: every card is hidden and drawn anew next time.
 local function purge(self)
-  for i=#moves,1,-1 do moves[i]=nil end; driver:SetScript("OnUpdate",nil)
+  for i=#moves,1,-1 do moves[i]=nil end; driver:SetScript("OnUpdate",nil); pcall(self.StopCardMagic,self); live.magic=nil
   local list={}; for c in pairs(owned) do list[#list+1]=c end
   live.main=nil; live.lead=nil; live.signature=nil; for i=#live.rows,1,-1 do live.rows[i]=nil end
   -- A card too damaged to clean up is hidden and never used again.
   for _,c in ipairs(list) do c.artKey=nil; c.wordKey=nil; if not pcall(give,c) then pcall(c.Hide,c) end end
   self:HideCards()
+end
+
+-- ---------- The cast animation ----------
+-- Every picture the leaving card is made of. Its words cannot be cut, so they fade.
+local function pieces(c)
+  if c.mini then local list={c.icon,c.bar}; for _,t in ipairs(c.box.all) do list[#list+1]=t end; return list end
+  local list={c.scene,c.fade,c.icon}; for _,r in ipairs({c.shadow,c.glow,c.art,c.shine}) do for i=1,3 do list[#list+1]=r[i] end end
+  return list
+end
+-- What is left of the global cooldown. Nil when the game does not say.
+local function cooldownLeft(main)
+  local t=main and main.timer; if t and not t.drain then return t.start+t.duration-GetTime() end
+  local cd=A.Call(C_Spell and C_Spell.GetSpellCooldown,61304)
+  if type(cd)~="table" or not A.Number(cd.startTime) or not A.Number(cd.duration) then return end
+  return cd.duration>0 and math.max(0,cd.startTime+cd.duration-GetTime()) or 0
+end
+-- The used card dissolves in its own place while the next one is already there, underneath and clickable.
+-- Returns false when it cannot be drawn, and the card then leaves with the plain fade.
+local function dissolve(self,c,main,x,y,scale,alpha)
+  if c.kind~="Main" then return false end
+  place(c,x,y,scale,alpha)
+  local f,k=self:CardFrame(nil,"Main"),KIND.Main; local w,h,pad,icon
+  if c.mini then
+    local bw,bh=bodySize("Main"); w,h=bw/.8125,bh/.71875; pad=(w-bw)/2; icon=pad+(f[2][1]+f[2][3])/2
+  else w,h=(k.w+extraOf("Main"))*k.unit,k.h*k.unit; pad=(k.w-k.bodyW)/2*k.unit; icon=(f[2][1]+f[2][3])/2*k.unit end
+  local accent; if c.mini then accent={self:CardAccent("Main")} end
+  hideTimer(c); if c.gleam then c.gleam:Hide() end; c.moving=true; c:SetFrameLevel(40)
+  local function done() pcall(c.SetFrameLevel,c,20); give(c) end
+  local ok=self:PlayCardMagic({card=c,textures=pieces(c),x=x,y=y,scale=scale,alpha=alpha,strata=self:GameplayStrata("buff"),width=w,height=h,pad=pad,iconX=icon,style=f[1],accent=accent,time=self:CardMagicTime(cooldownLeft(main)),
+    words=function(a) words(c,a) end,light=function(a) flash(c,a) end,done=done,
+    reveal=function(part)
+      live.part=part; local n=live.magic; if n and n==live.main then n:SetAlpha(n.a*part) end
+      if part>=1 and live.covered then live.covered=nil; clickable() end
+    end,
+    -- Small cards that are still on their way must not switch the large one off again for a moment.
+    ended=function()
+      -- The next card has to be visible before it can be clicked, even when the animation failed.
+      local n=live.magic; if n and n==live.main and not n.moving and not pcall(n.SetAlpha,n,n.a) then placed={}; live.signature=nil; B:StaleCards() end
+      if #moves==0 then live.magic=nil end; live.covered=nil; live.ghost=nil; clickable() end})
+  -- Until the old words are gone and the next card is readable, the mouse waits. The key binding never does.
+  if ok then live.covered=true; live.ghost=c.key else c:SetFrameLevel(20); c.moving=nil; words(c,1); flash(c,0); c:SetAlpha(c.a) end
+  return ok
+end
+
+-- A cast belongs to the card it was used for, not to every card with the same spell: the key of that card is
+-- noted when the cast starts and looked up again when the game confirms it. The report can come before or
+-- after the buff lands, and while the last card is still here. castAt marks the card on screen, live.left is a
+-- card that went without a report, and live.heard is a report whose card is not on screen yet.
+local RECENT=2
+local function wasCast(c)
+  local now=GetTime(); if c.castAt then return now-c.castAt<RECENT end
+  local at=live.heard and live.heard[c.key]
+  if at then live.heard[c.key]=nil; if next(live.heard)==nil then live.heard=nil end; return now-at<RECENT end
+  return false
+end
+-- The report came just after the card had left: it is shown again for its exit.
+local function replay(self,left)
+  local entry=left.entry; local at,main=live.at,live.main; if not at or self:CardMotion()~="full" or not big() then return end
+  self:StopCardMagic()
+  -- The next card stops moving, and what is left of the old one goes: only one copy of it may be seen.
+  for i=#moves,1,-1 do local m=moves[i]; if m.card==main or m.gone and (m.card==left.card or m.words) then table.remove(moves,i); settle(m) end end
+  local c=take("Main"); c.key=entry.key; dress(c,entry,at[3]); place(c,at[1],at[2],at[3],at[4]); c:Show()
+  live.magic=main
+  if not dissolve(self,c,main and main.entry,at[1],at[2],at[3],at[4]) then live.magic=nil; if main then main:SetAlpha(main.a) end; give(c) end
+  clickable()
+end
+-- Is this the player the action is for? True or false when that is certain, "unclear" when it is not, nil
+-- without a name. The game may give a first name, a full name or a unit.
+local OTHERS={single=true,blessing=true,group=true}
+local function plain(name) return A.Text(name) and name~="" and (name:gsub("[%s%-]+"," "):lower()) or nil end
+local function sameName(target,action,captured)
+  if action.target=="player" and action.source~="cleanse" and action.source~="revive" then
+    local def=action.key and B:FindBuff(action.key)
+    if not (def and OTHERS[def.kind]) then return true end -- It cannot be cast on anybody else, whoever is targeted.
+  end
+  if not A.Text(target) or target=="" then return end
+  local wanted=A.Text(action.targetGUID) and action.targetGUID or A.Call(UnitGUID,action.target)
+  local id=A.Call(UnitGUID,target); if A.Text(id) and A.Text(wanted) then return id==wanted end
+  local current=A.Call(UnitGUID,action.target)
+  local changed=A.Text(wanted) and A.Text(current) and current~=wanted
+  if changed and not captured then return false end
+  if target==action.target then return not changed end
+  local have,want=plain(target),captured or plain(B:UnitFullName(action.target)); if not have or not want then return end
+  if have==want then return true end
+  local first,mine=have:match("^%S+"),want:match("^%S+"); local short=not have:find(" ")
+  if first==mine and not short and want:find(" ") then return false end -- Same first name, another surname.
+  local shared,raid=false,A.Call(IsInRaid)==true
+  local function other(unit)
+    local name=(changed or unit~=action.target) and plain(B:UnitFullName(unit)); if not name then return end
+    local guid=A.Call(UnitGUID,unit); if A.Text(guid) and guid==wanted then return end
+    if name:match("^%S+")==mine then shared=true end
+    return name==have or short and name:match("^%S+")==have
+  end
+  local found=false
+  for _,unit in ipairs({"player","target","mouseover","focus","pet"}) do found=other(unit) or found end
+  for i=1,raid and 40 or 4 do found=other((raid and "raid" or "party")..i) or found end
+  if first==mine then return shared and "unclear" or true end
+  if found then return false end
+  return "unclear"
+end
+local function asked(self,action)
+  local name=action.target and (not A.Text(action.targetGUID) or A.Call(UnitGUID,action.target)==action.targetGUID)
+    and plain(B:UnitFullName(action.target))
+  return {key=identity(action),cast=castOf(self,action),action=action,at=GetTime(),recipient=name}
+end
+-- Only a click that was checked and really casts is remembered, and only until its cast has started or failed.
+-- The click before it is kept as well, for a cast that starts late.
+local function noteClick(self)
+  local a=self.button.casting; self.button.casting=nil
+  if a and not a.nearby then
+    if a.id then nearby[a.id]=nil end
+    live.prior=live.click; live.click=asked(self,a)
+  end
+end
+-- A Nearby row, binding or macro can cast the same spell as the lead card.
+-- Keep that origin separate even if the client omits the target or SENT event.
+function B:NoteNearbyCardCast(action)
+  if not self:CardsOn() or not A.Number(action.id) then return end
+  local now=GetTime()
+  for id,q in pairs(nearby) do if now-q.at>=2 then nearby[id]=nil end end
+  nearby[action.id]=asked(self,action)
+end
+local function fromNearby(spell,target)
+  local q=nearby[spell]; if not q then return false end
+  if GetTime()-q.at>=2 then nearby[spell]=nil; return false end
+  return sameName(target,q.action,q.recipient)~=false
+end
+local function noteCast(guid,key)
+  local now=GetTime(); for g,c in pairs(casts) do if now-c.at>15 then casts[g]=nil end end
+  casts[guid]={key=key,at=now}; return casts[guid]
+end
+-- A cast starts. After a click on BuffTap it is the clicked action. A cast from an action bar only counts
+-- when it is the same spell on the same player.
+local function started(self,target,guid,spell)
+  if not A.Text(guid) or not A.Number(spell) then return end
+  live.starts=true
+  if fromNearby(spell,target) then noteCast(guid); nearby[spell]=nil; return end
+  local q,key,now=live.click,nil,GetTime()
+  local function fits(c) if c and c.cast==spell and now-c.at<1 then return sameName(target,c.action,c.recipient),true end end
+  local prior=live.prior; local same,recent=fits(q); local before,earlier=fits(prior)
+  if before==true and same~=true or not recent and earlier and before~=false then key=prior.key; live.prior=nil -- The click before this one started late.
+  -- A name in another form still counts, unless it is certainly somebody else.
+  elseif recent and same~=false then key=q.key; live.click=nil; if prior and prior.key==key then live.prior=nil end
+  elseif self.action and not self.action.manual and not self.action.nearby then
+    q=asked(self,self.action); local same=sameName(target,q.action)
+    if q.cast==spell and (same==true or same==nil and q.action.target=="player") then key=q.key end
+  end
+  noteCast(guid,key)
+end
+local function credit(self,key)
+  local c,left,now=live.lead,live.left,GetTime()
+  if c and c.key==key then self:StopCardMagic(); c.castAt=now
+  elseif key==live.ghost then return -- The same card was used twice before it left.
+  elseif left and left.entry.key==key then live.left=nil; if now-left.at<1 then replay(self,left) end
+  elseif big() and self:CardMotion()=="full" then self:StopCardMagic(); live.heard=live.heard or {}; for k,at in pairs(live.heard) do if now-at>=RECENT then live.heard[k]=nil end end; live.heard[key]=now end
+end
+local function failed(guid,spell)
+  if A.Text(guid) and casts[guid] then casts[guid]=nil; return end
+  -- When starts are reported, a failure without one can belong to an older cast.
+  if not live.starts and live.click and A.Number(spell) and live.click.cast==spell then live.click=nil end
+end
+-- The game confirmed a cast. Each one counts once.
+local function confirmed(self,guid,spell)
+  local cast=A.Text(guid) and casts[guid] or nil
+  if cast then
+    if cast.done then return end
+    cast.done=true; if cast.key then credit(self,cast.key) end
+    return
+  end
+  if A.Text(guid) then noteCast(guid).done=true end
+  if fromNearby(spell) then nearby[spell]=nil; return end
+  -- Its start was not reported: the last click decides, then the card on screen.
+  local q,c,left=live.click,live.lead,live.left
+  if not q or q.cast~=spell then q=live.prior end
+  if q and q.cast==spell and GetTime()-q.at<(live.starts and 1 or 12) then if q==live.click then live.click=nil else live.prior=nil end; credit(self,q.key)
+  elseif live.starts then return -- This client reports starts, so a cast without one was not BuffTap's.
+  elseif c and c.entry and c.entry.cast==spell then credit(self,c.key)
+  elseif left and left.entry.cast==spell then credit(self,left.entry.key) end
 end
 
 local function draw(self,main,rows,more,ax,ay,open)
@@ -613,7 +796,8 @@ local function draw(self,main,rows,more,ax,ay,open)
   for _,e in ipairs(rows) do parts[#parts+1]=e.key end
   local signature=table.concat(parts,"|")
   if live.motion~=motion then
-    finish(); live.motion=motion
+    finish(); self:StopCardMagic(); live.motion=motion
+    if motion=="full" then self:WarmCardMagic(self:CardFrame(nil,"Main")[1]) end
     if live.more then fadeLabel(live.more,live.more.to or 0,true) end; if live.main and live.main.gleam then live.main.gleam:Hide() end
   end
   if live.main then layer(live.main) end; for _,c in ipairs(live.rows) do layer(c) end
@@ -623,25 +807,34 @@ local function draw(self,main,rows,more,ax,ay,open)
     return
   end
   -- A raid can change the list faster than it can be animated. After half a second of that, changes are
-  -- shown at once until it is calm again, so clicks are never held back for long.
+  -- shown at once until it is calm again, so clicks are never held back for long. The exit of a card that was
+  -- cast is not part of that: it holds nothing back, so it always plays.
   local now=GetTime(); if #moves==0 then live.busy=nil end
   local interrupted=live.busy~=nil and now-live.busy>.5
   local restless=interrupted or live.calm~=nil and now<live.calm; if restless then live.calm=now+1 end
   finish(); if restless then live.busy=nil end
+  -- The animation belongs to one place and one look.
+  local where=table.concat({ax,ay,scale,alpha,style,tostring(big()),self:GameplayStrata("buff")},"|")
+  if live.where~=where then self:StopCardMagic() end; live.where=where; live.at={ax,ay,scale,alpha}
   live.signature=signature
   local still=motion=="off" or restless; local slide=motion=="full" and not still
   -- One story: the used card fades first, then everything below moves up together at one speed.
   -- Nothing changes size, because growing text jumps from one whole font size to the next.
   local LIFT,OUT,NEXT=.32,.12,.015
   local old={}; for _,c in ipairs(live.rows) do old[c.key]=c end
-  local oldMain=live.main; local risen=main and old[main.key]
+  local oldMain=live.main; local risen=main and old[main.key]; local magic=false
   -- Large card.
   if oldMain and (not main or oldMain.key~=main.key) then
-    live.main=nil
-    if still then give(oldMain)
+    live.main=nil; live.magic=nil
+    -- It only flashes when the game confirmed a cast; a card can also leave because someone else buffed you.
+    local cast=wasCast(oldMain); live.left=not cast and oldMain.entry and {entry=oldMain.entry,card=oldMain,at=now} or nil
+    -- The next card was replaced before it could be read: the new one takes its place under the old card.
+    local hidden=not cast and live.covered and self:CardMagicRunning()
+    if motion=="full" and cast then magic=dissolve(self,oldMain,main,ax,ay,scale,alpha) end
+    if magic then -- It is drawn, and handed back, by the animation.
+    elseif hidden then give(oldMain); magic=true
+    elseif still then give(oldMain)
     else
-      -- It only flashes when the game confirmed a cast; a card can also leave because someone else buffed you.
-      local cast=oldMain.castAt and GetTime()-oldMain.castAt<1.5
       if slide then move(oldMain,oldMain.x,oldMain.y+9*scale,scale,0,OUT,cast and .05 or 0,true,cast) else move(oldMain,oldMain.x,oldMain.y,scale,0,.16,0,true) end
     end
   end
@@ -649,10 +842,11 @@ local function draw(self,main,rows,more,ax,ay,open)
   local begin=(oldMain and live.main==nil or gone and slide) and .10 or 0
   if main then
     local c=live.main
-    if c then dress(c,main,scale); place(c,ax,ay,scale,alpha)
+    if c then dress(c,main,scale); place(c,ax,ay,scale,alpha); if live.covered and live.magic==c then c:SetAlpha(alpha*(live.part or 0)) end
     else
       c=take("Main"); live.main=c; c.key=main.key; c.castAt=nil; c.since=GetTime(); dress(c,main,scale); local wait=begin
-      if still then place(c,ax,ay,scale,alpha)
+      if magic then place(c,ax,ay,scale,alpha); c:SetAlpha(alpha*(live.part or 0)); live.magic=c
+      elseif still then place(c,ax,ay,scale,alpha)
       elseif slide and risen then place(c,ax,risen.y,scale,0); move(c,ax,ay,scale,alpha,LIFT,wait,nil,nil,.22,.65); moves[#moves].gleam=true
       else place(c,ax,ay-(slide and 10*scale or 0),scale,0); move(c,ax,ay,scale,alpha,.22,wait) end
     end
@@ -661,7 +855,7 @@ local function draw(self,main,rows,more,ax,ay,open)
   -- Small cards. A row that becomes the large card rides up with it and hands over on the way.
   if risen then
     old[main.key]=nil
-    if still or not slide then give(risen) else 
+    if still or not slide or magic then give(risen) else
       -- Its words go first, so the same name is never readable twice; its panel stays until the large one covers it.
       move(risen,risen.x,ay,scale,0,LIFT,begin,true,nil,.35,.7); moves[#moves].words=true
     end
@@ -742,11 +936,13 @@ end
 -- Says where every button is and whether it takes the mouse. Anything that moved or woke a button on its
 -- own is overruled in the same moment, so there is never a click area without its card. Not in combat.
 function assertClicks(self)
-  local still=#moves==0
+  -- Under a dissolving card the next large one is already in its final place, so it does not wait for the rest.
+  local running=self:CardMagicRunning(); local covered=running and live.covered and live.main and live.main.entry and live.main.entry.button
+  local still=#moves==0; local early=not still and live.magic~=nil and live.magic==live.main and live.main.entry or nil
   eachButton(self,function(b)
     local at=placed[b]; if at then lay(b,at[1],at[2],at[3],at[4]) end
     local by=b; if b==self.petFeedButton then by=self.button; at=placed[by] end
-    b:EnableMouse(still and at~=nil and at.shows~=nil and at.shows==doing(by))
+    b:EnableMouse(covered~=by and (still or early~=nil and early.button==by) and at~=nil and at.shows~=nil and at.shows==doing(by))
   end)
 end
 
@@ -817,6 +1013,7 @@ local function watch(self)
   eachButton(self,function(b)
     if hovered[b] then return end
     hovered[b]=true
+    if b==self.button then b:HookScript("PreClick",function() if B:CardsOn() and not A.Combat() then noteClick(B) end end) end
     b:HookScript("OnEnter",function(s) if B:CardsOn() and #moves==0 then local c=cardOf(s); if c then flash(c,.45) end end end)
     b:HookScript("OnLeave",function(s) if B:CardsOn() and #moves==0 then local c=cardOf(s); if c then flash(c,0) end end end)
   end)
@@ -948,19 +1145,23 @@ end
 
 local events=CreateFrame("Frame"); B.cardEvents=events
 events:RegisterEvent("PLAYER_REGEN_DISABLED"); events:RegisterEvent("PLAYER_REGEN_ENABLED"); events:RegisterEvent("UI_SCALE_CHANGED"); events:RegisterEvent("DISPLAY_SIZE_CHANGED")
-if events.RegisterUnitEvent then events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED","player") else events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED") end
-events:SetScript("OnEvent",function(_,event,unit,_,spell)
+for _,name in ipairs({"UNIT_SPELLCAST_SENT","UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED"}) do if events.RegisterUnitEvent then events:RegisterUnitEvent(name,"player") else events:RegisterEvent(name) end end
+events:SetScript("OnEvent",function(_,event,unit,guid,spell,sent)
   if event=="UI_SCALE_CHANGED" or event=="DISPLAY_SIZE_CHANGED" then forget(); era=era+1 end
   if not B.db or not B:CardsOn() then return end
   if event=="PLAYER_REGEN_DISABLED" then if not live.expiry then B:HideCards() end
+  elseif event=="UNIT_SPELLCAST_SENT" then -- unit, target, cast, spell
+    if A.Text(unit) and unit=="player" and not A.Combat() then started(B,guid,spell,sent) end
+  elseif event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED" then
+    if A.Text(unit) and unit=="player" then failed(guid,spell) end
   elseif event=="UNIT_SPELLCAST_SUCCEEDED" then
     -- Only the cast this card asked for makes it flash.
-    local c=live.lead; local e=c and c.entry
-    if unit=="player" and e and not A.Combat() then
-      local mine=A.Number(spell) and A.Number(e.cast) and spell==e.cast
-      if mine or e.weapon and B.weaponPending and B.weaponPending.untilTime>GetTime() then c.castAt=GetTime() end
+    if A.Text(unit) and unit=="player" and A.Number(spell) and not A.Combat() then
+      local ok,err=pcall(confirmed,B,guid,spell)
+      if not ok then placed={}; eachButton(B,function(b) b:EnableMouse(false) end); pcall(purge,B); B:StaleCards(); error(err,0) end
     end
   else if event~="PLAYER_REGEN_ENABLED" and not A.Combat() and B.RefreshCardHandle then B:RefreshCardHandle() end; B:StaleCards() end
 end)
 -- For tests and diagnostics.
 function B:CardsState() return live,moves,pool end
+function B:CardCastKey(guid) return casts[guid] and casts[guid].key end

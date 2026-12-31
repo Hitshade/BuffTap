@@ -39,9 +39,8 @@ SCENES = tuple("Scene" + n for n in ("Buff", "Group", "Food", "Elixir", "Flask",
     "Weapon", "Poison", "Cleanse", "Revive", "Helper", "Place", "Camp", "Supply",
     "Nearby", "Thanks", "Wait"))
 EFFECTS = {"FxShadowMain": (1024,256), "FxShadowRow": (512,128),
-           "FxGlowMain": (1024,256), "FxGlowRow": (512,128), "FxInset": (512,128),
-           "FxFade": (256,32), "FxSheen": (128,256), "FxTimer": (128,16),
-           "FxIconMask": (128,128)}
+           "FxGlowMain": (1024,256), "FxGlowRow": (512,128),
+           "FxFade": (256,32), "FxSheen": (128,256), "FxTimer": (128,16)}
 ALL_ART = tuple(f + k for f in FRAMES for k in ("Main", "Row")) + SCENES
 PILOT = tuple(f + k for f in ("BuffTap", "Forever", "Druid") for k in ("Main","Row")) + (
     "SceneBuff", "SceneFood", "SceneCleanse") + tuple(EFFECTS)
@@ -106,11 +105,6 @@ def effect(name):
         a=np.where(d>=1.5,np.clip(1-(d-1.5)/out,0,1)**2,
             np.where(d<=-1.5,np.clip(1-(-d-1.5)/8,0,1)**2,1))
         return rgba(255,a)
-    if name=="FxInset":
-        # Black text-well inner shadow, asymmetrical top/left bias.
-        a=np.maximum.reduce((.65*np.exp(-y/9),.48*np.exp(-x/12),
-            .25*np.exp(-(h-y)/7),.21*np.exp(-(w-x)/9)))
-        return rgba(0,a)
     if name=="FxFade":
         a=np.broadcast_to(np.interp(x[0]/w,[0,.15,.45,1],[.92,.92,.8,.15]),(h,w))
         return rgba(0,a)
@@ -125,8 +119,6 @@ def effect(name):
         a=np.where(d<=0,.72+.28*(x/w),.48*np.exp(-.5*(np.maximum(d,0)/1.9)**2))
         a=np.maximum(a,.92*np.exp(-.5*((x-120)/3)**2-.5*((y-8)/2)**2))
         return rgba(255,a)
-    if name=="FxIconMask":
-        return rgba(255,np.clip(.5-sdist(x,y,(2,2,126,126),9),0,1))
     raise ValueError(name)
 
 def source(name, path=None):
@@ -341,7 +333,7 @@ def content_checks(name,im,check_source=True):
     elif name in ("FxShadowMain","FxShadowRow"):
         if np.max(a)>115 or np.max(a)<113: problems.append("shadow opacity not 45%")
         if np.any(z[:,:,:3]): problems.append("shadow is not black")
-    elif name in ("FxFade","FxInset"):
+    elif name=="FxFade":
         if np.any(z[:,:,:3]): problems.append("effect must be black")
     elif np.any(z[:,:,:3]!=255):
         problems.append("effect is not white")

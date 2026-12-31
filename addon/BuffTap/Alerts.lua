@@ -289,7 +289,14 @@ function B:PlayAlert(kind,preview,previewSound,alertAction)
     ok,result=pcall(PlaySound,12867,self.db.soundChannel)
   end
   if not ok or result~=true then return false end
-  self.lastAlertInfo={kind=kind,preview=preview==true,at=now,
+  -- Record the source while the action is known. A later check-up may have
+  -- a different target, and needs neither the old unit name nor its GUID.
+  local scope
+  if not preview and soundAction and (kind=="cleanse" or kind=="reminder") then
+    scope=soundAction.scope or (soundAction.nearby and "nearby")
+      or (soundAction.target=="target" and "target") or self:BuffAlertContext(soundAction) or soundAction.source
+  end
+  self.lastAlertInfo={kind=kind,preview=preview==true,at=now,scope=scope,
     resting=A.Call(IsResting),pauseResting=self.db.pauseResting==true}
   if not preview and not social then self.lastAlertSound=now end
   return true

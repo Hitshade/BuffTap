@@ -36,6 +36,30 @@ assert(#B.manualConsumableEntries==5 and bindings.MOUSEWHEELDOWN=='BuffTapAction
 for _,b in ipairs(B.manualConsumableButtons) do if b.action then assert(b.action.manualConsumable and b.attrs.unit=='player' and b.attrs.type1=='item') end end
 """)
 
+test('Manual click cannot follow an icon that slides under a held mouse button', BASE+"""
+local f=manual('food'); put(f); put(manual('flask')); put(manual('ferocity')); stock(13452,17538)
+B.db.consumableFamilies['elixir:250350']=true; B.db.consumableFamilies['elixir:13452']=true
+local u=manual('utility'); local item=put(u); B.db.consumableFamilies['utility:'..item.id]=true
+B:InvalidateConsumables(); refresh()
+local b=assert(icon('food')); assert(#B.manualConsumableEntries==5 and b==B.manualConsumableButtons[1])
+b.scripts.OnMouseDown(b,'LeftButton')
+aura('player',f.auraSpellIDs[1],'Well Fed'); B:InvalidateAura('player'); refresh()
+assert(#B.manualConsumableEntries==4 and b==icon('flask') and b.attrs.item)
+local flask=b.action.itemID
+b.scripts.PreClick(b,'LeftButton',false)
+assert(not b.attrs.type1 and not b.attrs.item and not b.attemptAction)
+b.scripts.PostClick(b,'LeftButton',false); assert(not (B.itemAttempts and B.itemAttempts[flask]))
+refresh(); b.scripts.OnMouseDown(b,'LeftButton'); refresh()
+b.scripts.PreClick(b,'LeftButton',false); assert(b.attrs.item=='item:'..flask and B.itemAttempts[flask])
+""")
+
+test('A different stocked food cannot take over a held Click icon', BASE+"""
+local f=manual('food'); put(f); put(f,2); refresh(); local b=assert(icon('food')); local id=b.action.itemID
+b.scripts.OnMouseDown(b,'LeftButton')
+bags[id]=0; B:InvalidateConsumables(); refresh(); assert(b.action and b.action.itemID~=id)
+b.scripts.PreClick(b,'LeftButton',false); assert(not b.attrs.type1 and not b.attemptAction)
+""")
+
 test('Manual strip survives an idle or hidden main reminder without a wheel binding', BASE+"""
 local f=manual('food'); local item=put(f); consumables('food'); B.db.showReminder=false
 refresh(); assert(not B.action and not B.button.shown and not next(bindings))

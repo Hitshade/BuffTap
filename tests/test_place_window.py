@@ -1,5 +1,5 @@
 from test_bufftap import test
-from test_places import GEAR
+from test_places import GEAR, QUEUE
 
 SETUP=GEAR+'''
 function open() B.db.placeWindowAuto=false; B:SetPlaceWindowShown(true); return assert(B.placeWindow,'window') end
@@ -27,6 +27,72 @@ tap(row(1)); advance(1); assert(worn(14)==12846)
 t('a click after the rule stopped applying changes nothing','''
 on('argent'); open(); go('Eastern Plaguelands'); advance(5); local r=row(1)
 zone='Stormwind City'; tap(r); assert(worn(14)==501 and #equips==0)
+''')
+t('a held row cannot authorize a newly displayed copy, even after a bag event','''
+pack[1]=LINK(7052,77); gear[6]=LINK(600); on('swimbelt'); open(); swimming=true; advance(6)
+local r=row(1); assert(r.action.found.bound)
+r.scripts.OnMouseDown(r,'LeftButton')
+pack[1]=LINK(7052); unbound[7052]=true; fire('BAG_UPDATE_DELAYED'); advance(2)
+assert(r.action and not r.action.found.bound); tap(r)
+assert(#equips==0 and worn(6)==600)
+r.scripts.OnMouseDown(r,'LeftButton'); tap(r); assert(#equips==1 and worn(6)==7052)
+''')
+t('an old offer rejects binding changes even before the bags refresh','''
+on('argent'); open(); go('Eastern Plaguelands'); advance(5)
+local a=assert(row(1).action); assert(a.found.bound)
+unbound[12846]=true; B:PlaceClick(a,true); assert(#equips==0 and worn(14)==501)
+''')
+t('a queued offer rejects a different GUID with identical link and binding','''
+local original,copy=C_Item.GetItemGUID,'A'
+C_Item.GetItemGUID=function(loc) if loc.slotIndex==1 and not loc.equipmentSlotIndex then return copy end return original(loc) end
+on('argent','queue'); open(); go('Eastern Plaguelands'); advance(5)
+local old=assert(row(1).action); assert(old.found.guid=='A' and old.queue)
+copy='B'; B:PlaceRuleItem(old.rule); assert(old.found.guid=='A','a cache lookup rewrote the old offer')
+assert(not B:ValidatePlaceQueue({source='place',place=old}) and not B.button.placePress)
+assert(not B:CurrentPlaceAction(old)); B:PlaceClick(old); assert(#equips==0)
+''')
+t('the main reminder releases only the gear copy that was pressed',QUEUE+'''
+on('argent','queue'); go('Eastern Plaguelands'); advance(5)
+local b=B.button; local old=assert(main()); b.scripts.OnMouseDown(b,'LeftButton')
+pack[1]=LINK(12846,977); fire('BAG_UPDATE_DELAYED'); advance(2)
+assert(main() and main().found.guid~=old.found.guid)
+b.scripts.OnMouseUp(b,'LeftButton'); b.scripts.PreClick(b,'LeftButton',false)
+b.scripts.PostClick(b,'LeftButton',false); assert(#equips==0 and worn(14)==501)
+advance(1); press(); assert(#equips==1 and gear[14]==LINK(12846,977))
+''')
+t('moving the offered copy to another bag slot still works','''
+on('argent'); open(); go('Eastern Plaguelands'); advance(5)
+local r=row(1); r.scripts.OnMouseDown(r,'LeftButton')
+pack[7]=pack[1]; pack[1]=nil; tap(r); assert(worn(14)==12846)
+''')
+t('scrolling while holding a row never uses or hides its replacement','''
+B.db.placeEnabled=true; open()
+local list={}
+for i=1,7 do list[i]={kind='use',item=900000+i,rule={id=i,how='icon',places={'all'},state='any',items={900000+i}}} end
+B.placeDue=list; B.placeQueueDue=nil; B:UpdatePlaceWindow()
+B.placeWindow.IsMouseOver=function() return true end
+local used,hidden
+B.CurrentPlaceAction=function(_,a) return a end
+B.PlaceUsed=function(_,a) used=a end
+B.HidePlaceAction=function(_,a) hidden=a end
+local r=row(1); assert(r.attrs.item=='item:900001')
+r.scripts.OnMouseDown(r,'LeftButton'); r.scripts.OnMouseWheel(r,-1)
+assert(r.attrs.item=='item:900002'); assert(not tap(r) and not used and not r.attrs.type1)
+r.scripts.OnMouseDown(r,'RightButton'); r.scripts.OnMouseWheel(r,-1)
+assert(r.attrs.item=='item:900003'); tap(r,'RightButton'); assert(not hidden)
+r.scripts.OnMouseDown(r,'LeftButton'); B:UpdatePlaceWindow()
+assert(tap(r)=='item:900003' and used==list[3])
+''')
+t('place and exception selectors refuse excess entries without breaking a reload','''
+local rule=on('swimbelt'); rule.places={}
+for i=1,60 do B:TogglePlace(rule,'zone:'..i); B:TogglePlaceExcept(rule,'map:'..i) end
+local count=#prints
+B:TogglePlace(rule,'zone:61'); B:TogglePlaceExcept(rule,'map:61')
+assert(#rule.places==60 and #rule.except==60 and #prints==count+2)
+B:TogglePlace(rule,'zone:3'); B:TogglePlaceExcept(rule,'map:3')
+B:TogglePlace(rule,'zone:61'); B:TogglePlaceExcept(rule,'map:61')
+B:InitPlaces(); local r=B:PlaceRule(rule.id)
+assert(r.enabled and #r.places==60 and #r.except==60 and r.places[60]=='zone:61' and r.except[60]=='map:61')
 ''')
 t('combat disarms rows and leaves them alone','''
 on('argent'); open(); go('Eastern Plaguelands'); advance(5)

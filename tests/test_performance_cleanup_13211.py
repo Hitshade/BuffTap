@@ -222,7 +222,7 @@ assert(type(BuffTap.API.Fold)=='function' and type(BuffTap.RegisterRefreshHook)=
 assert(BuffTap.API.Fold('Mark of the Wild (Rank 7)')=='mark of the wild')
 local events={}
 local origUpdateNearby=BuffTap.UpdateNearbyWindow
-BuffTap.UpdateNearbyWindow=function(self,...) events[#events+1]='nearby_after:'..tostring(self.classListPassActive); return origUpdateNearby(self,...) end
+BuffTap.UpdateNearbyWindow=function(self,...) events[#events+1]='nearby_after:'..tostring(self.refreshClassList); return origUpdateNearby(self,...) end
 local origHelperDisp=BuffTap.UpdateCoverageDisplay
 BuffTap.UpdateCoverageDisplay=function(self,...) events[#events+1]='helpers_pass:'..tostring(self.classListPassActive); return origHelperDisp(self,...) end
 BuffTap:RegisterRefreshHook('after',function() events[#events+1]='tail_after' end)

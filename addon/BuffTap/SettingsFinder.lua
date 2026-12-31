@@ -75,7 +75,7 @@ add("target.enable",3,nil,"Enable friendly target buffing","friendlyTarget","tar
 add("target.refresh",3,nil,"Default target refresh","targetDefaultSlider","target seconds refresh default timings",nil,nil)
 add("target.blessings",3,nil,"Class-aware target blessings","targetClassAware","paladin priority kings wisdom might fallback",nil,"PALADIN")
 add("target.fallback",3,nil,"Allow fallback to the next blessing","targetBlessingFallback","paladin fallback priority",nil,"PALADIN")
-add("target.spells",3,nil,"Spell availability & refresh timing","targetHeaders","target class spells override timing allow availability",nil,nil)
+add("target.spells",3,nil,"Spell availability & refresh timing","targetHeaders","target class spells override timing allow availability priority order arrows first",nil,nil)
 add("target.nearby",3,nil,"Include in Nearby","targetNearbyOptions","exclude disable nearby fortitude divine spirit friendly players filter",nil,nil)
 add("nearby.enable",4,nil,"Enable nearby window","nearbyEnable","nearby list names",nil,nil)
 add("nearby.all",4,nil,"Show all nearby players","nearbyAll","list everyone",nil,nil)
@@ -93,7 +93,7 @@ add("nearby.mana",4,nil,"Mana reserve","nearbyManaFloor","mana pause",nil,nil)
 add("nearby.pvp",4,nil,"Prevent accidental PvP flagging","nearbyPvp","pvp flag protection",nil,nil)
 add("nearby.guide",4,nil,"How Nearby works","nearbyGuideToggle","guide help icons",nil,nil)
 add("cons.enable",5,nil,"Enable consumable reminders","consumablesEnable","food flask elixir utility",nil,nil)
-add("cons.rest",5,nil,"Pause while resting","consumableRestPause","food consumable town inn resting","All consumable categories, across this character's setups.",nil)
+add("cons.rest",5,nil,"Pause while resting","consumableRestPause","food consumable town inn resting","Pauses consumable reminders in cities and inns for this setup. Ordinary buffs and weapons have separate resting choices.",nil)
 add("cons.hideempty",5,nil,"Hide when out of stock","consumableHideEmpty","click icon hide empty none left zero stock consumable","Click reminders only. Off keeps the greyed icon with a 0.",nil)
 add("cons.food",5,nil,"Food","consumableRows.1","food type strength agility stamina intellect spirit spell healing critical stat filter where location dungeon raid everywhere group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up",nil,nil)
 add("cons.flask",5,nil,"Flask","consumableRows.2","flask type health mana spell resistance stamina stat filter where location dungeon raid group raids only auto manual choose order priority smallest stack lowest stock fewest least lowest level leftovers use up","Auto order (lowest stock or lowest level first) is in the item chooser.",nil)
@@ -127,7 +127,7 @@ add("weap.off",7,nil,"Off hand","weaponOff","weapon poison imbue off",nil,nil)
 add("weap.coating",7,nil,"Oils and stones","coatingHeading","weapon oil stone coating choose",nil,nil)
 add("weap.timing",7,nil,"Refresh before expiry","weaponTiming","weapon seconds refresh",nil,nil)
 add("weap.replace",7,nil,"Replace a different buff with my preference","weaponReplace","weapon overwrite replace",nil,nil)
-add("weap.rest",7,nil,"Pause while resting","weaponRestPause","weapon oil town inn resting","Weapon reminders only, across this character's setups.",nil)
+add("weap.rest",7,nil,"Pause while resting","weaponRestPause","weapon oil town inn resting","Pauses weapon reminders in cities and inns for this setup. Ordinary buffs and consumables have separate resting choices.",nil)
 add("weap.empty",7,nil,"Skip when I have none","weaponSkipEmpty","weapon oil stock missing",nil,nil)
 add("weap.location",7,nil,"Item setups","weaponsSetup","weapon oil stone poison imbue solo group dungeon raid instance everywhere location raids only setup choices",nil,nil)
 add("weap.retry",7,nil,"Retry reminders","weaponRetry","weapon retry restore",nil,nil)
@@ -155,7 +155,7 @@ add("binding.macro",8,"binding","Create action-bar macro","actionBarMacroButton"
 add("binding.nearbyMacro",8,"binding","Create Nearby macro","nearbyMacroButton","second nearby macro action bar controller gamepad",nil,nil)
 add("binding.nearbySlot",8,"binding","Separate Nearby slot","nearbySeparateSlot","separate nearby binding macro second action bar slot",nil,nil)
 add("sound.default",8,"binding","Default sounds","reminderSoundButton","sound mute ding reminder default",nil,nil)
-add("sound.cleanse",8,"binding","Cleanse sound","cleanseSoundButton","cleanse sound mute ding","Out-of-combat reminders only. Combat cleansing frames are silent.",nil)
+add("sound.cleanse",8,"binding","Cleanse sound","cleanseSoundButton","cleanse sound mute ding","Out of combat only. Nearby actions and combat cleanse frames are silent.",nil)
 add("sound.camp",8,"binding","Camp sound","campSoundButton","camp sound mute ding",nil,nil)
 add("sound.supply",8,"binding","Supply sound","supplySoundButton","stock supply sound mute ding",nil,nil)
 add("sound.social",8,"binding","Friend sound","socialSoundButton","friend guild sound mute",nil,nil)
@@ -464,8 +464,11 @@ local booleanValues={["weap.rest"]="weaponsPauseResting",["cons.rest"]="consumab
 local setupPillNames={everywhere="Solo",groups="Group",instances="Dungeons and raids",raids="Raids only"}
 function B:SettingsResultValue(e)
  local key=booleanValues[e.id]
- if key then return L("Current: %s",L(self.db[key]==true and "On" or "Off")) end
- local category=(e.id=="weap.location") and "weapons" or (e.id=="cons.setup" or e.id:match("^cons%.")) and "consumables"
+ local category=(e.id=="weap.location" or e.id=="weap.rest") and "weapons" or e.id:match("^cons%.") and "consumables"
+ if key then
+  local values=category and self:EditorSettings(category) or self.db
+  return L("Current: %s",L(values[key]==true and "On" or "Off"))
+ end
  if not category then return nil end
  if e.id~="weap.location" and e.id~="cons.setup" then
   local familyIndex=({["cons.food"]=1,["cons.flask"]=2,["cons.elixir"]=3,["cons.utility"]=4})[e.id]
@@ -557,7 +560,6 @@ local function dataTermsFor(id)
  if not dataTermsCache then dataTermsCache=buildDataTerms() end
  return dataTermsCache[id] or ""
 end
-function B:SettingsDataTerms(id) return dataTermsFor(id) end
 function B:FindSettings(query)
  if not self.settingsIndex then
   self.settingsIndex={}
@@ -833,8 +835,9 @@ helpGroups={
  ["When"]={"place.preset"},["Also remind me to use it"]={"place.add"},["Copy"]={"place.add"},["Except"]={"place.preset"},["Group"]={"place.preset"},["Slot"]={"place.preset"},["Wait"]={"place.preset"},["Keep these weapons"]={"place.preset"},["How"]={"place.preset"},["Afterward"]={"place.preset"},["Move down"]={"place.preset"},["Add my location"]={"place.preset"},["Move up"]={"place.preset"},
  ["Blessing priority order"]={"groups.paladin","target.blessings"},
  ["Custom blessing priorities"]={"groups.paladin","target.blessings"},
- ["Move earlier"]={"buffs.list","groups.paladin","target.blessings"},
- ["Move later"]={"buffs.list","groups.paladin","target.blessings"},
+ ["Buff priority"]={"buffs.list","target.spells"},
+ ["Move earlier"]={"buffs.list","groups.paladin","target.blessings","target.spells"},
+ ["Move later"]={"buffs.list","groups.paladin","target.blessings","target.spells"},
  ["Add entries"]={"black.copy"},
  ["Add guild"]={"black.add"},
  ["Add player"]={"black.add"},

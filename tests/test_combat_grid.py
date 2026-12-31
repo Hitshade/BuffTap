@@ -162,6 +162,24 @@ assert(B:CombatGridSettings().size==g.size and nativeWrites==writes)
 assert(B.combatCleanseLastUnit=='party2' and B.combatCleanseLastInput=='RightButton')
 ''')
 
+test('With one cleanse both mouse buttons cast it, with two each keeps its own',GRID+'''
+setup(); local b=B.combatGridFrame.buttons[1]; assert(b.attrs['*spell1']==527 and b.attrs['*spell2']==528)
+B.db.cleanseTypes.Magic=false; B:SyncCombatGrid(); b=B.combatGridFrame.buttons[1]; assert(b.attrs['*spell1']==528 and b.attrs['*spell2']==528 and b.attrs['*type1']=='spell' and b.attrs['*type2']=='spell')
+''')
+
+test('The wrong button in combat says which one to try, only when there are two',GRID+'''
+SPELL_FAILED_NOTHING_TO_DISPEL='Nothing to dispel'; local said={}; UIErrorsFrame={AddMessage=function(_,s) said[#said+1]=s end}
+local function fail(text) B.combatCleanseEvents.scripts.OnEvent(nil,'UI_ERROR_MESSAGE',1,text) end
+setup(); local b=B.combatGridFrame.buttons[1]; b.scripts.PreClick(b,'LeftButton',false); fail('Nothing to dispel'); assert(#said==0,'not outside combat')
+combat=true; b.scripts.PreClick(b,'LeftButton',false); fail('Not enough mana'); fail('Nothing to dispel'); assert(#said==0,'that click had its answer'); b.scripts.PreClick(b,'LeftButton',false); fail(nil); fail('Nothing to dispel'); assert(#said==0,'also one that cannot be read'); b.scripts.PreClick(b,'LeftButton',false); fail('Nothing to dispel'); assert(#said==1 and said[1]:find('right click')); fail('Nothing to dispel'); assert(#said==1)
+advance(3); b.scripts.PreClick(b,'RightButton',false); fail('Nothing to dispel'); assert(#said==2 and said[2]:find('left click')); advance(3); b.scripts.PreClick(b,'LeftButton',false); advance(2); fail('Nothing to dispel'); assert(#said==2,'too late')
+local function event(...) B.combatCleanseEvents.scripts.OnEvent(nil,...) end
+advance(3); b.scripts.PreClick(b,'LeftButton',false); event('UNIT_SPELLCAST_SUCCEEDED','player','x',527); fail('Nothing to dispel'); assert(#said==2,'that cleanse worked')
+for _,e in ipairs({{'UNIT_SPELLCAST_SENT','player','Bob','x',17},{'UNIT_SPELLCAST_FAILED','player','x',17}}) do b.scripts.PreClick(b,'LeftButton',false); event(unpack(e)); fail('Nothing to dispel'); assert(#said==2,'another spell') end
+b.scripts.PreClick(b,'LeftButton',false); combat=false; fail('Nothing to dispel'); assert(#said==2,'the fight is over'); combat=true; b.scripts.PreClick(b,'LeftButton',false); event('PLAYER_REGEN_ENABLED'); fail('Nothing to dispel'); assert(#said==2)
+combat=false; B.db.cleanseTypes.Magic=false; B:SyncCombatGrid(); b=B.combatGridFrame.buttons[1]; combat=true; b.scripts.PreClick(b,'LeftButton',false); fail('Nothing to dispel'); assert(#said==2,'one cleanse, no wrong button')
+''')
+
 test('Grid native setup error cleans up partial fixed buttons',GRID+'''
 local configure=B.ConfigureCombatCleanseButton; local count=0; local partial
 B.ConfigureCombatCleanseButton=function(self,root,...)

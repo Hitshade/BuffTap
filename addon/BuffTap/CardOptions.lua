@@ -163,6 +163,8 @@ local function named(control,value)
 end
 function B:UpdateCardOptions(styleChanged)
   local f=self.options; if not f or not f.cards then return end
+  if styleChanged or f.appearanceView=="binding" then self:UpdateReminderCoordinates() end
+  if styleChanged and self.appearancePreview and self.appearancePreview:IsShown() then self:PreviewAppearance() end
   local d,o=self.db,f.cards
   for _,b in ipairs(f.styleSwitch or {}) do T.Navigation(b,b.style==d.reminderStyle) end
   self:LayoutAppearanceTabs()

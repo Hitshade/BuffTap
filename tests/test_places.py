@@ -467,6 +467,15 @@ local real=C_Map.GetAreaInfo; C_Map.GetAreaInfo=function() end; B.placeAreaNames
 PAGE='''
 pack[1]=LINK(12846); B.db.placeEnabled=true; B:AddPlacePreset('argent'); B:AddPlacePreset('carrot'); B:ShowPlaceOptions(); local f=B.options
 '''
+t('Remove confirmation belongs only to the selected rule',PAGE+'''
+local first,second=B.db.placeRules[1].id,B.db.placeRules[2].id
+local function pick(i) local row=f.placeRows[i]; row.scripts.OnClick(row) end
+local button=f.placeRemove
+pick(1); button.scripts.OnClick(button); assert(button.confirmArmed)
+pick(2); assert(not button.confirmArmed)
+button.scripts.OnClick(button); assert(B:PlaceRule(first) and B:PlaceRule(second))
+button.scripts.OnClick(button); assert(B:PlaceRule(first) and not B:PlaceRule(second))
+''')
 t('useful here says how much fits and when nothing does',PAGE+'''
 go('Elwynn Forest','none',0); B:UpdatePlacePage(); assert(f.placeUseful:GetText()=='Nothing extra fits right now' and not f.placeUseful:IsEnabled())
 B.db.placeRules={}; go('Eastern Plaguelands'); f.placeList.scripts.OnUpdate(f.placeList,2.1); assert(f.placeUseful:GetText()=='Suggestions: 1' and f.placeUseful:IsEnabled())
@@ -724,7 +733,7 @@ r.places={'all'}; B:PlaceRulesChanged(r.id); advance(5); assert(press()=='item:1
 combat=true; safety('blocked'); B.events.scripts.OnEvent(nil,'PLAYER_REGEN_DISABLED'); assert(not a.item)
 ''')
 t('main reminder: right-click hides a situational action until you leave',QUEUE+'''
-on('argent','queue'); go('Eastern Plaguelands'); advance(5); assert(main()); B.button.scripts.PostClick(nil,'RightButton',false); advance(2); assert(not main()); go('Stormwind City'); advance(13); go('Eastern Plaguelands'); advance(5); assert(main())
+on('argent','queue'); go('Eastern Plaguelands'); advance(5); assert(main()); B.button.scripts.PreClick(nil,'RightButton',true); B.button.scripts.PostClick(nil,'RightButton',true); B.button.scripts.PostClick(nil,'RightButton',false); advance(2); assert(not main()); go('Stormwind City'); advance(13); go('Eastern Plaguelands'); advance(5); assert(main())
 ''')
 t('main reminder: class buffs come first and consumables wait',QUEUE+'''
 on('argent','queue'); local base=B.button; B.db.buffs.motw=true; go('Eastern Plaguelands'); advance(5); refresh(); assert(B.action and B.action.source~='place'); B.db.buffs.motw=false; refresh(); assert(main())

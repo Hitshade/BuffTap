@@ -323,6 +323,7 @@ local function approved(self,entry,current)
     return nil,L(hands and "Blocked by your other hand" or "Not needed right now")
   end
   if not found.bound then return nil,L("It may bind to you, so click its own row") end
+  if not entry.key or B.PlaceTools.fullKey(found.link)~=entry.key then return nil,L("Can't confirm it is the same item") end
   return found
 end
 -- One swap at a time. The next starts only after the last one is seen on your character.
@@ -354,7 +355,7 @@ function B:StepPlaceEquip()
     local blocked=not loading and self:PlaceSwapBlocked(entry.slot)
     if blocked and blocked~="locked" then return self:StopPlaceEquip() end
     if not settling and not blocked and not loading then
-      local current=self:CurrentPlaceAction(entry)
+      local current=self:CurrentPlaceAction(entry,true)
       local found,why=approved(self,entry,current)
       if found then
         current.auto=false; current.found=found; current.window=true
@@ -502,9 +503,24 @@ local function buildRow(self,f,index)
   row.keycap.arrow=row.keycap:CreateTexture(nil,"ARTWORK"); row.keycap.arrow:SetSize(9,9)
   row.keycap.arrow:SetPoint("RIGHT",-3,0); row.keycap.arrow:SetTexture("Interface\\AddOns\\BuffTap\\Media\\UIChevron")
   row.flash=wash(row,"OVERLAY",1,.82,0,1); row.flash:SetAllPoints(); row.flash:Hide()
+  -- Scrolling can put another rule on this same row before the mouse comes up.
+  local presses={}
+  row:HookScript("OnMouseDown",function(button,mouse)
+    if mouse=="LeftButton" or mouse=="RightButton" then presses[mouse]=button.action or false end
+  end)
   row:SetScript("PreClick",function(button,mouse)
     button.used=nil; B.placeClick=nil
-    if A.Combat() or mouse~="LeftButton" or button.action and button.action.sample then return end
+    local pressed=presses[mouse]; presses[mouse]=nil
+    button.cancelRelease=nil
+    if A.Combat() then return end
+    if pressed~=nil and not B:SamePlaceOffer(pressed,button.action) then
+      button.cancelRelease=true
+      if mouse=="LeftButton" then
+        B:ArmPlaceButton(button,nil); B:HoldPlaceEffects(); B:QueuePlaces(.05)
+      end
+      return
+    end
+    if mouse~="LeftButton" or button.action and button.action.sample then return end
     local current=button.action and button:GetAttribute("state-safety")~="blocked"
       and B:CurrentPlaceAction(button.action)
     if current and B:PlaceButtonArmed(button,current) then
@@ -515,6 +531,7 @@ local function buildRow(self,f,index)
   end)
   row:SetScript("PostClick",function(button,mouse)
     B:ClosePlaceClick()
+    if button.cancelRelease then button.cancelRelease=nil; return end
     local used=button.used; button.used=nil
     local action=button.action
     if A.Combat() or not action then return end

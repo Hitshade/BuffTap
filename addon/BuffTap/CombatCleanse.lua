@@ -111,16 +111,44 @@ function B:CombatCleansePlanKey(plan)
   return table.concat(parts,"|")
 end
 
+-- Debuffs are hidden from addons in combat, so BuffTap cannot choose between two cleanses for you. When the
+-- game says there was nothing to remove and the other mouse button has another cleanse, it says so.
+function B:NoteCombatCleanseClick(root,button)
+  self.combatCleanseClick=nil
+  if not A.Combat() or button~="LeftButton" and button~="RightButton" then return end
+  if root:GetAttribute("*spell1")==root:GetAttribute("*spell2") then return end
+  self.combatCleanseClick={button=button,at=GetTime(),spell=root:GetAttribute(button=="LeftButton" and "*spell1" or "*spell2")}
+end
+function B:CombatCleanseError(message)
+  local c=self.combatCleanseClick; local now=GetTime()
+  if not A.Combat() then self.combatCleanseClick=nil; return end
+  if not c then return end
+  -- Any answer ends the wait, also one that cannot be read. The next error is not about this click.
+  self.combatCleanseClick=nil
+  if now-c.at>1 or not A.Text(message) or not A.Text(SPELL_FAILED_NOTHING_TO_DISPEL) or message~=SPELL_FAILED_NOTHING_TO_DISPEL then return end
+  if self.combatCleanseHintAt and now-self.combatCleanseHintAt<2 then return end
+  self.combatCleanseHintAt=now
+  local hint=text(c.button=="LeftButton" and "Nothing to remove with a left click. If the debuff is still there, try a right click." or "Nothing to remove with a right click. If the debuff is still there, try a left click.")
+  local frame=UIErrorsFrame or DEFAULT_CHAT_FRAME
+  if frame and type(frame.AddMessage)=="function" then pcall(frame.AddMessage,frame,hint,1,.82,0) end
+end
+
 function B:ConfigureCombatCleanseButton(root,unit,plan,size,options)
   if A.Combat() then return end
   root:SetAttribute("unit",unit); root:SetAttribute("useOnKeyDown",false)
   root:SetAttribute("checkselfcast",false); root:SetAttribute("checkfocuscast",false); root:SetAttribute("checkmouseovercast",false)
   for i=1,2 do root:SetAttribute("*type"..i,nil); root:SetAttribute("*spell"..i,nil) end
   for _,action in ipairs(plan) do root:SetAttribute("*type"..action.button,"spell"); root:SetAttribute("*spell"..action.button,action.id) end
+  -- With only one button in use the other one casts the same, so there is no wrong button.
+  for i=1,2 do
+    local other=root:GetAttribute("*spell"..(3-i))
+    if root:GetAttribute("*type"..i)==nil and other~=nil then root:SetAttribute("*type"..i,"spell"); root:SetAttribute("*spell"..i,other) end
+  end
   root.cleansePlan=plan
   root:RegisterForClicks("LeftButtonUp","RightButtonUp")
   if not root.cleanseInputHooked then
     root.cleanseInputHooked=true
+    root:HookScript("PreClick",function(self,button) B:NoteCombatCleanseClick(self,button) end)
     root:HookScript("PostClick",function(_,button,down)
       if down then return end
       B.combatCleanseInputCount=(B.combatCleanseInputCount or 0)+1
@@ -397,8 +425,18 @@ B:RegisterRefreshHook("after",function(self)
   if self.db and not A.Combat() then self:SyncCombatCleanse() end
 end)
 local events=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","GROUP_ROSTER_UPDATE"}) do events:RegisterEvent(event) end
-  events:SetScript("OnEvent",function(_,event)
+for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","GROUP_ROSTER_UPDATE","UI_ERROR_MESSAGE"}) do events:RegisterEvent(event) end
+for _,event in ipairs({"UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_SENT","UNIT_SPELLCAST_FAILED"}) do if events.RegisterUnitEvent then events:RegisterUnitEvent(event,"player") else events:RegisterEvent(event) end end
+  events:SetScript("OnEvent",function(_,event,unit,message,spell,sent)
+  -- A cast that worked was not the wrong button, and a later error belongs to something else.
+  if event=="UNIT_SPELLCAST_SUCCEEDED" then if A.Text(unit) and unit=="player" then B.combatCleanseClick=nil end; return end
+  -- So does a try with any other spell.
+  if event=="UNIT_SPELLCAST_SENT" or event=="UNIT_SPELLCAST_FAILED" then
+    local c,id=B.combatCleanseClick,event=="UNIT_SPELLCAST_SENT" and sent or spell
+    if c and A.Text(unit) and unit=="player" and A.Number(id) and A.Number(c.spell) and id~=c.spell then B.combatCleanseClick=nil end; return
+  end
+  if event=="UI_ERROR_MESSAGE" then B:CombatCleanseError(message); return end
+  if event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED" then B.combatCleanseClick=nil end
   if event=="PLAYER_REGEN_DISABLED" then
     if B.combatCleansePreview then B.combatCleansePreview:StopMovingOrSizing(); B.combatCleansePreview:Hide() end
     return

@@ -248,7 +248,7 @@ local nearby=BuffTap:NearbyCandidates()[1].actions[1]
 BuffTap:NoteNearbyClick(nearby)
 """
 
-test('Temporary nearby target selection does not produce a normal reminder ding',sound_switch+"current=nearby.targetGUID; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(BuffTap.action.quickTarget and not BuffTap.action.nearby and sounds==0)")
+test('Temporary nearby target selection does not produce a normal reminder ding',sound_switch+"current=nearby.targetGUID; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(not (BuffTap.action and BuffTap.action.target=='target') and sounds==0)")
 test('Restoring the previous target stays quiet through early target retries',sound_switch+"current=nearby.targetGUID; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); current='Player-original'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); advance(.8); assert(sounds==0 and BuffTap.lastSound==nil and BuffTap.lastAlertSound==nil)")
 test('Late target retries for the same nearby transaction remain quiet',sound_switch+"current='Player-original'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); advance(2); BuffTap:Commit(nil,'late target data'); refresh(); assert(sounds==0)")
 test('An unrelated manually selected player retains normal reminder sound',sound_switch+"current='Player-manual'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(sounds==1)")
@@ -345,4 +345,16 @@ clear(btn,'blocked')
 assert(not btn.attrs.type1 and not btn.attrs.macrotext and not btn.attrs.spell and not btn.attrs.unit)
 btn.scripts.PreClick(btn,'LeftButton',true)
 assert(not btn.attrs.type1)
+""")
+
+test('A target retained after a Nearby cast becomes selectable once the macro settles',sound_switch+"""
+current=nearby.targetGUID; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED')
+assert(not (BuffTap.action and BuffTap.action.target=='target')); advance(.8)
+assert(BuffTap.action and BuffTap.action.target=='target' and sounds==0)
+""")
+test('Changing target cannot replay an ordinary self reminder during a Nearby cast',sound_switch+"""
+current=nearby.targetGUID; auras.player={}; refresh(); assert(BuffTap.action.target=='player' and sounds==1)
+assert(BuffTap.lastAlertInfo.kind=='reminder' and BuffTap.lastAlertInfo.scope=='personal')
+now=now+7; BuffTap:NoteNearbyClick(nearby); BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED')
+assert(BuffTap.action.target=='player' and sounds==1)
 """)

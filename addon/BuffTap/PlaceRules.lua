@@ -434,11 +434,21 @@ end
 -- "items" is an optional reading of the bags the caller already has.
 local function findInBags(id,guid,items)
   local first
-  for _,found in ipairs((items or carried())[id] or {}) do
+  local list=(items or carried())[id] or {}
+  for i,found in ipairs(list) do
+    local actual=copyID(found.bag,found.slot)
+    -- A displayed offer may still refer to this record. Never rewrite its identity
+    -- when the bag slot changes between two reads.
+    if not found.guid then
+      found.guid=actual -- not offered until a GUID is known
+    elseif found.guid~=actual then
+      local fresh=bagItem(found.bag,found.slot)
+      if not fresh or fresh.id~=id then B.placeBags=nil; return nil end
+      fresh.guid=actual; list[i]=fresh; found=fresh
+    end
     if guid then
-      if copyID(found.bag,found.slot)==guid then found.guid=guid; return found end
+      if actual==guid then return found end
     else
-      found.guid=copyID(found.bag,found.slot)
       if found.bound and found.guid then return found end
       if not first or not first.guid then first=found end
     end
@@ -948,6 +958,7 @@ function B:TogglePlaceExcept(rule,key)
   local list=rule.except or {}; local found
   for i=#list,1,-1 do if list[i]==key then table.remove(list,i); found=true end end
   if not found then
+    if #list>=MAX_PLACES then B.Print(L("Except: %s",MAX_PLACES.."/"..MAX_PLACES)); return end
     list[#list+1]=key
     -- An exception on its own means everywhere else.
     if not rule.places[1] then rule.places={"all"} end
@@ -960,7 +971,10 @@ function B:TogglePlace(rule,key)
   else
     local found
     for i=#rule.places,1,-1 do if rule.places[i]==key then table.remove(rule.places,i); found=true elseif rule.places[i]=="all" then table.remove(rule.places,i) end end
-    if not found then rule.places[#rule.places+1]=key end
+    if not found then
+      if #rule.places>=MAX_PLACES then B.Print(L("Places: %s",MAX_PLACES.."/"..MAX_PLACES)); return end
+      rule.places[#rule.places+1]=key
+    end
   end
   self:PlaceRulesChanged(rule.id)
 end
@@ -1390,6 +1404,19 @@ function B:PlaceActionList(ctx,now)
   return due,wake
 end
 
+local function sameCopy(a,b)
+  return a and b and a.guid and a.guid==b.guid and a.bound==b.bound
+    and (a.link==b.link or fullKey(a.link)==fullKey(b.link))
+end
+local function sameRule(a,b)
+  return a.kind==b.kind and a.slot==b.slot and a.item==b.item and a.spell==b.spell
+    and a.weapon==b.weapon and (a.rule and a.rule.id)==(b.rule and b.rule.id)
+end
+function B:SamePlaceOffer(a,b)
+  return a and b and sameRule(a,b) and a.sample==b.sample
+    and (a.sample or a.kind~="wear" and a.kind~="back" or sameCopy(a.found,b.found))
+end
+
 -- Equipping needs no click on Forever (checked live), but it is still refused in combat.
 function B:PerformPlaceSwap(action)
   local slot,now=action.slot,GetTime()
@@ -1400,8 +1427,9 @@ function B:PerformPlaceSwap(action)
   if next(self.placePending) then return false,"locked" end
   local found=action.found and bagItem(action.found.bag,action.found.slot)
   local guid=found and copyID(found.bag,found.slot)
+  if found then found.guid=guid end
   local key=found and linkKey(found.link)
-  if not key or not guid or guid~=action.found.guid or found.id~=action.item then self.placeBags=nil; return false,"moved" end
+  if not key or not sameCopy(action.found,found) or found.id~=action.item then self.placeBags=nil; return false,"moved" end
   if found.locked then return false,"locked" end
   if action.auto and action.kind=="wear" and not action.hands and not found.bound then return false,"unbound" end
   if handConflict(slot,found.id) then return false,"hands" end
@@ -1536,9 +1564,12 @@ end
 -- What the main reminder should offer. It only looks again when that changes.
 function setQueue(self,list)
   local first=list and list[1]
+  local old=self.placeQueueDue and self.placeQueueDue[1]
   local key=first and table.concat({first.kind,tostring(first.item or first.spell),tostring(first.slot),tostring(first.rule and first.rule.id)},":") or nil
   self.placeQueueDue=first and list or nil
-  if key~=self.placeQueueKey then self.placeQueueKey=key; self:RequestRefresh("situational",0) end
+  if key~=self.placeQueueKey or first and not self:SamePlaceOffer(old,first) then
+    self.placeQueueKey=key; self:RequestRefresh("situational",0)
+  end
 end
 local function settlePending(self,now)
   local memory,pending=store(),self.placePending or {}
@@ -1644,7 +1675,7 @@ end
 
 -- ---------- Clicks and the restore key ----------
 -- A row can be a moment old, so what it offers is worked out again before anything moves. Returns the current action.
-function B:CurrentPlaceAction(action)
+function B:CurrentPlaceAction(action,batch)
   if A.Combat() or not action or not self.placeWatching or not self:PlacesActive() or self.editModeActive then return nil end
   if A.Call(IsMounted)~=true and self:Stealthed() then return nil end
   if flying()~=false or A.Call(UnitIsDeadOrGhost,"player")~=false then return nil end
@@ -1653,7 +1684,8 @@ function B:CurrentPlaceAction(action)
   local ctx=self:PlaceContext(); if not ctx then return nil end
   self.placeBags=nil
   for _,now in ipairs((self:PlaceActions(ctx,GetTime()))) do
-    if now.kind==action.kind and now.slot==action.slot and now.item==action.item and now.spell==action.spell and (now.rule and now.rule.id)==(action.rule and action.rule.id) then return now end
+    -- Equip all checks its own saved copy by GUID even if a twin is now first in the bags.
+    if batch and sameRule(now,action) or self:SamePlaceOffer(now,action) then return now end
   end
 end
 -- "window" marks a click on a row of the Situational window.

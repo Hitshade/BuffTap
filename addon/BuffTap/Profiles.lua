@@ -18,8 +18,8 @@ local shared={reminderStyle=true,cardFrame=true,cardScenes=true,cardScale=true,c
   placeX=true,placeY=true,placeSize=true,placeShowName=true,placeSoundEnabled=true,
   groupCheckX=true,groupCheckY=true,groupCheckStripX=true,groupCheckStripY=true}
 local classKeys={"groupContextSettings","situationSettings","seconds","rebuffVersion","buffs","priorities","buffSeconds","buffCharges","righteousFuryDungeonTank","buffAlerts","group","smartGroup","groupNeed","blessingNeed",
-  "salvationVersion","salvationMigration","friendlyTarget","targetSeconds","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities",
-  "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","buffRoleSelf","blessingRoleChoices","blessingRolePriorities","roleMarks","roleGuess","targetBuffs","nearbyBuffs","targetBuffSeconds","targetClasses","raidGroups",
+  "salvationVersion","salvationMigration","friendlyTarget","targetSeconds","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities","targetPriorities",
+  "blessingGroupOverrides","blessingRaidDefaults","blessingPartyMode","blessingPartyUniform","blessingPartyExcluded","groupBlessingPriorities","blessingAssignments","blessingClasses","buffGroups","buffClasses","buffGroupNeed","buffRoles","buffSelf","buffRoleSelf","blessingRoleChoices","blessingRolePriorities","roleMarks","roleGuess","targetBuffs","nearbyBuffs","targetBuffSeconds","targetBuffSecondsOff","targetClasses","raidGroups",
   "blessingSelf","blessingSaved","consumablesEnabled","consumableFamilies","consumableChoices","consumableSeconds","consumableModes","consumableAutoOrder","consumableAutoTypes","soloGroupVersion","supplyCustom","supplyReminder","supplyAnywhere","pickerBagsOnly","consumableHideEmpty","suppliesEnabled","supplyHunter","supplyShards","supplyReagents","suppliesChat","suppliesSound","suppliesReadyCheck","supplySettings","placeEnabled","placeRules","placeChat",
   "itemSetups","itemLocationsMigrated","weaponLocation","weaponReminder","weaponMainHand","weaponOffHand","weaponApply","weaponReplace","weaponSkipEmpty","helperTrackingFollow","weaponChoices","weaponCoatings","weaponSeconds","weaponsPauseResting","consumablesPauseResting","consumablesInstanceOnly","consumableLocations","buffPets",
   "helperTracking","helperTreasure","helperTracker","helperCoverage","groupCheckAuto","groupCheckReadyCheck","groupCheckChecks","groupCheckConsumablesEverywhere","helperPet","helperPetFeed","petFeedAuto","petFeedFood","helperHealthstone","helperManaGem","helperSoulstone","helperOath","oathAssigned","helperDemon","soulstoneParty","soulstoneRaid","soulstoneAssigned","soulstoneAssignedGUID","cleanseEnabled","cleanseTypes","cleanseSelf","cleanseGroup","cleanseTarget","cleanseNearby","cleansePreferAbolish","cleanseBorder","reviveEnabled","reviveGroup","reviveTarget","reviveRebirth","cleanseFirst","combatCleanse","combatCleanseGroup","combatGrid","combatSelf","smartShift","smartPreset"}
@@ -282,7 +282,7 @@ local function decode(text)
   local pos,nodes=1,0
   local value
   local function fail() error("bad",0) end
-  function value(depth)
+  function value(depth,section)
     nodes=nodes+1
     if depth>12 or nodes>MAX_IMPORT_NODES then fail() end
     local c=text:sub(pos,pos)
@@ -302,9 +302,10 @@ local function decode(text)
       while text:sub(pos,pos)~="}" do
         local k=value(depth+1); if type(k)~="string" and type(k)~="number" then fail() end
         if text:sub(pos,pos)~="=" then fail() end; pos=pos+1
-        t[k]=value(depth+1)
+        local child=depth==0 and k=="shared" and "shared" or section=="shared" and (k=="blockedGuilds" or k=="blockedPlayers") and "blacklist" or nil
+        t[k]=value(depth+1,child)
         if text:sub(pos,pos)~=";" then fail() end; pos=pos+1
-        count=count+1; if count>2000 then fail() end
+        count=count+1; if count>2000 and section~="blacklist" then fail() end
       end
       pos=pos+1; return t
     else
@@ -331,10 +332,10 @@ function B:ExportSettings(private)
 end
 -- Settings tied to one class's spells. Everything else in the class setup applies to any class.
 local classSpellKeys={soloGroupVersion=true,blessingSelf=true,blessingSaved=true,buffs=true,priorities=true,buffSeconds=true,buffCharges=true,righteousFuryDungeonTank=true,buffAlerts=true,salvationVersion=true,salvationMigration=true,targetClassBlessings=true,
-  targetBlessingFallback=true,targetBlessingClasses=true,targetBlessingPriorities=true,blessingGroupOverrides=true,blessingRaidDefaults=true,
+  targetBlessingFallback=true,targetBlessingClasses=true,targetBlessingPriorities=true,targetPriorities=true,blessingGroupOverrides=true,blessingRaidDefaults=true,
   blessingPartyMode=true,blessingPartyUniform=true,blessingPartyExcluded=true,groupBlessingPriorities=true,blessingAssignments=true,
   blessingClasses=true,buffGroups=true,buffClasses=true,buffGroupNeed=true,buffRoles=true,buffSelf=true,buffRoleSelf=true,blessingRoleChoices=true,blessingRolePriorities=true,targetBuffs=true,nearbyBuffs=true,
-  targetBuffSeconds=true,targetClasses=true,groupContextSettings=true,situationSettings=true,itemSetups=true,itemLocationsMigrated=true,weaponChoices=true,weaponCoatings=true,helperPet=true,
+  targetBuffSeconds=true,targetBuffSecondsOff=true,targetClasses=true,groupContextSettings=true,situationSettings=true,itemSetups=true,itemLocationsMigrated=true,weaponChoices=true,weaponCoatings=true,helperPet=true,
   helperHealthstone=true,helperPetFeed=true,petFeedAuto=true,petFeedFood=true,supplyHunter=true,supplyShards=true,supplyReagents=true,helperManaGem=true,helperSoulstone=true,helperOath=true,oathAssigned=true,helperDemon=true,helperTracker=true,soulstoneParty=true,soulstoneRaid=true,soulstoneAssigned=true,soulstoneAssignedGUID=true,
   cleanseEnabled=true,cleanseTypes=true,cleanseSelf=true,cleanseGroup=true,cleanseTarget=true,cleanseNearby=true,cleansePreferAbolish=true,cleanseBorder=true,cleanseFirst=true,
   reviveEnabled=true,reviveGroup=true,reviveTarget=true,reviveRebirth=true,
@@ -345,6 +346,15 @@ function B:ImportSettings(text)
   local class,body=text:match("^BuffTap1:(%u+):(.+)$")
   local data=body and decode(body)
   if type(data)~="table" or type(data.shared)~="table" then return false,self:Text("This is not a BuffTap settings string.") end
+  -- Do not run migrations for an empty or entirely unrecognized import.
+  local applicable=false
+  for key in pairs(shared) do if data.shared[key]~=nil then applicable=true; break end end
+  if not applicable and type(data.class)=="table" then
+    for _,key in ipairs(classKeys) do
+      if data.class[key]~=nil and (class==token() or not classSpellKeys[key]) then applicable=true; break end
+    end
+  end
+  if not applicable then return false,self:Text("This is not a BuffTap settings string.") end
   for key in pairs(shared) do if data.shared[key]~=nil then
     if PRIVATE[key] and self:BlacklistAccountWide() then self:MergeBlacklist(key=="blockedGuilds" and "guild" or "player",data.shared[key],true)
     else self.db[key]=clone(data.shared[key]) end

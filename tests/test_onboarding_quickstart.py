@@ -3,6 +3,17 @@ from test_bufftap import test
 FRESH="local B=BuffTap; B.db.onboardingVersion=nil; B.db.welcomeSeen=false; B:ShowOnboarding(); "
 APPLY="assert(B:ApplyFirstRunSetup(B.onboarding.quickSelection)); "
 
+test('Review keeps separate Warlock helpers and reminder-only weapons until edited',"""
+playerClass='WARLOCK'; local B=BuffTap; B:InitDB(); B.db.onboardingVersion=1; B.db.welcomeSeen=true
+B.db.helperHealthstone=false; B.db.helperPet=true; B.db.helperSoulstone=false
+B.db.weaponReminder=true; B.db.weaponApply=false
+B:ShowOnboarding(true); B:ApplyOnboarding()
+assert(not B.db.helperHealthstone and B.db.helperPet and not B.db.helperSoulstone and B.db.weaponReminder and not B.db.weaponApply)
+B:ShowOnboarding(true); local selection=B.onboarding.quickSelection
+selection.readiness=false; selection.weapons=true; assert(B:ApplyFirstRunSetup(selection))
+assert(not B.db.helperPet and B.db.weaponReminder and B.db.weaponApply)
+""")
+
 test('Quick start enables only the intended extras in one action',FRESH+
      "local chime=B.db.reminderSound; local keys=table.concat(B.db.keys,','); "+APPLY+
      "assert(B.db.nearbyEnabled and B.db.nearbyIntroSeen and B.db.sound and B.db.pauseResting and B.db.helperBounce); assert(B.db.cleanseEnabled and B.db.reviveEnabled and B.db.cleanseFirst); assert(B.db.helperThanks and B.db.smartShift and not B.db.reviveRebirth and not B.db.nearbyRequests and not B.db.friendlyTarget); assert(B.db.weaponApply and B.db.weaponSkipEmpty and not B.db.nearbySocialAlert and B.db.optionsAccentMode=='class'); assert(B.db.campSound and B.db.suppliesSound and B.db.cleanseSoundEnabled and B.db.socialSoundEnabled and B.db.reminderSound==chime and table.concat(B.db.keys,',')==keys); assert(not B.db.consumablesEnabled and not B.db.helperPet and not B.db.helperSoulstone); assert(not B.onboarding.shown and not (B.nearbyIntro and B.nearbyIntro.shown) and not B:OnboardingPending())")

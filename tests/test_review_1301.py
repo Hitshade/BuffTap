@@ -39,7 +39,7 @@ assert(nativeFrames==frames and #nativeContainers==45)
 spell(988,'Dispel Magic rank 2'); B:SyncCombatGrid()
 assert(B.combatGridFrame==f and nativeFrames==frames and f.buttons[1].attrs['*spell1']==988)
 B.db.cleanseTypes.Disease=false; B:SyncCombatGrid()
-assert(not f.buttons[1].attrs['*spell2'] and f.buttons[1].container.slots.BUFFTAP_SELF_Disease.enabled==false)
+assert(f.buttons[1].attrs['*spell2']==f.buttons[1].attrs['*spell1'] and f.buttons[1].container.slots.BUFFTAP_SELF_Disease.enabled==false)
 ''')
 
 test('Review unchanged refresh skips raid reads and all grid anchor writes',GRID+'''

@@ -22,6 +22,16 @@ GetRaidRosterInfo=function(i) return 'Name',0,i==3 and 2 or 1 end
 UnitExists=function() return true end
 """
 
+test('Raid details refresh the correct raid row on a player-only aura event', RAID+"""
+noConsumables()
+UnitGUID=function(u) return u=='player' and 'raid1' or u end
+UnitClass=function() return 'Priest','PRIEST' end
+B:OpenGroupCheck(); local f=B.coverageFrame
+assert(gapKeys(f.players[1]).fort)
+aura('raid1',10938,'Power Word: Fortitude'); f.dirty.player=true; B:RefreshGroupCheckDirty()
+assert(not gapKeys(f.players[1]).fort and gapKeys(f.players[2]).fort)
+""")
+
 test('Max-level raid expects full Fortitude and reports low rank separately from missing', RAID+"""
 noConsumables()
 IsInInstance=function() return true,'raid' end
@@ -272,6 +282,8 @@ UnitClass=function(u) local class=u=='player' and 'WARRIOR' or 'ROGUE'; return c
 local _,players,ctx=B:ReadGroupCheck()
 for _,p in ipairs(players) do assert(#p.missing==0) end
 assert(#B:GroupCheckVisibleColumns(players,ctx)==0)
+assert(B:UpdateGroupCheckStrip(true)==nil)
+B:OpenGroupCheck(); assert(B.coverageFrame.footer:GetText()=='No applicable checks')
 -- An out-of-range mage provides nothing either.
 UnitClass=function(u) local class=u=='party1' and 'MAGE' or 'WARRIOR'; return class,class end
 UnitLevel=function() return 60 end

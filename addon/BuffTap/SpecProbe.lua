@@ -34,7 +34,6 @@ local function probe(name,fn,...)
   if not result[1] then return name.." = error: "..show(result[2]) end
   return name.." = "..show(unpack(result,2,table.maxn(result)))
 end
-local function field(tbl,key) if type(tbl)=="table" then return tbl[key] end end
 
 function B:SpecProbeLines()
   local out={}

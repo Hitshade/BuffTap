@@ -153,6 +153,7 @@ function B:CreateButton()
     b:SetClampedToScreen(true)
     b:RegisterForClicks("AnyDown","AnyUp")
     b:SetAttribute("useOnKeyDown",true)
+    b:SetAttribute("shift-type2","") -- Shift + right-click never casts.
     b:SetAttribute("checkselfcast",false)
     b:SetAttribute("checkfocuscast",false)
     b:SetAttribute("checkmouseovercast",false)
@@ -173,6 +174,7 @@ function B:InstallButtonSafety(b)
   local snippet=[[
     if newstate == "blocked" then
       self:SetAttribute("type1", nil)
+      self:SetAttribute("type2", nil)
       self:SetAttribute("spell", nil)
       self:SetAttribute("macrotext", nil)
       self:SetAttribute("item", nil)
@@ -276,7 +278,7 @@ function B:BuildButtonVisuals(b)
       GameTooltip:AddLine(L("Rank: %s | ID %s",action.rank~="" and action.rank or L("not exposed"),tostring(action.id)),1,1,1)
       if action.rangeSource then GameTooltip:AddLine(L("Range check: %s",tostring(action.rangeSource)),0.75,0.75,0.75) end
     end
-    if action.source=="cleanse" then GameTooltip:AddLine(L("Right-click: never offer to cleanse %s (undo on the Cleanse page).",action.debuffName or "?"),0.8,0.8,0.8,true)
+    if action.source=="cleanse" then GameTooltip:AddLine(L("Shift + right-click: never offer to cleanse %s (undo on the Cleanse page).",action.debuffName or "?"),0.8,0.8,0.8,true)
     elseif action.source=="place" then GameTooltip:AddLine(L(action.place.hands and "Right-click: hide until you fish again." or "Right-click: hide until you leave."),0.8,0.8,0.8,true)
     elseif B:HelperEnabled("helperDismiss") then GameTooltip:AddLine(B:DismissHelpText(),0.8,0.8,0.8,true) end
     if B:HelperEnabled("helperQuick") and action.source=="consumable" then B:ShowQuickChoices(action) end
@@ -288,13 +290,103 @@ function B:BuildButtonVisuals(b)
   end)
   b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
 
+  -- The game casts on the press of a key but on the release of a mouse button. Every press is checked, whatever it
+  -- came from, and so is every mouse release. A release that is not known to be one casts nothing. Telling mouse and
+  -- key apart otherwise only decides which of the two counts as the attempt.
+  local mouse={}
+  -- Press and release may straddle a refresh. Compare the cast, not table identity or label text.
+  local function samePress(a,c)
+    if not a or not c then return a==c end
+    local x,y=a.place,c.place
+    return a.source==c.source and a.key==c.key and a.id==c.id and a.manual==c.manual
+      and a.targetGUID==c.targetGUID and a.target==c.target and a.debuffID==c.debuffID
+      and a.debuffName==c.debuffName and a.itemToken==c.itemToken and a.itemID==c.itemID
+      and a.slot==c.slot and a.weaponID==c.weaponID and a.equippedSlot==c.equippedSlot
+      and ((not x and not y) or (x and y and B:SamePlaceOffer(x,y)))
+  end
+  b:HookScript("OnMouseDown",function(_,button) mouse[button]={at=GetTime(),action=B.action} end)
+  b:HookScript("OnMouseUp",function(_,button) if mouse[button] then mouse[button].up=GetTime() end end)
+  -- Re-entering after a release outside must not turn the next key-up into a mouse click.
+  b:HookScript("OnEnter",function()
+    for button,m in pairs(mouse) do
+      if not m.up and A.Call(IsMouseButtonDown,button)==false then mouse[button]=nil end
+    end
+  end)
+  -- Returns whether this press or release is the one that casts, and whether a release that does not count could
+  -- still be a mouse button. "after" is for PostClick, when this press or release is over.
+  local function clickPhase(button,down,after)
+    button=button or "LeftButton"
+    local m,now=mouse[button],GetTime()
+    local free; if type(IsMouseButtonDown)=="function" then free=IsMouseButtonDown(button)==false end
+    -- Over, or its release was never reported, for example because the button was hidden.
+    if m and (m.up and m.up~=now or down~=false and not m.up and m.at~=now and free) then mouse[button]=nil; m=nil end
+    local onRelease=b:GetAttribute("useOnKeyDown")==false
+    if down==false then
+      local over=A.Call(b.IsMouseOver,b)~=false
+      -- After an intervening key press, require an actual mouse-up to
+      -- credit a second attempt when both buttons are now up.
+      if m and not m.up and free and (not over or m.interveningKey) then mouse[button]=nil; m=nil end
+      local released=m~=nil and (m.up==now or not m.up and free==true)
+      if after and released then mouse[button]=nil end
+      return released or onRelease,over
+    end
+    local pressed=m~=nil and m.at==now and not m.seen
+    if after and m then
+      if not pressed and down==true then m.interveningKey=true end
+      m.seen=true
+    end
+    return not pressed and not onRelease,true
+  end
+  local function modifier()
+    for _,held in ipairs({IsShiftKeyDown or false,IsControlKeyDown or false,IsAltKeyDown or false}) do if type(held)=="function" and held() then return true end end
+    return false
+  end
   -- Never select a different action during PreClick. The displayed action is the action clicked.
   b:SetScript("PreClick",function(_,button,down)
     b.placePress=nil; B.placeClick=nil
-    if button and button~="LeftButton" then return end
-    local upAction=B.action and (B.action.source=="consumable" or b:GetAttribute("useOnKeyDown")==false)
-    if down==false and b.leftPressed and not upAction then b.leftPressed=nil; return end
-    b.leftPressed=(down==true) or nil
+    b.casting,b.rightCast,b.cancelRelease=nil,nil,nil
+    local right=button=="RightButton"
+    local m=down==false and mouse[button or "LeftButton"]
+    if m and not A.Combat() and (right or button=="LeftButton") and clickPhase(button,down)
+        and not samePress(m.action,B.action) then
+      b.cancelRelease=true
+      if right then
+        b:SetAttribute("type2",nil)
+      else
+        b.heldType=b:GetAttribute("type1"); b:SetAttribute("type1",nil)
+      end
+      return
+    end
+    if right then
+      -- A cleanse is cast with either button. What the press was for is kept until the release, because the
+      -- next reminder can already be there by then.
+      local cleanse=not A.Combat() and B.action and B.action.source=="cleanse" and B.action or nil
+      if down~=false then
+        b.neverPress,b.rightCleanse=nil,nil
+        b.rightPress={key=not A.Combat() and B:HelperKey(B.action) or false}
+        if not cleanse then return end
+        if type(IsShiftKeyDown)=="function" and IsShiftKeyDown() then b.neverPress={cleanse.debuffName,cleanse.debuffIcon,cleanse.debuffID}; return end
+        b.rightCleanse=true
+      -- Only a press that started on a cleanse may cast one, and only without Shift, Ctrl or Alt.
+      elseif not (cleanse and b.rightCleanse) or modifier() then
+        if not A.Combat() and b:GetAttribute("type2")~=nil then b:SetAttribute("type2",nil) end
+        return
+      else b.rightCast=true end
+    elseif button and button~="LeftButton" then return end
+    local counts,maybe=clickPhase(button,down)
+    local flag=right and "rightPressed" or "leftPressed"; local orphan
+    if down==false and not counts then
+      orphan=not b[flag]; b[flag]=nil
+      if not orphan then
+        if right and not maybe then return end -- Letting go of a key casts nothing.
+        -- Almost certainly a key as well, with the cursor on the reminder. Checking it now would run into the cooldown
+        -- of its own cast and empty the reminder, so nothing is armed until this release is over.
+        if not right then
+          if not A.Combat() then b.heldType=b:GetAttribute("type1"); if b.heldType~=nil then b:SetAttribute("type1",nil) end end
+          return
+        end
+      end
+    elseif down==true and counts then b[flag]=true end
     if B.manaWaitVisible then B:RequestRefresh("mana wait check",0); return end
     local ok=guarded("click validation",function()
     if A.Combat() then return end
@@ -334,7 +426,8 @@ function B:BuildButtonVisuals(b)
         valid=b:GetAttribute("type1")=="item" and b:GetAttribute("item")==action.itemToken and b:GetAttribute("unit")=="player"
       end
       if not valid then B:Commit(nil,"item click validation failed")
-      else B:BeforeConsumableClick(action,down) end
+      -- A release without a press before it may still have used the item.
+      elseif counts or orphan then B:BeforeConsumableClick(action,down) end
       return
     end
     if action.source=="cleanse" then
@@ -344,17 +437,17 @@ function B:BuildButtonVisuals(b)
         if not B:PrepareNearbyCast(action) then B:Commit(nil,"nearby cleanse changed"); B:RequestRefresh("nearby cleanse changed",0); return end
         B.button:SetAttribute("macrotext",action.macroText)
       end
-      if action.nearby and B.NoteNearbyResult then
+      if action.nearby and counts and B.NoteNearbyResult then
         B.nearbyClickAt=GetTime(); B.nearbyClickError=nil; B:NoteNearbyResult(action)
         B.nearbyCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime()}
         -- Same quiet window as a row click: the macro briefly targets this player.
-        B.nearbyQuietCast={recipient=action.targetGUID,previous=A.Call(UnitGUID,"target"),untilTime=GetTime()+5}
+        B:QuietNearbyTargets(action)
       end
       return
     end
     if action.nearby then
       if not B:ValidateNearby(action) or not B:PrepareNearbyCast(action) then B:NoteNearbyClick(nil); B:Commit(nil,"nearby click changed"); B:RequestRefresh("nearby click changed",0); return end
-      B:NoteNearbyClick(action)
+      if counts then B:NoteNearbyClick(action) end
       B.button:SetAttribute("macrotext",action.macroText)
       return
     end
@@ -386,23 +479,52 @@ function B:BuildButtonVisuals(b)
     if not missing then B:Commit(nil,"action no longer missing") end
     end)
     if not ok and not A.Combat() then B:Commit(nil,"click validation unavailable") end
-    if ok and not A.Combat() and down~=false then B:BeginHelperAttempt(B.action) end
+    if ok and counts and not A.Combat() then
+      B:BeginHelperAttempt(B.action)
+      if B.action and not B.action.manual then b.casting=B.action end
+    end
   end)
   b:SetScript("PostClick",function(_,button,down)
     B:ClosePlaceClick()
-    if not A.Combat() and button=="RightButton" and not down and B.action and B.action.source=="cleanse" then B:SetCleanseNever(B.action.debuffName,true,B.action.debuffIcon); B:Commit(nil,"never cleanse"); return end
-    if not A.Combat() and button=="RightButton" and not down and B.action and B.action.source=="place" then B:HidePlaceAction(B.action.place); return end
-    if not A.Combat() and button=="RightButton" and not down and B:HelperEnabled("helperDismiss") then B:DismissHelper(B.action); return end
-    if A.Combat() or (button and button~="LeftButton") then return end
-    local upAction=B.action and (B.action.source=="consumable" or b:GetAttribute("useOnKeyDown")==false)
-    if down==false and b.leftPostHandled and not upAction then b.leftPostHandled=nil; return end
-    b.leftPostHandled=(down==true) or nil
-    local action=B.action
+    if b.heldType~=nil and not A.Combat() then if b:GetAttribute("type1")==nil and B.action then b:SetAttribute("type1",b.heldType) end; b.heldType=nil end
+    local right=button=="RightButton"; local rightCleanse,never=right and b.rightCleanse,b.neverPress
+    local counts,maybe=clickPhase(button,down,true)
+    local pressed,rightCast=b.rightPress,b.rightCast; local same=pressed~=nil and pressed.key==B:HelperKey(B.action)
+    if right and not down then b.neverPress,b.rightCleanse,b.rightPress,b.rightCast=nil,nil,nil,nil end
+    if right and not A.Combat() then
+      if not down and B.action and B.action.source=="cleanse" and b:GetAttribute("type2")~=b:GetAttribute("type1") then b:SetAttribute("type2",b:GetAttribute("type1")) end
+      if b.cancelRelease then b.cancelRelease=nil; return end
+      if never then
+        if not down and A.Text(never[1]) then
+          B:SetCleanseNever(never[1],true,never[2],never[3]); say(L("%s is now on your Never cleanse list. To undo it, open Never cleanse on the Cleanse page.",never[1]))
+          if B.action and B.action.source=="cleanse" then B:Commit(nil,"never cleanse") end
+        end
+        return
+      end
+      -- A right-click on a cleanse casts it or, when it was cancelled, does nothing. It never dismisses it.
+      if rightCleanse then if not (B.action and B.action.source=="cleanse") or not down and not rightCast then return end
+      elseif B.action and B.action.source=="cleanse" then return end
+    end
+    if b.cancelRelease then b.cancelRelease=nil; return end
+    if not A.Combat() and button=="RightButton" and not down and same and not rightCleanse and B.action and B.action.source=="place" then B:HidePlaceAction(B.action.place); return end
+    if not A.Combat() and button=="RightButton" and not down and same and not rightCleanse and B:HelperEnabled("helperDismiss") then B:DismissHelper(B.action); return end
+    if A.Combat() or (button and button~="LeftButton" and not rightCleanse) then return end
+    if down and not counts then return end
+    local flag=right and "rightPostHandled" or "leftPostHandled"
+    if down==false and not counts then
+      local handled=b[flag]; b[flag]=nil
+      if handled then
+        -- Only looks whether an item left the bags; it is not another attempt.
+        if maybe and B.action and B.action.source=="consumable" and B.AfterConsumableClick then B:AfterConsumableClick(B.action) end
+        return
+      end
+    elseif down==true then b[flag]=true end
+    local action=B.action; local used=counts or down
     local paused=B:ActionPauseReason(action); if paused then B:Commit(nil,paused); return end
-    if action and action.source=="place" then B:RunPlaceQueue(action,down); return end
+    if action and action.source=="place" then if counts then B:RunPlaceQueue(action,down) end; return end
     if action then
-      if action.source=="weapon-reminder" then B:AfterWeaponClick(action,down)
-      elseif action.source=="readiness" then B:AfterReadinessClick(action,down)
+      if action.source=="weapon-reminder" then B:AfterWeaponClick(action,used)
+      elseif action.source=="readiness" then B:AfterReadinessClick(action,used)
       elseif action.source=="consumable" and B.AfterConsumableClick then B:AfterConsumableClick(action)
       elseif action.source~="weapon-reminder" then B:InvalidateAura(action.target) end
     end
@@ -482,6 +604,7 @@ function B:Commit(action,reason)
     end
   end
   if action and action.source=="weapon-reminder" and not action.manual then secureMatches=secureMatches and b:GetAttribute("target-slot")==action.slot end
+  if b and action and b:GetAttribute("type2")~=(action.source=="cleanse" and b:GetAttribute("type1") or nil) then secureMatches=false end
   if secureMatches and self.appearance==appearance and b:GetAttribute("state-safety")=="ready" and (not self:ReminderShown() or b:IsShown()) then
     self.action=action; self.reason=reason
     if self.UpdatePetFeedClick then self:UpdatePetFeedClick(action) end
@@ -497,7 +620,7 @@ function B:Commit(action,reason)
   -- unexpectedly disappears/fails on a beta build, the stale click has no action.
   b:Hide()
   if self.ClearPetFeedClick then self:ClearPetFeedClick() end
-  b:SetAttribute("type1",nil); b:SetAttribute("macrotext",nil); b:SetAttribute("spell",nil); b:SetAttribute("item",nil); b:SetAttribute("unit",nil); b:SetAttribute("target-slot",nil)
+  b:SetAttribute("type1",nil); b:SetAttribute("type2",nil); b:SetAttribute("macrotext",nil); b:SetAttribute("spell",nil); b:SetAttribute("item",nil); b:SetAttribute("unit",nil); b:SetAttribute("target-slot",nil)
   self.action=nil; self.reason=reason
   if not action and b.swipe then b.swipe:Hide(); b.swipeKey=nil end
   if self.UpdateBroker then self:UpdateBroker() end
@@ -570,6 +693,11 @@ function B:Commit(action,reason)
     if b:GetAttribute("spell")~=action.id or b:GetAttribute("unit")~=action.target or b:GetAttribute("type1")~="spell" then
       b:SetAttribute("type1",nil); self.reason="secure spell attribute verification failed"; return
     end
+  end
+  -- Either mouse button casts the cleanse that is shown.
+  if action.source=="cleanse" then
+    b:SetAttribute("type2",b:GetAttribute("type1"))
+    if b:GetAttribute("type2")~=b:GetAttribute("type1") then b:SetAttribute("type2",nil) end
   end
   self.bindingErrors={}
   for _,key in ipairs(self.db.keys) do
@@ -812,6 +940,7 @@ local function runCoreRefresh(self,captureDiagnostics)
       if self.ClearPetFeedClick then pcall(self.ClearPetFeedClick,self) end
       pcall(self.button.Hide,self.button)
       pcall(self.button.SetAttribute,self.button,"type1",nil)
+      pcall(self.button.SetAttribute,self.button,"type2",nil)
       pcall(self.button.SetAttribute,self.button,"spell",nil)
       pcall(self.button.SetAttribute,self.button,"macrotext",nil)
       pcall(self.button.SetAttribute,self.button,"item",nil)
@@ -917,6 +1046,7 @@ function B:DiagnosticsLines()
   if self.lastAlertInfo then
     local sound=self.lastAlertInfo
     out[#out+1]="Last sound: "..tostring(sound.kind).." | preview: "..tostring(sound.preview)
+      ..(sound.scope and " | scope: "..sound.scope or "")
       .." | resting: "..tostring(sound.resting).." | pause enabled: "..tostring(sound.pauseResting)
       .." | age: "..string.format("%.1fs",math.max(0,GetTime()-sound.at))
   end
@@ -975,29 +1105,32 @@ end
 function B:Status(verbose)
   if verbose and self.db and not A.Combat() then self:Refresh(true) end
   say("v" .. self.version .. " | " .. (A.Combat() and "combat: disabled; refresh on exit" or self.reason or "initializing"))
-  say("Setup: "..self:SituationSummary())
-  say("Binding: " .. (#self.db.keys>0 and table.concat(self.db.keys,", ") or "none"))
-  say("Rebuff default: " .. tostring(self:Preference("seconds")) .. " seconds")
-  say("Friendly target buffing: " .. (self.db.friendlyTarget and "on" or "off") .. " | default target refresh: " .. tostring(self.db.targetSeconds or 300) .. " seconds")
-  say("Solo thanks: "..tostring(self.helperThankStatus or "not observed"))
-  if self.GroupFallbackSummary then say(self:GroupFallbackSummary()) end
-  if self.SoloThanksDiagnostics then for _,line in ipairs(self:SoloThanksDiagnostics()) do say(line) end end
-  say("PvP protection: "..(self.db.pvpProtection and "on" or "off").." | blocked="..tostring(self.pvpBlocked==true).." | aura data unavailable="..tostring(self.buffDataUnavailable==true).." | ownership unknown="..tostring(self.ownershipUnavailable==true).." | temporary retry="..tostring(self.deferredBlocked==true))
-  say("Consumables: " .. (self:Preference("consumablesEnabled") and "on" or "off") .. " | curated data build " .. tostring(self.ForeverDataBuild or "unknown"))
+  local function state(on) return L(on and "on" or "off") end
+  say(L("Setup: %s",self:SituationSummary()))
+  say(L("Binding: %s",#self.db.keys>0 and table.concat(self.db.keys,", ") or L("none")))
+  say(L("Rebuff default: %s seconds",tostring(self:Preference("seconds"))))
+  say(L("Friendly target buffing: %s | default target refresh: %s seconds",state(self.db.friendlyTarget),tostring(self.db.targetSeconds or 300)))
+  say(L("PvP protection: %s",state(self.db.pvpProtection)))
+  say(L("Consumables: %s",state(self:Preference("consumablesEnabled"))))
   if self:GroupPreference("group") then
     local groups={}
     for i=1,8 do
-      local state=self.GroupColumnState and self:GroupColumnState(i) or (self:GroupPreference("raidGroups")[i] and "on" or "off")
-      if state=="on" then groups[#groups+1]=tostring(i) elseif state=="mixed" then groups[#groups+1]=tostring(i).."*" end
+      local column=self.GroupColumnState and self:GroupColumnState(i) or (self:GroupPreference("raidGroups")[i] and "on" or "off")
+      if column=="on" then groups[#groups+1]=tostring(i) elseif column=="mixed" then groups[#groups+1]=tostring(i).."*" end
     end
-    say("Group buffing: on | groups: " .. (#groups>0 and table.concat(groups,",") or "none") .. " | * = mixed assignment")
-  else say("Group buffing: off") end
+    say(L("Group buffing: on | groups: %s | * = mixed assignment",#groups>0 and table.concat(groups,",") or L("none")))
+  else say(L("Group buffing: %s",state(false))) end
   local a=self.action
-  if a and not A.Combat() then
-    say("Next: " .. a.name .. " -> " .. a.targetName .. " | " .. a.reason .. " | range="..tostring(a.rangeSource or "n/a"))
-  end
+  if a and not A.Combat() then say(L("Next: %s",tostring(a.name).." -> "..tostring(a.targetName))) end
+  -- The rest is for bug reports and stays in English.
   if verbose then
     local version,build,_,toc=GetBuildInfo()
+    if a and not A.Combat() then say("Reason: "..tostring(a.reason).." | range="..tostring(a.rangeSource or "n/a")) end
+    say("Solo thanks: "..tostring(self.helperThankStatus or "not observed"))
+    if self.GroupFallbackSummary then say(self:GroupFallbackSummary()) end
+    if self.SoloThanksDiagnostics then for _,line in ipairs(self:SoloThanksDiagnostics()) do say(line) end end
+    say("PvP check: blocked="..tostring(self.pvpBlocked==true).." | aura data unavailable="..tostring(self.buffDataUnavailable==true).." | ownership unknown="..tostring(self.ownershipUnavailable==true).." | temporary retry="..tostring(self.deferredBlocked==true))
+    say("Curated data build: "..tostring(self.ForeverDataBuild or "unknown"))
     say("Client: " .. tostring(version) .. " build " .. tostring(build) .. " interface " .. tostring(toc))
     say("APIs: book=" .. tostring(C_SpellBook and type(C_SpellBook.IsSpellKnown)=="function")
       .. ", auras=" .. tostring(C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function")
@@ -1204,7 +1337,14 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     -- Clear the old target's secure action first. Then do an immediate scan for
     -- responsiveness and two tiny one-shot settling retries for beta/server lag.
     if not A.Combat() then
-      B:Commit(nil,"target changed")
+      -- An ordinary self or group spell never uses the target token. Clearing it here
+      -- makes the same buff or cleanse sound new on every /targetexact and restore.
+      local a=B.action
+      local independent=a and not a.nearby and not a.quickTarget and a.target~="target"
+        and (a.source=="cleanse" or a.source=="spell" or not a.source)
+      if not independent then
+        B:Commit(nil,"target changed")
+      end
       B:Refresh(false)
       B:ScheduleTargetSettling()
     else
@@ -1273,7 +1413,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   if event=="UNIT_SPELLCAST_SUCCEEDED" then B:PlaceCast(castGUID) end
 
   if event=="PLAYER_REGEN_DISABLED" then
-    if B.button then B.button.leftPressed=nil; B.button.leftPostHandled=nil end
+    if B.button then B.button.leftPressed=nil; B.button.leftPostHandled=nil; B.button.rightPressed=nil; B.button.rightPostHandled=nil; B.button.rightCast=nil; B.button.neverPress=nil; B.button.rightCleanse=nil; if B.button.rightPress then B.button.rightPress.key=false end; B.button.casting=nil end
     B.manaWaitVisible=nil; B.manaWaitTitle=nil
     B.gcdEvidence=nil
     B.buffCastAttempt=nil; B.buffAuraFresh=nil
@@ -1359,6 +1499,12 @@ end
 -- ---------- Slash commands ----------
 SLASH_BUFFTAP1="/bufftap"
 SLASH_BUFFTAP2="/bt"
+-- Shown for anything BuffTap does not know: pages and windows, buffing, then looks and upkeep.
+B.SlashHelp={
+  "config | find | setup | new | check | checkup | nearby | supplies | supplycheck | camp | situational | here | gear | helpers | settings",
+  "bind | unbind | toggle | enable | disable | priority | rebuff | target | targetrebuff | group | smartgroup | groups | groupneed | blessingneed | consumables",
+  "position | size | opacity | sound | glow | pulse | language | restore | refresh | status | debug | profile | reset",
+}
 SlashCmdList.BUFFTAP=function(text)
   if not B.db then B:InitDB() end
   local cmd,arg=(text or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -1369,7 +1515,7 @@ SlashCmdList.BUFFTAP=function(text)
     if v=="on" then B.profileEnabled=true; B.profileStats=nil; B:ResetStats(); say("Refresh profiler enabled for this session.")
     elseif v=="off" then B.profileEnabled=false; B.profileStats=nil; B.stats=nil; say("Refresh profiler disabled.")
     elseif v=="reset" then B.profileStats=nil; if B.profileEnabled then B:ResetStats() else B.stats=nil end; say("Refresh profiler reset.")
-    else say("Usage: /bt profile on | off | reset") end
+    else say(L("Usage: %s","/bt profile on | off | reset")) end
     return
   end
   if A.Combat() then say("Settings and refresh are available after combat."); return end
@@ -1422,7 +1568,7 @@ SlashCmdList.BUFFTAP=function(text)
     if not found then say("Unknown buff key; /bt config lists available buffs."); return end
   elseif cmd=="priority" then
     local key,n=arg:match("^(%S+)%s+(%d+)$")
-    if not key then say("Usage: /bt priority motw 1"); return end
+    if not key then say(L("Usage: %s","/bt priority motw 1")); return end
     local root
     for _,b in ipairs(B:ClassList()) do if b.key==key then root=b.singleKey or b.key; break end end
     if not root then say("Unknown buff key; /bt config lists available buffs."); return end
@@ -1435,7 +1581,7 @@ SlashCmdList.BUFFTAP=function(text)
     else B.db.priorities[root]=val; B.situationDirty=true end
   elseif cmd=="position" then
     local x,y=arg:match("^([%-%.%d]+)%s+([%-%.%d]+)$")
-    if not tonumber(x) or not tonumber(y) then say("Usage: /bt position 0 -180"); return end
+    if not tonumber(x) or not tonumber(y) then say(L("Usage: %s","/bt position 0 -180")); return end
     -- Moves what is on screen: the card stack, or the main icon.
     if B:CardsOn() then B.db.cardX,B.db.cardY=tonumber(x),tonumber(y) else B.db.x,B.db.y=tonumber(x),tonumber(y) end
     B:InitDB()
@@ -1443,10 +1589,10 @@ SlashCmdList.BUFFTAP=function(text)
     local buffKey,value=arg:match("^(%S+)%s+(%d+)$")
     if buffKey then
       value=tonumber(value); local def=B:FindBuff(buffKey)
-      if not def or def.singleKey then say("Usage: /bt rebuff 45 OR /bt rebuff motw 60"); return end
+      if not def or def.singleKey then say(L("Usage: %s","/bt rebuff 45 | /bt rebuff motw 60")); return end
       B.db.buffSeconds[buffKey]=math.max(0,math.min(600,value)); B:InitDB()
     elseif tonumber(arg) then B.db.seconds=tonumber(arg); B:InitDB()
-    else say("Usage: /bt rebuff 45 OR /bt rebuff motw 60"); return end
+    else say(L("Usage: %s","/bt rebuff 45 | /bt rebuff motw 60")); return end
   elseif cmd=="size" or cmd=="opacity" or cmd=="seconds" then
     if not tonumber(arg) then say("Specify a number."); return end
     B.db[cmd]=tonumber(arg); B:InitDB()
@@ -1454,7 +1600,7 @@ SlashCmdList.BUFFTAP=function(text)
     local buffKey,value=arg:match("^(%S+)%s+(%d+)$")
     if buffKey then
       local def=B:FindBuff(buffKey); value=tonumber(value)
-      if not def or not value then say("Usage: /bt groupneed 3 OR /bt groupneed motw 4"); return end
+      if not def or not value then say(L("Usage: %s","/bt groupneed 3 | /bt groupneed motw 4")); return end
       B:SetGroupNeed(def,value)
     else
       local value=tonumber(arg); if not value then say("Specify 1 through 5 players."); return end
@@ -1467,10 +1613,10 @@ SlashCmdList.BUFFTAP=function(text)
     local buffKey,value=arg:match("^(%S+)%s+(%d+)$")
     if buffKey then
       local def=B:FindBuff(buffKey); value=tonumber(value)
-      if not def or def.singleKey or not value then say("Usage: /bt targetrebuff 300 OR /bt targetrebuff motw 1800"); return end
+      if not def or def.singleKey or not value then say(L("Usage: %s","/bt targetrebuff 300 | /bt targetrebuff motw 1800")); return end
       B.db.targetBuffSeconds[buffKey]=math.max(30,math.min(1800,math.floor(value/30+0.5)*30))
     else
-      local value=tonumber(arg); if not value then say("Usage: /bt targetrebuff 300 OR /bt targetrebuff motw 1800"); return end
+      local value=tonumber(arg); if not value then say(L("Usage: %s","/bt targetrebuff 300 | /bt targetrebuff motw 1800")); return end
       B.db.targetSeconds=math.max(30,math.min(1800,math.floor(value/30+0.5)*30))
     end
     B:InitDB()
@@ -1480,7 +1626,7 @@ SlashCmdList.BUFFTAP=function(text)
     elseif arg=="none" then for i=1,8 do chosen[i]=false end
     else
       for n in arg:gmatch("%d+") do local i=tonumber(n); if i and i>=1 and i<=8 then chosen[i]=true end end
-      if next(chosen)==nil then say("Usage: /bt groups 1,2,3 | all | none"); return end
+      if next(chosen)==nil then say(L("Usage: %s","/bt groups 1,2,3 | all | none")); return end
       for i=1,8 do if chosen[i]==nil then chosen[i]=false end end
     end
     for i=1,8 do B:SetRaidGroupColumn(i,chosen[i]==true) end
@@ -1510,8 +1656,8 @@ SlashCmdList.BUFFTAP=function(text)
       local reqFont=T and T.requestedLocaleFont or "unknown"
       local loaded=T and T.localeFontLoaded==true and "yes" or "no"
       say("Language: pref="..tostring(B:LanguagePreference()).." active="..tostring(B.locale).." client="..tostring(B.clientLocale).." font="..tostring(reqFont).." loaded="..loaded)
-      if B.languageFontFallback then say("Saved language "..B.languageFontFallback.." needs a font this client cannot load; using the game language.") end
-      say("Usage: /bt language <auto|enUS|deDE|esES|frFR|itIT|ptBR|ruRU|zhCN|zhTW|koKR>")
+      if B.languageFontFallback then say(L("Saved language %s needs a font this client cannot load; using the game language.",B.languageFontFallback)) end
+      say(L("Usage: %s","/bt language <auto|enUS|deDE|esES|frFR|itIT|ptBR|ruRU|zhCN|zhTW|koKR>"))
       return
     end
     local resolved=B.ResolveLanguageInput and B:ResolveLanguageInput(arg)
@@ -1519,14 +1665,14 @@ SlashCmdList.BUFFTAP=function(text)
     if resolved then set,why=B:SetLanguagePreference(resolved) end
     if why=="font unavailable" then say("That language needs a font this game client cannot load. Language unchanged."); return end
     if not resolved or not set then
-      say("Unknown language. Use: auto, enUS, deDE, esES, frFR, itIT, ptBR, ruRU, zhCN, zhTW, koKR")
+      say(L("Unknown language. Use: %s","auto, enUS, deDE, esES, frFR, itIT, ptBR, ruRU, zhCN, zhTW, koKR"))
       return
     end
     if B.options and B.options.languageChoice then B.options.languageChoice:SetText(B:LanguageLabel(resolved)) end
-    say("Language preference set to "..resolved..". Type /reload to apply.")
+    say(L("Language preference set to %s. Type /reload to apply.",resolved))
     return
   else
-    say("/bt config | check | bind | rebuff | target | targetrebuff | group | groups | groupneed | consumables | language | status | debug | checkup | profile | refresh | reset")
+    for _,line in ipairs(B.SlashHelp) do say(L("Commands: %s","/bt "..line)) end
     return
   end
   B.appearance=nil

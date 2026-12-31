@@ -122,9 +122,14 @@ function B:CreateManualThanksButton()
   f.icon=f:CreateTexture(nil,"ARTWORK"); f.icon:SetAllPoints(); f.icon:SetTexture(ICON)
   f.title=f:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); f.title:SetPoint("BOTTOM",f,"BOTTOM",0,4)
   f.title:SetText(B:Text("THANK")); f.title:SetTextColor(1,1,1); B:SetGameplayFont(f.title,11,"OUTLINE")
+  local pressed={}
   f:SetScript("OnClick",function(_,button,down)
-    if down or not f:IsShown() then return end
+    -- An expiry or automatic thank-you can advance this same button while held.
+    if button~="LeftButton" and button~="RightButton" then return end
+    if down then pressed[button]=f:IsShown() and f.entry or false; return end
+    local original=pressed[button]; pressed[button]=nil
     local entry=f.entry
+    if not f:IsShown() or (original~=nil and original~=entry) then return end
     if button=="RightButton" and entry then
       B.manualThanksDismissed=B.manualThanksDismissed or {}; B.manualThanksDismissed[entry.guid]=GetTime()+15
       B:DropManualThanks(entry.guid)

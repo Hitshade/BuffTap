@@ -383,6 +383,18 @@ local strip=B.groupCheckStrip
 assert(strip and strip:IsShown() and strip.chips[1].gap.column.key=='shout')
 auras.raid1={}; aura('raid1',11551,'Battle Shout')
 assert(B:UpdateGroupCheckStrip(true)==false and strip.coveredShown)
+-- A later read with no active effect must not inherit the previous all-clear.
+auras.raid1={}
+assert(B:UpdateGroupCheckStrip(true)==nil and not strip:IsShown())
+""")
+
+test('Losing the only rank-only effect is not evidence of an upgrade', RAID + """
+noConsumables()
+UnitClass=function() return 'Warrior','WARRIOR' end
+aura('raid1',6673,'Battle Shout')
+assert(B:UpdateGroupCheckStrip(true)==true)
+auras.raid1={}
+assert(B:UpdateGroupCheckStrip(true)==nil and not B.groupCheckStrip:IsShown())
 """)
 
 test('A max-level priest must be verified to have Divine Spirit before seeding trained ranks', RAID + """

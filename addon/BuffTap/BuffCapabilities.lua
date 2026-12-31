@@ -36,8 +36,11 @@ function B:IsBroadcastBuff(b) return self:BuffGroupCapabilities(b).broadcast end
 function B:BuffSupportsRole(b,role)
   local c=self:BuffGroupCapabilities(b); return c.roles and c.roles[role]==true or false
 end
+local classCaps,classCapsKey,classCapsSource
 function B:ClassGroupCapabilities()
-  local class=self.API.Class("player"); local out={targeted=false,pairs=false,pets=false,roles=false,maintenance=false,broadcast=false}
+  local class=self.API.Class("player")
+  if classCaps and class and classCapsKey==class and classCapsSource==self.Buffs then return classCaps end
+  local out={targeted=false,pairs=false,pets=false,roles=false,maintenance=false,broadcast=false}
   for _,b in ipairs(self.Buffs) do
     if b.class==class then
       local c=self:BuffGroupCapabilities(b)
@@ -49,6 +52,7 @@ function B:ClassGroupCapabilities()
       if c.broadcast then out.broadcast=b end
     end
   end
+  if class then classCaps,classCapsKey,classCapsSource=out,class,self.Buffs end
   return out
 end
 function B:HasTargetedGroupBuffs() return self:ClassGroupCapabilities().targeted end
@@ -56,12 +60,16 @@ function B:HasGroupSpellPairs() return self:ClassGroupCapabilities().pairs end
 function B:DefaultGroupEnabled() return self:ClassGroupCapabilities().maintenance==true end
 
 function B:NearbyCapabilities()
+  -- Asked several times per redraw: the answer holds as long as the class list of that redraw.
+  local list=self.classListPassActive and self:ClassList() or nil
+  if list and self.nearbyCapabilityList==list then return self.nearbyCapabilityResult end
   local out={buffs=self:HasTargetedGroupBuffs(),short=false,upgrades=false}
   for _,b in ipairs(self:TargetAssignableBuffs()) do
     out.short=out.short or b.short==true
     out.upgrades=out.upgrades or (self.BuffSupportsRankUpgrades and self:BuffSupportsRankUpgrades(b)) or false
   end
   out.actions=out.buffs or (self.CanCleanseAnything and self:CanCleanseAnything()) or false
+  self.nearbyCapabilityList=list; self.nearbyCapabilityResult=list and out or nil
   return out
 end
 

@@ -208,6 +208,13 @@ function B:ApplyFirstRunSetup(selections)
   local oldProfile=profile and copy(profile)
   local oldOpened=self.nearbyUserOpened
   local fresh=freshSetup(self)
+  -- Review switches can represent several independent choices. Leave those
+  -- settings intact unless the player explicitly changes the switch.
+  if not fresh and f.originalSelection then
+    for key,value in pairs(f.originalSelection) do
+      if staged[key]==value then staged[key]=nil end
+    end
+  end
   local ok=pcall(function()
     if fresh then
       for _,spec in ipairs(recommendations(self)) do
@@ -317,6 +324,7 @@ function B:OnboardingWelcomePage()
   f:SetHeight(HEIGHT)
   if not f.quickSelection then
     f.quickSelection={}; for _,spec in ipairs(self:FirstRunChoices()) do f.quickSelection[spec.key]=spec.selected end
+    f.originalSelection=copy(f.quickSelection)
   end
   track(f,text(f,T.fonts.Title,24,-112,WIDTH-48,f.reviewMode and "Review recommended settings" or "Welcome to BuffTap"))
   track(f,text(f,T.fonts.Muted,24,-146,WIDTH-48,f.reviewMode
@@ -523,10 +531,6 @@ local function swatch(parent,layer,r,g,b,a) local t=parent:CreateTexture(nil,lay
 local drawGlyph
 -- Name tags as the real window draws them (Nearby.lua): right end of the name field.
 local TAGS={pvp={"UIPvPFlag",.9,.36,.32},friend={"UIFriend",.42,.72,1},guild={"UIGuild",.35,.9,.42},blocked={"NavBlacklist",.95,.25,.22}}
-local function inlineTag(key)
-  local t=TAGS[key]
-  return "|T"..MEDIA..t[1]..":12:12:0:0:64:64:0:64:0:64:"..math.floor(t[2]*255)..":"..math.floor(t[3]*255)..":"..math.floor(t[4]*255).."|t"
-end
 -- The gutter tiles exactly as the real window draws them: gold +, blue arrow, buff icon tile.
 function drawGlyph(tile,gutter)
   swatch(tile,"BACKGROUND",.11,.13,.14,.95):SetAllPoints()

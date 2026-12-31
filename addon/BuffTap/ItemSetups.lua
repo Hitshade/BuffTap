@@ -258,15 +258,23 @@ function B:SetActiveConsumableChoice(family,itemID)
  self:ClearItemSetupPass()
 end
 local preference=B.Preference
+local PRIORITY={'raids','instances','groups'}
 function B:Preference(key)
  local category=categoryFor[key]; if not category then return preference(self,key) end
- local all=self.db and self.db.itemSetups
- if not hasCategorySetup(all,category) then return preference(self,key) end
- local spec=activeSpecForPass(self)
- for _,scope in ipairs({'raids','instances','groups'}) do
-  local value=saved(self,category,scope,spec)
-  if type(value)=='table' and matchesForPass(self,scope) then return value[key] end
+ -- The setup in effect is looked up once per refresh. Every edit clears the pass.
+ local pass=self.itemSetupPass; local found=pass and pass.found and pass.found[category]
+ if found==nil then
+  found=false
+  if hasCategorySetup(self.db and self.db.itemSetups,category) then
+   local spec=activeSpecForPass(self)
+   for _,scope in ipairs(PRIORITY) do
+    local value=saved(self,category,scope,spec)
+    if type(value)=='table' and matchesForPass(self,scope) then found=value; break end
+   end
+  end
+  if pass then pass.found=pass.found or {}; pass.found[category]=found end
  end
+ if found then return found[key] end
  return preference(self,key)
 end
 local editor=B.EditorSettings

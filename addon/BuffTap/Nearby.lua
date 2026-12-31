@@ -40,7 +40,9 @@ function B:TargetBlessingChoice(entry)
   local choice=targetChoice(self,entry)
   if choice~=nil or not entry.nearby then return choice end
   local choices={}
-  for _,def in ipairs(self:ClassList()) do
+  -- Without class-aware blessings the arrows on the Target page order the blessings too.
+  local list=self:ClassList(); if not self.db.targetClassBlessings then list=self:TargetOrder(list) end
+  for _,def in ipairs(list) do
     if def.kind=="blessing" and not def.singleKey and self:NearbyBuffOffered(def) then choices[#choices+1]=def end
   end
   if not self.db.targetBlessingFallback then choices=choices[1] and {choices[1]} or {} end
@@ -110,6 +112,31 @@ function B:PrepareNearbyCast(action)
   action.secureType="macro"; action.macroText=macro
   return true
 end
+-- A second click can arrive before the game finishes reporting the first
+-- target switch. Keep the unexpired GUIDs without extending an older click.
+function B:QuietNearbyTargets(action)
+  local now=GetTime()
+  local cast=self.nearbyQuietCast
+  local targets=cast and cast.targets or {}
+  for guid,untilTime in pairs(targets) do if untilTime<=now then targets[guid]=nil end end
+  local previous=A.Call(UnitGUID,"target")
+  if A.Text(previous) then targets[previous]=now+5 end
+  if A.Text(action.targetGUID) then targets[action.targetGUID]=now+5 end
+  local exact=action.macroText and action.macroText:find("/targetexact ",1,true)
+  self.nearbyQuietCast={targets=targets,recipient=action.targetGUID,previous=previous,untilTime=now+5,
+    temporaryUntil=exact and now+.5 or nil}
+  if self.NoteNearbyCardCast then self:NoteNearbyCardCast(action) end
+end
+-- A macro briefly selects its recipient. That target is not a manual choice.
+-- Re-evaluate promptly if the game did not restore the original target.
+function B:NearbyTemporaryTarget()
+  local cast=self.nearbyQuietCast
+  if not cast or not cast.temporaryUntil then return false end
+  local left=cast.temporaryUntil-GetTime()
+  if left<=0 or not A.Text(cast.recipient) or A.Call(UnitGUID,"target")~=cast.recipient then return false end
+  self:ConsiderWake(left)
+  return true
+end
 function B:NoteNearbyClick(action)
   self.nearbyClickAt=GetTime(); self.nearbyClickError=nil
   self.nearbyCastAttempt=action and {id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime()} or nil
@@ -118,7 +145,7 @@ function B:NoteNearbyClick(action)
     self.buffCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime(),nearbyBlessingKey=self:NearbyBlessingAttemptKey(action),db=self.db,playerGUID=A.Call(UnitGUID,"player")}
     self.buffAuraFresh={unit=action.target,guid=action.targetGUID,untilTime=GetTime()+3}
     -- Covers the two early target retries and the bounded late retry chain.
-    self.nearbyQuietCast={recipient=action.targetGUID,previous=A.Call(UnitGUID,"target"),untilTime=GetTime()+5}
+    self:QuietNearbyTargets(action)
   end
   local castName=action and self:NearbyCastName(action)
   if castName then self:RememberReportName(castName) end
@@ -142,10 +169,10 @@ local function gcdEnds(id,at)
 end
 -- Nearby casts use a target/restore macro. Do not repeatedly execute it during
 -- an active cooldown; a later physical press can cast once ready. No timer casts.
-function B:NearbyClickWaiting(action)
+function B:NearbyClickWaiting(action,ownPress)
   local now=GetTime()
   local attempt=self.nearbyCastAttempt
-  if attempt and now==attempt.at then return true end -- duplicate input in the same frame only
+  if attempt and attempt~=ownPress and now==attempt.at then return true end -- duplicate input in the same frame only
   if not action or not A.Number(action.id) then return false end
   local cd=A.Call(C_Spell and C_Spell.GetSpellCooldown,action.id)
   if type(cd)~='table' then return false end -- the normal validator rejects unknown data
@@ -346,7 +373,8 @@ function B:ReminderSoundAllowed(action)
   if not cast then return true end
   if GetTime()>=cast.untilTime then self.nearbyQuietCast=nil; return true end
   if action and (action.quickTarget or action.source=="cleanse") and action.target=="target" and A.Text(action.targetGUID)
-    and (action.targetGUID==cast.recipient or action.targetGUID==cast.previous) then return false end
+    and (action.targetGUID==cast.recipient or action.targetGUID==cast.previous
+      or (cast.targets and (cast.targets[action.targetGUID] or 0)>GetTime())) then return false end
   return true
 end
 function B:NearbyCastSucceeded(unit,id,castGUID)
@@ -434,7 +462,7 @@ local function fits(def,class)
 end
 -- Compare preferences without allocating a new signature every scan. The copy
 -- changes only when preferences do; it is never written to SavedVariables.
-local NEARBY_NEED_KEYS={"buffs","priorities","seconds","buffSeconds","buffCharges","salvationVersion","soloGroupVersion","group","smartGroup","targetSeconds","targetBuffs","nearbyBuffs","targetBuffSeconds","targetClasses","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities","blessingSelf","blessingSaved","situationSettings","groupContextSettings"}
+local NEARBY_NEED_KEYS={"buffs","priorities","seconds","buffSeconds","buffCharges","salvationVersion","soloGroupVersion","group","smartGroup","targetSeconds","targetBuffs","nearbyBuffs","targetPriorities","targetBuffSeconds","targetClasses","targetClassBlessings","targetBlessingFallback","targetBlessingClasses","targetBlessingPriorities","blessingSelf","blessingSaved","situationSettings","groupContextSettings"}
 local function sameSettings(current,previous,depth)
   if type(current)~="table" or type(previous)~="table" then return current==previous end
   if depth>8 then return false end
@@ -526,7 +554,7 @@ function B:NearbyActions(entry)
   local actions,deferred={},{}
   local list=self:ClassList()
   self.blessingClassList=list
-  for _,need in ipairs(self:NearbyNeeds(entry,list)) do
+  for _,need in ipairs(self:NearbyNeeds(entry,self:TargetOrder(list))) do
     local action=need.action
     action.quickTarget=true; action.nearby=true
     action.needState=need.reason; action.remaining=need.remaining; action.threshold=need.threshold
@@ -614,7 +642,9 @@ function B:NearbyGroupActions(unit)
   local actions,scans,errors={},{},{}
   local plan=self:BlessingAssignmentsActive()
   local blessingOwned=false
-  for _,def in ipairs(self:ClassList()) do
+  -- Blessings of group members follow the Groups page, everything else the Target page.
+  local list=self:ClassList(); if A.Class("player")~="PALADIN" then list=self:TargetOrder(list) end
+  for _,def in ipairs(list) do
     if not def.singleKey and (def.kind=="blessing" or def.kind=="single" and self:NearbyBuffAllowed(def))
       and (self:Enabled(def) or (plan and def.kind=="blessing")) and self:Supported(def)
       and ((plan and def.kind=="blessing" and self:BlessingGroupAllowed(entry)) or self:GroupSelected(def,entry.group))
@@ -657,11 +687,7 @@ function B:NearbyMarker(unit)
   if self.db.pvpProtection==true and (pvp==nil or ffa==nil) then return "pvp-unknown" end
 end
 -- Friend (character or Battle.net) or member of your guild. Information only: it changes nothing about buffing.
-function B:NearbySocial(unit,guid)
-  if self.db.nearbyMarkSocial==false then return nil end
-  return self:NearbySocialKind(unit,guid)
-end
--- Friend or guild member, whether or not the name tags are shown (the alert works without them).
+-- The kind is known whether or not the name tags are shown (the alert works without them).
 function B:NearbySocialKind(unit,guid)
   if A.Text(guid) then
     if C_FriendList and A.Call(C_FriendList.IsFriend,guid)==true then return "friend" end
@@ -1301,7 +1327,27 @@ local function prepareNearbyClick(self,button,action,down)
     action.ready=true; action.deferred=nil -- just revalidated for this click
     self:NoteNearbyClick(action); self:SetNearbyRowPayload(button,action)
     if down~=false then self:BeginHelperAttempt(action) end
+    return self.nearbyCastAttempt
   else self:NoteNearbyClick(nil); self:RequestRefresh("nearby click changed",0) end
+end
+
+-- Mouse casts can fire on release while key bindings fire on press. A row can
+-- be reused in between. Recheck both the displayed choice and the live unit
+-- without registering a second attempt or lifting another retry delay.
+local function releaseNearbyClick(self,button,press)
+  self:SetNearbyRowPayload(button,nil)
+  local a,c=press.action,button.action
+  if not press.attempt or not button.nearbySafetyReady or not a or not c
+    or a.targetGUID~=c.targetGUID or a.target~=c.target or a.key~=c.key or a.id~=c.id
+    or a.source~=c.source or a.debuffID~=c.debuffID or a.debuffName~=c.debuffName
+    or a.nearbyGroup~=c.nearbyGroup or a.situationRevision~=c.situationRevision
+    or self:NearbyClickWaiting(c,press.attempt) or self:SyncSituation() then return end
+  local ok,valid=pcall(self.ValidateNearby,self,c)
+  if not ok or not valid or (not c.nearbyGroup and not self:PrepareNearbyCast(c)) then return end
+  c.ready=true
+  self:SetNearbyRowPayload(button,c)
+  if not c.nearbyGroup then self:QuietNearbyTargets(c) end
+  return true
 end
 
 function B:NearbyBindingRow()
@@ -1547,9 +1593,14 @@ function B:CreateNearbyWindow()
     end
     row:SetScript("PreClick",function(button,mouse,down)
       if A.Combat() or mouse~="LeftButton" then return end
-      if down==false and button.nearbyPressed then button.nearbyPressed=nil; return end
-      button.nearbyPressed=down==true or nil
-      prepareNearbyClick(self,button,button.action,down)
+      local press=button.nearbyPressed; button.nearbyPressed=nil
+      if down==false and press then
+        if not releaseNearbyClick(self,button,press) then self:RequestRefresh("nearby release changed",0) end
+        return
+      end
+      if down==true then button.nearbyPressed={action=button.action} end
+      local attempt=prepareNearbyClick(self,button,button.action,down)
+      if button.nearbyPressed then button.nearbyPressed.attempt=attempt end
     end)
     row:SetScript("PostClick",function(_,mouse,down)
       if not A.Combat() and mouse=="LeftButton" and down~=false then self:InvalidateAura(); self:RequestRefresh("nearby cast",.15) end
@@ -2102,7 +2153,10 @@ B:RegisterRefreshHook("before",function(self)
 end)
 B:RegisterRefreshHook("after",function(self)
   if self.db and not A.Combat() then
+    -- One class list and one set of abilities serve the whole redraw.
+    self.classListPassActive=true; self.refreshClassList=nil
     local ok,err=pcall(self.UpdateNearbyWindow,self)
+    self.classListPassActive=nil; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
     if not ok then self.nearbySetupError="Nearby window unavailable"; self:AddDiag(self.nearbySetupError) end
     self:WatchNearbyRange()
     if self.db.nearbyEnabled and self.nextWakeDelay then self:ScheduleWake(self.nextWakeDelay+.03,"nearby threshold/retry") end
@@ -2142,6 +2196,8 @@ function B:DiagnosticsLines()
   local state=self.bgSelfRecovery; local count=0
   for _ in pairs(state and state.covered or {}) do count=count+1 end
   out[#out+1]="BG self rebuff: enabled="..tostring(self.db.bgSelfRecovery==true).." | death recorded="..tostring(state~=nil).." | covered families="..count.." | current unverified="..tostring(self.action and self.action.bgRecovery==true or false)
+  local cost=self.CardMagicCostLine and self:CardMagicCostLine(); if cost then out[#out+1]=cost end
+  if self.cardMagicError or self.cardMagicMaskError then out[#out+1]="Cast animation: "..tostring(self.cardMagicError or self.cardMagicMaskError) end
   for _,line in ipairs(self:NearbyDiagnosticsLines()) do out[#out+1]=line end
   return out
 end

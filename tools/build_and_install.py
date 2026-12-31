@@ -36,7 +36,8 @@ import sys
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
+from zlib import error as ZlibError
 
 EXCLUDED_ADDON_RELPATHS = {
     "Media/Sounds/BuffTapAmber.ogg",
@@ -356,6 +357,28 @@ def rotate_old_backups(root: Path, keep: int) -> int:
     return moved
 
 
+def find_rollback_zip(root: Path, prior: dict[str, bytes]) -> Path | None:
+    """Find one local ZIP containing every byte about to be replaced."""
+    if not prior:
+        return None
+    releases = root / "_releases"
+    for folder in (releases, releases / "betas", releases / "archive",
+                   root / "_archive" / "old-install-backups"):
+        paths = folder.rglob("*.zip") if folder.name == "archive" else folder.glob("*.zip")
+        for path in sorted(paths, reverse=True, key=lambda p: p.name):
+            try:
+                with ZipFile(path) as zf:
+                    if len(zf.namelist()) != len(zf.NameToInfo):
+                        continue
+                    if all(zf.getinfo(k).file_size == len(v) for k, v in prior.items()) and all(
+                        zf.read(k) == v for k, v in prior.items()
+                    ) and zf.testzip() is None:
+                        return path
+            except (OSError, KeyError, BadZipFile, RuntimeError, EOFError, ValueError, ZlibError):
+                continue
+    return None
+
+
 def install_package(
     root: Path,
     version: str,
@@ -400,25 +423,40 @@ def install_package(
                 fail(f"Manifest hash mismatch for {arcname}")
             staged.append((arcname, dest_file, data))
 
-    existing_files = sorted(
-        p for p in resolved_dest.rglob("*") if p.resolve() == p and p.is_file()
-    )
-    with ZipFile(backup_path, "x", ZIP_DEFLATED, compresslevel=6) as bak_zf:
-        for existing in existing_files:
-            rel_arc = "BuffTap/" + existing.relative_to(resolved_dest).as_posix()
-            bak_zf.writestr(rel_arc, existing.read_bytes())
-    with ZipFile(backup_path, "r") as bak_zf:
-        if bak_zf.testzip() is not None:
-            fail(f"Backup ZIP failed testzip(): {backup_path}")
+    # This is an overlay install. Extra files stay put, and identical files
+    # need no write. Only the previous contents of changed files are at risk.
+    prior = {}
+    writes = []
+    for arcname, dest_file, data in staged:
+        if dest_file.is_file():
+            old = dest_file.read_bytes()
+            if old == data:
+                continue
+            prior[arcname] = old
+        writes.append((arcname, dest_file, data))
+    recovery = find_rollback_zip(root, prior)
+    created = bool(prior) and recovery is None
+    if created:
+        existing_files = sorted(
+            p for p in resolved_dest.rglob("*") if p.resolve() == p and p.is_file()
+        )
+        with ZipFile(backup_path, "x", ZIP_DEFLATED, compresslevel=6) as bak_zf:
+            for existing in existing_files:
+                rel_arc = "BuffTap/" + existing.relative_to(resolved_dest).as_posix()
+                bak_zf.writestr(rel_arc, existing.read_bytes())
+        with ZipFile(backup_path, "r") as bak_zf:
+            if bak_zf.testzip() is not None:
+                fail(f"Backup ZIP failed testzip(): {backup_path}")
+        recovery = backup_path
 
-    for _, dest_file, data in staged:
+    for _, dest_file, data in writes:
         dest_file.parent.mkdir(parents=True, exist_ok=True)
         dest_file.write_bytes(data)
     for arcname, dest_file, data in staged:
         if dest_file.read_bytes() != data:
             fail(f"Post-install byte verification failed for {arcname}")
 
-    rotated = rotate_old_backups(root, keep=keep_backups)
+    rotated = rotate_old_backups(root, keep=keep_backups) if created else 0
     is_prerelease = "-" in version
     inst_dir = betas_dir if is_prerelease else (root / "_releases" / "receipts")
     inst_dir.mkdir(parents=True, exist_ok=True)
@@ -427,8 +465,10 @@ def install_package(
         "version": version,
         "installed_utc": datetime.now(timezone.utc).isoformat(),
         "destination": str(resolved_dest),
-        "backup": str(backup_path),
-        "backup_files": len(existing_files),
+        "backup": str(recovery) if recovery else None,
+        "backup_status": "created" if created else "reused" if recovery else "unnecessary",
+        "backup_files": len(existing_files) if created else 0,
+        "replaced_files": list(prior),
         "verified_files": len(staged),
         "package_sha256": expected_sha,
         "published": not is_prerelease,
@@ -505,7 +545,7 @@ def main() -> None:
         )
         print(
             f"INSTALLED: {inst['verified_files']} byte-verified files -> {inst['destination']} "
-            f"(backup: {inst['backup']}; WTF touched: {inst['saved_settings_accessed']})"
+            f"(backup {inst['backup_status']}: {inst['backup']}; WTF touched: {inst['saved_settings_accessed']})"
         )
 
     if receipt is not None and receipt["sha256"] not in top_handoff:

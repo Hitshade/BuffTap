@@ -75,15 +75,27 @@ local function globalTable(self,key)
   return global[key]
 end
 function B:CleanseNeverIcons() return globalTable(self,"cleanseNeverIcons") end
+function B:CleanseNeverIDs() return globalTable(self,"cleanseNeverIDs") end
 function B:CleanseBuiltInAllowed() return globalTable(self,"cleanseBuiltInAllowed") end
-function B:SetCleanseNever(name,blocked,icon)
+function B:SetCleanseNever(name,blocked,icon,id)
   if A.Combat() then return end
   if not A.Text(name) then return end
   name=name:match("^%s*(.-)%s*$"); if name=="" then return end
   local key=name:lower()
+  -- Leftovers from a damaged or edited profile must not attach themselves to a new entry.
+  if blocked and self:CleanseNeverList()[key]==nil then self:CleanseNeverIcons()[key]=nil; self:CleanseNeverIDs()[key]=nil end
   self:CleanseNeverList()[key]=blocked and name or nil
   if blocked and (A.Number(icon) or A.Text(icon)) then self:CleanseNeverIcons()[key]=icon
   elseif not blocked then self:CleanseNeverIcons()[key]=nil end
+  -- The spell is only kept to show the game's description in the list. Matching is still by name.
+  if blocked and A.Number(id) then self:CleanseNeverIDs()[key]=id
+  elseif not blocked then self:CleanseNeverIDs()[key]=nil end
+  self:RequestRefresh("never cleanse changed",0)
+end
+-- Everything the player added. Built-in entries stay as they are.
+function B:ClearCleanseNever()
+  if A.Combat() then return end
+  for _,list in ipairs({self:CleanseNeverList(),self:CleanseNeverIcons(),self:CleanseNeverIDs()}) do for key in pairs(list) do list[key]=nil end end
   self:RequestRefresh("never cleanse changed",0)
 end
 function B:SetCleanseBuiltInAllowed(id,allowed)
@@ -329,10 +341,12 @@ function B:SelectCleanse()
   if d.cleanseSelf~=false then action=tryUnit(self,"player",abilities,nil,"self") end
   if not action and d.cleanseGroup~=false then
     for _,unit in ipairs(groupUnits()) do
-      if not pvpUnsafe(self,unit) then action=tryUnit(self,unit,abilities,nil,"group"); if action then break end end
+      if A.Call(UnitCanAssist,"player",unit)==true and not pvpUnsafe(self,unit) then
+        action=tryUnit(self,unit,abilities,nil,"group"); if action then break end
+      end
     end
   end
-  if not action and d.cleanseTarget~=false and A.Call(UnitExists,"target")==true
+  if not action and d.cleanseTarget~=false and A.Call(UnitExists,"target")==true and not self:NearbyTemporaryTarget()
     and A.Call(UnitIsUnit,"target","player")~=true and A.Call(UnitIsPlayer,"target")==true
     and A.Call(UnitCanAssist,"player","target")==true and A.Call(UnitInParty,"target")~=true and not A.Number(A.Call(UnitInRaid,"target"))
     and not pvpUnsafe(self,"target") and not (self.BlockReason and d.blacklistTargets~=false and self:BlockReason("target")) then
@@ -348,19 +362,21 @@ function B:SelectCleanse()
 end
 
 -- A Nearby player may be cleansed: still the same tracked player, friendly, not grouped, safe.
-function B:NearbyCleanseAllowed(unit)
-  local guid=self.nearbyUnits and self.nearbyUnits[unit]
-  return guid~=nil and A.Call(UnitGUID,unit)==guid and A.Call(UnitIsPlayer,unit)==true and A.Call(UnitCanAssist,"player",unit)==true
-    and not self:NearbyGroupMember(unit) and self:NearbyRecipientSafe(unit) and not (self.BlockReason and self:BlockReason(unit))
-    and not pvpUnsafe(self,unit) and not (self.ManaFloorReached and self:ManaFloorReached())
+function B:NearbyCleanseAllowed(unit,checkedEntry)
+  -- Match the row's eligibility even when the shared key scans for cleanses first.
+  -- In particular, Target mode owns a selected nameplate and hidden plates cannot cast.
+  -- NearbyActions already has a fresh entry for each row. The shared key and
+  -- click validation must always check from scratch.
+  local eligible=checkedEntry and checkedEntry.nearby and checkedEntry.unit==unit or self:NearbyEntry(unit,true)
+  return eligible==true and A.Call(UnitIsPlayer,unit)==true and not pvpUnsafe(self,unit)
 end
 -- The cleanse a Nearby player needs, if any. Shown first in their Nearby row, so a cleanse the
 -- keybind would cast is always visible in the window (Nearby casts never show the main icon).
-function B:NearbyCleanseAction(unit)
+function B:NearbyCleanseAction(unit,checkedEntry)
   local d=self.db
   if not d or not d.enabled or d.cleanseEnabled~=true or d.cleanseNearby~=true or not d.nearbyEnabled or A.Combat() then return nil end
   if A.Call(UnitIsDeadOrGhost,"player")~=false or self:NearbyPauseReason() then return nil end
-  if not self:NearbyCleanseAllowed(unit) then return nil end
+  if not self:NearbyCleanseAllowed(unit,checkedEntry) then return nil end
   local abilities=self:CleanseAbilities()
   if not next(abilities) then return nil end
   local action=tryUnit(self,unit,abilities,true,"nearby")
@@ -378,9 +394,9 @@ function B:CleanseScopeAllowed(action)
     return d.cleanseSelf~=false and unit=="player"
   elseif scope=="group" then
     if d.cleanseGroup==false or not (unit:match("^party[1-4]$") or unit:match("^raid%d+$")) then return false end
-    return not pvpUnsafe(self,unit)
+    return A.Call(UnitCanAssist,"player",unit)==true and not pvpUnsafe(self,unit)
   elseif scope=="target" then
-    return d.cleanseTarget~=false and unit=="target"
+    return d.cleanseTarget~=false and unit=="target" and not self:NearbyTemporaryTarget()
       and A.Call(UnitIsPlayer,unit)==true
       and A.Call(UnitCanAssist,"player",unit)==true
       and A.Call(UnitIsUnit,unit,"player")~=true
@@ -435,7 +451,7 @@ end
 local baseNearbyActions=B.NearbyActions
 function B:NearbyActions(entry)
   local actions=baseNearbyActions(self,entry)
-  local ok,cleanse=pcall(self.NearbyCleanseAction,self,entry and entry.unit)
+  local ok,cleanse=pcall(self.NearbyCleanseAction,self,entry and entry.unit,entry)
   if ok and cleanse and not (self.HelperSuppressed and self:HelperSuppressed(cleanse)) then
     table.insert(actions,1,cleanse); actions[5]=nil
   end
@@ -738,7 +754,7 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseInput:SetScript("OnEnterPressed",add)
   f.cleanseInput:SetScript("OnEscapePressed",function(s) s:ClearFocus() end)
   ui.button(pop,"Add",402,-80,90,add)
-  ui.label(pop,"Type the debuff's name, or right-click a cleanse reminder to add it.",18,-118,"GameFontDisableSmall",520)
+  ui.label(pop,"Type the debuff's name, or Shift + right-click a cleanse reminder to add it.",18,-118,"GameFontDisableSmall",520)
   f.cleanseScroll=CreateFrame("ScrollFrame",nil,pop,"UIPanelScrollFrameTemplate"); T.SmoothWheel(f.cleanseScroll,36)
   f.cleanseRestore=ui.button(pop,"Restore built-in entries",18,-432,204,function()
     if A.Combat() then return end
@@ -746,6 +762,11 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
     B:UpdateCleansePage()
   end)
   f.cleanseRestore:SetHeight(24)
+  f.cleanseClear=T.Confirm(ui.button(pop,"Remove all of mine",338,-432,204,function()
+    if A.Combat() then return end
+    B:ClearCleanseNever(); B:UpdateCleansePage()
+  end))
+  f.cleanseClear:SetHeight(24)
   f.cleanseScroll:SetPoint("TOPLEFT",18,-146); f.cleanseScroll:SetSize(500,272)
   f.cleanseList=CreateFrame("Frame",nil,f.cleanseScroll); f.cleanseList:SetSize(500,272); f.cleanseScroll:SetScrollChild(f.cleanseList)
   f.cleanseListRows={}
@@ -755,6 +776,16 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
     row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(24,24); row.icon:SetPoint("LEFT",4,0); row.icon:SetTexCoord(.08,.92,.08,.92)
     row.text=ui.label(row,"",38,-9,"GameFontHighlight",230)
     row.note=ui.label(row,"",276,-8,"GameFontDisableSmall",120)
+    -- What the game says about this debuff, when BuffTap knows which one it is.
+    row:EnableMouse(true)
+    row:SetScript("OnEnter",function()
+      if not GameTooltip or not row.name then return end
+      GameTooltip:SetOwner(row,"ANCHOR_RIGHT")
+      if not (row.spellID and GameTooltip.SetSpellByID and pcall(GameTooltip.SetSpellByID,GameTooltip,row.spellID)) then GameTooltip:SetText(row.name,1,.82,.1) end
+      if row.note:GetText()~="" then GameTooltip:AddLine(row.note:GetText(),.85,.85,.85,true) end
+      GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     row.remove=ui.button(row,"Remove",404,-4,90,function()
       if A.Combat() then return end
       if row.builtInID then B:SetCleanseBuiltInAllowed(row.builtInID,true)
@@ -934,21 +965,21 @@ function B:UpdateCleansePage()
   for key,check in pairs(f.cleanseWho) do check:SetChecked(key=="cleanseNearby" and d[key]==true or key~="cleanseNearby" and d[key]~=false) end
   f.cleanseBorder:SetChecked(d.cleanseBorder~=false)
   -- Never list: built-in entries first (locked), then the shared list, by name.
-  local entries={}; local allowed=self:CleanseBuiltInAllowed(); local icons=self:CleanseNeverIcons()
+  local entries={}; local allowed=self:CleanseBuiltInAllowed(); local icons,ids=self:CleanseNeverIcons(),self:CleanseNeverIDs(); local mine=false
   local fallback="Interface\\Icons\\Spell_Holy_DispelMagic"
   local anyAllowed=false
   for id,entry in pairs(B.CleanseBuiltInNever) do
     if allowed[id] then anyAllowed=true
     else entries[#entries+1]={name=entry.name,builtInID=id,note=self:Text(entry.note),icon=A.Call(C_Spell and C_Spell.GetSpellTexture,id),sort="0"..entry.name:lower()} end
   end
-  for key,name in pairs(self:CleanseNeverList()) do entries[#entries+1]={name=type(name)=="string" and name or key,note="",icon=icons[key],sort="1"..key} end
+  for key,name in pairs(self:CleanseNeverList()) do mine=true; entries[#entries+1]={name=type(name)=="string" and name or key,note=self:Text("Added by you"),spellID=A.Number(ids[key]) and ids[key] or nil,icon=icons[key],sort="1"..key} end
   table.sort(entries,function(a,b) return a.sort<b.sort end)
   for i,entry in ipairs(entries) do
-    local row=f.cleanseRow(i); row.name=entry.name; row.builtInID=entry.builtInID
+    local row=f.cleanseRow(i); row.name=entry.name; row.builtInID=entry.builtInID; row.spellID=entry.builtInID or entry.spellID
     row.icon:SetTexture((A.Number(entry.icon) or A.Text(entry.icon)) and entry.icon or fallback)
     row.text:SetText(entry.name); row.note:SetText(entry.note); row.remove:Show(); row:Show()
   end
-  f.cleanseRestore:SetShown(anyAllowed)
+  f.cleanseRestore:SetShown(anyAllowed); f.cleanseClear:SetShown(mine)
   f.cleanseNeverButton:SetText(self:Text("Never cleanse")..(#entries>0 and (" ("..#entries..")") or ""))
   for i=#entries+1,#f.cleanseListRows do f.cleanseListRows[i]:Hide() end
   f.cleanseList:SetHeight(math.max(272,#entries*38))

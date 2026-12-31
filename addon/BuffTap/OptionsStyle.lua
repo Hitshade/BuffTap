@@ -591,20 +591,26 @@ end
 
 -- Two-step confirmation for destructive buttons: the first click arms ("Click again to confirm"),
 -- a second click within four seconds runs the action. Moving away or waiting disarms it.
-function T.Confirm(control)
+function T.Confirm(control,target)
   if not control or control.visualConfirm or type(control.GetScript)~="function" then return control end
   local action=control:GetScript("OnClick"); if not action then return control end
   control.visualConfirm=true
   local function disarm()
     if not control.confirmArmed then return end
     if control.confirmTimer and control.confirmTimer.Cancel then control.confirmTimer:Cancel() end
-    control.confirmArmed=nil; control:SetText(control.confirmLabel or ""); control.confirmTimer=nil
+    control.confirmArmed=nil; control.confirmTarget=nil; control:SetText(control.confirmLabel or ""); control.confirmTimer=nil
+  end
+  if target then
+    control.checkConfirmation=function()
+      if control.confirmArmed and control.confirmTarget~=target() then disarm() end
+    end
   end
   control:SetScript("OnClick",function(self,...)
+    if self.checkConfirmation then self.checkConfirmation() end
     if self.confirmArmed then
-      if self.confirmTimer and self.confirmTimer.Cancel then self.confirmTimer:Cancel() end
       disarm(); return action(self,...)
     end
+    if target then self.confirmTarget=target(); if not self.confirmTarget then return end end
     self.confirmArmed=true; self.confirmLabel=self:GetText(); self:SetText(B:Text("Click again to confirm"))
     if C_Timer and C_Timer.NewTimer then self.confirmTimer=C_Timer.NewTimer(4,disarm) end
   end)
@@ -974,16 +980,19 @@ function T.StyleSlider(s,low,high,step,onChange)
   end
   s.visualShownUnit=s.visualUnit
   local function layout()
-    local unit=s.visualShownUnit or s.visualUnit; local reserve=0
+    local unit=s.visualShownUnit or s.visualUnit; local reserve,widest=0,0
     if unit then
-      unitText:SetText(B:Text(unit)); unitText:Show()
-      local w=unitText:GetStringWidth(); reserve=(type(w)=="number" and w or 18)+6
+      -- The field is as wide for "min" as for "sec", so the track never moves while the value changes.
+      for _,name in ipairs(s.visualUnit=="sec" and {"sec","min",unit} or {unit}) do
+        unitText:SetText(B:Text(name)); local w=unitText:GetStringWidth(); reserve=(type(w)=="number" and w or 18)+6; widest=math.max(widest,reserve)
+      end
+      unitText:Show()
     else unitText:Hide() end
     -- Size the field for the largest value it can hold (1800 sec must not clip to "00").
     local probe=s.visualProbe or edit:CreateFontString(nil,"BACKGROUND"); s.visualProbe=probe
     probe:SetFontObject(T.fonts.Value); probe:SetText(tostring(math.floor(high))); probe:Hide()
     local digits=probe:GetStringWidth(); digits=(type(digits)=="number" and digits>0) and digits or #tostring(math.floor(high))*8
-    local width=math.max(unit and 58 or 48,math.ceil(digits+reserve+(unit and 22 or 18)),s.visualFieldWidth or 0)
+    local width=math.max(unit and 58 or 48,math.ceil(digits+widest+(unit and 22 or 18)),s.visualFieldWidth or 0)
     edit:SetWidth(width)
     if unit then edit:SetJustifyH("RIGHT"); edit:SetTextInsets(6,reserve+8,0,0) else edit:SetJustifyH("CENTER"); edit:SetTextInsets(0,0,0,0) end
     track:ClearAllPoints(); track:SetPoint("LEFT",width+12,0); track:SetPoint("RIGHT",-2,0)
@@ -1002,11 +1011,15 @@ function T.StyleSlider(s,low,high,step,onChange)
       if unit~=s.visualShownUnit then s.visualShownUnit=unit; layout() end
       edit:SetText(tostring(shown))
     end
-    track.syncing=true; track:SetValue(value); track.syncing=nil
+    -- While the thumb is dragged the game moves it with the cursor. Moving it as well would make both fight.
+    if track.dragging and (type(IsMouseButtonDown)=="function" and IsMouseButtonDown("LeftButton")==false) then track.dragging=nil end
+    local at=value
+    if track.dragging then at=track:GetValue(); if not B.API.Number(at) then at=value end
+    else track.syncing=true; track:SetValue(value); track.syncing=nil end
     local width=track:GetWidth(); width=type(width)=="number" and math.max(THUMB,width) or 40
     rail:Set(track,0,0,width,4); rail:Color(1,1,1,.10)
     -- The fill ends at the thumb centre, which travels from THUMB/2 to width-THUMB/2.
-    fill:Set(track,0,0,THUMB/2+(width-THUMB)*math.max(0,math.min(1,(value-low)/math.max(1,high-low))),4)
+    fill:Set(track,0,0,THUMB/2+(width-THUMB)*math.max(0,math.min(1,(at-low)/math.max(1,high-low))),4)
     local r,g,b=B:InterfaceAccent(); fill:Color(r,g,b,1); thumb:SetVertexColor(r,g,b,1)
   end
   s.visualRepaint=function() update(s,s:GetValue() or low) end
@@ -1027,9 +1040,11 @@ function T.StyleSlider(s,low,high,step,onChange)
     if s.visualUnit=="sec" and B.API.Number(value) and value>=120 then
       local snapped=math.floor(value/60+.5)*60
       if snapped>high then snapped=math.floor(high/60)*60 end
-      if snapped~=value then track.syncing=true; track:SetValue(snapped); track.syncing=nil; value=snapped end
+      if snapped~=value and not track.dragging then track.syncing=true; track:SetValue(snapped); track.syncing=nil end
+      value=snapped
     end
     s:SetValue(value)
+    if track.dragging then update(s,s:GetValue() or low) end
   end)
   local function commit()
     if B.API.Combat() then edit:ClearFocus(); return end
@@ -1050,7 +1065,16 @@ function T.StyleSlider(s,low,high,step,onChange)
     if edit.unsaved then edit.unsaved=nil; update(s,s:GetValue() or low) end
   end)
   edit:SetScript("OnEscapePressed",function() edit.unsaved=nil; edit:ClearFocus(); update(s,s:GetValue() or low) end)
-  track:SetScript("OnMouseUp",function() local callback=s:GetScript("OnMouseUp"); if callback then callback(s) end end)
+  -- A number typed but not entered must not come back after the drag, so the field shows the slider again.
+  track:SetScript("OnMouseDown",function(_,button)
+    if button~=nil and button~="LeftButton" then return end
+    edit.unsaved=nil; edit:ClearFocus(); track.dragging=true; update(s,s:GetValue() or low)
+  end)
+  track:SetScript("OnHide",function() track.dragging=nil end)
+  track:SetScript("OnMouseUp",function()
+    if track.dragging then track.dragging=nil; update(s,s:GetValue() or low) end -- Now the thumb settles on the chosen value.
+    local callback=s:GetScript("OnMouseUp"); if callback then callback(s) end
+  end)
   local enable,disable=s.Enable,s.Disable
   s.Enable=function(self) enable(self); track:Enable(); edit:Enable(); track:SetAlpha(1); edit:SetAlpha(1) end
   s.Disable=function(self) disable(self); track:Disable(); edit:Disable(); track:SetAlpha(.4); edit:SetAlpha(.55) end

@@ -326,6 +326,14 @@ local function checkGroupRanks(self,players,ctx)
     for _,gap in ipairs(player.missing) do if gap.key==key then return true end end
     return false
   end
+  -- Rank-only columns vanish when the last weak buff is upgraded. Remember
+  -- actual comparisons for this read without adding covered rows to Details.
+  ctx.partyRankChecked=false
+  local function weakPartyRank(level,known)
+    if level<=0 or known<=0 then return false end
+    ctx.partyRankChecked=true
+    return level<known
+  end
   local function flagPartyRank(player,key)
     player.partyLowRank=player.partyLowRank or {}
     player.partyLowRank[key]=true
@@ -479,7 +487,7 @@ local function checkGroupRanks(self,players,ctx)
         for _,aura in ipairs(player.partyAuras and player.partyAuras.shout or {}) do
           local level=partyRank(aura.spellId); if A.Number(level) and level>best then best=level end
         end
-        if best>0 and best<maxKnown then flagPartyRank(player,"shout") end
+        if weakPartyRank(best,maxKnown) then flagPartyRank(player,"shout") end
       end
     end
   end
@@ -510,7 +518,7 @@ local function checkGroupRanks(self,players,ctx)
         for _,aura in ipairs(player.partyAuras and player.partyAuras.trueshot or {}) do
           local level=partyRank(aura.spellId); if A.Number(level) and level>best then best=level end
         end
-        if best>0 and best<maxKnown then flagPartyRank(player,"trueshot") end
+        if weakPartyRank(best,maxKnown) then flagPartyRank(player,"trueshot") end
       end
     end
   end
@@ -569,7 +577,7 @@ local function checkGroupRanks(self,players,ctx)
           end
         end
       end
-      if info.level>0 and info.level<maxKnown then
+      if weakPartyRank(info.level,maxKnown) then
         flagPartyRank(player,"paladin"); break
       end
     end
@@ -592,7 +600,7 @@ local function checkGroupRanks(self,players,ctx)
     for _,aura in ipairs(player.partyAuras and player.partyAuras.pact or {}) do
       local level=partyRank(aura.spellId); if A.Number(level) and level>best then best=level end
     end
-    if best>0 and best<(maxPact[player.group] or 0) then flagPartyRank(player,"pact") end
+    if weakPartyRank(best,maxPact[player.group] or 0) then flagPartyRank(player,"pact") end
   end
 end
 
@@ -1565,6 +1573,8 @@ function B:RenderGroupCheck(mode,players,ctx)
     summary=summary.." · "..L("Unavailable: %s"):format(table.concat(list,", "))
     f.statusKind="unchecked"
     f.statusText=(gaps==0 and L("No gaps found, but not everyone could be checked.").." " or "")..L("Not checked: %s"):format(table.concat(full,", "))
+  elseif #f.visible==0 then
+    summary=L("No applicable checks")
   elseif gaps==0 then
     f.statusKind,f.statusText="covered",L("Everyone is covered.")
   end
@@ -1624,6 +1634,21 @@ local function readDirtyPlayer(self,entry,ctx)
 end
 
 -- Re-reads only the players whose auras changed; anything structural falls back to a full read.
+local function readDirtyRoster(self,mode,players,ctx,dirty)
+  -- UNIT_AURA may identify our raid row as "player" instead of "raidN".
+  local own=mode=="raid" and dirty.player
+  local guid=own and A.Call(UnitGUID,"player")
+  if own and not A.Text(guid) then return false end
+  for _,entry in ipairs(players) do
+    local player=guid and entry.guid==guid
+    if entry.unit and (dirty[entry.unit] or player) then
+      if not readDirtyPlayer(self,entry,ctx) then return false end
+      if player then own=false end
+    end
+  end
+  return not own
+end
+
 function B:RefreshGroupCheckDirty()
   local f=self.coverageFrame
   if not f or not f:IsShown() then return end
@@ -1631,11 +1656,7 @@ function B:RefreshGroupCheckDirty()
   local mode,count=self:GroupCheckRosterMode()
   local ctx=f.context
   if f.full or f.preview or mode~=f.mode or not ctx or not ctx.providers or count~=#f.players then return self:RefreshGroupCheck() end
-  for _,entry in ipairs(f.players) do
-    if entry.unit and f.dirty[entry.unit] then
-      if not readDirtyPlayer(self,entry,ctx) then return self:RefreshGroupCheck() end
-    end
-  end
+  if not readDirtyRoster(self,mode,f.players,ctx,f.dirty) then return self:RefreshGroupCheck() end
   f.dirty={}
   checkGroupRanks(self,f.players,ctx)
   self:RenderGroupCheck(f.mode,f.players,ctx)
@@ -1938,6 +1959,10 @@ function B:UpdateGroupCheckStrip(force,confirmedOnly)
   end
   if unchecked then gaps[#gaps+1]=unchecked end
   if #gaps==0 then
+    if not (ctx and ctx.partyRankChecked) and #self:GroupCheckVisibleColumns(players,ctx)==0 then
+      if s and s:IsShown() then s:Hide() end
+      return nil,players
+    end
     if s and s:IsShown() and not s.coveredShown then
       s.coveredShown=true
       for _,chip in ipairs(s.chips) do chip:Hide() end
@@ -1964,13 +1989,7 @@ function B:RefreshGroupCheckStripDirty()
   local mode,count=self:GroupCheckRosterMode()
   local ctx=s.context
   if mode~=s.mode or not ctx or not ctx.providers or not s.players or count~=#s.players or not s.dirty then return self:UpdateGroupCheckStrip() end
-  local playerGUID=mode=="raid" and s.dirty.player and A.Call(UnitGUID,"player")
-  if mode=="raid" and s.dirty.player and not A.Text(playerGUID) then return self:UpdateGroupCheckStrip() end
-  for _,entry in ipairs(s.players) do
-    if entry.unit and (s.dirty[entry.unit] or (playerGUID and entry.guid==playerGUID)) then
-      if not readDirtyPlayer(self,entry,ctx) then return self:UpdateGroupCheckStrip() end
-    end
-  end
+  if not readDirtyRoster(self,mode,s.players,ctx,s.dirty) then return self:UpdateGroupCheckStrip() end
   s.dirty={}
   checkGroupRanks(self,s.players,ctx)
   local gaps=self:GroupCheckGaps(s.players,ctx)

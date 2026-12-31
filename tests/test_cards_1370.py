@@ -2,6 +2,20 @@
 import re,struct
 from test_bufftap import test,ADDON
 
+test('Binding coordinates and minimap preview follow the active reminder style',"""
+local B=BuffTap
+B.db.reminderStyle='cards'; B.db.cardX=120; B.db.cardY=145; B.db.x=-100; B.db.y=-150
+B:Options(); B.options.selectTab(8); B:SetAppearanceView('binding')
+local x,y=B.options.xEdit,B.options.yEdit
+assert(x:GetText()=='120' and y:GetText()=='145')
+x:SetText('51'); x.scripts.OnEnterPressed(x); y:SetText('67'); y.scripts.OnEnterPressed(y)
+assert(B.db.x==-100 and B.db.y==-150 and B.db.cardX==51 and B.db.cardY==67)
+B:PreviewAppearance(); local p=B.appearancePreview; assert(p:IsShown() and p.cardPreview)
+p.scripts.OnMouseDown(p); assert(not p:IsShown())
+B:SetReminderStyle('icons'); B:SetAppearanceView('binding'); B:PreviewAppearance()
+assert(x:GetText()=='-100' and y:GetText()=='-150' and B.appearancePreview.icon and not p:IsShown())
+""")
+
 START=r"""
 local B=BuffTap; local moved={}
 -- Records where things are put, and refuses text on a font string without a font, like the game does.
@@ -154,7 +168,9 @@ assert(B:CardScene({source='consumable',familyKey='food:1'})=='Food' and B:CardS
 B.db.cardFrame='class'; assert(B:CardFrame()[1]=='Druid'); playerClass='MAGE'; assert(B:CardFrame()[1]=='Mage')
 """)
 
+# The cast animation has its own tests; this is the exit of a client that cannot draw it.
 test('Motion runs only while cards move and a confirmed cast flashes',START+"""
+B.PlayCardMagic=function() return false end
 cards(); assert(#moves>0 and live.main.alpha<1); local driver=B.cardDriver; local function go(t) for _=1,t/.02 do if driver.scripts.OnUpdate then driver.scripts.OnUpdate(driver,.02) end end end
 go(1); assert(#moves==0 and driver.scripts.OnUpdate==nil and live.main.alpha==1); local first,row=live.main,live.rows[1]; local key=row.key
 B.cardEvents.scripts.OnEvent(nil,'UNIT_SPELLCAST_SUCCEEDED','player','cast-1',B.action.id); aura('player',5232,'Mark of the Wild',1800,1800); refresh(); assert(live.main~=first and live.main.key==key and #moves>=2,'the next card grows into the large one')

@@ -4,6 +4,14 @@ from test_bufftap import test
 for cls in ('ROGUE','PALADIN','PRIEST','SHAMAN'):
     test('Finder routes preserve setup, spec, profile and values '+cls, "playerClass='"+cls+"'; local B=BuffTap; B:InitDB(); GetNumSpecGroups=function() return 1 end; B:SetSpecEnabled(true); B:SetEditSpec(2); B.editContexts=B.editContexts or {}; B.editContexts.weapons='party'; B.editContexts.consumables='raid'; B:Options(); local before=B:ExportSettings(); local profile=B.profileDB:GetCurrentProfile(); local seen={}; for _,e in ipairs(B:SettingsDestinations()) do assert(not seen[e.id],e.id); seen[e.id]=true; if B:SettingsDestinationApplies(e) then if e.anchor then assert(B:SettingsDestinationAnchor(e),'Missing anchor '..e.id..' / '..e.anchor) end; assert(B:OpenSettingsDestination(e.id),e.id); assert(B:ExportSettings()==before,'Saved values changed: '..e.id); assert(B.profileDB:GetCurrentProfile()==profile); assert(B:EditSpec()==2); assert(B:EditorContext('weapons')=='party' and B:EditorContext('consumables')=='raid') end end; assert(#B:SettingsDestinations()>150)")
 
+test('Finder reflects the selected item setup instead of solo defaults',"""
+local B=BuffTap; B.itemEditScopes={consumables='groups',weapons='groups'}
+for id,key in pairs({['cons.rest']='consumablesPauseResting',['weap.rest']='weaponsPauseResting',['cons.hideempty']='consumableHideEmpty'}) do
+  B.db[key]=false; B:SetEditorPreference(key,true)
+  assert(B:SettingsResultValue({id=id})=='Current: On',id); assert(not B.db[key])
+end
+""")
+
 QUERIES={
 'oil dungeon':'weap.location', 'only raid weapon buff':'weap.location', 'town':'nearby.rest',
 'hide nearby text':'look.nearby.quiet', 'bigger names':'look.nearby.font', 'stop ding':'sound.default',

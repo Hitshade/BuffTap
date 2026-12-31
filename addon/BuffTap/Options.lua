@@ -2,7 +2,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-local ADDON,B=...
+local _,B=...
 local A=B.API
 local T=B.OptionsTheme
 local function L(key,...) return B:Text(key,...) end
@@ -437,7 +437,7 @@ local function showBlessingPriorityMenu(menu,control)
       row=CreateFrame("Frame",nil,menu); row:SetSize(364,30); row:SetPoint("TOPLEFT",8,-74-(i-1)*32)
       row.toggle=check(row,"",0,0,function(c)
         local owner=menu.owner
-        if A.Combat() or not owner or owner.disabled then return end
+        if A.Combat() or not owner or owner.disabled or not owner.saveOrder then return end
         local nextOrder={}; local present=false
         for _,v in ipairs(owner.editorOrder or {}) do if v==c.key then present=true else nextOrder[#nextOrder+1]=v end end
         if not present then nextOrder[#nextOrder+1]=c.key end
@@ -450,7 +450,7 @@ local function showBlessingPriorityMenu(menu,control)
         local delta=direction
         local arrow=arrowButton(row,"",delta<0 and 292 or 328,-2,34,function(btn)
           local owner=menu.owner
-          if A.Combat() or not owner or owner.disabled then return end
+          if A.Combat() or not owner or owner.disabled or not owner.saveOrder then return end
           local nextOrder={}; for j,v in ipairs(owner.editorOrder or {}) do nextOrder[j]=v end
           local index=btn.index; local dest=index and index+delta
           if dest and dest>=1 and dest<=#nextOrder then nextOrder[index],nextOrder[dest]=nextOrder[dest],nextOrder[index]; owner.saveOrder(nextOrder) end
@@ -1606,6 +1606,18 @@ function B:MoveBuffPriority(key,destination)
   return true
 end
 
+-- Same as above for the friendly target and Nearby, with their own numbers.
+function B:MoveTargetPriority(key,destination)
+  if A.Combat() then return false end
+  local list=self:TargetAssignableBuffs(); local from,to
+  for i,def in ipairs(list) do if def.key==key then from=i end; if def.key==destination then to=i end end
+  if not from or not to or from==to then return false end
+  table.insert(list,to,table.remove(list,from))
+  for i,def in ipairs(list) do self.db.targetPriorities[self:RootKey(def)]=i end
+  self:InvalidateAura(); self:RequestRefresh("target buff order",0); self:Options()
+  return true
+end
+
 local function pairedGroupName(b)
   if not b.groupKey then return nil end
   local g=B:FindBuff(b.groupKey)
@@ -2320,9 +2332,7 @@ function B:ShowDiscoveryReport()
       report[#report+1]=item.name.." | item "..item.id.." | use spell "..tostring(info.spellID or "unavailable")
     end
   else report[#report+1]="Enable Find unrecognized consumables on the Conveniences page to scan your bags." end
-  f.discoveryReport:SetText(table.concat(report,"\n")); f.discoveryReport:SetCursorPosition(0)
-  f.resizeDiscoveryReport(); f.discoveryScroll:SetVerticalScroll(0)
-  f.diagText:Hide(); f.diagScroll:Hide(); f.discoveryScroll:Show()
+  self:ShowCapturedText(table.concat(report,"\n"))
 end
 
 local VALID_PICKER_SITUATIONS={solo="Solo",party="Party",raid="Raid"}
@@ -2357,11 +2367,13 @@ function B:ShowQuickChoices(action,page,anchor)
     button(f,">",52,-210,34,function() B:ShowQuickChoices(f.quickAction,(f.page or 1)+1,f.anchor) end)
     button(f,"All items",92,-210,92,function()
       f:Hide()
+      if A.Combat() then return end
       local sit=f.situation
       B.editSpec=nil
       B.itemEditScopes=B.itemEditScopes or {}
       B.itemEditScopes.consumables=B:ActiveItemScope("consumables")
       sit=sit or safePickerSituation(B.situationCurrent) or "solo"
+      B:Options(); B.options.selectTab(TAB.Consumables)
       B:ChooseConsumable(f.family,nil,sit)
     end)
     button(f,L("Close"),192,-210,94,function() f:Hide() end)
@@ -2449,7 +2461,7 @@ function B:ChooseConsumable(family,anchor,situation)
       row.benefit:SetWordWrap(false)
       row.stock=label(row,"",448,-9,"GameFontHighlightSmall",124)
       row.categoryHeader=flatButton(f,"",20,-175-(i-1)*34,580,function(btn)
-        if A.Combat() then return end
+        if A.Combat() or not btn.categoryKey then return end
         local collapsed=f.collapsedTypes[f.family.key]
         collapsed[btn.categoryKey]=not collapsed[btn.categoryKey]
         B:UpdateConsumablePicker()
@@ -2779,6 +2791,18 @@ function B:UpdateConsumablePicker()
   f.count:SetText(L("%d matching items",matchingCount)..(f.maxOffset>0 and (" - "..L("scroll for more")) or ""))
 end
 
+function B:UpdateReminderCoordinates()
+  local f=self.options
+  if not f or not f.xEdit or not f.yEdit then return end
+  local cards=self:CardsOn()
+  local function display(edit,value)
+    if edit.cards~=cards then edit.unsaved=nil; edit.cards=cards; edit:ClearFocus() end
+    if not edit.unsaved and edit:HasFocus()~=true then edit:SetText(tostring(math.floor(value+0.5))) end
+  end
+  local x,y=self:ReminderPosition()
+  display(f.xEdit,x); display(f.yEdit,y)
+end
+
 function B:Options()
   if self.options and self.options.chatLanguageChoice then self.options.chatLanguageChoice:SetText(self:ChatLanguagePreference()=="enUS" and "English" or L("Follow addon language")) end
   if self.options and self.options.languageChoice then self.options.languageChoice:SetText(self:LanguageLabel(self:LanguagePreference())) end
@@ -3047,7 +3071,7 @@ function B:Options()
       f.smartGroup:ClearAllPoints(); f.smartGroup:SetPoint("TOPLEFT",groups,"TOPLEFT",28,-74)
       f.buffPets:ClearAllPoints(); f.buffPets:SetPoint("TOPLEFT",groups,"TOPLEFT",28,-104)
       f.readyTopUp:ClearAllPoints(); f.readyTopUp:SetPoint("TOPLEFT",groups,"TOPLEFT",28,-134)
-      addHelp(f.readyTopUp,"Top up at ready checks","When a ready check starts, buffs with less than half their time left count as missing, so you can refresh them before the pull.")
+      addHelp(f.readyTopUp,"Top up at ready checks","Ready checks extend the refresh window to half the buff duration, up to 5 minutes. Longer settings still apply.")
       local shared=CreateFrame("Frame",nil,groups); shared:SetPoint("TOPLEFT",0,0); shared:SetSize(704,200); shared:Show()
       f.sharedGroups=shared
       f.groupSharedCard=card(groups,12,-8,698,158)
@@ -3219,15 +3243,16 @@ function B:Options()
     header.target=label(header,"Target",13,-44,"GameFontDisableSmall",62); header.target:SetJustifyH("CENTER"); header.target:SetWordWrap(false)
     header.nearby=label(header,"Nearby",75,-44,"GameFontDisableSmall",62); header.nearby:SetJustifyH("CENTER"); header.nearby:SetWordWrap(false)
     header.buff=label(header,"Buff",182,-44,"GameFontDisableSmall",170)
-    label(header,L("Override timing"),370,-44,"GameFontDisableSmall",102)
-    label(header,L("Refresh when remaining"),476,-44,"GameFontDisableSmall",190)
+    header.override=label(header,L("Override"),350,-44,"GameFontDisableSmall",84); header.override:SetJustifyH("CENTER"); header.override:SetWordWrap(false)
+    label(header,L("Refresh when remaining"),440,-44,"GameFontDisableSmall",168):SetWordWrap(false)
+    header.priority=label(header,L("Priority"),610,-44,"GameFontDisableSmall",78); header.priority:SetJustifyH("CENTER"); header.priority:SetWordWrap(false)
     local targetScroll=CreateFrame("ScrollFrame",nil,target,"UIPanelScrollFrameTemplate"); T.SmoothWheel(targetScroll,40)
     targetScroll:SetPoint("TOPLEFT",18,-208); targetScroll:SetPoint("BOTTOMLEFT",18,54); targetScroll:SetWidth(678)
     local targetChild=CreateFrame("Frame",nil,targetScroll); targetChild:SetSize(678,1); targetScroll:SetScrollChild(targetChild)
     f.targetChild=targetChild; f.targetRows={}; f.targetScroll=targetScroll
     local resetTarget; resetTarget=button(target,L("Reset target settings"),0,0,132,function()
       if not A.Combat() then
-        B.db.friendlyTarget=false; B.db.targetSeconds=300; B.db.targetBuffs={}; B.db.targetBuffSeconds={}; B.db.targetClasses={}; B.db.nearbyBuffs={}; B.db.targetClassBlessings=true; B.db.targetBlessingFallback=true; B.db.targetBlessingClasses={}; B.db.targetBlessingPriorities={}
+        B.db.friendlyTarget=false; B.db.targetSeconds=300; B.db.targetBuffs={}; B.db.targetBuffSeconds={}; B.db.targetClasses={}; B.db.nearbyBuffs={}; B.db.targetClassBlessings=true; B.db.targetBlessingFallback=true; B.db.targetBlessingClasses={}; B.db.targetBlessingPriorities={}; B.db.targetPriorities={}; B.db.targetBuffSecondsOff={}
         B:InitDB(); B:InvalidateAura("target"); B:RequestRefresh("reset target settings",0); B:Options()
       end
     end)
@@ -3267,7 +3292,7 @@ function B:Options()
     addHelp(f.groupCheckEverywhere,"Group check everywhere","Group check: also check food, flasks and elixirs outside dungeons and raids. Off (default): consumables are only checked inside instances.")
     f.hoverChoiceLink=button(consume,L("Hover choices"),566,-58,116,function() if B.OpenSettingsDestination then B:OpenSettingsDestination("helpers.quick") end end); f.hoverChoiceLink:SetHeight(22)
     addHelp(f.hoverChoiceLink,"Hover choices","Open Conveniences to enable choosing consumables from their reminder icons.")
-    addRestingHelp(f.consumableRestPause,"Pause while resting","Pauses all consumable categories in cities and inns for this character, across all setups. Ordinary buffs and weapons have separate resting choices.")
+    addRestingHelp(f.consumableRestPause,"Pause while resting","Pauses consumable reminders in cities and inns for this setup. Ordinary buffs and weapons have separate resting choices.")
     f.consumeRule=line(consume,-108)
     f.consumableRows={}
     local visibleFamilies={}
@@ -3430,7 +3455,9 @@ function B:Options()
     button(app,L("Apply"),540,-156,72,function()
       if A.Combat() then return end
       local size,opacity,x,y=tonumber(f.sizeEdit:GetText()),tonumber(f.opacityEdit:GetText()),tonumber(f.xEdit:GetText()),tonumber(f.yEdit:GetText())
-      if size then B.db.size=size end; if opacity then B.db.opacity=math.max(0,math.min(100,opacity))/100 end; if x then B.db.x=x end; if y then B.db.y=y end
+      if size then B.db.size=size end; if opacity then B.db.opacity=math.max(0,math.min(100,opacity))/100 end
+      if A.Number(x) then B.db[B:CardsOn() and "cardX" or "x"]=x end
+      if A.Number(y) then B.db[B:CardsOn() and "cardY" or "y"]=y end
       for _,e in ipairs({f.sizeEdit,f.opacityEdit,f.xEdit,f.yEdit}) do e.unsaved=nil; e:ClearFocus() end
       B:InitDB(); B.appearance=nil; B:RequestRefresh("appearance",0); B:Options()
     end)
@@ -3690,6 +3717,10 @@ function B:Options()
     report:SetFontObject("GameFontHighlightSmall"); report:SetWidth(638); report:SetHeight(468)
     report:SetScript("OnEscapePressed",function(control) control:ClearFocus() end)
     scroll:SetScrollChild(report); f.discoveryReport=report
+    -- The mouse has to reach the text, above the panel behind it. A click also ends Select all.
+    report:EnableMouse(true); report:SetFrameLevel(scroll:GetFrameLevel()+3)
+    report:HookScript("OnMouseDown",function(control) if control.allMarked then control.allMarked=nil; control:HighlightText(0,0) end end)
+    report:SetScript("OnHide",function(control) control:ClearFocus() end)
     f.reportMeasure=label(diag,"",0,0,"GameFontHighlightSmall",638); f.reportMeasure:Hide()
     f.resizeDiscoveryReport=function()
       local text=report:GetText() or ""; f.reportMeasure:SetText(text)
@@ -3697,7 +3728,10 @@ function B:Options()
       if type(height)~="number" then local _,lines=text:gsub("\n",""); height=(lines+1)*14 end
       report:SetHeight(math.max(468,height+12))
     end
-    report:SetScript("OnTextChanged",f.resizeDiscoveryReport)
+    report:SetScript("OnTextChanged",function(control,userInput)
+      if userInput==true and control.snapshotText then control:SetText(control.snapshotText) end
+      f.resizeDiscoveryReport()
+    end)
     f.diagUnknown=button(diag,L("Unknown items"),478,-604,106,function() B:ShowDiscoveryReport() end)
     f.diagRescan=button(diag,L("Rescan bags"),590,-604,108,function()
       if A.Combat() then return end
@@ -3708,7 +3742,15 @@ function B:Options()
 
     local function acceptEdit(e,key)
       e:SetScript("OnTextChanged",function(s,userInput) if userInput then s.unsaved=true end end)
-      e:SetScript("OnEnterPressed",function(s) local v=tonumber(s:GetText()); if v and not A.Combat() then if key=="opacity" then v=math.max(0,math.min(100,v))/100 end; setAndRefresh(key,v) end; s.unsaved=nil; s:ClearFocus(); B:Options() end)
+      e:SetScript("OnEnterPressed",function(s)
+        local v=tonumber(s:GetText())
+        if A.Number(v) and not A.Combat() then
+          if key=="opacity" then v=math.max(0,math.min(100,v))/100 end
+          local field=B:CardsOn() and (key=="x" and "cardX" or key=="y" and "cardY") or key
+          setAndRefresh(field,v)
+        end
+        s.unsaved=nil; s:ClearFocus(); B:Options()
+      end)
       e:SetScript("OnEscapePressed",function(s) s.unsaved=nil; s:ClearFocus(); B:Options() end)
       e:SetScript("OnEditFocusLost",function(s) if s.unsaved then s.unsaved=nil; if not A.Combat() then B:Options() end end end)
     end
@@ -4084,25 +4126,43 @@ function B:Options()
         B:SetNearbyBuffAllowed(s:GetParent().def,s:GetChecked()==true)
       end)
       addHelp(row.nearby,"Include in Nearby","Offer this spell in the Nearby window, even when Target is off. Party and raid members also follow your Groups settings.")
-      row.custom=check(row,"Override",356,-12,function(s)
+      row.custom=check(row,"",366,-12,function(s)
         local def=s:GetParent().def
         if def and not A.Combat() then
-          if s:GetChecked()==true then B.db.targetBuffSeconds[def.key]=B.db.targetSeconds else B.db.targetBuffSeconds[def.key]=nil end
+          local own,off=B.db.targetBuffSeconds,B.db.targetBuffSecondsOff
+          if s:GetChecked()==true then own[def.key]=off[def.key] or B.db.targetSeconds; off[def.key]=nil else off[def.key]=own[def.key]; own[def.key]=nil end
           B:InvalidateAura("target"); B:RequestRefresh("target custom timing",0); B:Options()
         end
       end)
       addHelp(row.enable,"Allow on friendly targets","Offer this spell to friendly targets independently of your personal reminders.")
       addHelp(row.custom,"Override target refresh timing","Use a different refresh threshold for this spell. Leave unchecked to use the default target refresh above.")
-      row.threshold=compactSlider(row,0,1800,30,156,formatSeconds,function(slider,value)
+      -- The longest track that fits, and a fixed field so the track stays put while it is dragged.
+      row.threshold=compactSlider(row,0,1800,30,174,formatSeconds,function(slider,value)
         local def=slider:GetParent().def
         if def and B.db.targetBuffSeconds[def.key]~=nil then
           B.db.targetBuffSeconds[def.key]=value; B:InvalidateAura("target"); B:RequestRefresh("target rebuff threshold",0.08)
         end
       end)
-      row.threshold:SetPoint("TOPLEFT",462,-18)
+      row.threshold:SetFieldWidth(78); row.threshold:SetPoint("TOPLEFT",414,-18)
+      for _,direction in ipairs({-1,1}) do
+        local delta=direction
+        local arrow=arrowButton(row,"",delta<0 and 596 or 621,-12,24,function(btn)
+          local current=btn:GetParent(); local other=f.targetRows[current.place+delta]
+          if other and other:IsShown() then B:MoveTargetPriority(current.def.key,other.def.key) end
+        end)
+        local t=arrow:CreateTexture(nil,"ARTWORK"); t:SetPoint("CENTER"); T.Glyph(t,delta<0 and "up" or "down",12)
+        addHelp(arrow,delta<0 and "Move earlier" or "Move later","Sets which buff your friendly target and Nearby players are offered first. Until you use the arrows, it follows My buffs.")
+        if delta<0 then row.up=arrow else row.down=arrow end
+      end
+      row.order=CreateFrame("Frame",nil,row,"BackdropTemplate"); row.order:SetSize(26,24); row.order:SetPoint("TOPLEFT",648,-12)
+      row.order:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8"}); row.order:SetBackdropColor(1,1,1,.05); T.Round(row.order,5,"surface"); T.LockBorder(row.order,0,0,0,0)
+      row.order:EnableMouse(true)
+      row.order.text=row.order:CreateFontString(nil,"OVERLAY"); row.order.text:SetFontObject(T.fonts.Value); row.order.text:SetPoint("CENTER",0,0)
+      addHelp(row.order,"Buff priority","Sets which buff your friendly target and Nearby players are offered first. Until you use the arrows, it follows My buffs.")
       f.targetRows[rowIndex]=row
     end
-    row.def=b; row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-(rowIndex-1)*52); row:Show()
+    row.def=b; row.place=rowIndex; row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-(rowIndex-1)*52); row:Show()
+    row.up:SetEnabled(rowIndex>1); row.down:SetEnabled(rowIndex<#targetBuffs); row.order.text:SetText(tostring(rowIndex))
     row.enable:SetChecked(self:TargetBuffEnabled(b)); row.icon:SetTexture(buffIcon(b)); row.name:SetText(spellLabel(b)..(not learnedSpell(b) and (" ("..unlearnedText()..")") or ""))
     row.detail:SetText(not learnedSpell(b) and unlearnedText() or b.classWide and L("Party/raid member only") or L("Single-target spell"))
     -- Target choices are independent of personal reminders.
@@ -4116,7 +4176,7 @@ function B:Options()
     -- Short buffs on targets wait until they wear off unless given their own timing (see B:Missing).
     if not custom then local duration=self:BuffDuration(b); if b.noTimer or (duration and duration<120) then seconds=0 end end
     row.threshold.silent=true; row.threshold:SetValue(seconds); row.threshold.valueText:SetText(formatSeconds(seconds)); row.threshold.silent=false
-    if custom then row.threshold:Enable(); row.threshold:SetAlpha(1) else row.threshold:Disable(); row.threshold:SetAlpha(0.45) end
+    if custom then row.threshold:Enable() else row.threshold:Disable() end
   end
   f.targetChild:SetHeight(math.max(1,#targetBuffs*52))
 
@@ -4234,7 +4294,8 @@ function B:Options()
     elseif self.db.nearbySeparateMacro==true then f.nearbyBindingText:SetText(L("Nearby uses its own action-bar slot."))
     else f.nearbyBindingText:SetText(L("Nearby key: none, Nearby uses your main binding")) end
   end
-  for _,pair in ipairs({{f.sizeEdit,self.db.size},{f.opacityEdit,math.floor(self.db.opacity*100+0.5)},{f.xEdit,math.floor(self.db.x+0.5)},{f.yEdit,math.floor(self.db.y+0.5)}}) do
+  self:UpdateReminderCoordinates()
+  for _,pair in ipairs({{f.sizeEdit,self.db.size},{f.opacityEdit,math.floor(self.db.opacity*100+0.5)}}) do
     if not pair[1].unsaved and pair[1]:HasFocus()~=true then pair[1]:SetText(tostring(pair[2])) end
   end
   for _,choice in ipairs(self:SoundChoices()) do
@@ -4574,9 +4635,25 @@ end
 
 function B:PreviewAppearance()
   if A.Combat() then return end
-  local f=self.appearancePreview
+  local cards=self:CardsOn()
+  local f=self[cards and "cardAppearancePreview" or "iconAppearancePreview"]
+  if self.appearancePreview and self.appearancePreview~=f then self.appearancePreview:Hide() end
+  if cards then
+    if not f then
+      f=CreateFrame("Frame",nil,UIParent); self.cardAppearancePreview=f
+      f:SetFrameStrata("FULLSCREEN_DIALOG"); f:EnableMouse(true); f:SetClampedToScreen(true)
+      f:SetScript("OnMouseDown",function() f:Hide() end)
+      f:SetScript("OnHide",function() B:HideCardPreview(f) end)
+      f:RegisterEvent("PLAYER_REGEN_DISABLED"); f:SetScript("OnEvent",function() f:Hide() end)
+    end
+    self.appearancePreview=f
+    local w,h,scale=self:CardFootprint(); f:SetSize(w,h)
+    f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",self:ReminderPosition())
+    self:CardPreview(f,scale,nil,0); f:Show()
+    return
+  end
   if not f then
-    f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate"); self.appearancePreview=f
+    f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate"); self.iconAppearancePreview=f
     f:SetFrameStrata("FULLSCREEN_DIALOG"); f:EnableMouse(true)
     f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
     f:SetBackdropColor(0.03,0.04,0.05,1)
@@ -4599,6 +4676,7 @@ function B:PreviewAppearance()
     f:RegisterEvent("PLAYER_REGEN_DISABLED"); f:SetScript("OnEvent",function() f:Hide() end)
     addHelp(f,L("Preview appearance"),L("Move icon opens a safe preview that cannot cast spells."))
   end
+  self.appearancePreview=f
   f:SetSize(self.db.size,self.db.size); f:SetAlpha(self.db.opacity); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",self.db.x,self.db.y)
   f.nameLabel:SetShown(self.db.showBuffName); f.recipient:SetShown(self.db.showTargetName)
   f.recipient:ClearAllPoints(); f.recipient:SetPoint("TOP",f,"BOTTOM",0,-5)

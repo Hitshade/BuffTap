@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.37.1"
+B.version = "1.37.2"
 B.API = {}
 local A = B.API
 
@@ -183,7 +183,7 @@ function B:InitDB()
     seconds=45, rebuffVersion=1, sound=false, combatExpiry=false, bgSelfRecovery=false, buffQueue=false, reminderSound="cleanse", alertSoundVersion=0, supplySound="glass", campAlertSound="harp", cleanseSound="bell", socialSound="hello", nearbySocialAlert=false, nearbySocialFriends=true, nearbySocialGuild=true, cleanseEnabled=false, combatCleanse=false, combatCleanseGroup=false, combatGrid={fresh=true}, combatSelf={}, cleanseTypes={Magic=true,Curse=true,Poison=true,Disease=true}, cleanseSelf=true, cleanseGroup=true, cleanseTarget=true, cleanseNearby=false, cleansePreferAbolish=true, cleanseBorder=true, reviveEnabled=false, reviveGroup=true, reviveTarget=true, reviveRebirth=false, cleanseFirst=false, smartShift=false, soundChannel="Master", soundInterval=5, glow=true, pulse=false, group=self:DefaultGroupEnabled(), smartGroup=self:HasGroupSpellPairs(),
     nearbyRankUpgrades=false,
     groupNeed=3, blessingNeed=2, friendlyTarget=false, targetSeconds=300, keys={"MOUSEWHEELDOWN"}, buffs={}, priorities={}, buffSeconds={}, buffCharges={}, righteousFuryDungeonTank=false,
-    pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, nearbyBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
+    pauseResting=false, targetClassBlessings=true, targetClasses={}, targetBlessingFallback=true, targetBlessingClasses={}, targetBlessingPriorities={}, targetPriorities={}, targetBuffSecondsOff={}, groupBlessingPriorities={}, blessingAssignments=false, blessingClasses={}, blessingGroupOverrides={}, buffGroups={}, buffClasses={}, buffGroupNeed={}, targetBuffs={}, nearbyBuffs={}, targetBuffSeconds={}, showBuffName=false, showTargetName=true, showTimer=false, showGroupBadge=true,
     pickerBagsOnly=true, consumableHideEmpty=false, supplyCustom={}, consumablesEnabled=false, consumableFamilies={}, consumableChoices={}, consumableSeconds={}, consumableModes={}, consumableAutoOrder={}, consumableAutoTypes={},
     suppliesEnabled=false, supplyHunter=false, supplyShards=false, supplyReagents=false, suppliesChat=false, suppliesSound=false, suppliesReadyCheck=false, supplySettings={},
     placeEnabled=false, placeRules={}, placeChat=true, placeSoundEnabled=false, placeSound="crystalchime",
@@ -299,6 +299,17 @@ function B:InitDB()
   if type(self.db.targetBuffs) ~= "table" then self.db.targetBuffs = {} end
   if type(self.db.targetBuffSeconds) ~= "table" then self.db.targetBuffSeconds = {} end
   if type(self.db.targetClasses) ~= "table" then self.db.targetClasses = {} end
+  -- Times of overrides that are switched off, so switching one on again brings its time back.
+  if type(self.db.targetBuffSecondsOff) ~= "table" then self.db.targetBuffSecondsOff = {} end
+  for key,value in pairs(self.db.targetBuffSecondsOff) do
+    if type(key)~="string" or not A.Number(value) then self.db.targetBuffSecondsOff[key]=nil
+    else self.db.targetBuffSecondsOff[key]=math.max(0,math.min(1800,math.floor(value/30+0.5)*30)) end
+  end
+  if type(self.db.targetPriorities) ~= "table" then self.db.targetPriorities = {} end
+  for key,value in pairs(self.db.targetPriorities) do
+    if type(key)~="string" or not A.Number(value) then self.db.targetPriorities[key]=nil
+    else self.db.targetPriorities[key]=math.max(1,math.min(999,math.floor(value))) end
+  end
   for key,map in pairs(self.db.targetClasses) do if type(key)~="string" or type(map)~="table" then self.db.targetClasses[key]=nil end end
   if type(self.db.consumableFamilies) ~= "table" then self.db.consumableFamilies = {} end
   if type(self.db.consumableLocations)~="table" then self.db.consumableLocations={} end
@@ -508,13 +519,6 @@ function B:LocationPause(where)
     if where=="raids" and situation~="raid" then return "paused outside raids" end
     if where=="groups" and situation=="solo" then return "paused while solo" end
   end
-end
-function B:LocationName(where)
-  return where=="instances" and "Dungeons and raids" or where=="groups" and "In any group" or where=="raids" and "Raids only" or "Everywhere"
-end
-function B:LocationChoices()
-  local L=function(t) return self:Text(t) end
-  return {{key="everywhere",name=L("Everywhere")},{key="instances",name=L("Dungeons and raids")},{key="groups",name=L("In any group")},{key="raids",name=L("Raids only")}}
 end
 function B:BasePauseReason()
   if self.loadingUntil and GetTime()<self.loadingUntil then return "loading" end
@@ -908,9 +912,21 @@ function B:TargetRebuffSeconds(b)
   return self.db.targetSeconds or 300
 end
 
+-- The order for the friendly target and Nearby players. Buffs without a place of their own follow in the order of My buffs.
+-- Always a new list when it differs, because the class list is shared.
+function B:TargetOrder(list)
+  local own=self.db.targetPriorities; if type(own)~="table" or not next(own) then return list end
+  local out,place={},{}
+  for i,b in ipairs(list) do
+    local rank=own[self:RootKey(b)]; out[i]=b; place[b]=(A.Number(rank) and rank or 1000)*1000+i
+  end
+  table.sort(out,function(a,b) return place[a]<place[b] end)
+  return out
+end
+
 function B:TargetAssignableBuffs()
   local out={}
-  for _,b in ipairs(self:ClassList()) do
+  for _,b in ipairs(self:TargetOrder(self:ClassList())) do
     local supported=self:Supported(b)
     if supported and not b.singleKey and (b.kind=="single" or b.kind=="blessing") then out[#out+1]=b end
   end
@@ -1935,6 +1951,7 @@ end
 
 function B:FriendlyTargetEntry(unit,nearby,checkOnly)
   unit=unit or "target"
+  if unit=="target" and self.NearbyTemporaryTarget and self:NearbyTemporaryTarget() then return nil,"temporary Nearby target" end
   if not (self.db and (nearby and self.db.nearbyEnabled or not nearby and self.db.friendlyTarget)) then return nil,"disabled" end
   if A.Call(UnitExists,unit) ~= true then return nil,"no target" end
   if A.Call(UnitIsUnit,unit,"player") == true then return nil,"self target" end
@@ -2541,6 +2558,17 @@ function B:RecipientAllowed(b,entry)
     return choice==nil or choice==(b.singleKey or b.key)
   end
   if entry.quickTarget then return self:TargetClassAllowed(b,entry.class,entry.nearby) end
+  -- The passes for the next buffs ask the same about the same players several times in one go.
+  local known=b.kind=="single" and self.queueRecipients
+  if known then
+    local byBuff=known[b]; if not byBuff then byBuff={}; known[b]=byBuff end
+    local answer=byBuff[entry.unit]
+    if answer==nil then
+      if entry.unit=="player" then answer=self:SelfRecipientAllowed(b) else answer=self:GroupRecipientAllowed(b,entry) end
+      answer=answer and true or false; byBuff[entry.unit]=answer
+    end
+    return answer
+  end
   if entry.unit=="player" then
     if b.kind=="blessing" then
       local retained=self:PersonalBlessingChoice()
@@ -2605,8 +2633,13 @@ function B:QueueExcluded(b,unit)
 end
 function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds,includeGroupRefresh)
   local missing={}
+  -- Passes for the next buffs start over each time. Who needed nothing before cannot need it now, because nothing
+  -- happens in between and later passes only leave out more. Blessings depend on each other, so they are asked again.
+  local settled=self.queueSettled and b.kind=="single" and rebuffSeconds==nil and not includeGroupRefresh and self.queueSettled
+  if settled then settled[b]=settled[b] or {}; settled=settled[b] end
   for _,entry in ipairs(entries) do
-    if self:RecipientAllowed(b,entry) and not self:QueueExcluded(b,entry.unit) then
+    local before,unread=#missing,false
+    if (not settled or entry.quickTarget or not settled[entry.unit]) and self:RecipientAllowed(b,entry) and not self:QueueExcluded(b,entry.unit) then
       local action,reason=self:Resolve(b,entry.unit)
       if action then
         -- Do cheap/static eligibility first. Exact spell range is checked only for
@@ -2614,7 +2647,21 @@ function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds,includeGroupRefr
         local eligible,eligibleWhy=self:TargetEligible(action,false)
         if eligible then
           if not scans[entry.unit] and not scanErrors[entry.unit] then
-            scans[entry.unit],scanErrors[entry.unit]=self:GetAuras(entry.unit,false,true)
+            -- A queue runs several selections synchronously in one frame. Reuse only
+            -- complete, still-current scans, never a forced post-cast or target read.
+            local unit=entry.unit
+            local reads=self.queueReads and not entry.quickTarget and unit~="target"
+              and not (self.buffAuraFresh and self.buffAuraFresh.unit==unit) and self.queueReads
+            local prior=reads and reads[unit]
+            if prior and prior.at==GetTime() and prior.cache==self.auraCache[unit] and prior.cache.guid==action.targetGUID then
+              scans[unit]=prior.cache.auras
+            else
+              scans[unit],scanErrors[unit]=self:GetAuras(unit,false,true)
+              if reads then
+                local cached=self.auraCache and self.auraCache[unit]
+                reads[unit]=cached and cached.auras==scans[unit] and {at=GetTime(),cache=cached} or nil
+              end
+            end
           end
           if scans[entry.unit] then
             local isMissing,source,threshold,remaining,wake,groupOnly=self:Missing(b,action,scans[entry.unit],rebuffSeconds)
@@ -2630,6 +2677,7 @@ function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds,includeGroupRefr
               self:AddDiag(b.key.." -> "..entry.unit..": "..self:HelperSuppressionReason(action).."; use Restore reminders in Conveniences")
             end
           else
+            unread=true
             if entry.quickTarget then self.targetDataPending=true end
             if self.captureDiagnostics then self:AddDiag(b.key .. " -> " .. entry.unit .. ": " .. tostring(scanErrors[entry.unit])) end
           end
@@ -2640,6 +2688,7 @@ function B:ScanMissing(b,entries,scans,scanErrors,rebuffSeconds,includeGroupRefr
         if self.captureDiagnostics then self:AddDiag(b.key .. " -> " .. entry.unit .. ": " .. (reason or "unresolved")) end
       end
     end
+    if settled and not unread and not entry.quickTarget and #missing==before then settled[entry.unit]=true end
   end
   table.sort(missing,needSort)
   return missing
@@ -2813,7 +2862,7 @@ function B:Select()
     if not A.Number(quickLevel) or quickLevel<1 then self.targetDataPending=true; self:AddDiag("friendly target: target level unavailable") end
     local quickGUID=self.queuePass and A.Call(UnitGUID,quick.unit)
     local blessingOwned=self.queuePass and A.Text(quickGUID) and self.queueBlessingGUIDs and self.queueBlessingGUIDs[quickGUID]==true or false
-    for _,b in ipairs(list) do
+    for _,b in ipairs(self:TargetOrder(list)) do
       local supported,why=self:Supported(b)
       if (self:TargetBuffEnabled(b) or (blessingPlan and quick.blessingAssigned and b.kind=="blessing")) and supported and not b.singleKey and (b.kind=="single" or b.kind=="blessing")
         and not (b.kind=="blessing" and blessingOwned) and self:RecipientAllowed(b,quick) then

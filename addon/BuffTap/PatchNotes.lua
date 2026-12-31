@@ -2,6 +2,14 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.37.2",title="A little magic when you cast",items={
+  "Use a large card and it now goes out in style: a spinning storm, a wildfire or a comet sweeps across it and leaves the next card behind. Which one you get changes from cast to cast, and the sparks suit your card style.",
+  "It never holds you up. Your BuffTap key works as before, the next card can be clicked as soon as you can read it, and the show is usually over just before you can cast again.",
+  "Rather keep it calm? Under Customization, Cards, set Animation to Fades only for the simple fade, or Off for no animation at all.",
+  "Cleanse reminders now work with either mouse button. A right-click used to put the debuff on your Never cleanse list without telling you. Now that takes Shift and a right-click, and BuffTap tells you in chat.",
+  "Nearby casts stay in the Nearby window, without a reminder sound or a card animation. If a button changes while you hold it down, releasing it leaves the new reminder alone.",
+  "Want to give others Divine Spirit before Fortitude? The Target page now has arrows to set which buff your target and Nearby players are offered first. Until you use them, it follows the order in My buffs. The Override sliders there are easier to set, and switching one off and on again keeps your time.",
+  "Is your Never cleanse list full of things you do not remember? On the Cleanse page, open Never cleanse. Your own entries are marked, and Remove all of mine clears them in one go. Thanks to rarecandytattoo for bringing this up."}},
  {version="1.37.1",title="Mix and match your cards",items={
   "Small cards can now have a style of their own. Under Customization, Cards, find Small cards and pick a Style. Same as large card keeps things as they were.",
   "Try a painted large card with Minimal small cards. They take on the colors of the large card, like purple and green for Warlock, and you can choose another background color if you prefer.",
@@ -59,11 +67,8 @@ B.PatchNotes={
   "If the game rejects the cast and BuffTap cannot identify the stronger buff, it checks again after a short delay. Thanks, Lufia_TM, for reporting this!"}},
  {version="1.34.13",title="Clearer Supplies removal",items={
   "Supplies now shows Remove on every item. Hover a disabled button to see where to change the selection that added it.",
-  "Thanks, techwolf, for suggesting this!"}},
- {version="1.34.12",title="Dungeon tank reminders and side labels",items={
-  "Paladins can turn on Only as dungeon tank on the Righteous Fury row in My buffs. BuffTap checks for the assigned Tank role in a dungeon.",
-  "Place reminder text to either side of the icon under Customization > Buff reminder > Visible labels > Position.",
-  "Thanks, Jonexe, for the suggestions!"}}}
+  "Thanks, techwolf, for suggesting this!"}}
+}
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version
 end

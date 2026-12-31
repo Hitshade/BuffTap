@@ -53,3 +53,9 @@ resting_test('Queued blessings never give a player a second blessing family',PAL
 resting_test('Legacy blessings queue one family per player',PALADIN+Q+"B.db.buffs.bok=true; B.db.buffs.bom=true; refresh(); assert(B.action.key=='bok',tostring(B.action.key)); assert(on(1) and q(1).count.text=='2' and not on(2)); for i=1,4 do if on(i) then assert(q(i).action.key=='bok',tostring(q(i).action.key)) end end")
 
 resting_test('A Greater Blessing on the main reminder suppresses queued blessings',PALADIN+Q+"classes.party2='WARRIOR'; B:InvalidateRoster(); B.db.blessingAssignments=true; B.db.blessingClasses={PALADIN='skip',WARRIOR='bom',PRIEST='bow'}; refresh(); assert(B.action.groupCast); assert(not on(1))")
+
+test('A held queue slot cannot transfer to a different valid action',Q+"""
+B.db.buffQueue=true; refresh(); local b=q(1); b.scripts.OnMouseDown(b,'LeftButton')
+local valid=B.ValidateQueueClick; B.ValidateQueueClick=function() error('must reject before validation') end
+b.action=B.action; b.scripts.PreClick(b,'LeftButton',false); assert(not b.shown and not b.attrs.type1 and B.buffQueueReason~='click validation unavailable')
+""")

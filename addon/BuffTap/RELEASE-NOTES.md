@@ -1,3 +1,61 @@
+# BuffTap 1.37.2
+
+## Cards that go out in style
+
+If you use **Cards** with a large card, using it now sets off a short animation. One of three effects sweeps from left to right, breaks the card apart and uncovers the next one:
+
+- **Vortex:** a spinning storm with lightning.
+- **Wildfire:** flames that burn holes through the card.
+- **Comet:** a bright front with streaks behind it.
+
+They take turns, so you do not see the same one twice in a row. Colors and particles match your card style: leaves for Druid, storm sparks for Shaman, green fire for Warlock. Minimal cards get a quieter version in their own color.
+
+**It does not slow you down.** Your BuffTap key works exactly as before, and the next card can be clicked as soon as its name is readable, a fraction of a second later. The effect is timed to finish just before your next cast is possible. After very short cooldowns it can run a moment longer, and it makes way when you cast again.
+
+**Prefer it simple?** Open **Customization > Cards** and look for **Animation**. **Full** is the default. **Fades only** brings back the simple fade, and **Off** removes all card animation. Icons are not affected.
+
+## Cleansing: no more accidental Never cleanse entries
+
+Until now, right-clicking a cleanse reminder outside combat added that debuff to your **Never cleanse** list, for all your characters and without telling you. In combat the same click casts a cleanse for some classes, so this was easy to do by accident. **If BuffTap stopped offering debuffs you do want to remove, this is probably why.**
+
+- **Both mouse buttons now cast** the cleanse you see. Right-clicking a cleanse no longer hides it, even if right-click dismisses your other reminders.
+- **To add a debuff on purpose,** hold Shift and right-click. BuffTap confirms it in chat.
+- **To clean up,** go to **Cleanse > Never cleanse**. Entries you added are marked, and **Remove all of mine** clears them together. The built-in Mutating Injection entry stays. Hover an entry to read about the debuff; entries from older versions only show their name.
+- **In combat,** if you have two different cleanses and click the wrong button, BuffTap tries to point you to the other one. It cannot choose for you, because debuffs are hidden from addons during a fight.
+
+Thank you to rarecandytattoo, whose question about this list uncovered the problem.
+
+## Choose what others get first
+
+The **Target** page now has the same priority arrows as **My buffs**. Move a buff up to offer it first to your friendly target and in the Nearby window, for example Divine Spirit before Power Word: Fortitude.
+
+- Your own buff order does not change. Until you use the arrows, this order follows My buffs.
+- Paladins with class-aware blessings keep setting their order per class, as before.
+- The **Override** sliders on this page are longer and easier to set. Switching an override off and on again brings back the time you chose.
+- Time sliders on every page no longer flicker or jump between two values while you drag them, and a number you typed but did not confirm no longer comes back afterwards.
+
+## Diagnostics: copy just the lines you need
+
+Reports such as **Full check-up** no longer open with everything marked. Drag over the lines you want and press Ctrl+C. **Select all** marks the whole report.
+
+## Smaller improvements
+
+- Buffing or cleansing through Nearby no longer calls up a card or plays a reminder sound when BuffTap briefly selects the player.
+- If a row changes while you hold the mouse button down, releasing it won’t cast on the next player, use a different item or equip a different piece of gear.
+- Situational checks the exact piece of gear before a swap. You can also reach places and exceptions further down long lists.
+- The minimap menu opens on the first click, and moving Cards updates their saved position on the settings page.
+- Cards follow the player you clicked when your group changes order, and handle delayed cast messages more reliably.
+- Empty imports leave your settings alone. Profiles with more than 2,000 blocked names can be imported again within the usual overall size limits.
+- `/bt status` and the replies to `/bt` commands now appear in your language, and `/bt help` lists every command.
+- BuffTap does less work when it looks up your next buffs, mainly in larger groups.
+
+## Good to know
+
+- Close the game completely and start it again after updating. A reload is not enough to load the new artwork.
+- The effect plays for the large card after your own successful cast. Buffs you get from others do not start it.
+- It stops when a fight begins.
+- This version also contains everything from 1.37.1, which was not released separately.
+
 # BuffTap 1.37.1
 
 ## Mix and match your cards

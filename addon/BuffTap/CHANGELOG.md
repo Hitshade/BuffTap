@@ -1,3 +1,67 @@
+# BuffTap 1.37.2
+
+1.37.1 was tagged but never offered for download. This version includes its changes, listed below.
+
+## Added
+
+- `CardMagic.lua` draws an animated exit for the large card. `dissolve` in `Cards.lua` starts it when `UNIT_SPELLCAST_SUCCEEDED` confirmed the spell of the card that is leaving. It needs `cardMotion` **Full** (the default). **Fades only** and Reduce motion keep the plain fade, **Off** switches at once, and in those modes nothing is loaded. There is no new setting.
+- Three fronts, Vortex, Wildfire and Comet, are dealt in shuffled sets of three without direct repeats. Colors and particles come from the twelve card styles. Minimal cards get a quieter version in their accent color.
+- The leaving card is cut by two moving mask textures, plus a rotating one for Vortex. The trail behind the front is a row of gradient strips that fade by age.
+- 41 generated textures in `Media/Cards`, drawn from fixed seeds by `tools/build_card_magic.py`.
+- Never cleanse window: entries of the player are labelled, rows show the game's spell tooltip when the spell is known (`cleanseNeverIDs`), and **Remove all of mine** (`ClearCleanseNever`, two clicks) clears every added entry. Built-in entries are not affected.
+- In combat, `CombatCleanseError` answers `SPELL_FAILED_NOTHING_TO_DISPEL` within a second of a combat cleanse click by naming the other mouse button. A cast, any other error, a try with another spell or the end of combat cancels it. Only for characters with a different cleanse on each button. Whether the live client passes this error to addons in combat is not confirmed.
+
+- Target page: order arrows and a rank per spell. `targetPriorities` (class setting, included in profiles, export and the page reset) is applied by `TargetOrder` to the friendly target pass, the Nearby window and the rows of the page. An empty table keeps the My buffs order, so nothing changes for existing setups. Personal and group reminders do not use it, and neither do a Paladin's blessings for group members.
+
+## Changed
+
+- The next large card is placed at its final spot when the animation starts. Its button takes the mouse after 0.18 seconds, when the old words are gone and the new card is fully visible (`live.covered`), even while small cards still move. Before, every button waited until all cards had stopped moving. The key binding never waits.
+- A cast is tied to one card. `UNIT_SPELLCAST_SENT` stores the key of the clicked action, or of the current action when an action bar cast has the same spell and player, under the cast ID. `UNIT_SPELLCAST_SUCCEEDED` looks it up once. Only a validated click that casts is remembered, for one second, together with the click before it. A start on another known player does not use it, full names tell apart players who share a first name, and actions that only work on yourself count whoever is targeted. If the client reports no starts at all, the last click decides, then the spell ID of the card on screen.
+- The report can come in either order. Up to a second after the card left (`live.left`) it brings that card back for its exit, and one that arrives before its card is in front (`live.heard`) counts when that card leaves within two seconds.
+- Combat cleanse buttons with only one cleanse in use now have it on both mouse buttons.
+- The limit that turns animation off while the list changes very quickly now applies to the moves of cards only. It no longer stops or skips the exit of a card that was cast.
+
+## Fixed
+
+- Nearby marks its own casts, including cleanses, separately from the large card. The brief target switch during an exact-name macro no longer creates a friendly target reminder. Existing manual selections and unrelated alerts remain independent.
+- Recheck held actions against the original row, recipient, item and equipment copy. A changed consumable, queued buff, thank-you recipient or Situational action cancels the click. A changed rule selection cancels an old removal confirmation.
+- Group Check distinguishes a successful party buff rank comparison from an empty check. Upgrading the last low-rank Battle Shout now shows the covered confirmation. Losing the only effect does not.
+- Raid PvP checks fail closed when the player’s subgroup cannot be established. Group check handles player aliases and empty checks. Corrected setup writes, reminder position and preview, minimap first click, search and long selection lists.
+- Reuse complete aura snapshots within one queue search only while the frame, cache and unit identity still match. Target, forced and unreadable scans keep their normal checks.
+
+- BuffTap.lua checks the original mouse press against the action on release. A replacement action is suppressed for that click, including item and gear follow-up. A missing mouse-up outside the frame no longer counts a key release as another attempt.
+- Cards.lua snapshots recipient names against the clicked GUID and checks both pending spells when target or cast-start data is absent. Live event timing remains unverified.
+- Profiles.lua rejects imports with no applicable fields before legacy resets. Only shared blacklist maps can exceed 2,000 entries. The byte, depth and total node limits still apply.
+- A right-click on a cleanse reminder outside combat added the debuff to the account-wide Never cleanse list without a message, while the combat frames teach left and right click. The button now has the same cast on `type2`, validated like a left-click. Only a press that began on a cleanse can cast one, and not while Shift, Ctrl or Alt is held at the release. Adding takes Shift + right-click and prints a chat line. A right-click never dismisses a cleanse (`helperDismiss`), and otherwise only the reminder that was there at the press. Reported through a question from rarecandytattoo on CurseForge.
+- Mouse clicks on the main reminder were validated on the press, but Forever casts them on the release (`SecureActionButton_OnClick`). A buff or debuff that changed in between was not checked again. Every press is now validated, and again every mouse release. A left release that cannot be told from a key casts nothing (`heldType`). `clickPhase` only decides which of the two counts as the attempt. Releasing a key no longer repeats the bookkeeping for consumables.
+- A number typed into a slider field without Enter survived a drag, and a later Enter saved it over the dragged value. Starting a drag now drops it.
+- `/bt status`, the usage lines, the language replies and the help line were English in every language. They are translated now. `/bt debug` keeps its technical lines, and these stay in English for bug reports; some of them moved there from `/bt status`. The help line now names every command.
+
+- Target page: switching **Override** off deleted the custom refresh time, so switching it on started from the default again. The time is now kept in `targetBuffSecondsOff` (class setting). The slider track was only about 50 px long for 30 minutes; it is longer now, keeps its place while dragging, and is less faint while off.
+- All time sliders (`T.StyleSlider`) flickered between two values while dragged. Above two minutes the snap to whole minutes moved the thumb, and the game moved it back to the cursor every frame. The thumb now follows the cursor until it is released, and only the value snaps. The field has one width for seconds and minutes, so the track does not shift.
+- Captured reports on the Diagnostics page opened with all text marked and focused. They now open unmarked, above the panel behind them, so single lines can be selected with the mouse. **Unknown items** opens the same way (`ShowCapturedText`). Typing no longer changes the report.
+
+## Performance
+
+- The exit animation sets sizes, rotations, cells and visibility only when they change, and redraws its trail about 60 times a second at most. Diagnostics reports plays, frame rate and drawing time (`CardMagicCostLine`).
+- The search for the next buffs (`CollectBuffQueue`) starts over for every card. Within one search it now remembers who needed nothing (`queueSettled`) and who may receive a buff (`queueRecipients`). Blessings, the friendly target and players whose buffs cannot be read are still checked every time.
+- The item setup in effect is looked up once per refresh, and one class list serves a whole redraw of the Nearby window.
+- Removed three unused textures and several unused functions.
+
+## Timing and safety
+
+- The animation is planned to end 0.12 seconds before the global cooldown does, within limits of 0.45 and 1.4 seconds. Below 0.57 seconds of cooldown the lower limit applies. It lasts 0.95 seconds when the cooldown is not readable and 0.6 seconds when it is already over. A new cast of another card ends a running animation as soon as it is confirmed.
+- It only draws. Its frame is not protected, takes no mouse input and changes no secure attribute or binding. Combat, a moved stack and a style, size or motion change end it and hand the card back.
+- Without mask support the card fades and only the light plays. Masks that fail once are not tried again in that session (`cardMagicMaskError`). If a drawing call fails, the plain fade is used for the rest of the session. Every clean-up step runs on its own, so one failure cannot skip the others. The reason is kept in `cardMagicError` and listed in the diagnostics.
+
+## Compatibility
+
+- One new account-wide table, `cleanseNeverIDs`, used only for tooltips. No migration: existing Never cleanse entries are kept, but without a description. New texture files need a full restart of the game client. The Cards introduction and `cardIntroSeen` are unchanged.
+
+## Verification
+
+All 2,559 focused checks and 14 supplementary checks passed in the Lua 5.1 mock client. They cover card attribution, temporary Nearby targets, mouse release, queue equivalence, equipment identity, setup and localization. The owner tested beta10 in game. The full release suite results are in `docs/reviews/1.37.2-full-suite.txt`.
+
 # BuffTap 1.37.1
 
 ## Added

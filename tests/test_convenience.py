@@ -21,5 +21,13 @@ for locale in ['deDE','frFR','esES','ptBR']:
     test('Convenience localization '+locale, "BuffTap:ShowWelcome(true); assert(BuffTap.welcome.body.text:find('MOUSEWHEELDOWN',1,true)); assert(not BuffTap.welcome.body.text:find('Choose the buffs',1,true)); assert(BuffTap:Text('Resume reminders')~='Resume reminders'); BuffTap:PauseReminders(5); assert(not BuffTap:FriendlyStatus():find('Reminders paused',1,true))", locale=locale)
 test('Closing Edit Mode mid-drag saves once without reopening settings', "BuffTap:SetEditModeActive(true); BuffTap.editAnchor.GetCenter=function() return 640,660 end; BuffTap.editAnchor.scripts.OnDragStart(BuffTap.editAnchor); BuffTap:SetEditModeActive(false); assert(BuffTap.db.x==140 and BuffTap.db.y==160 and not BuffTap.editAnchor.dragging and not BuffTap.options and BuffTap.action)")
 test('Unavailable saved font remains visible and falls back safely', "BuffTap.db.labelFont='names'; UNIT_NAME_FONT=nil; BuffTap:Options(); assert(BuffTap.options.fontButton.text=='Unit-name font (unavailable)' and BuffTap.db.labelFont=='names'); refresh(); assert(BuffTap.action)")
+test('First menu click opens a newly created, initially visible frame', """
+local B=BuffTap; local old=CreateFrame
+CreateFrame=function(kind,name,...)
+  local f=old(kind,name,...); if name=='BuffTapQuickMenu' then f:Show() end; return f
+end
+B:ShowQuickMenu(); assert(B.quickMenu:IsShown())
+B:ShowQuickMenu(); assert(not B.quickMenu:IsShown())
+""")
 print('ALL', len(tests), 'SCENARIOS PASSED')
 

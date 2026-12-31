@@ -294,7 +294,7 @@ function B:BuildPlacePage(ui,tabs,headerSwitch)
   ui.help(f.placeCopy,"Copy","Adds the same item again with its own settings, for example while swimming and also on foot in one zone.")
   f.placeRemove=T.Confirm(ui.button(edit,"Remove rule",278,-8,114,function()
     local r=rule(); if r then B:RemovePlaceRule(r.id); f.placeSelected=nil; B:UpdatePlacePage() end
-  end)); T.Variant(f.placeRemove,"danger")
+  end),rule); T.Variant(f.placeRemove,"danger")
   f.placeNote=ui.label(edit,"",14,-420,"GameFontDisableSmall",376); f.placeNote:SetHeight(28); f.placeNote:SetJustifyV("TOP")
 
   -- While you hold an item, both halves become one place to drop it, on top of every control.
@@ -453,6 +453,7 @@ function B:UpdatePlacePage(live)
   f.placeChild:SetHeight(math.max(1,#rules*ROW))
   -- An off-hand still to come adds a button to the fishing rule.
   local open=f.placeSelected and self:PlaceRule(f.placeSelected)
+  if f.placeRemove.checkConfirmation then f.placeRemove.checkConfirmation() end
   local keep=open and open.kind=="fishing" and self:PlaceHandsPending() or false
   if live==true and (f.placeKeepShown or false)==keep then return end
   f.placeKeepShown=keep

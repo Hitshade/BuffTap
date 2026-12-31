@@ -159,9 +159,25 @@ local function newButton(index,holder)
     if s.entry and B.ShowQuickChoices then B:ShowQuickChoices({source="consumable",familyKey=s.entry.family.key},nil,s) end
   end)
   button:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+  -- The strip reuses each button when stock or buffs change. A release must never
+  -- use the next item that moved into the same position during a mouse press.
+  button:HookScript("OnMouseDown",function(s,mouse)
+    if mouse=="LeftButton" then s.press={action=s.action,db=s.db,profile=s.profile} end
+  end)
   button:SetScript("PreClick",function(s,mouse,down)
     s.attemptAction=nil
-    if mouse~="LeftButton" or down==true or A.Combat() then return end
+    if mouse~="LeftButton" or down==true then return end
+    local press=s.press; s.press=nil
+    if A.Combat() then return end
+    if press then
+      local old,current=press.action,s.action
+      if not old or not current or press.db~=s.db or press.profile~=s.profile
+        or old.itemID~=current.itemID or old.itemToken~=current.itemToken or old.familyKey~=current.familyKey
+        or old.targetGUID~=current.targetGUID or old.situationRevision~=current.situationRevision then
+        B:DisarmManualButton(s,"Item changed before click")
+        B:RequestRefresh("manual item changed",.05); return
+      end
+    end
     local ok,valid,reason=pcall(B.ValidateManualConsumable,B,s)
     if not ok or not valid then
       B:DisarmManualButton(s,ok and reason or "Item validation unavailable")
@@ -173,7 +189,7 @@ local function newButton(index,holder)
   button:SetScript("PostClick",function(s,mouse,down)
     if mouse~="LeftButton" or down==true or A.Combat() then return end
     local action=s.attemptAction
-    B:DisarmManualButton(s,"Waiting for item use")
+    B:DisarmManualButton(s,action and "Waiting for item use" or nil)
     if action then B:AfterConsumableClick(action) end
     B:RequestRefresh("manual item click",.05)
   end)

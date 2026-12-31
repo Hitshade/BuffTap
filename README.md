@@ -23,7 +23,7 @@ Cleansing and resurrection are included in the recommended setup for classes tha
 
 - **Smart spell choice:** uses Abolish Poison or Abolish Disease when learned, otherwise the plain cure, and lets an active Abolish keep working.
 - **Its own sound and a border in the debuff's colour,** so a cleanse is easy to tell from a buff.
-- **Never cleanse list,** shared by all your characters, with dangerous debuffs such as Mutating Injection already on it. Right-click a cleanse reminder to add its debuff.
+- **Never cleanse list,** shared by all your characters, with dangerous debuffs such as Mutating Injection already on it. Shift + right-click a cleanse reminder to add its debuff.
 - **Resurrection:** Druids, Priests, Paladins and Shamans get their normal resurrection spell offered for dead group members or a dead player they target. Druids can optionally allow Rebirth too.
 
 Optional combat cleansing and decursing: open **Cleanse > Combat cleansing** and choose Yourself (main icon), Party and raid, or both. Both start off. Directly left- or right-click the indicated frame during combat; hover for its spell guide. Combat displays stay silent and your usual buff binding stays unchanged.
@@ -71,6 +71,8 @@ Keep Camp Benefits and your sleeping bag's Well-Rested bonus in view with an opt
 Enable Hunter/Warlock pet readiness, personal Healthstone creation, Soulstone upkeep for yourself, a healer or an assigned player, Paladin Oath of Light upkeep, Mage mana gem creation, or class and gathering tracking reminders. Dismiss unwanted reminders, reduce repeated stronger-effect errors, or optionally thank players who buff you while questing solo. These live on **Conveniences** and **My buffs > Class helpers**, and each can be enabled individually.
 
 ## 🎨 Make it your own
+
+Show your reminders as simple **icons** or as detailed **Cards**. The large card is what your BuffTap key does now, and small cards show what comes next. Choose a style for each size, such as WoW Classic, WoW Forever, your class or a slim Minimal look, under **Customization > Cards**. Using the large card plays a short animation, which you can reduce or turn off there.
 
 Open **Customization** for live previews of your reminders, with separate Buff reminder, Camping, Supplies, Nearby window, Binding & sound and Interface sections. Use arrows to arrange buff priorities. Pick a Classic or Modern square icon, move and resize the reminder, and adjust opacity, label fonts and colors, timers, and glow. Place reminder text above, below, or beside the icon, and resize the Click-mode consumable icons independently. Choose a gold, class or custom interface accent and window scale. Blizzard Edit Mode can also move Nearby, Camp, Supplies and detached Manual consumables. Every page follows the same layout, with a switch per row and its current value on the right, and explanations in tooltips. Times read the way you say them: 5 min, or type `5m` or `90s`.
 
