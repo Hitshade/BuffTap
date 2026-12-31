@@ -241,7 +241,7 @@ add("look.buff.effect",8,"buff","Effect","effectButton","buff reminder glow puls
 add("look.buff.position",8,"buff","Move reminders",nil,"buff reminder move position lock unlock strata top reset")
 add("look.cards.style",8,"cards","Card","cards.cardFrame","cards placards card style frame class minimal plain slim wow classic forever size width height opacity background")
 add("look.cards.color",8,"cards","Background","cards.cardColor","cards minimal background color colour custom tint panel")
-add("look.cards.rows",8,"cards","Small cards","cards.cardRows","cards small next queue align left center right above below large card only small")
+add("look.cards.rows",8,"cards","Small cards","cards.cardRowFrame","cards small next queue align left center right above below large card only small style minimal match")
 add("look.cards.text",8,"cards","Text","cards.cardFont","cards font text size outline")
 add("look.cards.timer",8,"cards","Timer","cards.cardTimer","cards timer cooldown sweep swipe line countdown global cooldown")
 add("look.cards.position",8,"cards","Move cards",nil,"cards move position animation motion reset")

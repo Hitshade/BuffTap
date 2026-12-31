@@ -1,3 +1,27 @@
+# BuffTap 1.37.1
+
+## Mix and match your cards
+
+If you use **Cards**, the small cards can now look different from the large one. Open **Customization > Cards** and choose a **Style** under **Small cards**. The default, **Same as large card**, leaves your cards as they are.
+
+- **Art on top, quiet below:** use a painted style for the large card and **Minimal** for the small ones.
+- **Colors that belong together:** Minimal small cards pick up the colors of the painted card above them. Each of the twelve painted styles has its own pair, and **My class** follows your character. If you want something else, choose a **Background** color. **Reset** goes back to matching.
+- **Any mix works:** you can also use painted small cards under a Minimal large card.
+
+## New art for three styles
+
+- **Paladin:** a crimson and gold hooded helm with glowing eyes, in the spirit of classic Paladin raid armor. It replaces the lion, so the style suits any Paladin.
+- **Shaman:** an angry horned totem with blue storm fire, and red, blue and green stones for fire, storm and healing.
+- **BuffTap:** flowing gold, ribbons of blue magic and crystals instead of the old square corners.
+
+If you already use one of these styles, the new art appears by itself.
+
+## Good to know
+
+- Both sizes share the size and width settings. The very smallest sizes are only available when both are Minimal, because painted cards lose their detail there.
+- When one size is painted and the other is Minimal, the normal text outline is only used on the painted cards. Thick is used on both. **Style default** under **Font** means each style keeps its own font.
+- On the Cards page, the two choices for where small cards go are now on one line, and **Painted backgrounds** is under **Behavior**.
+
 # BuffTap 1.37.0
 
 ## Reminders with a little more flair

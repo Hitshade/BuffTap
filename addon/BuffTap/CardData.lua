@@ -6,15 +6,15 @@ B.CardMedia="Interface\\AddOns\\BuffTap\\Media\\Cards\\"
 -- Texture pixels measured from the finished art. icon = opening left, top, right, bottom;
 -- crest = where text has to stop. First pair: large card. Second pair: small card.
 B.CardFrames={
-  bufftap={"BuffTap",{127,70,249,190},815,{55,39,108,91},418},
+  bufftap={"BuffTap",{123,70,247,189},815,{59,41,109,91},419},
   classic={"Classic",{125,69,243,191},745,{58,40,110,94},404},
   forever={"Forever",{121,68,249,192},761,{57,40,109,91},414},
   warrior={"Warrior",{125,77,240,187},788,{57,40,109,91},413},
-  paladin={"Paladin",{127,65,249,187},777,{58,40,107,92},415},
+  paladin={"Paladin",{127,65,249,187},777,{58,40,107,91},414},
   hunter={"Hunter",{125,65,248,190},792,{61,41,107,89},405},
   rogue={"Rogue",{119,63,254,195},758,{56,39,108,92},420},
   priest={"Priest",{124,68,245,191},783,{56,40,109,93},402},
-  shaman={"Shaman",{132,77,246,189},743,{56,40,108,94},409},
+  shaman={"Shaman",{121,61,255,195},799,{54,36,110,92},428},
   mage={"Mage",{121,73,237,191},699,{55,40,108,91},414},
   warlock={"Warlock",{120,70,247,196},793,{56,39,109,90},413},
   druid={"Druid",{125,71,241,189},764,{58,42,107,91},399},
@@ -38,28 +38,52 @@ local function minimal(height)
   }
   return f
 end
+-- Minimal small cards under a painted large card take its colors: a dark background and a bright accent.
+B.CardTints={BuffTap={"10294d","f2b33d"},Classic={"2b2e2a","a9ada0"},Forever={"332a21","cf8f52"},Warrior={"3d1614","de7a3e"},Paladin={"3f2c0c","f2c14e"},Hunter={"2b2e14","c2a04f"},
+    Rogue={"2a2131","a8cf3a"},Priest={"23304f","a9c8ff"},Shaman={"0f3554","4fb6ff"},Mage={"2c1a58","b08cff"},Warlock={"331540","8fe03a"},Druid={"3a2212","ec9540"}}
 -- Lower edge of each large card's text opening, where the time line runs.
-B.CardLine={BuffTap=189,Classic=186,Forever=187,Warrior=190,Paladin=178,Hunter=185,Rogue=190,Priest=187,Shaman=189,Mage=186,Warlock=192,Druid=189}
+B.CardLine={BuffTap=190,Classic=186,Forever=187,Warrior=190,Paladin=178,Hunter=185,Rogue=190,Priest=187,Shaman=191,Mage=186,Warlock=192,Druid=189}
 B.CardScenes={"Buff","Group","Food","Elixir","Flask","Weapon","Poison","Cleanse","Revive","Helper","Place","Camp","Supply","Nearby","Thanks","Wait"}
 
 function B:CardsOn() return self.db~=nil and self.db.reminderStyle=="cards" end
 -- Hiding the icon is a choice for Icons. Cards always show what is ready, large or small.
 function B:ReminderShown() return self:CardsOn() or self.db.showReminder~=false end
--- The chosen Minimal background, or nil for the settings window's own.
-function B:CardColor()
-  local r,g,b=tostring(self.db.cardColor):match("^(%x%x)(%x%x)(%x%x)$"); if not r then return end
+local function rgb(hex)
+  local r,g,b=tostring(hex):match("^(%x%x)(%x%x)(%x%x)$"); if not r then return end
   return tonumber(r,16)/255,tonumber(g,16)/255,tonumber(b,16)/255
 end
+-- The colors a Minimal small card borrows from a painted large one. Nil in every other combination.
+function B:CardTint(kind)
+  if kind~="Row" or not self:CardIsMinimal("Row") or self:CardIsMinimal("Main") then return end
+  return B.CardTints[self:CardFrame(nil,"Main")[1]]
+end
+-- Background of a Minimal card, or nil for the settings window's own.
+function B:CardColor(kind)
+  local tint=self:CardTint(kind); if not tint then return rgb(self.db.cardColor) end
+  local r,g,b=rgb(self.db.cardRowColor); if r then return r,g,b end
+  return rgb(tint[1])
+end
+function B:CardAccent(kind)
+  local tint=self:CardTint(kind); if tint then return rgb(tint[2]) end
+  return self:InterfaceAccent()
+end
+-- The setting that holds the color of the Minimal cards on screen, or nil when there are none to color.
+function B:CardColorKey()
+  if self:CardIsMinimal("Main") then return "cardColor" elseif self:CardIsMinimal("Row") then return "cardRowColor" end
+end
 
-local names={bufftap="BuffTap",classic="WoW Classic",forever="WoW Forever",class="My class",minimal="Minimal"}
+local names={same="Same as large card",bufftap="BuffTap",classic="WoW Classic",forever="WoW Forever",class="My class",minimal="Minimal"}
 function B:CardFrameName(key)
   if names[key] then return self:Text(names[key]) end
   local localized=LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[key:upper()]
   return A.Text(localized) and localized or self:Text(B.CardFrames[key][1])
 end
-function B:CardIsMinimal() return self:CardFrame().mini==true end
-function B:CardFrame(key)
-  key=key or self.cardFrameOverride or self.db.cardFrame
+-- kind is "Main" for the large card (also when left out) or "Row" for the small ones.
+function B:CardIsMinimal(kind) return self:CardFrame(nil,kind).mini==true end
+function B:CardFrame(key,kind)
+  key=key or self.cardFrameOverride
+  if not key and kind=="Row" and self.db.cardRowFrame~="same" then key=self.db.cardRowFrame end
+  key=key or self.db.cardFrame
   if key=="class" then local class=A.Class("player"); key=A.Text(class) and class:lower() or "bufftap" end
   if key=="minimal" then return minimal(self.db and self.db.cardHeight or 1) end
   return B.CardFrames[key] or B.CardFrames.bufftap
@@ -85,7 +109,7 @@ function B:CardConsumableScene(family) return consumable(family and family.key) 
 
 -- Settings. cardX and cardY stay empty until Cards is first used, then start where the icon was.
 local DEFAULTS={cardFrame="bufftap",cardScenes=true,cardScale=.9,cardWidth=1.4,cardHeight=1,cardOpacity=1,cardAlign="center",cardGrow="below",cardRows=3,
-  cardFont="default",cardTextScale=1,cardOutline="outline",cardMotion="full",cardTimer="both",cardOnTop=false,cardLarge=true,cardColor=""}
+  cardFont="default",cardTextScale=1,cardOutline="outline",cardMotion="full",cardTimer="both",cardOnTop=false,cardLarge=true,cardColor="",cardRowFrame="same",cardRowColor=""}
 local LIMITS={cardScale={.4,1.8},cardWidth={.5,1.8},cardHeight={.7,1.4},cardOpacity={.2,1},cardRows={0,5},cardTextScale={.8,1.3}}
 local CHOICES={cardAlign={left=true,center=true,right=true},cardGrow={below=true,above=true},cardOutline={none=true,outline=true,thick=true},cardMotion={full=true,subtle=true,off=true},cardTimer={both=true,icon=true,line=true,off=true}}
 B.CardDefaults=DEFAULTS
@@ -96,9 +120,11 @@ function B:NormalizeCards()
   for key,limit in pairs(LIMITS) do if not A.Number(d[key]) then d[key]=DEFAULTS[key] end; d[key]=math.max(limit[1],math.min(limit[2],d[key])) end
   for key,valid in pairs(CHOICES) do if not valid[d[key]] then d[key]=DEFAULTS[key] end end
   if d.cardFrame~="class" and not B.CardFrames[d.cardFrame] then d.cardFrame="bufftap" end
-  -- Painted cards lose their detail below these sizes; Minimal does not.
-  if d.cardFrame~="minimal" then d.cardScale=math.max(.6,d.cardScale); d.cardWidth=math.max(1,d.cardWidth) end
+  if d.cardRowFrame~="same" and d.cardRowFrame~="class" and not B.CardFrames[d.cardRowFrame] then d.cardRowFrame="same" end
+  -- Painted cards lose their detail below these sizes; Minimal does not. Both sizes share these settings.
+  if d.cardFrame~="minimal" or d.cardRowFrame~="same" and d.cardRowFrame~="minimal" then d.cardScale=math.max(.6,d.cardScale); d.cardWidth=math.max(1,d.cardWidth) end
   d.cardRows=math.floor(d.cardRows+.5); if not d.cardColor:match("^%x%x%x%x%x%x$") then d.cardColor="" end
+  if not d.cardRowColor:match("^%x%x%x%x%x%x$") then d.cardRowColor="" end
   if not ({default=true,arialn=true,morpheus=true,skurri=true,names=true,numbers=true})[d.cardFont] and not d.cardFont:match("^lsm:.") then d.cardFont="default" end
   if not A.Number(d.cardX) then d.cardX=nil end; if not A.Number(d.cardY) then d.cardY=nil end
 end

@@ -2,6 +2,11 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.37.1",title="Mix and match your cards",items={
+  "Small cards can now have a style of their own. Under Customization, Cards, find Small cards and pick a Style. Same as large card keeps things as they were.",
+  "Try a painted large card with Minimal small cards. They take on the colors of the large card, like purple and green for Warlock, and you can choose another background color if you prefer.",
+  "Line up now has both choices on one line: left, center or right, and below or above. Painted backgrounds moved to Behavior.",
+  "New card art: a hooded helm for Paladin, a horned totem for Shaman, and flowing gold and crystals for BuffTap."}},
  {version="1.37.0",title="Cards for your reminders",items={
   "By popular demand, your reminders can now have a little more flair. Open Customization and choose Cards at the top to show them on detailed cards. Icons are still the default, and nothing changes unless you switch.",
   "The first card, large unless you choose otherwise, is what your BuffTap key does now. Small cards show what else is waiting: your next buffs, food, elixirs, flasks and weapon buffs, plus camp and low supplies. Click a card just like you would click its icon. Cards for what your BuffTap key does later are only there to show you. Hover the +number to see what else is waiting.",
@@ -58,11 +63,7 @@ B.PatchNotes={
  {version="1.34.12",title="Dungeon tank reminders and side labels",items={
   "Paladins can turn on Only as dungeon tank on the Righteous Fury row in My buffs. BuffTap checks for the assigned Tank role in a dungeon.",
   "Place reminder text to either side of the icon under Customization > Buff reminder > Visible labels > Position.",
-  "Thanks, Jonexe, for the suggestions!"}},
- {version="1.34.11",title="Mage mana gems and familiars",items={
-  "Open My buffs > Class helpers and turn on Conjure a mana gem for a reminder when you are missing your highest learned gem.",
-  "Choose Rat, Frog, or Cat Familiar under Consumables > Utility > Choose > Familiar scrolls. The reminder waits while any familiar buff is active.",
-  "Thanks, Bendo14, for suggesting mana gem and familiar support!"}}}
+  "Thanks, Jonexe, for the suggestions!"}}}
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version
 end

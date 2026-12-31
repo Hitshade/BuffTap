@@ -5,8 +5,9 @@
 local _,B=...
 local A,T=B.API,B.OptionsTheme
 -- Measurements of the style being drawn: painted cards share one set, Minimal has its own.
-local KIND=setmetatable({},{__index=function(_,kind) return (B:CardFrame().kinds or B.CardKinds)[kind] end})
-local function mini() return B:CardIsMinimal() end
+-- Large and small cards can use different styles, so every lookup says which kind of card it is for.
+local KIND=setmetatable({},{__index=function(_,kind) return (B:CardFrame(nil,kind).kinds or B.CardKinds)[kind] end})
+local function mini(kind) return B:CardIsMinimal(kind) end
 local OUTLINES={none="",outline="OUTLINE",thick="THICKOUTLINE"}
 local GOLD,PALE={1,.85,.38},{.94,.93,.88}
 local WHITE="Interface\\Buttons\\WHITE8X8"
@@ -27,9 +28,17 @@ local function readable(r,g,b,want,back)
   end
 end
 -- For anything drawn on a Minimal card. Without a chosen background the settings window colors apply as they are.
-local function onCard(r,g,b,want) local x,y,z=B:CardColor(); if not x or not mini() then return r,g,b end; return readable(r,g,b,want,lightness(x,y,z)) end
-local function light() local r,g,b=B:CardColor(); return r~=nil and lightness(r,g,b)>MIDDLE end
-local function edge() if light() then return 0,0,0,.35 end; return 1,1,1,.16 end
+local function onCard(kind,r,g,b,want) local x,y,z=B:CardColor(kind); if not x or not mini(kind) then return r,g,b end; return readable(r,g,b,want,lightness(x,y,z)) end
+local function light(kind) local r,g,b=B:CardColor(kind); return r~=nil and lightness(r,g,b)>MIDDLE end
+-- A matched border is soft where that is enough to see it, and firmer where the background needs it.
+local function matchedEdge(kind)
+  local r,g,b=B:CardAccent(kind); r,g,b=onCard(kind,r,g,b,3); local x,y,z=B:CardColor(kind); local back=lightness(x,y,z)
+  for i=11,20 do
+    local a=i/20; local l=lightness(x+(r-x)*a,y+(g-y)*a,z+(b-z)*a)
+    if i==20 or (math.max(l,back)+.05)/(math.min(l,back)+.05)>=3.05 then return r,g,b,a end
+  end
+end
+local function edge(kind) if B:CardTint(kind) then return matchedEdge(kind) end; if light(kind) then return 0,0,0,.35 end; return 1,1,1,.16 end
 
 -- ---------- Drawing ----------
 local function smooth(t)
@@ -39,7 +48,7 @@ local function smooth(t)
 end
 local function load(t,name) t:SetTexture(B.CardMedia..name..".tga","CLAMP","CLAMP","LINEAR") end
 local function extraOf(kind)
-  local k=KIND[kind]; return (k.b-k.a)*(math.max(mini() and .5 or 1,B.db.cardWidth)+(kind=="Row" and B.CardRowExtraStretch or 0)-1)
+  local k=KIND[kind]; return (k.b-k.a)*(math.max(mini(kind) and .5 or 1,B.db.cardWidth)+(kind=="Row" and B.CardRowExtraStretch or 0)-1)
 end
 local function bodySize(kind) local k=KIND[kind]; return (k.bodyW+extraOf(kind))*k.unit,k.bodyH*k.unit end
 -- Physical pixels drawn per texture pixel: small cards use the half-size art, which stays sharper.
@@ -62,9 +71,11 @@ end
 local function words(c,a) c.title:SetAlpha(a); c.sub:SetAlpha(a); c.count:SetAlpha(a) end
 local function flash(c,a)
   if c.mini then
-    if a>0 then local r,g,b=B:InterfaceAccent(); r,g,b=onCard(r,g,b,3);
+    if a>0 then local r,g,b=B:CardAccent(c.kind); local tint=B:CardTint(c.kind); r,g,b=onCard(c.kind,r,g,b,tint and 6 or 3)
+      -- A matched card already has a border in its accent, so its highlight goes further and never starts weaker.
+      local least=tint and select(4,matchedEdge(c.kind)) or .16
       -- On a chosen background the hover outline is solid, or the color below would thin its contrast.
-      c.box:SetBorder(r,g,b,math.max(.16,math.min(1,a*(B:CardColor() and 2.3 or 1.6)))) else c.box:SetBorder(edge()) end
+      c.box:SetBorder(r,g,b,math.max(least,math.min(1,a*(B:CardColor(c.kind) and 2.3 or 1.6)))) else c.box:SetBorder(edge(c.kind)) end
     return
   end
   for i=1,3 do c.glow[i]:SetAlpha(a); c.shine[i]:SetAlpha(a*.55) end
@@ -85,16 +96,21 @@ local function newCard(kind,parent)
   flash(c,0); return c
 end
 -- The game refuses text on a font string without a font, so every write sets the font first.
-local function fontPath() if B.db.cardFont=="default" and mini() then return B:OptionsFontPath() end; return B:FontPathForKey(B.db.cardFont) end
+local function fontPath(kind) if B.db.cardFont=="default" and mini(kind) then return B:OptionsFontPath() end; return B:FontPathForKey(B.db.cardFont) end
 -- A sample of Minimal beside other styles is shown the way choosing it would look.
-local function outline() if B.cardFrameOverride=="minimal" then return "" end; return OUTLINES[B.db.cardOutline] or "OUTLINE" end
+-- Beside painted cards, Minimal ones leave the normal outline to them. A thick one is meant for all.
+local function outline(kind)
+  if B.cardFrameOverride=="minimal" then return "" end
+  if B.db.cardOutline=="outline" and mini(kind) and mini("Main")~=mini("Row") then return "" end
+  return OUTLINES[B.db.cardOutline] or "OUTLINE"
+end
 -- A font the game refuses is replaced for five seconds and then tried again. The replacement has its own
 -- key, so its sizes are never mistaken for the real font's and the words are redrawn when the font arrives.
 local refused={}
 local function waiting(path) local at=refused[path]; if at and GetTime()<at then return true end; refused[path]=nil; return false end
-local function fontKey() local path=tostring(fontPath()); return waiting(path) and path.."!" or path end
-local function setFont(fs,size,flags)
-  local path=fontPath(); flags=flags or outline(); local known=waiting(tostring(path))
+local function fontKey(kind) local path=tostring(fontPath(kind)); return waiting(path) and path.."!" or path end
+local function setFont(kind,fs,size,flags)
+  local path=fontPath(kind); flags=flags or outline(kind); local known=waiting(tostring(path))
   if not known then
     if fs:SetFont(path,size,flags)~=false then return true end
     refused[tostring(path)]=GetTime()+5
@@ -116,36 +132,39 @@ end
 local known,knownCount,era,unsure={},0,0,false
 local function forget() known,knownCount={},0 end
 local function remember(key,value) if knownCount>300 then forget() end; known[key]=value; knownCount=knownCount+1; return value end
-local function textKey(...) return table.concat({fontKey(),outline(),...},"|") end
+local function textKey(kind,...) return table.concat({fontKey(kind),outline(kind),...},"|") end
 -- Largest whole size at which the text fits. The game rounds font sizes, so measure each one.
-local function measure(scale,text,size,least,room)
-  size=math.max(least,math.floor(size+.5)); local key=textKey("fit",scale,size,least,math.floor(room),text); if known[key] then return known[key] end
-  local fs=scratch(scale); local real=setFont(fs,size); fs:SetWidth(0); fs:SetText(text); local wide=widthOf(fs)
-  while size>least and wide>room-3 do size=size-1; real=setFont(fs,size); wide=widthOf(fs) end
+local function measure(kind,scale,text,size,least,room)
+  size=math.max(least,math.floor(size+.5)); local key=textKey(kind,"fit",scale,size,least,math.floor(room),text); if known[key] then return known[key] end
+  local fs=scratch(scale); local real=setFont(kind,fs,size); fs:SetWidth(0); fs:SetText(text); local wide=widthOf(fs)
+  while size>least and wide>room-3 do size=size-1; real=setFont(kind,fs,size); wide=widthOf(fs) end
   if wide<=0 and text~="" then unsure=true end
   return wide>0 and real and remember(key,size) or size
 end
 -- Height of a line of text. Slim Minimal cards have no room to spare.
-local function lineOf(size) return size*(mini() and 1.2 or 1.4) end
-local function write(fs,text,size,room) setFont(fs,size); fs:SetText(text or ""); fs:SetWidth(math.max(1,room)); fs:SetHeight(lineOf(size)) end
-local function styleKey() local d=B.db; return table.concat({B:CardFrame()[1],era,fontKey(),mini() and table.concat({d.cardHeight,d.cardColor,B:InterfaceAccent()},",") or "",outline(),tostring(d.cardScenes),d.cardWidth,tostring(d.cardFont),d.cardTextScale,d.cardOutline,B.locale or ""},"|") end
+local function lineOf(kind,size) return size*(mini(kind) and 1.2 or 1.4) end
+local function write(kind,fs,text,size,room) setFont(kind,fs,size); fs:SetText(text or ""); fs:SetWidth(math.max(1,room)); fs:SetHeight(lineOf(kind,size)) end
+local function styleKey(kind)
+  local d,plain=B.db,""; if mini(kind) then local r,g,b=B:CardAccent(kind); plain=table.concat({d.cardHeight,tostring(B:CardTint(kind)~=nil),r,g,b,B:CardColor(kind)},",") end
+  return table.concat({B:CardFrame(nil,kind)[1],era,fontKey(kind),plain,outline(kind),tostring(d.cardScenes),d.cardWidth,tostring(d.cardFont),d.cardTextScale,d.cardOutline,B.locale or ""},"|")
+end
 local function roomFor(kind)
-  local f,k=B:CardFrame(),KIND[kind]; local big=kind=="Main"
+  local f,k=B:CardFrame(nil,kind),KIND[kind]; local big=kind=="Main"
   return ((big and f[3] or f[5])+extraOf(kind)-(big and 10 or 5)-k.text)*k.unit
 end
-local function countRoom(scale,text,size)
+local function countRoom(kind,scale,text,size)
   if not text or text=="" then return 0 end
-  local key=textKey("wide",scale,size,text); if known[key] then return known[key] end
-  local fs=scratch(scale); local real=setFont(fs,size); fs:SetWidth(0); fs:SetText(text); local wide=widthOf(fs)
+  local key=textKey(kind,"wide",scale,size,text); if known[key] then return known[key] end
+  local fs=scratch(scale); local real=setFont(kind,fs,size); fs:SetWidth(0); fs:SetText(text); local wide=widthOf(fs)
   if wide<=0 then unsure=true end
   return wide>0 and (real and remember(key,wide+8) or wide+8) or 8
 end
 -- A very long count never takes more than half of the text room.
-local function countSpace(kind,...) return math.min(roomFor(kind)*.5,countRoom(...)) end
+local function countSpace(kind,...) return math.min(roomFor(kind)*.5,countRoom(kind,...)) end
 -- Every small card shares one text size: the one its longest name needs.
 local function rowSize(entries,scale)
   local k=KIND.Row; local base=k.title*k.unit*B.db.cardTextScale; local size=math.max(8,math.floor(base+.5))
-  for _,e in ipairs(entries) do size=math.min(size,measure(scale,e.title,size,8,roomFor("Row")-countSpace("Row",scale,e.count,size))) end
+  for _,e in ipairs(entries) do size=math.min(size,measure("Row",scale,e.title,size,8,roomFor("Row")-countSpace("Row",scale,e.count,size))) end
   return size
 end
 local function putIn(c,t,u,l,top,r,b) t:ClearAllPoints(); t:SetPoint("TOPLEFT",c,"TOPLEFT",l*u,-top*u); t:SetPoint("BOTTOMRIGHT",c,"TOPLEFT",r*u,-b*u) end
@@ -159,7 +178,7 @@ local function painted(c,on)
 end
 -- The panel, outline and accent bar of the settings window.
 local function dressMinimal(c,e,scale,style)
-  local kind,k,f=c.kind,KIND[c.kind],B:CardFrame(); local big=kind=="Main"
+  local kind,k,f=c.kind,KIND[c.kind],B:CardFrame(nil,c.kind); local big=kind=="Main"
   local px=math.max(1,1/math.max(.05,density(kind,scale)))
   local key=table.concat({style,px,tostring(e.icon),tostring(e.dim)},"~"); if c.artKey==key then return end
   c.artKey=nil; local radius=big and 8 or 6
@@ -168,18 +187,18 @@ local function dressMinimal(c,e,scale,style)
     local box=T.NewBox(c,"BACKGROUND",0,radius); local bar=c:CreateTexture(nil,"ARTWORK"); bar:SetTexture(WHITE); c.box,c.bar=box,bar
   end
   c.mini=true; painted(c,false); c:SetSize(k.w+extraOf(kind),k.h)
-  local box=c.box; box:SetShown(true); box:Place(c); local r,g,b=B:CardColor(); if r then box:SetFill(r,g,b,1) else box:SetFill(unpack(T.window)) end; flash(c,0)
+  local box=c.box; box:SetShown(true); box:Place(c); local r,g,b=B:CardColor(kind); if r then box:SetFill(r,g,b,1) else box:SetFill(unpack(T.window)) end; flash(c,0)
   -- Never thinner than one screen pixel, so a very small card keeps its outline.
   local round=math.min(radius*px,k.h/2-px*.5,(k.w+extraOf(kind))/2-px*.5)
   for _,set in ipairs({box.fill,box.ring}) do for _,corner in ipairs({"TL","TR","BL","BR"}) do set[corner]:SetSize(round,round) end end
   box.ring.top:SetHeight(px); box.ring.bottom:SetHeight(px); box.ring.left:SetWidth(px); box.ring.right:SetWidth(px)
-  c.bar:SetShown(big); c.bar:ClearAllPoints(); c.bar:SetPoint("LEFT",c,"LEFT",0,0); c.bar:SetSize(2*px,k.h*.5)
-  r,g,b=B:InterfaceAccent(); r,g,b=onCard(r,g,b,3); c.bar:SetVertexColor(r,g,b,1)
+  c.bar:SetShown(big or B:CardTint(kind)~=nil); c.bar:ClearAllPoints(); c.bar:SetPoint("LEFT",c,"LEFT",0,0); c.bar:SetSize(2*px,k.h*.5)
+  r,g,b=B:CardAccent(kind); r,g,b=onCard(kind,r,g,b,3); c.bar:SetVertexColor(r,g,b,1)
   local o=big and f[2] or f[4]; putIn(c,c.icon,1,o[1],o[2],o[3],o[4]); dressIcon(c,e); c.artKey=key
 end
 local function dressArt(c,e,scale,style)
-  if mini() then dressMinimal(c,e,scale,style); return end
-  local kind,k=c.kind,KIND[c.kind]; local u,big,f=k.unit,c.kind=="Main",B:CardFrame()
+  if mini(c.kind) then dressMinimal(c,e,scale,style); return end
+  local kind,k=c.kind,KIND[c.kind]; local u,big,f=k.unit,c.kind=="Main",B:CardFrame(nil,c.kind)
   local half=density(kind,scale)<.6
   local key=table.concat({style,tostring(half),e.scene,tostring(e.icon),tostring(e.dim)},"~")
   if c.artKey==key then return end
@@ -200,36 +219,36 @@ local function dressArt(c,e,scale,style)
   local o=big and f[2] or f[4]; put(c.icon,o[1]-2,o[2]-2,o[3]+2,o[4]+2)
   dressIcon(c,e); c.artKey=key
 end
-local function colors()
-  if not mini() then return GOLD,PALE,PALE,GOLD end
-  local r,g,b=B:InterfaceAccent(); local dark=light()
-  local function ink(x,y,z) return {onCard(x,y,z,4.5)} end
+local function colors(kind)
+  if not mini(kind) then return GOLD,PALE,PALE,GOLD end
+  local r,g,b=B:CardAccent(kind); local dark=light(kind)
+  local function ink(x,y,z) return {onCard(kind,x,y,z,4.5)} end
   return dark and ink(.03,.03,.04) or {1,1,1},dark and ink(.08,.09,.11) or ink(unpack(T.text)),dark and ink(.18,.20,.24) or ink(.66,.70,.75),ink(r,g,b)
 end
 -- Art and text are separate, so a running countdown only rewrites its text.
 local function dress(c,e,scale,size)
-  local kind,k=c.kind,KIND[c.kind]; local u,big=k.unit,c.kind=="Main"; local style=styleKey()
+  local kind,k=c.kind,KIND[c.kind]; local u,big=k.unit,c.kind=="Main"; local style=styleKey(kind)
   c.entry=e; dressArt(c,e,scale,style)
   local key=table.concat({style,e.title,e.detail or "",e.count or "",size or 0,scale},"~")
   if c.wordKey==key then return end
   c.wordKey=nil; unsure=false
-  local room=roomFor(kind); local text=B.db.cardTextScale; local first,other,soft,number=colors()
+  local room=roomFor(kind); local text=B.db.cardTextScale; local first,other,soft,number=colors(kind)
   c.title:ClearAllPoints(); c.sub:ClearAllPoints(); c.count:ClearAllPoints()
   if big then
     local two=(e.detail or "")~="" or (e.count or "")~=""
-    local small=math.max(8,math.floor(k.sub*u*text+.5)); local size=measure(scale,e.title,k.title*u*text,11,room)
+    local small=math.max(8,math.floor(k.sub*u*text+.5)); local size=measure(kind,scale,e.title,k.title*u*text,11,room)
     -- Two lines share the height, so large text on a slim card shrinks before the lines touch.
-    while two and (size+small)*(mini() and .6 or .5)>(k.subY-k.titleY)*u and (size>11 or small>8) do if size>11 then size=size-1 else small=small-1 end end
-    write(c.title,e.title,size,room)
+    while two and (size+small)*(mini(kind) and .6 or .5)>(k.subY-k.titleY)*u and (size>11 or small>8) do if size>11 then size=size-1 else small=small-1 end end
+    write(kind,c.title,e.title,size,room)
     c.title:SetPoint("LEFT",c,"TOPLEFT",k.text*u,-(two and k.titleY or k.oneY)*u); c.title:SetTextColor(unpack(first))
     local taken=countSpace("Main",scale,e.count,small)
-    write(c.sub,e.detail,small,room-taken); c.sub:SetPoint("LEFT",c,"TOPLEFT",k.text*u,-k.subY*u); c.sub:SetTextColor(unpack(soft))
-    write(c.count,e.count,small,math.max(1,taken)); c.count:SetPoint("RIGHT",c,"TOPLEFT",k.text*u+room,-k.subY*u)
+    write(kind,c.sub,e.detail,small,room-taken); c.sub:SetPoint("LEFT",c,"TOPLEFT",k.text*u,-k.subY*u); c.sub:SetTextColor(unpack(soft))
+    write(kind,c.count,e.count,small,math.max(1,taken)); c.count:SetPoint("RIGHT",c,"TOPLEFT",k.text*u+room,-k.subY*u)
   else
     size=size or 10; local taken=countSpace("Row",scale,e.count,size)
-    write(c.title,e.title,size,room-taken); c.title:SetPoint("LEFT",c,"TOPLEFT",k.text*u,-k.oneY*u); c.title:SetTextColor(unpack(other))
-    write(c.sub,"",size,1); c.sub:SetPoint("LEFT",c,"TOPLEFT",k.text*u,-k.oneY*u)
-    write(c.count,e.count,size,math.max(1,taken)); c.count:SetPoint("RIGHT",c,"TOPLEFT",k.text*u+room,-k.oneY*u)
+    write(kind,c.title,e.title,size,room-taken); c.title:SetPoint("LEFT",c,"TOPLEFT",k.text*u,-k.oneY*u); c.title:SetTextColor(unpack(other))
+    write(kind,c.sub,"",size,1); c.sub:SetPoint("LEFT",c,"TOPLEFT",k.text*u,-k.oneY*u)
+    write(kind,c.count,e.count,size,math.max(1,taken)); c.count:SetPoint("RIGHT",c,"TOPLEFT",k.text*u+room,-k.oneY*u)
   end
   c.count:SetTextColor(unpack(number))
   -- A font that was still loading measures as nothing, so ask again next time.
@@ -271,7 +290,7 @@ local function setTimer(c,timer)
   if not timer or mode=="off" or timer.start+timer.duration<=GetTime() then hideTimer(c); return end
   -- Nothing is drawn on a card that is still on its way to its place.
   if c.moving then hideTimer(c); c.waiting=timer; return end
-  local main=c.kind=="Main"; local k,f=KIND[c.kind],B:CardFrame(); local u=k.unit
+  local main=c.kind=="Main"; local k,f=KIND[c.kind],B:CardFrame(nil,c.kind); local u=k.unit
   local fresh=not c.timing; c.timing=timer
   if not c.line then
     c.line=CreateFrame("Frame",nil,c); c.line.card=c; c.line:EnableMouse(false)
@@ -280,7 +299,7 @@ local function setTimer(c,timer)
     c.line:SetScript("OnUpdate",drawLine)
   end
   local line,flat=c.line,f.mini==true; local y=k.line or main and (B.CardLine[f[1]] or 186)-5 or k.scene[4]-4; line.room=roomFor(c.kind)
-  local pale=flat and not light() and 1 or 0
+  local pale=flat and not light(c.kind) and 1 or 0
   if line.flat~=flat or line.pale~=pale then
     line.flat=flat; line.pale=pale; if flat then line.bar:SetTexture(WHITE) else load(line.bar,"FxTimer") end
     line.bar:SetTexCoord(0,1,0,1); line.bar:SetBlendMode(flat and "BLEND" or "ADD"); line.track:SetVertexColor(pale,pale,pale,flat and (pale==1 and .10 or .2) or .55)
@@ -288,7 +307,7 @@ local function setTimer(c,timer)
   local box,track,bar=16,6,16; if flat then box=math.min(4,2*math.max(1,1/math.max(.05,density(c.kind,c.s or 1)))); track,bar=box,box end
   line:ClearAllPoints(); line:SetPoint("TOPLEFT",c,"TOPLEFT",k.text*u,-(y-box/2)*u); line:SetSize(line.room,box*u)
   line.track:ClearAllPoints(); line.track:SetPoint("LEFT",line); line.track:SetSize(line.room,track*u)
-  line.bar:ClearAllPoints(); line.bar:SetPoint("LEFT",line); line.bar:SetHeight(bar*u); local r,g,b=unpack(timer.drain and DRAIN or FILL); if flat then r,g,b=onCard(r,g,b,4.5) end; line.bar:SetVertexColor(r,g,b)
+  line.bar:ClearAllPoints(); line.bar:SetPoint("LEFT",line); line.bar:SetHeight(bar*u); local r,g,b=unpack(timer.drain and DRAIN or FILL); if flat then r,g,b=onCard(c.kind,r,g,b,4.5) end; line.bar:SetVertexColor(r,g,b)
   -- The line also ends the timer, so it keeps running unseen when only the sweep is wanted.
   line.full=mode=="icon" and 0 or 1; if fresh and not timer.loop then line.born=GetTime() end
   if not line.born then line:SetAlpha(line.full) end; line:Show(); drawLine(line)
@@ -589,7 +608,7 @@ local function draw(self,main,rows,more,ax,ay,open)
   local scale,alpha,motion=fitScale(),self.db.cardOpacity,self:CardMotion()
   local size=rowSize(rows,scale)
   -- Same cards in the same places: only their text changed, so a running move is left alone.
-  local style=styleKey(); if live.style~=style then live.style=style; if live.main and live.main.gleam then live.main.gleam:Hide() end end
+  local style=styleKey("Main").."/"..styleKey("Row"); if live.style~=style then live.style=style; if live.main and live.main.gleam then live.main.gleam:Hide() end end
   local parts={ax,ay,scale,alpha,style,tostring(big()),self.db.cardAlign,self.db.cardGrow,more,tostring(open),self:GameplayStrata("buff"),main and main.key or "-"}
   for _,e in ipairs(rows) do parts[#parts+1]=e.key end
   local signature=table.concat(parts,"|")
@@ -678,9 +697,9 @@ local function draw(self,main,rows,more,ax,ay,open)
       f.text=f:CreateFontString(nil,"OVERLAY"); f.text:SetAllPoints(); live.more=f end
     local dx,dy=rowOffset(#rows,scale); local _,rh=bodySize("Row"); local side=self.db.cardGrow=="above" and 1 or -1
     if #rows==0 then dx,dy=0,select(2,bodySize(lead()))/2*scale*side; rh=0 end
-    f:SetFrameStrata(self:GameplayStrata("buff")); local size=labelSize(scale); f:SetSize(size*6,size+6); setFont(f.text,size,mini() and "OUTLINE" or nil); f.text:SetText("+"..more..(open and "+" or "")); 
+    f:SetFrameStrata(self:GameplayStrata("buff")); local size=labelSize(scale); f:SetSize(size*6,size+6); local near=#rows>0 and "Row" or lead(); setFont(near,f.text,size,mini(near) and "OUTLINE" or nil); f.text:SetText("+"..more..(open and "+" or "")); 
     -- This label lies on the game world, not on a card, so the card's background does not matter to it.
-    local r,g,b=unpack(GOLD); if mini() then r,g,b=B:InterfaceAccent(); r,g,b=readable(r,g,b,4.5,0) end; f.text:SetTextColor(r,g,b)
+    local r,g,b=unpack(GOLD); if mini(near) then r,g,b=B:CardAccent(near); r,g,b=readable(r,g,b,4.5,0) end; f.text:SetTextColor(r,g,b)
     f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",ax+dx,ay+dy+side*(rh/2*scale+size/2+6)); fadeLabel(f,alpha,still)
   elseif live.more then fadeLabel(live.more,0,still) end
 end

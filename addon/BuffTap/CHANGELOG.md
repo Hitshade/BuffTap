@@ -1,3 +1,27 @@
+# BuffTap 1.37.1
+
+## Added
+
+- `cardRowFrame` (default `same`) gives small cards their own frame. It accepts every `cardFrame` value. `CardFrame(key,kind)` and `CardIsMinimal(kind)` resolve the frame per card size, and geometry, fonts, outline, text measurement, colors, style keys and timers in `Cards.lua` now look up the size they draw. Samples that force one frame (`cardFrameOverride`) still use it for both sizes.
+- `CardTint` supplies a background and accent from `B.CardTints` when small cards are Minimal and the large card is painted. The accent colors the border, a side bar and the count. `cardRowColor` (default empty, meaning match) replaces the background only. Text, count, bar and border pass the same contrast check as a chosen Minimal background, and the hover border goes further than the resting one.
+- The Cards page adds a **Style** choice under **Small cards**. **Height** and **Background** appear when either size is Minimal. `CardColorKey` decides whether the color picker edits `cardColor` or `cardRowColor`, and changing either style closes an open picker.
+
+## Changed
+
+- `cardScale` below 60% and `cardWidth` below 100% need both sizes to be Minimal, because the two sizes share these settings.
+- With one painted and one Minimal size, the normal text outline applies to the painted cards only. The thick outline applies to both. The default outline changes to none only when both sizes become Minimal, and none changes back when either becomes painted. Other style changes leave it alone.
+- The default entry under **Font** reads **Style default** while the cards on screen have different default fonts.
+- **Line up** and **Place** share a line, and **Painted backgrounds** moved to **Behavior**.
+- New art for three card styles, in the `Main`, `Row` and half-size textures: a hooded helm for Paladin instead of the lion, a horned totem with fire, storm and healing stones for Shaman, and a curved gold and crystal frame for BuffTap. Their measured icon openings and crest limits in `CardData.lua` were updated, and the Shaman match colors changed from orange to blue.
+
+## Compatibility
+
+- Two new shared profile keys, `cardRowFrame` and `cardRowColor`. No migration: existing setups keep one style for both sizes. The Cards introduction and `cardIntroSeen` are unchanged.
+
+## Verification
+
+Full release suite on the final source, one unbroken run in the mocked Lua 5.1 client: 5,630 PASS, 0 FAIL (`docs/reviews/1.37.1-full-suite.txt`). It includes the new `tests/test_card_rows_1371.py`. The separate small card style and the new art have no confirmed test in the live Forever client.
+
 # BuffTap 1.37.0
 
 ## Added
