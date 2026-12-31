@@ -115,6 +115,7 @@ end
 -- A second click can arrive before the game finishes reporting the first
 -- target switch. Keep the unexpired GUIDs without extending an older click.
 function B:QuietNearbyTargets(action)
+  self:RememberCleanseBeforeNearby()
   local now=GetTime()
   local cast=self.nearbyQuietCast
   local targets=cast and cast.targets or {}

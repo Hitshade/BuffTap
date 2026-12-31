@@ -1,4 +1,6 @@
-Embedded libraries are unchanged copies from the official LibDBIcon v12.0.3 release:
+LibCustomGlow-1.0: Copyright (c) 2022 Benjamin Staneck. MIT License (see LibCustomGlow-1.0/LICENSE).
+
+The following embedded libraries are unchanged copies from the official LibDBIcon v12.0.3 release:
 https://repos.wowace.com/wow/libdbicon-1-0/tags/v12.0.3/
 LibStub: public domain (see source header).
 CallbackHandler and LibDBIcon: Ace3-style BSD (see LICENSE-Ace3.txt).

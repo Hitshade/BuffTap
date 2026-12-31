@@ -110,3 +110,68 @@ aura('nameplate1',1243,'Power Word: Fortitude'); B:InvalidateAura()
 B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); refresh(); run(.7)
 assert(not live.main and not B:CardMagicRunning() and sounds==0)
 """)
+
+# The game can clear the current cleanse during the global cooldown even when
+# the secure macro restored our target immediately.
+replay_cleanse = """
+if need=='party1' then GetNumSubgroupMembers=function() return 1 end end
+local unit=need=='self' and 'player' or need
+debuff(unit,10012,'Other magic','Magic',60)
+local aura=debuffs[unit][1]
+if change~='legacy' and change~='chain' and change~='lateLegacy' then aura.auraInstanceID=301 end
+if change=='muted' then B.db.cleanseSoundEnabled=false end
+debuff('nameplate1',10011,'Test magic','Magic',60)
+refresh();run(.5);now=now+8
+local n=sounds
+assert(n==(change=='muted' and 0 or 1))
+B.db.cleanseSoundEnabled=true
+local r=B.nearbyFrame.rows[1]
+assert(r.action and r.action.id==527)
+r.scripts.PreClick(r,'LeftButton',true)
+assert(r.attrs.type1=='macro')
+r.scripts.PostClick(r,'LeftButton',true)
+selected=true; debuffs.target=debuffs.nameplate1; B:InvalidateAura()
+B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED');refresh()
+local start=now;local cd=C_Spell.GetSpellCooldown
+C_Spell.GetSpellCooldown=function(id) if id==527 and GetTime()<start+1.5 then return {startTime=start,duration=1.5,isEnabled=true,isActive=true,isOnGCD=true} end return cd(id) end
+local g=sent(527,UnitName('nameplate1')); landed(g,527)
+selected=false;debuffs.nameplate1={};debuffs.target={};B:InvalidateAura()
+B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED');refresh();run(.7)
+if change=='chain' then
+ for i=1,2 do now=now+1.3; B:QuietNearbyTargets({targetGUID="Player-Next"..i}) end
+elseif change=='late' or change=='lateLegacy' then now=now+3
+elseif change=='stacks' then aura.applications=3
+elseif change=='instance' then aura.auraInstanceID=302
+elseif change=='spell' then aura.spellId=10013
+elseif change=='expiry' then aura.expirationTime=aura.expirationTime+10
+elseif change=='recipient' then
+ local guid=UnitGUID; UnitGUID=function(u) if u==unit then return 'Player-New' end return guid(u) end
+end
+B:InvalidateAura(); now=now+1.1;refresh();run(.2)
+assert(B.action and B.action.target==unit and B.action.source=='cleanse')
+local repeatExpected=change~='same' and change~='legacy' and change~='late' and change~='chain'
+assert(sounds==n+(repeatExpected and 1 or 0),'unexpected replay count '..sounds)
+"""
+handoff_cleanse = """
+if separate then B.db.nearbyKeys={'F8'} end
+debuff('nameplate1',10011,'Test magic','Magic',60)
+if mode=='manual' then selected=true; debuffs.target=debuffs.nameplate1 end
+refresh(); run(.5)
+if mode~='manual' then
+ assert(sounds==0 and B.nearbyFrame.rows[1].action.id==527)
+ selected=true; debuffs.target=debuffs.nameplate1
+ if mode=='different' then debuffs.target={}; debuff('target',10013,'Other','Magic',60) end
+ B:InvalidateAura(); B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED');refresh();run(.2)
+end
+assert(B.action and B.action.scope=='target' and B.action.id==527)
+assert(sounds==(mode=='same' and 0 or 1),'target sounds '..sounds)
+"""
+for display in ('cards','icons'):
+ base=nearby_magic+("cards(); " if display=='cards' else "B.db.reminderStyle='icons'; ")
+ for unit in ('self','party1'):
+  for change in ('same','legacy','instance','spell','expiry','muted','recipient','late','stacks','lateLegacy','chain'):
+   if change=='recipient' and unit=='self': continue
+   test(f'Nearby cooldown cleanse {display} {unit} {change}',base+f"local need='{unit}';local change='{change}';"+replay_cleanse)
+ for mode in ('same','different','manual'):
+  for separate in ('true','false'):
+   test(f'Nearby cleanse to Target {display} {mode} separate {separate}',base+f"local mode='{mode}';local separate={separate};"+handoff_cleanse)

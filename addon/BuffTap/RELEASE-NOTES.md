@@ -1,3 +1,13 @@
+# BuffTap 1.37.4
+
+## Fewer repeat alerts
+
+If you hear a reminder for Fortitude and then cleanse a nearby player, Fortitude can come back on screen without a second chime. BuffTap also remembers a cleanse you already heard about while you work through several Nearby players.
+
+Changing targets could replay alerts for food, weapon buffs, tracking and resurrection. Warlocks could hear the same demon or Healthstone reminder every time they stopped moving. Those reminders can now return quietly in both Cards and Icons.
+
+No settings need changing. A new debuff or a buff you lose again can still trigger an alert. If the game doesn't give BuffTap enough information to recognize the same debuff, you may still hear another chime.
+
 # BuffTap 1.37.3
 
 ## Follow the next buff

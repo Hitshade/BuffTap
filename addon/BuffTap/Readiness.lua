@@ -574,7 +574,11 @@ function B:SoulstoneCandidate()
   if type(fn)~="function" then return nil,"Soulstone cooldown API unavailable" end
   local ok,start,duration,enabled=pcall(fn,itemID)
   if not ok or not A.Number(start) or not A.Number(duration) or not A.Public(enabled) or (enabled~=true and enabled~=1) then return nil,"Soulstone cooldown unreadable" end
-  if duration>0 and start+duration>GetTime() then self:ConsiderWake(start+duration-GetTime()+.05); return nil,"Soulstone on cooldown" end
+  if duration>0 and start+duration>GetTime() then
+    local prior=self.heardReminders and self.heardReminders.soulstone
+    if prior and prior.itemID==itemID then self:HoldReminderSound(prior) end
+    self:ConsiderWake(start+duration-GetTime()+.05); return nil,"Soulstone on cooldown"
+  end
   if self:ItemUsable(itemID)~=true then return nil,"Soulstone not usable" end
   local target
   if raid then
@@ -1081,7 +1085,10 @@ function B:ReadinessStillNeeded(previous)
   -- All supported recovery/creation spells are cast-time spells. Never arm them
   -- while moving or when movement/resource state cannot be checked.
   local speed=A.Call(GetUnitSpeed,"player")
-  if not A.Number(speed) or speed~=0 then return false,"moving or movement unreadable" end
+  if not A.Number(speed) or speed~=0 then
+    if A.Number(speed) then self:HoldReminderSound(previous) end
+    return false,"moving or movement unreadable"
+  end
   if shardSpells[current.id] then
     local shards=A.Call(C_Item and C_Item.GetItemCount,6265,false,false,false,false)
     if not A.Number(shards) or shards<1 then self.powerBlocked=true; return false,"Soul Shard unavailable" end

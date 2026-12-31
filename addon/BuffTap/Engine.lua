@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.37.3"
+B.version = "1.37.4"
 B.API = {}
 local A = B.API
 
@@ -1871,6 +1871,7 @@ function B:Validate(action)
   if A.Public(cd.isActive) and type(cd.isActive)=="boolean" then
     if cd.isActive and not self:OnlyGlobalCooldown(action,cd) then
       self.cooldownBlocked=true
+      self:HoldReminderSound(action)
       if timing then self:ConsiderWake(cd.startTime+cd.duration-GetTime()) end -- Refresh adds the safety margin once.
       return false,"cooldown / global cooldown",timing and cd or nil
     end
@@ -1878,6 +1879,7 @@ function B:Validate(action)
     self.cooldownBlocked=true; return false,"restricted cooldown"
   elseif cd.duration>0 and cd.startTime+cd.duration>GetTime() and not self:OnlyGlobalCooldown(action,cd) then
     self.cooldownBlocked=true
+    self:HoldReminderSound(action)
     self:ConsiderWake(cd.startTime+cd.duration-GetTime())
     return false,"cooldown / global cooldown",cd
   end

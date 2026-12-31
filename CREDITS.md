@@ -10,6 +10,10 @@
 
 Original contributions and integration changes are distributed under BuffTap's MPL 2.0 license.
 
+## Embedded glow library
+
+LibCustomGlow-1.0 is copyright (c) 2022 Benjamin Staneck, distributed under the MIT License included at Libs/LibCustomGlow-1.0/LICENSE.
+
 ## Embedded profile library
 
 AceDB-3.0 is Copyright (c) 2007, Ace3 Development Team. Its separate license is included at Libs/AceDB-3.0/LICENSE.txt in the addon. Source: https://github.com/WoWUIDev/Ace3 (pinned commit 40f4cc1356ae7fcc0cf71fc0a19dc7d50d6ae6c2).

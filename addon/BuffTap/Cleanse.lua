@@ -116,12 +116,13 @@ local function debuffs(unit)
   if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return {} end
   local out={}
   for i=1,40 do
-    local name,icon,count,kind,duration,expires,spellId
+    local name,icon,count,kind,duration,expires,spellId,instance
     if C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function" then
       local ok,data=pcall(C_UnitAuras.GetAuraDataByIndex,unit,i,"HARMFUL")
       if not ok or not A.Public(data) then out.incomplete=true; break end
       if data==nil then break end
       if type(data)~="table" then out.incomplete=true; break end
+      instance=A.Number(data.auraInstanceID) and data.auraInstanceID>0 and data.auraInstanceID or nil
       name,icon,count,kind,duration,expires,spellId=data.name,data.icon,data.applications,data.dispelName,data.duration,data.expirationTime,data.spellId
     elseif type(UnitDebuff)=="function" then
       local ok,n,ic,c,k,d,e,_,_,_,id=pcall(UnitDebuff,unit,i)
@@ -133,7 +134,7 @@ local function debuffs(unit)
     -- A public nil type is valid for an effect with no dispel category.
     if not A.Text(name) or not A.Public(kind) or not A.Public(spellId) then out.incomplete=true; break end
     out[#out+1]={name=name,icon=(A.Number(icon) or A.Text(icon)) and icon or nil,stacks=A.Number(count) and count or 0,type=A.Text(kind) and kind or nil,
-      duration=A.Number(duration) and duration or 0,expires=A.Number(expires) and expires or 0,spellId=A.Number(spellId) and spellId or nil}
+      instance=instance,duration=A.Number(duration) and duration or 0,expires=A.Number(expires) and expires or 0,spellId=A.Number(spellId) and spellId or nil}
   end
   return out
 end
@@ -297,7 +298,7 @@ function B:BuildCleanseAction(unit,debuff,id,abolish,nearby)
   local guid=A.Call(UnitGUID,unit)
   if not A.Text(guid) then return nil end
   local action={id=id,spellName=name,icon=icon or debuff.icon,target=unit,known=true,secureType="spell",valid=true,
-    source="cleanse",cleanse=true,dispelType=debuff.type,debuffName=debuff.name,debuffIcon=debuff.icon,debuffID=debuff.spellId,stacks=debuff.stacks,abolish=abolish,
+    source="cleanse",cleanse=true,dispelType=debuff.type,debuffName=debuff.name,debuffIcon=debuff.icon,debuffID=debuff.spellId,debuffInstance=debuff.instance,debuffExpires=debuff.expires,stacks=debuff.stacks,abolish=abolish,
     key="cleanse:"..debuff.type..":"..tostring(debuff.spellId or debuff.name)}
   action.name=L("Cleanse: %s",debuff.name)..(debuff.stacks>=2 and " ("..debuff.stacks..")" or "")
   action.targetName=A.Call(UnitName,unit) or unit
@@ -481,10 +482,101 @@ function B:Validate(action)
   if action and action.source=="cleanse" then return self:ValidateCleanse(action) end
   return baseValidate(self,action)
 end
+local function sameCleanse(a,b)
+  if not a or not b or not a.cleanse or not b.cleanse or not a.targetGUID
+    or a.targetGUID~=b.targetGUID or a.key~=b.key or a.stacks~=b.stacks
+    or a.debuffExpires~=b.debuffExpires then return false end
+  if (a.debuffExpires or 0)>0 and a.debuffExpires<=GetTime() then return false end
+  if a.debuffInstance or b.debuffInstance then return a.debuffInstance==b.debuffInstance end
+  -- Legacy clients have no instance ID. Don't infer identity from a spell alone.
+  return (a.debuffExpires or 0)>GetTime()
+end
+
+-- Only remember an already announced self/group need across a Nearby press.
+-- The normal cooldown and eligibility checks still run, including for the same spell.
+function B:RememberCleanseBeforeNearby()
+  local current=self.action
+  local prior=self.nearbyCleanseResume
+  if current and current.cleanse and (current.scope=="self" or current.scope=="group") then
+    self.nearbyCleanseResume=nil
+    if not current.debuffInstance and sameCleanse(current,self.lastSoundedCleanse) then
+      self.nearbyCleanseResume={action=current,untilTime=GetTime()+3}
+    end
+  elseif prior and prior.untilTime>GetTime() then
+    -- Another press during the cooldown while the legacy reminder is hidden.
+    prior.untilTime=GetTime()+3
+  end
+end
+
+-- Target may take over a visible Nearby row before the user clicks. Remember
+-- that exact offer before the target change clears the action and rebuilds rows.
+function B:RememberNearbyCleanseTarget()
+  self.nearbyCleanseTarget=nil
+  local d=self.db
+  if not d or not d.cleanseEnabled or not d.cleanseTarget or not d.cleanseNearby or not d.nearbyEnabled then return end
+  local guid=A.Call(UnitGUID,"target")
+  if not A.Text(guid) then return end
+  local function matches(a)
+    return a and a.nearby and a.cleanse and a.targetGUID==guid and A.Call(UnitGUID,a.target)==guid
+  end
+  local action=self.action
+  if not matches(action) then
+    action=nil
+    local f=self.nearbyFrame
+    if f and f.rows and f:IsShown() then
+      for _,row in ipairs(f.rows) do
+        if row:IsShown() and matches(row.action) then action=row.action; break end
+      end
+    end
+  end
+  if action then self.nearbyCleanseTarget={action=action,untilTime=GetTime()+3} end
+end
+
+local function returningCleanse(self,a)
+  local target=a.scope=="target"
+  local field=target and "nearbyCleanseTarget" or "nearbyCleanseResume"
+  local pending=self[field]
+  if not pending then return false end
+  if GetTime()>=pending.untilTime or not sameCleanse(a,pending.action)
+    or (not target and a.scope~=pending.action.scope) then
+    self[field]=nil
+    return false
+  end
+  return true
+end
+
+-- Keep the last state of each recent instance, so alternating cleanses do
+-- not replay one another. A changed stack count or duration replaces that state.
+local function knownCleanse(self,a,remember)
+  if not a.debuffInstance then return false end
+  local recent=self.heardCleanses
+  if not recent then recent={}; self.heardCleanses=recent end
+  for i,old in ipairs(recent) do
+    if old.targetGUID==a.targetGUID and old.debuffInstance==a.debuffInstance then
+      if sameCleanse(a,old) then return true end
+      table.remove(recent,i)
+      break
+    end
+  end
+  if remember then
+    if #recent>=40 then table.remove(recent,1) end
+    recent[#recent+1]=a
+  end
+  return false
+end
+
 -- A cleanse plays its own sound.
 local basePlay=B.PlayAlert
 function B:PlayAlert(kind,preview,previewSound,alertAction)
   if kind=="reminder" and not preview and not alertAction and self.action and self.action.source=="cleanse" then kind="cleanse" end
+  local a=alertAction or self.action
+  if not preview and kind=="cleanse" and a and a.cleanse then
+    if a.nearby or knownCleanse(self,a,false) then return false end
+    if returningCleanse(self,a) then knownCleanse(self,a,true); return false end
+    local played=basePlay(self,kind,preview,previewSound,alertAction)
+    if played then self.lastSoundedCleanse=a; knownCleanse(self,a,true) end
+    return played
+  end
   return basePlay(self,kind,preview,previewSound,alertAction)
 end
 -- Border in the debuff type's colour around a cleanse reminder.

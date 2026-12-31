@@ -716,6 +716,7 @@ function B:ValidateConsumable(action,forceAura,forceInventory)
   if enabled==false then return false,"item cooldown disabled" end
   if duration>(action.projected and self.ProjectedCooldownFloor or 0) and startTime+duration>GetTime() then
     self.cooldownBlocked=true
+    self:HoldReminderSound(action)
     self:ConsiderWake(startTime+duration-GetTime()+0.03)
     return false,"item cooldown"
   end

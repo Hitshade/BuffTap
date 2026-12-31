@@ -202,6 +202,9 @@ import test_thorns_requests
 import test_review_fixes_13213
 import test_stealth_poisons_13215
 
+import test_sound_return_1374
 _review=__import__("test_bufftap")
 print("RELEASE_FINAL",len(_review.tests),"PASS",len(_review.failures),"FAIL")
 if _review.failures: raise SystemExit(1)
+from pathlib import Path
+Path(__file__).with_name('last-run.txt').write_text('\n'.join('PASS '+x for x in _review.tests)+'\n\n'+str(len(_review.tests))+' scenarios passed under Lua 5.1. Mocked APIs; no in-client cast or visual verification.\n',encoding='utf8')

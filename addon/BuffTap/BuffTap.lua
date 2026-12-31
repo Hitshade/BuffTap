@@ -570,6 +570,59 @@ function B:ShowManaWait()
   self:ApplyReminderVisibility(); self:UpdatePulse(); b:Show()
 end
 
+-- Sound history never owns the protected button. Keep an announcement only while
+-- the same need is on screen or the current selection pass found it interrupted.
+local function sameReminder(a,b)
+  return a and b and a.key==b.key and a.source==b.source and a.id==b.id
+    and a.itemID==b.itemID and a.slot==b.slot and a.target==b.target
+    and a.targetGUID==b.targetGUID and a.petGUID==b.petGUID
+end
+
+function B:PlayMainReminder()
+  local a=self.action
+  if not a or a.cleanse or not a.key then return self:PlayAlert("reminder") end
+  local heard=self.heardReminders
+  if heard and sameReminder(heard[a.key],a) then return false end
+  if not self:PlayAlert("reminder") then return false end
+  self.heardReminders=heard or {}
+  self.heardReminders[a.key]=a
+  return true
+end
+
+function B:HoldReminderSound(action)
+  local heard=self.heardReminders
+  if self.selectingSounds and heard and sameReminder(heard[action.key],action) then
+    self.heldSounds=self.heldSounds or {}
+    self.heldSounds[action.key]=true
+  end
+end
+
+local function stillMissing(self,old)
+  local def=self:FindBuff(old.key)
+  local auras=def and self:GetAuras(old.target)
+  return auras and self:Missing(def,old,auras)
+end
+
+local function finishSoundPass(self,action)
+  local held=self.heldSounds
+  self.selectingSounds=nil
+  if not self.heardReminders then return end
+  for key,old in pairs(self.heardReminders) do
+    local keep=sameReminder(old,action) or (held and held[key])
+    -- Nearby can win before personal spells are even scanned. Drop the memory
+    -- as soon as coverage is observed, even if the Nearby row stays up.
+    if not keep and action and action.nearby and not old.quickTarget and old.target~="target"
+      and (not old.source or old.source=="spell") and A.Text(old.targetGUID)
+      and old.targetGUID==A.Call(UnitGUID,old.target) then
+      -- Audio bookkeeping must never interrupt secure button preparation.
+      local ok,missing=pcall(stillMissing,self,old)
+      keep=ok and missing
+    end
+    if not keep then self.heardReminders[key]=nil end
+  end
+  if held then for key in pairs(held) do held[key]=nil end end
+end
+
 function B:Commit(action,reason)
   if A.Combat() then self.dirty=true; return end
   self.cardWaiting=nil
@@ -656,7 +709,7 @@ function B:Commit(action,reason)
     if self.UpdatePetFeedClick then self:UpdatePetFeedClick(action) end
     self:UpdateOverlay(); self:UpdatePulse()
     if self:ActionAlertEnabled(action) and self:BuffAlertAllowed(action) and action.source~="smartshift" and not action.nearby and not action.outOfRange and (not self.ReminderSoundAllowed or self:ReminderSoundAllowed(action)) and (not previous or previous.key~=action.key) and GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) then
-      if self:PlayAlert("reminder") then self.lastSound=GetTime() end
+      if self:PlayMainReminder() then self.lastSound=GetTime() end
     end
     return
   end
@@ -721,7 +774,7 @@ function B:Commit(action,reason)
     and GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) then
     if self:CardsOn() and (not action.source or action.source=="spell") then
       self:QueueCardAlert(action)
-    elseif self:PlayAlert("reminder") then self.lastSound=GetTime() end
+    elseif self:PlayMainReminder() then self.lastSound=GetTime() end
   end
 end
 
@@ -925,7 +978,9 @@ local function runCoreRefresh(self,captureDiagnostics)
   if self.captureDiagnostics then self.diagnostics={} end
   -- Only a main selection can supply display-only cooldown candidates.
   self.cardScan=self.BeginCardScan and self:BeginCardScan() or nil
+  self.selectingSounds=true
   local ok,action,reason=pcall(self.Select,self)
+  finishSoundPass(self,ok and action or nil)
   local waiting=self.cardScan
   self.cardScan=nil
   self.captureDiagnostics=false
@@ -1344,6 +1399,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   if event=="PLAYER_TARGET_CHANGED" then
     B:InvalidateAura("target")
     if not B:WatchesMaintenanceTarget() then return end
+    if not A.Combat() then B:RememberNearbyCleanseTarget() end
     -- Clear the old target's secure action first. Then do an immediate scan for
     -- responsiveness and two tiny one-shot settling retries for beta/server lag.
     if not A.Combat() then

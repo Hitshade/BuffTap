@@ -550,7 +550,7 @@ local function visibleAlert()
   if B.db.cardOpacity>0 and B:ActionAlertEnabled(a) and B:BuffQueueSoundAllowed(a)
     and B:BuffAlertAllowed(a) and (not B.ReminderSoundAllowed or B:ReminderSoundAllowed(a))
     and GetTime()-(B.lastSound or -100)>=(B.db.soundInterval or 5)
-    and B:PlayAlert("reminder") then B.lastSound=GetTime() end
+    and B:PlayMainReminder() then B.lastSound=GetTime() end
 end
 local function layer(c) local s=B:GameplayStrata("buff"); if c.layer~=s then c.layer=s; c:SetFrameStrata(s) end end
 -- Every card in use is known here, also halfway through drawing, so none can be lost on screen.

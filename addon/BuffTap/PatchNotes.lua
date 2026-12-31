@@ -2,6 +2,9 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.37.4",title="Fewer repeat alerts",items={
+  "Cleansing several nearby players in a row could make the same buff or cleanse reminder chime again. BuffTap now remembers which alerts you already heard.",
+  "Changing targets, waiting out a cooldown or stopping to summon a demon or create a Healthstone should be quieter, too."}},
  {version="1.37.3",title="A smoother buff queue",items={
   "After a cast like Shadowform, the next buffs stay in view with dimmed icons while the game checks a short cooldown.",
   "With full animations on, the next card slides into place as you cast. The effect speeds up when the cooldown is nearly over. Your key never waits for the animation.",
@@ -66,9 +69,7 @@ B.PatchNotes={
   "Group check updates coverage more reliably, and group spell reminders account for the ranks they can refresh.",
   "Cleanse and resurrection reminders return after cooldowns. Supplies can still warn you while you rest in cities and inns.",
   "Fixed several class reminders, settings layouts and search results, and reduced repeated aura checks."}},
- {version="1.34.14",title="Group reminders respect stronger buffs",items={
-  "BuffTap waits for a known stronger buff on a party or raid member to wear off before offering a weaker rank.",
-  "If the game rejects the cast and BuffTap cannot identify the stronger buff, it checks again after a short delay. Thanks, Lufia_TM, for reporting this!"}}
+
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

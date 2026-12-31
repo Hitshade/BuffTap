@@ -1,3 +1,15 @@
+# BuffTap 1.37.4
+
+## Fixed
+
+- A temporary gap in the displayed action could replay its alert. BuffTap and Cards now remember successful playback separately from secure button preparation. Selection preserves the same need through target changes, Nearby priority, spell and item cooldowns, and movement blocks for class helpers. An observed return to buff coverage clears that history.
+- Cleanse tracks up to 40 recent aura instances by recipient, effect, stack count and expiry. A matching Nearby offer can transfer quietly to Target. Without instance IDs, consecutive Nearby presses extend a three-second window only for an already announced reminder with a matching future expiration. Uncertain matches keep normal alert behavior.
+- Moved the shared test log write to the successful release runner and added the embedded LibCustomGlow attribution.
+
+## Compatibility and verification
+
+No settings migration. Cast eligibility, bindings and cooldowns are unchanged. All 1,649 focused Lua 5.1 mock checks passed, including 22 scenarios in test_sound_return_1374.py. The full Lua 5.1 release suite passed all 5,931 checks with mocked game APIs. Live behavior unverified.
+
 # BuffTap 1.37.3
 
 ## Fixed

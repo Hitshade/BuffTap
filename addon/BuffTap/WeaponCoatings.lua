@@ -465,7 +465,10 @@ function B:WeaponActionFor(hand)
         local ok,start,duration,enabled=pcall(fn,source.itemID)
         if not ok or not A.Number(start) or not A.Number(duration) or not A.Public(enabled) or (enabled~=true and enabled~=1) then
           action.manual=true; why="Weapon consumable cooldown unavailable."
-        elseif duration>(upcoming and self.ProjectedCooldownFloor or 0) and start+duration>GetTime() then self.cooldownBlocked=true; self:ConsiderWake(start+duration-GetTime()+0.03); return nil,"poison cooldown" end
+        elseif duration>(upcoming and self.ProjectedCooldownFloor or 0) and start+duration>GetTime() then
+          self.cooldownBlocked=true; self:HoldReminderSound(action)
+          self:ConsiderWake(start+duration-GetTime()+0.03); return nil,"poison cooldown"
+        end
       end
     end
   else action.manual=true end
