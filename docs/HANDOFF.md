@@ -1,19 +1,24 @@
 ## Active Baton
-- **Active owner:** Claude, publishing 1.37.0 with the owner's approval
-- **Next owner:** none until publication is recorded
-- **Base / Target:** stable 1.36.1 release commit `17809c1af99502085f944ce3867e697bbdbc90a9`, tag `v1.36.1`. GitHub release is live. CurseForge file `10748189` was last observed **Under Review** with automatic publication enabled.
-- **Current goal:** publish 1.37.0: commit, tag, GitHub release, CurseForge upload. Leave the unrelated CLAUDE.md edit out.
-- **Latest artifact:** `_releases/BuffTap-1.37.0.zip` (unpublished), SHA-256 `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`. Latest published stable: `_releases/BuffTap-1.36.1.zip`.
+- **Active owner:** none; 1.37.0 is published on GitHub and submitted to CurseForge
+- **Next owner:** any agent, on the owner's next request
+- **Base / Target:** stable 1.37.0, release commit `294b282bfddaf5dc87ae71037441170fa85b8169`, tag `v1.37.0`
+- **Current goal:** confirm CurseForge approval of file `10758837`. Open offers: a Cards section with screenshots for the CurseForge description (owner approves the text), and a reply to drewwww7460's newest CurseForge comment, not read yet.
+- **Latest artifact:** published stable `_releases/BuffTap-1.37.0.zip`, SHA-256 `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
 - **CurseForge description:** the live and repository copies match after normalizing Markdown whitespace and bullet markers.
 
-## 1.37.0 publication (ChatGPT/Codex, 2026-12-30)
+## 1.37.0 publication (started by ChatGPT/Codex, completed by Claude, 2026-12-30)
 
 - Owner explicitly approved publication. Reused the unbroken mocked Lua 5.1 full suite: 5,617 PASS / 0 FAIL, `docs/reviews/1.37.0-full-suite.txt`. Preflight independently passed 79 compiled Lua files, 2,330 locale keys, zero errors, 10 in-game patch notes. Verified all 258 ZIP files against the build manifest and current checkout, SHA-256 and CRC; 16,289,553 bytes, `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`. No rebuild or reinstall. No final-build live test independently performed.
 - GitHub issues rechecked: zero open; #17 (rowdy82), #15/#16 (mexyn), previously shipped and answered; relevant comments reread. No new issue in scope. Three release notes checked for 1.37.0 and final-suite evidence.
 - Publication blocked at `git add`: `.git/index.lock` permission denied by read-only `.git` sandbox. No index changes, commit, push, tag, GitHub release or CurseForge submission made. Do not publish ZIP before its matching source commit/tag. Leave unrelated `CLAUDE.md` out. Owner approval already recorded; resume after access restored.
+- **Claude continued:** committed as `294b282` with the public no-reply identity, `CLAUDE.md` left out, all 258 ZIP files matched against the commit, `main` and annotated tag `v1.37.0` pushed and read back.
+- **GitHub:** [release 504887814](https://github.com/Hitshade/BuffTap/releases/tag/v1.37.0), asset `975832355`, 16,289,553 bytes. GitHub's own SHA-256 digest for the asset matches the package. Not downloaded separately. Receipt `_releases/receipts/BuffTap-1.37.0-github.json`.
+- **CurseForge:** [file 10758837](https://www.curseforge.com/wow/addons/bufftap/files/10758837), Release, Forever 1.60.1, automatic publication, Embedded LibDBIcon-1.0. Saved changelog read back. Last observed status **Processing**. File 1.36.1 (`10748189`) is now **Approved**. Receipt `_releases/receipts/BuffTap-1.37.0-curseforge.json`.
+- The owner attached both ZIPs because the browser tool stops at 10 MB. Expect the same for later releases.
+- No description change, user reply or issue change was made.
 
 ## 1.37.0 stable candidate (Claude, 2026-12-30)
 
