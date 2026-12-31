@@ -4,6 +4,8 @@
 
 BuffTap detects missing or expiring buffs, follows your priorities, and prepares the next spell or item. **Scroll to buff, then keep adventuring.** Prefer a different control? Use a keyboard, mouse, or controller binding, the clickable reminder, or an action-bar macro. In **Customization → Binding & sound**, create a main macro and, if you want a separate Nearby slot, a Nearby macro.
 
+![BuffTap advances from Power Word: Fortitude through Divine Spirit, Touch of Weakness and Inner Fire as each buff is cast.](docs/bufftap-demo.gif)
+
 A short first-run setup gets you going with plain switches and starting defaults chosen for your class, and nothing changes until you finish it. Configure your class abilities before learning them, ready for later. BuffTap detects what needs doing and prepares the action; every cast or item use requires your input. The normal binding handles maintenance outside combat; optional prepared mouse clicks handle combat cleansing.
 
 ## 🛡️ Buff yourself, your party, or your raid
