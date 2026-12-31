@@ -572,6 +572,7 @@ end
 
 function B:Commit(action,reason)
   if A.Combat() then self.dirty=true; return end
+  self.cardWaiting=nil
   self.manaWaitVisible=nil; self.manaWaitTitle=nil
   local b=self.button
   if not b then return end
@@ -718,7 +719,9 @@ function B:Commit(action,reason)
   if action.source=="place" then self:PlaceQueueSound(); return end -- one sound per run, also when it has to wait
   if self:ActionAlertEnabled(action) and self:BuffAlertAllowed(action) and action.source~="smartshift" and not action.nearby and self:BuffQueueSoundAllowed(action) and (not self.ReminderSoundAllowed or self:ReminderSoundAllowed(action)) and (not previous or previous.key~=action.key or previous.target~=action.target)
     and GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) then
-    if self:PlayAlert("reminder") then self.lastSound=GetTime() end
+    if self:CardsOn() and (not action.source or action.source=="spell") then
+      self:QueueCardAlert(action)
+    elseif self:PlayAlert("reminder") then self.lastSound=GetTime() end
   end
 end
 
@@ -920,7 +923,11 @@ local function runCoreRefresh(self,captureDiagnostics)
   end
   self.captureDiagnostics=captureDiagnostics==true
   if self.captureDiagnostics then self.diagnostics={} end
+  -- Only a main selection can supply display-only cooldown candidates.
+  self.cardScan=self.BeginCardScan and self:BeginCardScan() or nil
   local ok,action,reason=pcall(self.Select,self)
+  local waiting=self.cardScan
+  self.cardScan=nil
   self.captureDiagnostics=false
   if not ok then
     self.lastError=publicError(action)
@@ -931,7 +938,10 @@ local function runCoreRefresh(self,captureDiagnostics)
     action=nil; reason="waiting for active spec"; self.dataPending=true
   end
   local commitOK,commitErr=pcall(self.Commit,self,action,reason)
-  if ok and commitOK and not action then self:ShowManaWait() end
+  if ok and commitOK and not action then
+    self:ShowManaWait()
+    if type(waiting)=="table" and waiting[1] and self.reason=="waiting for cooldown" then self.cardWaiting=waiting end
+  end
   if not commitOK then
     self.lastError="commit: "..publicError(commitErr)
     self.reason="secure update error (see diagnostics)"

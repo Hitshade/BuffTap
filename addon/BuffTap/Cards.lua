@@ -509,6 +509,49 @@ end
 -- One driver moves everything and removes itself when the last card has settled.
 local driver=CreateFrame("Frame"); B.cardDriver=driver; local moves={}
 local live={rows={}}; local pool={Main={},Row={}}
+-- Keep only the current scan's eligible spells while the client settles a
+-- short cooldown. Nothing in this list is ever passed to Commit or a button.
+function B:BeginCardScan()
+  local e=live.lead and live.lead.entry
+  if e and self:CardsOn() and (e.waiting or e.button==self.button and e.cast and self.action
+    and (self.action.source==nil or self.action.source=="spell"))
+    and not self.nearbyQuietAction and not self.editModeActive then return true end
+end
+function B:NoteWaitingCard(action,cd,def)
+  if action.nearby or action.nearbyGroup or action.manual or action.secureType~="spell"
+    or action.source and action.source~="spell" or cd.duration<=0 or cd.duration>self.ProjectedCooldownFloor then return end
+  local now=GetTime()
+  local untilTime=cd.startTime+cd.duration
+  if untilTime<=now or cd.startTime>now then return end
+  if self.cardScan==true then self.cardScan={} end
+  local list=self.cardScan
+  local family=self:RootKey(def)
+  if list[family] then return end
+  list[family]=true
+  list[#list+1]={key=identity(action),scene=self:CardScene(action),icon=action.icon,title=action.name or "",
+    detail=action.targetName or "",who=action.target~="player" and action.targetName or nil,
+    waiting=true,dim=true,untilTime=untilTime}
+end
+
+-- A sound belongs to the spell the player can actually see. No timer or
+-- secure action depends on the animation. Drop superseded alerts.
+function B:QueueCardAlert(action)
+  live.alert=identity(action)
+end
+local function visibleAlert()
+  local key=live.alert
+  if not key then return end
+  local a,c=B.action,live.lead
+  if not a or a.nearby or B.nearbyQuietAction or A.Combat() or not B:CardsOn() or identity(a)~=key
+    or not B.button:IsShown() then live.alert=nil; return end
+  if not c or c.key~=key or not c.entry or c.entry.button~=B.button or not c:IsShown() or live.covered
+    or c.a<B.db.cardOpacity*.6 then return end
+  live.alert=nil
+  if B.db.cardOpacity>0 and B:ActionAlertEnabled(a) and B:BuffQueueSoundAllowed(a)
+    and B:BuffAlertAllowed(a) and (not B.ReminderSoundAllowed or B:ReminderSoundAllowed(a))
+    and GetTime()-(B.lastSound or -100)>=(B.db.soundInterval or 5)
+    and B:PlayAlert("reminder") then B.lastSound=GetTime() end
+end
 local function layer(c) local s=B:GameplayStrata("buff"); if c.layer~=s then c.layer=s; c:SetFrameStrata(s) end end
 -- Every card in use is known here, also halfway through drawing, so none can be lost on screen.
 local owned={}
@@ -572,14 +615,27 @@ local function faded(m,t) return m.fa+(m.a-m.fa)*math.min(1,math.max(0,(t-m.from
 -- Arrivals settle with a tiny overshoot, like something with weight.
 local function land(t) t=math.min(1,math.max(0,t))-1; return 1+1.8*t^3+.8*t^2 end
 local function ease(t) t=math.min(1,math.max(0,t)); return 1-(1-t)^3 end
+-- Bring the outgoing row's icon to the large icon. Fade its lettering
+-- before enlarging the artwork, keeping the new text at its native size.
+local function iconOffset(kind)
+  local k=KIND[kind]; local o=B:CardFrame(nil,kind)[kind=="Main" and 2 or 4]
+  return (o[1]+o[3]-k.w-extraOf(kind))*.5*k.unit,(o[3]-o[1])*k.unit
+end
 local function step(_,dt)
   for i=#moves,1,-1 do
     local m=moves[i]; m.t=m.t+(A.Number(dt) and dt or 0); local t=m.t-m.delay; local c=m.card
     if m.flash and m.t<=m.delay+m.time then flash(c,.6*(m.t<.06 and m.t/.06 or math.max(0,1-(m.t-.06)/.14))) end
     if m.words and t>0 then words(c,math.max(0,1-t/m.time/.22)) end
     if t>=m.time then table.remove(moves,i); settle(m)
+    elseif m.promote and t>=0 then
+      local p=t/m.time; local e=p*p*(3-2*p)
+      local growth=math.max(0,(p-.22)/.78)
+      local s=m.s*(1+m.growth*growth)
+      local icon=m.fx+m.offset*m.s
+      place(c,icon+(m.x-icon)*e-m.offset*s,m.fy+(m.y-m.fy)*e,s,faded(m,p))
     elseif t>=0 then local e=(m.gone and not m.words and ease or land)(t/m.time); place(c,m.fx+(m.x-m.fx)*e,m.fy+(m.y-m.fy)*e,m.s,faded(m,t/m.time)) end
   end
+  if live.alert then visibleAlert() end
   if #moves==0 then driver:SetScript("OnUpdate",nil); live.busy=nil; if not B:CardMagicRunning() then live.magic=nil end; clickable() end
 end
 local function move(c,x,y,s,a,time,delay,gone,glow,from,to)
@@ -593,6 +649,7 @@ function B:CardMotion()
 end
 local casts,nearby={},{}
 function B:HideCards()
+  live.alert=nil; self.cardWaiting=nil
   finish(); self:StopCardMagic(); for id in pairs(casts) do casts[id]=nil end; live.magic=nil; live.covered=nil; live.ghost=nil; live.left=nil; live.heard=nil; live.click=nil; live.prior=nil; live.busy=nil; live.calm=nil; live.lead=nil
   if live.main then give(live.main); live.main=nil end
   for i=#live.rows,1,-1 do give(live.rows[i]); live.rows[i]=nil end
@@ -601,6 +658,7 @@ function B:HideCards()
 end
 -- After a failed draw nothing on screen can be trusted: every card is hidden and drawn anew next time.
 local function purge(self)
+  live.alert=nil; self.cardWaiting=nil
   for i=#moves,1,-1 do moves[i]=nil end; driver:SetScript("OnUpdate",nil); pcall(self.StopCardMagic,self); live.magic=nil
   local list={}; for c in pairs(owned) do list[#list+1]=c end
   live.main=nil; live.lead=nil; live.signature=nil; for i=#live.rows,1,-1 do live.rows[i]=nil end
@@ -618,6 +676,7 @@ local function pieces(c)
 end
 -- What is left of the global cooldown. Nil when the game does not say.
 local function cooldownLeft(main)
+  if main and main.waiting then return main.untilTime-GetTime() end
   local t=main and main.timer; if t and not t.drain then return t.start+t.duration-GetTime() end
   local cd=A.Call(C_Spell and C_Spell.GetSpellCooldown,61304)
   if type(cd)~="table" or not A.Number(cd.startTime) or not A.Number(cd.duration) then return end
@@ -635,19 +694,31 @@ local function dissolve(self,c,main,x,y,scale,alpha)
   local accent; if c.mini then accent={self:CardAccent("Main")} end
   hideTimer(c); if c.gleam then c.gleam:Hide() end; c.moving=true; c:SetFrameLevel(40)
   local function done() pcall(c.SetFrameLevel,c,20); give(c) end
-  local ok=self:PlayCardMagic({card=c,textures=pieces(c),x=x,y=y,scale=scale,alpha=alpha,strata=self:GameplayStrata("buff"),width=w,height=h,pad=pad,iconX=icon,style=f[1],accent=accent,time=self:CardMagicTime(cooldownLeft(main)),
+  -- Late confirmations can arrive with less than one normal dissolve left.
+  -- Speed the artwork up, never move the binding or the spell's ready time.
+  local left=cooldownLeft(main)
+  local duration=self:CardMagicTime(left)
+  local rate=1
+  if left and left>0 and left<duration+.12 then
+    rate=duration/math.max(.001,left-math.min(.12,math.max(.03,left*.4)))
+  end
+  local ok=self:PlayCardMagic({card=c,textures=pieces(c),x=x,y=y,scale=scale,alpha=alpha,strata=self:GameplayStrata("buff"),width=w,height=h,pad=pad,iconX=icon,style=f[1],accent=accent,time=duration,rate=rate,
     words=function(a) words(c,a) end,light=function(a) flash(c,a) end,done=done,
     reveal=function(part)
       live.part=part; local n=live.magic; if n and n==live.main then n:SetAlpha(n.a*part) end
-      if part>=1 and live.covered then live.covered=nil; clickable() end
+      if part>=1 and live.covered then live.covered=nil; clickable(); visibleAlert() end
     end,
     -- Small cards that are still on their way must not switch the large one off again for a moment.
     ended=function()
       -- The next card has to be visible before it can be clicked, even when the animation failed.
       local n=live.magic; if n and n==live.main and not n.moving and not pcall(n.SetAlpha,n,n.a) then placed={}; live.signature=nil; B:StaleCards() end
+      -- An interrupted reveal must also retire the lifting row.
+      for i=#moves,1,-1 do
+        if moves[i].promote then settle(table.remove(moves,i)) end
+      end
       if #moves==0 then live.magic=nil end; live.covered=nil; live.ghost=nil; clickable() end})
   -- Until the old words are gone and the next card is readable, the mouse waits. The key binding never does.
-  if ok then live.covered=true; live.ghost=c.key else c:SetFrameLevel(20); c.moving=nil; words(c,1); flash(c,0); c:SetAlpha(c.a) end
+  if ok then live.covered=true; live.ghost=c.key; live.liftTime=.18/rate else c:SetFrameLevel(20); c.moving=nil; words(c,1); flash(c,0); c:SetAlpha(c.a) end
   return ok
 end
 
@@ -819,7 +890,7 @@ local function draw(self,main,rows,more,ax,ay,open)
   live.signature=signature
   local still=motion=="off" or restless; local slide=motion=="full" and not still
   -- One story: the used card fades first, then everything below moves up together at one speed.
-  -- Nothing changes size, because growing text jumps from one whole font size to the next.
+  -- Keep lettering at its native size throughout the handoff.
   local LIFT,OUT,NEXT=.32,.12,.015
   local old={}; for _,c in ipairs(live.rows) do old[c.key]=c end
   local oldMain=live.main; local risen=main and old[main.key]; local magic=false
@@ -846,7 +917,7 @@ local function draw(self,main,rows,more,ax,ay,open)
     else
       c=take("Main"); live.main=c; c.key=main.key; c.castAt=nil; c.since=GetTime(); dress(c,main,scale); local wait=begin
       if magic then place(c,ax,ay,scale,alpha); c:SetAlpha(alpha*(live.part or 0)); live.magic=c
-      elseif still then place(c,ax,ay,scale,alpha)
+      elseif still or (not oldMain and live.alert==main.key) then place(c,ax,ay,scale,alpha)
       elseif slide and risen then place(c,ax,risen.y,scale,0); move(c,ax,ay,scale,alpha,LIFT,wait,nil,nil,.22,.65); moves[#moves].gleam=true
       else place(c,ax,ay-(slide and 10*scale or 0),scale,0); move(c,ax,ay,scale,alpha,.22,wait) end
     end
@@ -855,7 +926,15 @@ local function draw(self,main,rows,more,ax,ay,open)
   -- Small cards. A row that becomes the large card rides up with it and hands over on the way.
   if risen then
     old[main.key]=nil
-    if still or not slide or magic then give(risen) else
+    if still or not slide then give(risen)
+    elseif magic then
+      -- Finish within the existing reveal window. The next spell is
+      -- already armed and its real card stays in the final click position.
+      local x,w=iconOffset("Main"); local rx,rw=iconOffset("Row")
+      move(risen,ax+x*scale,ay,scale,0,live.liftTime or .18,0,true,nil,.27,1)
+      local m=moves[#moves]; m.words=true; m.promote=true; m.offset=rx
+      m.growth=math.min(.45,math.max(0,w/rw-1))
+    else
       -- Its words go first, so the same name is never readable twice; its panel stays until the large one covers it.
       move(risen,risen.x,ay,scale,0,LIFT,begin,true,nil,.35,.7); moves[#moves].words=true
     end
@@ -869,7 +948,7 @@ local function draw(self,main,rows,more,ax,ay,open)
     dress(c,e,scale,size)
     if c.fresh then
       c.fresh=nil
-      if still then place(c,x,y,scale,alpha) else place(c,x,y-(slide and 8*scale or 0),scale,0); move(c,x,y,scale,alpha,.2,begin+(begin>0 and .1 or 0)+i*NEXT) end
+      if still or (not main and i==1 and live.alert==e.key) then place(c,x,y,scale,alpha) else place(c,x,y-(slide and 8*scale or 0),scale,0); move(c,x,y,scale,alpha,.2,begin+(begin>0 and .1 or 0)+i*NEXT) end
     elseif slide and (math.abs(c.x-x)>.5 or math.abs(c.y-y)>.5) then move(c,x,y,scale,alpha,LIFT,begin+(risen and i*NEXT or 0))
     else place(c,x,y,scale,alpha) end
     c:Show()
@@ -954,6 +1033,15 @@ local function sync(self)
   if self.editModeActive then self:HideCards(); sources(self,silence); eachButton(self,function(b) b:EnableMouse(false) end); return end
   live.expiry=nil; sources(self,silence)
   local main=mainEntry(self); local all=rowEntries(self,main); local rows,more,names={},all.more or 0,{}
+  local waiting=self.cardWaiting
+  if not main and not self.action and waiting and self.reason=="waiting for cooldown"
+    and self.db.enabled and not self.nearbyQuietAction and not (self.SpecUnresolved and self:SpecUnresolved())
+    and waiting[1].untilTime>GetTime() then
+    main=waiting[1]
+    for i=2,#waiting do
+      if waiting[i].untilTime>GetTime() then all[#all+1]=waiting[i] end
+    end
+  end
   local first,skip=main,main and main.key
   local limit=fitting(self.db.cardRows); local scale=fitScale()
   -- Cards you can click get a place first. Cards that only show what comes later use what is left.
@@ -975,7 +1063,7 @@ local function sync(self)
   -- More kinds of buff are missing than the queue looks up.
   if all.beyond then more=more+1 end
   local ax,ay=anchor(#rows,more>0); local mw,mh=bodySize("Main"); local rw,rh=bodySize("Row")
-  if main then placed[main.button]={ax,ay,mw*scale,mh*scale,shows=doing(main.button)} end
+  if main and main.button then placed[main.button]={ax,ay,mw*scale,mh*scale,shows=doing(main.button)} end
   for i,e in ipairs(rows) do if e.button then local dx,dy=rowOffset(i,scale); placed[e.button]={ax+dx,ay+dy,rw*scale,rh*scale,shows=doing(e.button)} end end
   draw(self,main,rows,more,ax,ay,all.beyond)
   if live.more then live.more.names=names end
@@ -987,6 +1075,10 @@ local function sync(self)
     live.lead=now; if now and not main then now.since=GetTime(); now.castAt=nil end
   end
   if now then setTimer(now,first.timer) end
+  if live.alert then
+    if now and now.entry.button==self.button and now.key==live.alert then visibleAlert()
+    else live.alert=nil end
+  end
   self:CancelTimer("cards-clock")
   if first and first.ticking then self:StartTimer("cards-clock",1,function() if not A.Combat() then B:SyncCards() end end) end
 end

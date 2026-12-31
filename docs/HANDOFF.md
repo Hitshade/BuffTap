@@ -1,17 +1,38 @@
 ## Active Baton
 - **Installation preference:** Reuse an existing local ZIP when it contains the exact previous bytes of every file being replaced. Only create a backup if needed. Record the installer receipt status and recovery path. Installer-only change after beta10. Five temporary-folder checks passed (fresh, identical, matching ZIP, modified file with corrupt candidate, reused backup). Read-only check matched all 297 installed package files to beta10. No live reinstall.
 - **Owner direction:** Feature complete after this cleanup. Bug fixes and required changes only. No new features or backlog expansion without explicit owner direction.
-- **Active owner:** GPT/Codex, primary developer. 1.37.2 rank-only confirmation corrected. Owner approved publishing, replying and installing after full suite passes.
-- **Next owner:** Codex to verify both publications, reply to rarecandytattoo and install the verified stable package.
-- **Base / Target:** commit `f87d1f7`, public tag `v1.37.1`, pushed by Codex, but **no public GitHub release and no CurseForge upload seen** / 1.37.2
-- **Current goal:** **1.37.2**: an animated exit for the large card when its spell is cast, and safer cleanse clicks. It ships together with the unreleased 1.37.1 changes. Do not publish 1.37.1 on its own and do not move its tag.
-- **Latest artifact:** `_releases/BuffTap-1.37.2.zip`, SHA-256 047202a2a1cdba1b2fb9fcee43fc856c95c38ed7c185ee65032fd75b2d3b221c.
+- **Active owner:** Codex. Owner approved beta1 in game and authorized release after full checks.
+- **Next owner:** Codex to publish the verified ZIP on GitHub and CurseForge, then install locally.
+- **Demo:** fc6ffaa README + docs/bufftap-demo.gif, 6253bad then c68ed68 synced docs/CURSEFORGE-DESCRIPTION.md on main. Feature screenshot first, GIF immediately below as verified on public web. Desktop client unavailable. 502x280, 97 frames, 6.60 s, 4938651 bytes. Verified GIF playback on public CurseForge, README image loaded and saved Markdown matched after bullet/whitespace normalization. All existing images retained.
+- **Shadowform observation:** Original 11_20_13 GIF frames 21–40 blank (~1.4s) between Shadowform and Fortitude. Check cooldown classification and queue refresh timing on 15473. Cause unconfirmed. Demo begins at frame 41. No addon changes.
+- **Base / Target:** c68ed68 / 1.37.3 stable.
+- **Current goal:** Full suite against stable source. No new or related open GitHub issues found.
+- **Latest artifact:** _releases/BuffTap-1.37.3.zip (17145058 bytes, SHA-256 77134a2af80a5d4d4999c922232f3520ae5ff29d7185c2d59cd3d42e70a35b31).
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
 - **CurseForge description:** the live and repository copies match after normalizing Markdown whitespace and bullet markers.
 
+## 1.37.3 stable release (Codex)
+
+Stable ZIP above. 297 files verified, 80 Lua compiled, 9 locale files passed. Build receipt _releases/receipts/BuffTap-1.37.3-build.json.
+
+Owner tested beta1 in game and approved publication. Matched all 297 beta files before promotion. Only version and release text changed for stable. Full tests/run_release.py (mock Lua 5.1) passed 5855/5855, 0 failures. Log docs/reviews/1.37.3-full-suite.txt. No related open issues.
+
+## 1.37.3-beta1 local (Codex)
+
+- Final package cdcfbe467fc2a104b3aba8c6baf965e6ba937a0c18782a99322af1fe74604715, 17145689 bytes. Installed from ZIP with 297 files byte-verified. Recovery reused _releases/BuffTap-1.37.2.zip. WTF untouched. Receipts _releases/betas/BuffTap-1.37.3-beta1-{receipt,installed}.json. 80 Lua and 9 locales passed. All nine short-window effect tests passed with 40ms to 1.5s remaining. Unknown timing still falls back to normal effect duration.
+
+- Initial package (dc97e44ac0112b090af7eb619483c288f263785f6f97b12cb9fe8779f0bd9b81, 17145183 bytes) was not installed. Owner asked about fast casts, added short cooldown handling and nine timing checks before final local packaging.
+
+- No open issues. Recent #17, #16, #15, #13 and #9 unrelated. Reproduced a gap with uncertain short cooldowns in priest and druid simulations. Current scan supplies dim, inert cards only. Removed redundant wake margin, kept immediate validation on classified GCD. Full motion carries row into main icon. Personal spell audio checks visible lead. No new settings. User report had a Nearby candidate and a personal alert 12.1s earlier, no proof they were connected.
+- Focused modules including tests/test_card_queue_1373.py passed 1158/1158. Simulated binding timing vs v1.37.2 unchanged at 0.00s confirmed, 1.53 vs 1.56s uncertain. No full suite or publication.
+
 ## 1.37.2 stable release (Codex)
+
+- Pushed main and annotated tag v1.37.2 at 4373a9061b21eed30c5c28549dd69d6c0fb68f14. GitHub release 505536747 asset 978826949 downloaded and verified against the ZIP. Receipt _releases/receipts/BuffTap-1.37.2-github.json.
+- CurseForge 1710644 file 10774417 submitted as Release for 1.60.1, automatic publication, last seen Processing. Receipt _releases/receipts/BuffTap-1.37.2-curseforge.json. Posted and verified the reply to rarecandytattoo about Never cleanse and cleaning up older entries.
+- Installed from existing ZIP, verified all 297 files and 1.37.2 TOC. Reused _releases/betas/BuffTap-1.37.2-beta10.zip for recovery. WTF and SavedVariables untouched. Receipt _releases/receipts/BuffTap-1.37.2-installed.json.
 
 - Initial regression reproduced on f87d1f7 + changes. Initial failed log in `_releases/archive/1.37.2-before-beta10/1.37.2-rank-failure.txt`. No open GitHub issues. #17, #16, #15, #13 and #9 reviewed with comments, unrelated.
 - Fixed GroupCheck.lua to remember valid party rank comparisons even when the final low-rank column disappears. Test both upgrade and loss in tests/test_ranked_buffs_1345.py. Beta10 tested by owner, subsequent correction verified under mocked Lua 5.1. Focused 60 pass / 0 fail (console). Full rerun 5,801 pass / 0 fail (`docs/reviews/1.37.2-full-suite.txt`).

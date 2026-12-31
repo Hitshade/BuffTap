@@ -1,3 +1,15 @@
+# BuffTap 1.37.3
+
+## Follow the next buff
+
+Casting Shadowform could leave a blank space where the rest of your buffs should be. If the game needs a moment to confirm a short cooldown, Cards now keeps the next eligible buff spells on screen with dimmed icons. BuffTap only enables a spell when it can safely offer it again.
+
+With full animations enabled, watch the first small card slide into the large reminder as you cast. If the game reports only a moment left on the cooldown, the effect speeds up to finish before your next cast. Your keybind never waits for it. No settings need changing.
+
+## Reminder sounds
+
+When a class buff alert starts a new stack, the first card appears immediately with the sound. If another reminder takes its place before you see it, the old one stays quiet. Nearby buffs still use their own window.
+
 # BuffTap 1.37.2
 
 ## Cards that go out in style

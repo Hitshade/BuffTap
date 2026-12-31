@@ -1,3 +1,15 @@
+# BuffTap 1.37.3
+
+## Fixed
+
+- After Shadowform or another buff, Cards keeps eligible spells visible with dimmed icons while the game confirms a short cooldown. The keybind becomes available as soon as BuffTap can safely offer the next spell.
+- With full animations, the next small card moves into the main reminder. The transition speeds up when little cooldown time remains. Casting never waits for the animation.
+- Personal class buff alerts play with the visible lead card. Replaced reminders stay quiet, and Nearby casts stay separate.
+
+## Compatibility and verification
+
+No settings changes or migration required. The owner approved the beta in game. All 1,158 focused checks passed, including nine simulated cooldown windows from 40 ms to 1.5 seconds.
+
 # BuffTap 1.37.2
 
 1.37.1 was tagged but never offered for download. This version includes its changes, listed below.

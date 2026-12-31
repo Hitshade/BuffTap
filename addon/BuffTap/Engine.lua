@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.37.2"
+B.version = "1.37.3"
 B.API = {}
 local A = B.API
 
@@ -1871,15 +1871,15 @@ function B:Validate(action)
   if A.Public(cd.isActive) and type(cd.isActive)=="boolean" then
     if cd.isActive and not self:OnlyGlobalCooldown(action,cd) then
       self.cooldownBlocked=true
-      if timing then self:ConsiderWake(cd.startTime+cd.duration-GetTime()+0.03) end
-      return false,"cooldown / global cooldown"
+      if timing then self:ConsiderWake(cd.startTime+cd.duration-GetTime()) end -- Refresh adds the safety margin once.
+      return false,"cooldown / global cooldown",timing and cd or nil
     end
   elseif not timing then
     self.cooldownBlocked=true; return false,"restricted cooldown"
   elseif cd.duration>0 and cd.startTime+cd.duration>GetTime() and not self:OnlyGlobalCooldown(action,cd) then
     self.cooldownBlocked=true
-    self:ConsiderWake(cd.startTime+cd.duration-GetTime()+0.03)
-    return false,"cooldown / global cooldown"
+    self:ConsiderWake(cd.startTime+cd.duration-GetTime())
+    return false,"cooldown / global cooldown",cd
   end
   action.valid=true
   return true
@@ -2876,7 +2876,8 @@ function B:Select()
           action.reason="friendly target: "..tostring(need.reason)
           action.threshold=need.threshold; action.needState=need.reason; action.remaining=need.remaining
           action.quickTarget=true
-          local valid,fail=self:Validate(action)
+          local valid,fail,blocked=self:Validate(action)
+          if blocked and self.cardScan and not self.queuePass then self:NoteWaitingCard(action,blocked,b) end
           if valid then action.selectedAt=GetTime(); return action,"ready" end
           self:AddDiag(b.key .. " -> target: " .. (fail or "not valid"))
         elseif b.kind=="blessing" then
@@ -3056,7 +3057,8 @@ function B:Select()
           action.blessingAssigned=blessingPlan and b.kind=="blessing" or nil
           action.reason,action.threshold=need.reason,need.threshold
           action.needState,action.remaining=need.reason,need.remaining
-          local valid,fail=self:Validate(action)
+          local valid,fail,blocked=self:Validate(action)
+          if blocked and self.cardScan and not self.queuePass then self:NoteWaitingCard(action,blocked,b) end
           if valid then
             if self.captureDiagnostics and groupDef and not soloMode and not self.queuePass then
               local bucketKey=self:GroupCastScope(groupDef)=="raid" and "raid" or need.entry.class

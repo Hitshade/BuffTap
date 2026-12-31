@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.37.3",title="A smoother buff queue",items={
+  "After a cast like Shadowform, the next buffs stay in view with dimmed icons while the game checks a short cooldown.",
+  "With full animations on, the next card slides into place as you cast. The effect speeds up when the cooldown is nearly over. Your key never waits for the animation.",
+  "Class buff sounds now follow the card you can see. Nearby buffs stay in the Nearby window."}},
  {version="1.37.2",title="A little magic when you cast",items={
   "Use a large card and it now goes out in style: a spinning storm, a wildfire or a comet sweeps across it and leaves the next card behind. Which one you get changes from cast to cast, and the sparks suit your card style.",
   "It never holds you up. Your BuffTap key works as before, the next card can be clicked as soon as you can read it, and the show is usually over just before you can cast again.",
@@ -64,10 +68,7 @@ B.PatchNotes={
   "Fixed several class reminders, settings layouts and search results, and reduced repeated aura checks."}},
  {version="1.34.14",title="Group reminders respect stronger buffs",items={
   "BuffTap waits for a known stronger buff on a party or raid member to wear off before offering a weaker rank.",
-  "If the game rejects the cast and BuffTap cannot identify the stronger buff, it checks again after a short delay. Thanks, Lufia_TM, for reporting this!"}},
- {version="1.34.13",title="Clearer Supplies removal",items={
-  "Supplies now shows Remove on every item. Hover a disabled button to see where to change the selection that added it.",
-  "Thanks, techwolf, for suggesting this!"}}
+  "If the game rejects the cast and BuffTap cannot identify the stronger buff, it checks again after a short delay. Thanks, Lufia_TM, for reporting this!"}}
 }
 function B:PatchNotesUnread()
   return self.profileDB and self.db.optionsPatchDot~=false and self.profileDB.global.patchNotesSeen~=self.version

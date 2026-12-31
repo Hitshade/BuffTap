@@ -359,7 +359,7 @@ function B:CardMagicCostLine()
 end
 local function tick(_,dt)
   local r=run; if not r then return end
-  r.t=r.t+(A.Number(dt) and dt or 0); local t=r.t
+  r.t=r.t+(A.Number(dt) and dt or 0)*r.rate; local t=r.t
   if t>=r.T then B:StopCardMagic(); return end
   local clock=stamp()
   local ok,err=pcall(function() r.reveal(min(1,t/.18)); if t>r.S+.05 then letGo(r) end; draw(r,t); sweepUp() end)
@@ -400,7 +400,7 @@ function B:PlayCardMagic(o)
   local ok,err=pcall(function()
     window(); local W,H=o.width,o.height; local quiet=o.accent
     local flavor=quiet and {c=quiet,h={(quiet[1]+2)/3,(quiet[2]+2)/3,(quiet[3]+2)/3},p={{"FxGlint",1,14},{"FxMote",6,8}},rise=20,sway=6,spin=.3,n=24} or FLAVOR[o.style] or FLAVOR.BuffTap
-    r={W=W,H=H,Z=W*REACH,unit=H/94.5,T=o.time,S=clamp(o.time*.52,.30,.68),t=0,kind=o.kind or nextKind(),seed=random(),dir=random()<.5 and 1 or -1,soft=quiet and .5 or 1,flavor=flavor,alpha=o.alpha,iconX=o.iconX,pad=o.pad,reveal=o.reveal,ended=o.ended}
+    r={W=W,H=H,Z=W*REACH,unit=H/94.5,T=o.time,rate=o.rate or 1,S=clamp(o.time*.52,.30,.68),t=0,kind=o.kind or nextKind(),seed=random(),dir=random()<.5 and 1 or -1,soft=quiet and .5 or 1,flavor=flavor,alpha=o.alpha,iconX=o.iconX,pad=o.pad,reveal=o.reveal,ended=o.ended}
     r.crest=reach(r,W*.84); scatter(r)
     f:SetFrameStrata(o.strata); f:SetScale(o.scale); f:SetSize(W,H); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",o.x/o.scale,o.y/o.scale); f:SetAlpha(o.alpha)
     r.ghost={card=o.card,words=o.words,light=o.light,done=o.done}
