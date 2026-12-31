@@ -6,8 +6,6 @@
 
 BuffTap watches your buffs, your group's buffs, weapon enhancements and consumables, then lines up the exact spell or item you need. Roll the mouse wheel, press your keybind or click the reminder. Every cast and consumable still needs your input.
 
-![BuffTap advances from Power Word: Fortitude through Divine Spirit, Touch of Weakness and Inner Fire as each buff is cast.](https://raw.githubusercontent.com/Hitshade/BuffTap/main/docs/bufftap-demo.gif)
-
 - **One input to rebuff:** yourself, your target, your party or the whole raid, in your priority order.
 - **Buff your way.** Use the mouse wheel, a keybind, a controller button, or an action-bar macro. Find the binding and macro options under **Customization → Binding & sound**.
 - **Situational reminders you build yourself.** Pick when BuffTap should offer a buff, a potion, or a gear swap, with the freedom of an old-school WeakAura trigger.
@@ -24,6 +22,8 @@ BuffTap watches your buffs, your group's buffs, weapon enhancements and consumab
 Install BuffTap, finish the short first-run setup, and choose what you want to maintain. Open `/bt` whenever you want to adjust it.
 
 ![BuffTap settings beside the buff reminder and Nearby window, with a choice of simple icons or detailed cards.](https://media.forgecdn.net/attachments/description/1710644/description_f5100463-27b9-4f05-9bb4-1d62ded6b915.png)
+
+![BuffTap advances from Power Word: Fortitude through Divine Spirit, Touch of Weakness and Inner Fire as each buff is cast.](https://raw.githubusercontent.com/Hitshade/BuffTap/main/docs/bufftap-demo.gif)
 
 _Your next buff at a glance, as simple icons or detailed cards, with a compact Nearby window for sharing buffs and inviting players._
 
