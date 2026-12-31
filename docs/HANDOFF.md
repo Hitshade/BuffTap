@@ -2,7 +2,7 @@
 - **Active owner:** none; 1.37.0 is published on GitHub and submitted to CurseForge
 - **Next owner:** any agent, on the owner's next request
 - **Base / Target:** stable 1.37.0, release commit `294b282bfddaf5dc87ae71037441170fa85b8169`, tag `v1.37.0`
-- **Current goal:** confirm CurseForge approval of file `10758837`. Open offers: a Cards section with screenshots for the CurseForge description (owner approves the text), and a reply to drewwww7460's newest CurseForge comment, not read yet.
+- **Current goal:** none. 1.37.0 is live on GitHub and approved on CurseForge. The owner does not want a Cards section in the description, and has already replied to drewwww7460.
 - **Latest artifact:** published stable `_releases/BuffTap-1.37.0.zip`, SHA-256 `9f139cd19601b9f59f295c90981c6a72eafa0569f6cb51f56a3389bc8381b144`
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
@@ -16,9 +16,11 @@
 - Publication blocked at `git add`: `.git/index.lock` permission denied by read-only `.git` sandbox. No index changes, commit, push, tag, GitHub release or CurseForge submission made. Do not publish ZIP before its matching source commit/tag. Leave unrelated `CLAUDE.md` out. Owner approval already recorded; resume after access restored.
 - **Claude continued:** committed as `294b282` with the public no-reply identity, `CLAUDE.md` left out, all 258 ZIP files matched against the commit, `main` and annotated tag `v1.37.0` pushed and read back.
 - **GitHub:** [release 504887814](https://github.com/Hitshade/BuffTap/releases/tag/v1.37.0), asset `975832355`, 16,289,553 bytes. GitHub's own SHA-256 digest for the asset matches the package. Not downloaded separately. Receipt `_releases/receipts/BuffTap-1.37.0-github.json`.
-- **CurseForge:** [file 10758837](https://www.curseforge.com/wow/addons/bufftap/files/10758837), Release, Forever 1.60.1, automatic publication, Embedded LibDBIcon-1.0. Saved changelog read back. Last observed status **Under Review**. File 1.36.1 (`10748189`) is now **Approved**. Receipt `_releases/receipts/BuffTap-1.37.0-curseforge.json`.
+- **CurseForge:** [file 10758837](https://www.curseforge.com/wow/addons/bufftap/files/10758837), Release, Forever 1.60.1, automatic publication, Embedded LibDBIcon-1.0. Saved changelog read back. Last observed status **Approved**. File 1.36.1 (`10748189`) is now **Approved**. Receipt `_releases/receipts/BuffTap-1.37.0-curseforge.json`.
 - The owner attached both ZIPs because the browser tool stops at 10 MB. Expect the same for later releases.
-- No description change, user reply or issue change was made.
+- **Description:** at the owner's request, replaced the main screenshot and its caption with one showing icons and Cards. Saved text read back (only those two lines differ) and the image checked on the public page. `docs/CURSEFORGE-DESCRIPTION.md` has the same two lines. Sources and scripts: `_curseforge/assets/screenshots-1.37.0/`. The Media gallery still has the older in-game picture.
+- **Description image upload:** place the cursor in the text with nothing selected, press Insert image, then Upload image. Width must be under 850 px.
+- No user reply or issue change was made.
 
 ## 1.37.0 stable candidate (Claude, 2026-12-30)
 

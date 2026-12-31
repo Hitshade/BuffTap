@@ -21,9 +21,9 @@ BuffTap watches your buffs, your group's buffs, weapon enhancements and consumab
 
 Install BuffTap, finish the short first-run setup, and choose what you want to maintain. Open `/bt` whenever you want to adjust it.
 
-![BuffTap settings alongside the buff reminder, camping reminder and Nearby player window.](https://media.forgecdn.net/attachments/2368/453/01-in-game-png.png)
+![BuffTap settings beside the buff reminder and Nearby window, with a choice of simple icons or detailed cards.](https://media.forgecdn.net/attachments/description/1710644/description_f5100463-27b9-4f05-9bb4-1d62ded6b915.png)
 
-_Your next buff at a glance, with a compact Nearby window for sharing buffs and inviting players._
+_Your next buff at a glance, as simple icons or detailed cards, with a compact Nearby window for sharing buffs and inviting players._
 
 ## 🛡️ Your buffs, your priorities
 
