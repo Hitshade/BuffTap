@@ -18,7 +18,8 @@
 - **GitHub:** [release 504887814](https://github.com/Hitshade/BuffTap/releases/tag/v1.37.0), asset `975832355`, 16,289,553 bytes. GitHub's own SHA-256 digest for the asset matches the package. Not downloaded separately. Receipt `_releases/receipts/BuffTap-1.37.0-github.json`.
 - **CurseForge:** [file 10758837](https://www.curseforge.com/wow/addons/bufftap/files/10758837), Release, Forever 1.60.1, automatic publication, Embedded LibDBIcon-1.0. Saved changelog read back. Last observed status **Approved**. File 1.36.1 (`10748189`) is now **Approved**. Receipt `_releases/receipts/BuffTap-1.37.0-curseforge.json`.
 - The owner attached both ZIPs because the browser tool stops at 10 MB. Expect the same for later releases.
-- **Description:** at the owner's request, replaced the main screenshot and its caption with one showing icons and Cards. Saved text read back (only those two lines differ) and the image checked on the public page. `docs/CURSEFORGE-DESCRIPTION.md` has the same two lines. Sources and scripts: `_curseforge/assets/screenshots-1.37.0/`. The Media gallery still has the older in-game picture.
+- **Description:** at the owner's request, replaced the main screenshot and its caption with one showing icons and Cards. Saved text read back (only those two lines differ) and the image checked on the public page. `docs/CURSEFORGE-DESCRIPTION.md` has the same two lines. Sources and scripts: `_curseforge/assets/screenshots-1.37.0/`.
+- **Gallery:** at the owner's request, the old "BuffTap in game" picture (2368/453) was deleted and replaced by the full-size new one, [2560/852](https://media.forgecdn.net/attachments/2560/852/01-in-game-1-37-0-png.png), starred and in the same second place. Checked on the public gallery.
 - **Description image upload:** place the cursor in the text with nothing selected, press Insert image, then Upload image. Width must be under 850 px.
 - No user reply or issue change was made.
 
