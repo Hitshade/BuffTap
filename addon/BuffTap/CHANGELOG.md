@@ -1,3 +1,18 @@
+# BuffTap 1.38.1
+
+## Class-aware presets
+
+- Replaced fixed preset membership with class-based recommendations shared by first login, setup and Features. Class tokens keep recommendations consistent as a character learns spells.
+- Essentials includes Weapons for Rogue and Shaman, plus Cleanse & resurrection for Druid, Paladin, Priest and Shaman. Everyday includes Nearby, Weapons and Consumables, adds Mage to the cleanse classes, and includes Supplies for Hunter, Rogue and Warlock.
+- Setup cards list additions relative to the previous preset. Long translations have a compact count and a full tooltip.
+- All sidebar icons, including the four Features tiles, follow the selected interface accent. Inactive icons use a muted tint. Selected icons and page headers retain the full accent.
+- Revised the in-game 1.38.0 history to explain per-character modules and the separate combat switches.
+- No migration. Existing character choices, shared profiles, Full toolkit and independent combat cleansing remain unchanged. No new update popup.
+
+## Verification
+
+Focused Lua 5.1 tests with mocked game APIs passed 720 checks with zero failures, including all nine classes and 512 saved feature combinations. Owner approved the beta presets in game. The final sidebar tint was verified in the mock client. Full release suite under mocked Lua 5.1 APIs, 6536 PASS / 0 FAIL (docs/reviews/1.38.1-full-suite.txt).
+
 # BuffTap 1.38.0
 
 ## Added

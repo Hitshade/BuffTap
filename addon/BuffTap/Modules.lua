@@ -59,39 +59,72 @@ local function requested(key)
 end
 
 -- Shared by the navigation rail and the page heading. No new art dependency.
-function B:FeatureGlyph(host,anchor,size)
+function B:FeatureGlyph(host,anchor,size,sidebarParts)
   local half=math.floor(size*.38)
   for i=0,3 do
     local square=host:CreateTexture(nil,"ARTWORK")
     square:SetSize(half,half)
     square:SetPoint("CENTER",anchor,"CENTER",(i%2==0 and -1 or 1)*size*.25,(i<2 and 1 or -1)*size*.25)
     square:SetColorTexture(1,1,1,i==3 and .4 or 1)
-    self.OptionsTheme.Track(square,"accentIcon")
-    square:SetVertexColor(unpack(self.OptionsTheme.accent))
+    if sidebarParts then
+      -- Navigation owns the sidebar tint. Only the page heading stays accented.
+      sidebarParts[#sidebarParts+1]=square
+    else
+      self.OptionsTheme.Track(square,"accentIcon")
+      square:SetVertexColor(unpack(self.OptionsTheme.accent))
+    end
   end
 end
 
 -- Shortcuts edit only the pending choices. A custom mix has no selected preset.
 local presets={
-  {label="Essentials",enabled={}},
-  {label="Everyday",enabled={nearby=true,cleanse=true,consumables=true,weapons=true}},
+  {label="Essentials"},
+  {label="Everyday"},
   {label="Full toolkit"},
 }
-local function included(preset,key)
-  return not preset.enabled or preset.enabled[key]==true
+-- Recommendations only. Never recalculate a saved character's modules at login.
+-- Use class tokens rather than learned spells so leveling does not change the preset.
+local essentials={
+  ROGUE={weapons=true}, SHAMAN={weapons=true,cleanse=true},
+  PRIEST={cleanse=true}, PALADIN={cleanse=true}, DRUID={cleanse=true},
+}
+local stock={HUNTER=true,ROGUE=true,WARLOCK=true}
+local everyday={nearby=true,consumables=true,weapons=true}
+local function included(preset,key,class)
+  if preset==presets[3] then return true end
+  if essentials[class] and essentials[class][key] then return true end
+  if preset==presets[1] then return false end
+  if key=="cleanse" then return class=="MAGE" or not class end
+  if key=="supplies" then return stock[class]==true end
+  return everyday[key]==true
+end
+
+-- Each card lists only what it adds to the one before it.
+function B:PresetLabels(index)
+  local class=self.API.Class("player")
+  local names={}
+  if index==1 then
+    names={self:Text("My buffs"),self:Text("Groups"),self:Text("Target"),self:Text("Class helpers")}
+  end
+  for _,m in ipairs(modules) do
+    if included(presets[index],m.key,class) and (index==1 or not included(presets[index-1],m.key,class)) then
+      names[#names+1]=self:Text(m.label)
+    end
+  end
+  return names
 end
 
 -- The first-run cards and Features page use the same membership rules.
 function B:PresetIncludes(index,key)
   if not index then return self:ModuleOn(key) end
-  return included(presets[index],key)
+  return included(presets[index],key,self.API.Class("player"))
 end
 function B:PresetDisabled(index,previous)
   local off={}
   for k,v in pairs(previous or {}) do off[k]=v end
   local reload=false
   for _,m in ipairs(modules) do
-    local enabled=included(presets[index],m.key)
+    local enabled=self:PresetIncludes(index,m.key)
     off[m.key]=not enabled or nil
     if self.sessionModules and enabled~=self:ModuleOn(m.key) then reload=true end
   end
@@ -101,6 +134,7 @@ end
 function B:BuildFeaturesPage(page,ui)
   local T=self.OptionsTheme
   local f=self.options
+  local class=self.API.Class("player")
   local rows={}
   f.featureRows=rows
   f.featurePresets={}
@@ -113,7 +147,7 @@ function B:BuildFeaturesPage(page,ui)
     for i,preset in ipairs(presets) do
       local matches=true
       for _,m in ipairs(modules) do
-        if (rows[m.key]:GetChecked()==true)~=included(preset,m.key) then matches=false; break end
+        if (rows[m.key]:GetChecked()==true)~=included(preset,m.key,class) then matches=false; break end
       end
       T.Navigation(f.featurePresets[i],matches)
     end
@@ -129,7 +163,7 @@ function B:BuildFeaturesPage(page,ui)
   for i,preset in ipairs(presets) do
     local button=ui.button(page,preset.label,12+(i-1)*234,-78,224,function()
       if B.API.Combat() then return end
-      for _,m in ipairs(modules) do rows[m.key]:SetChecked(included(preset,m.key)) end
+      for _,m in ipairs(modules) do rows[m.key]:SetChecked(included(preset,m.key,class)) end
       update()
     end)
     button.navStyle="segment"

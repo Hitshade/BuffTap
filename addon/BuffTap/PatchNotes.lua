@@ -2,14 +2,20 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
- {version="1.38.0",title="BuffTap, your way",items={
-  "We recommend Everyday for most players. Alongside your own buffs, group buffs and friendly targets, you get Nearby, Consumables, Weapons and Cleanse & resurrection. It is the starting point for new characters.",
-  "Already playing? Your setup stays yours. Type /bt setup to try the new welcome screen, or open /bt and choose Features to pick exactly what you want on this character.",
-  "Prefer just the core buffs? Choose Essentials. Want to check the raid before a pull or swap gear for a fishing trip? Full toolkit adds Group check, Situational, Supplies, Camping and Combat cleansing.",
-  "Mix and match even on characters that share a profile. Click Apply and reload to tuck unused features out of your menus and skip their background checks. Bring them back anytime with your settings intact.",
-  "Happy with your setup? No preset required. Look under Tools for Situational, Conveniences and the new Group check page. Try a sample raid there, even while solo.",
-  "Combat cleansing now works independently. If you enabled its buttons before, they may reappear even with regular cleansing off. Review them under Cleanse > Combat cleansing.",
-  "Thanks to demongodlikee for reporting repeat blessing reminders after a battleground resurrection. BuffTap now recognizes more self-buffs across classes, including action bar casts when the game confirms your full name."}},
+ {version="1.38.1",title="A starting point for your class",items={
+  "Essentials now includes Weapons for Rogues and Shamans, so poisons and weapon buffs are easy to find. Priests, Paladins, Druids and Shamans also get Cleanse & resurrection.",
+  "Everyday is our pick for most players. Everyone gets Nearby, Consumables and Weapons. Hunters, Rogues and Warlocks also get Supplies. Classes that can cleanse or resurrect get those reminders, too.",
+  "Sidebar icons now use a softer shade of your interface color. The selected page lights up in full color.",
+  "Your current setup stays the same. Type /bt setup to preview the presets, or open Features to mix and match."}},
+ {version="1.38.0",title="BuffTap is now modular",items={
+  "One key to buff up on your alt. A full raid toolkit on your main. You can now choose exactly which parts of BuffTap each character uses, even if they share a profile.",
+  "Open /bt and choose Features under Settings. Nine optional features have their own switches. Turn one off and its menus and reminders disappear. BuffTap skips its background checks and remembers your settings if you bring it back.",
+  "Start with Everyday if you're unsure. Pick Essentials for a simpler setup or Full toolkit for all nine features. Any preset is yours to change.",
+  "Want to buff passing players without all the extras? Pick Essentials and add Nearby. Already use another addon for dispels in combat? Keep Cleanse & resurrection for between pulls and leave Combat cleansing off.",
+  "Choose Apply and reload when you're ready. Updating keeps your current setup. You can preview the new welcome screen anytime with /bt setup.",
+  "Combat buttons now follow their own switches. If you turned them on in the past, check Cleanse > Combat cleansing. Turning off ordinary reminders no longer hides those buttons.",
+  "Look under Tools for Situational, Conveniences and the new Group check page. Try the sample raid there to see who's missing buffs, even while you're solo.",
+  "Thanks to demongodlikee for reporting repeat Blessing reminders after a battleground resurrection. BuffTap now recognizes more self-buffs across classes, including action bar casts when the game confirms your full name."}},
  {version="1.37.4",title="Fewer repeat alerts",items={
   "Cleansing several nearby players in a row could make the same buff or cleanse reminder chime again. BuffTap now remembers which alerts you already heard.",
   "Changing targets, waiting out a cooldown or stopping to summon a demon or create a Healthstone should be quieter, too."}},
@@ -65,14 +71,6 @@ B.PatchNotes={
   "Right-clicking the pet feeding reminder only dismisses it. If the game leaves the targeting cursor open after a feeding attempt, BuffTap tells you how to clear it. Unreadable bag slots no longer cause false pet food warnings.",
   "Warlocks with no Soul Shards are no longer reminded about a missing Firestone or Spellstone. Thanks, Optix!",
   "Create Soulstone reminders wait for your Soulstone cooldown, and weapon stone reminders no longer switch to an out-of-stock icon while you walk."}},
- {version="1.35.0",title="Hunter pet care and smarter Supplies",items={
-  "Hunters can turn on Remind me to feed my pet under My buffs > Pet and tracking. The reminder waits while your pet is eating.",
-  "Turn on Auto-select pet food to use the cheapest ordinary food that suits your pet, smallest stack first. Buff food is skipped. Food you place in Drag pet food here takes priority.",
-  "Hunters with the Lone Wolf talent are no longer asked to call a pet.",
-  "On the Supplies page, hunters can turn on Track ammo and pet food. Pet and tracking has a shortcut to it. It follows the ammo you equip and the food your pet eats. It starts off and only warns while supply warnings are on.",
-  "Warlocks can turn on Track Soul Shards on the Supplies page. It also starts off and needs supply warnings.",
-  "Tick Everywhere beside an item on the Supplies page to be reminded about it outside cities and inns. Ammo, pet food and Soul Shards start ticked.",
-  "Search for lock or unlock to find Move reminders. Thanks, tovrin, for both suggestions!"}},
 
 }
 function B:PatchNotesUnread()

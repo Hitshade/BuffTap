@@ -140,7 +140,7 @@ preset(1); click('Finish setup')
 assert(BuffTapDB.modulesOff==before and not B.db.sound)
 click('Apply & finish')
 assert(B.db.sound and not f.shown and f.reloadNeeded and BuffTapDB.modulesOff.unknown)
-for k in pairs(B.sessionModules) do assert(BuffTapDB.modulesOff[k],k) end
+for k in pairs(B.sessionModules) do assert((BuffTapDB.modulesOff[k]==true)==(k~="cleanse"),k) end
 """)
 test('Preset round trip restores edits but excludes hidden choices',REPLAY+"""
 for _,row in ipairs(f.choices) do if row.spec.key=='weapons' then row.check:SetChecked(false) end end
@@ -150,10 +150,10 @@ preset(2); assert(f.quickSelection.weapons==false)
 click('Finish setup'); combat=true; click('Apply & finish')
 assert(not B.db.sound and BuffTapDB.modulesOff==before)
 """)
-test('Fresh Essentials skips optional choices and leaves module change for reload',FRESH+"""
+test('Fresh Druid Essentials keeps cleanse and leaves module change for reload',FRESH+"""
 local f=B.onboarding; f.cards[1].scripts.OnClick(f.cards[1])
 assert(B:ApplyOnboarding() and f.reloadNeeded)
-assert(not B.db.nearbyEnabled and not B.db.weaponApply and not B.db.cleanseEnabled)
+assert(not B.db.nearbyEnabled and not B.db.weaponApply and B.db.cleanseEnabled and B.db.reviveEnabled)
 assert(BuffTapDB.modulesOff.nearby and BuffTapDB.modulesOff.camping and B:ModuleOn('nearby'))
 """)
 for language in ('deDE','frFR','esES','itIT','ptBR','koKR','ruRU','zhCN','zhTW'):

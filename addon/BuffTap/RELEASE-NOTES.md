@@ -1,3 +1,17 @@
+# BuffTap 1.38.1
+
+## Pick a setup that fits your class
+
+A Rogue can stick with Essentials and still get poison reminders. A Priest can use the same preset and keep cleanse and resurrection reminders between fights.
+
+- **Essentials** includes core buffing and class helpers. Rogues and Shamans get Weapons. Druids, Paladins, Priests and Shamans get Cleanse & resurrection.
+- **Everyday** is the recommended starting point for new characters. It includes Nearby, Consumables and Weapons for everyone. Mages join the four classes above in getting Cleanse & resurrection. Hunters, Rogues and Warlocks also get Supplies.
+- **Full toolkit** still includes all nine optional features. Combat cleansing remains a separate choice.
+
+Sidebar icons now use a muted shade of your class or chosen interface color. The active page keeps the full color so you can spot it at a glance.
+
+Already playing? Your settings stay as they are. Use **/bt setup** to preview your class options. Hover over a card to see the full list of what it adds. To change just the available features, open **/bt → Features**, adjust your choices and select **Apply and reload** outside combat. You still choose which reminders to turn on.
+
 # BuffTap 1.38.0
 
 ## BuffTap, your way

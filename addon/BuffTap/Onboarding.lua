@@ -337,9 +337,9 @@ function B:OnboardingPlateRow(y)
 end
 local artwork="Interface\\AddOns\\BuffTap\\Media\\Banner"
 local cards={
-  {"Essentials","Buffs",{"My buffs","Groups","Target","Class helpers"}},
-  {"Everyday","Nearby",{"Nearby","Consumables","Weapons","Cleanse & resurrection"}},
-  {"Full toolkit","Situational",{"Group check","Combat cleansing","Supplies","Camping","Situational"}},
+  {"Essentials","Buffs"},
+  {"Everyday","Nearby"},
+  {"Full toolkit","Situational"},
 }
 local function saveChecks(f)
   for _,row in ipairs(f.choices) do f.quickSelection[row.spec.key]=row.check:GetChecked()==true end
@@ -365,8 +365,11 @@ local function drawPresets(f)
         f.setupPreset=i; f.quickSelection=nil
         B:OnboardingWelcomePage()
       end)
-      card:SetScript("OnEnter",function(s) if not s.navSelected then s:SetBackdropBorderColor(unpack(T.accent)) end end)
-      card:SetScript("OnLeave",function(s) T.Navigation(s,f.setupPreset==i) end)
+      card:SetScript("OnEnter",function(s)
+        if not s.navSelected then s:SetBackdropBorderColor(unpack(T.accent)) end
+        T.Tooltip(s,s.title:GetText(),s.summary)
+      end)
+      card:SetScript("OnLeave",function(s) GameTooltip:Hide(); T.Navigation(s,f.setupPreset==i) end)
     end
     local active=f.setupPreset==i
     T.Navigation(card,active)
@@ -382,9 +385,15 @@ local function drawPresets(f)
       card.tag:SetTextColor(1,.79,.36)
     end
     card.title:SetTextColor(unpack(active and T.accent or T.text))
-    local names={}
-    for _,key in ipairs(info[3]) do names[#names+1]=B:Text(key) end
-    card.note:SetText((i>1 and "+ " or "")..table.concat(names," · "))
+    local names=B:PresetLabels(i)
+    local prefix=i>1 and "+ " or ""
+    card.summary=prefix..table.concat(names," · ")
+    card.note:SetText(card.summary)
+    -- Keep long translations inside the artwork card. Hover always shows the full list.
+    for n=#names-1,1,-1 do
+      if (card.note:GetStringHeight() or 0)<=48 then break end
+      card.note:SetText(prefix..table.concat(names," · ",1,n).."  +"..(#names-n))
+    end
     card:Show(); track(f,card)
   end
 end

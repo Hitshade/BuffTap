@@ -3009,7 +3009,11 @@ function B:Options()
       local t=flatButton(f,name,10,tabY[i] or NAV_TOP,177,function() setTab(idx) end)
       if not tabY[i] then t:Hide(); t.navHidden=true end
       t:SetSize(177,28); t.navStyle="sidebar"; f.tabs[i]=t
-      t.icon=t:CreateTexture(nil,"ARTWORK"); t.icon:SetSize(18,18); t.icon:SetPoint("LEFT",14,0); if i==TAB.Features then B:FeatureGlyph(t,t.icon,18) else t.icon:SetTexture(T.media.."Nav"..navIcons[i]) end
+      t.icon=t:CreateTexture(nil,"ARTWORK"); t.icon:SetSize(18,18); t.icon:SetPoint("LEFT",14,0)
+      if i==TAB.Features then
+        t.navIconParts={}
+        B:FeatureGlyph(t,t.icon,18,t.navIconParts)
+      else t.icon:SetTexture(T.media.."Nav"..navIcons[i]) end
       T.Navigation(t,false)
       local fs=t:GetFontString()
       if fs then fs:ClearAllPoints(); fs:SetPoint("LEFT",42,0); fs:SetPoint("RIGHT",-10,0); fs:SetJustifyH("LEFT") end

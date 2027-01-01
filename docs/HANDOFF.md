@@ -1,21 +1,37 @@
 ## Active Baton
 - **Installation preference:** Reuse a verified matching local ZIP. Back up only if needed. Record receipt status and recovery path.
 - **Owner direction:** Feature complete after this cleanup. Bug fixes and required changes only. No new features or backlog expansion without explicit owner direction.
-- **Active owner:** Codex preparing 1.38.0.
+- **Active owner:** Codex preparing 1.38.1 after owner approval.
 - **Next owner:** Codex after owner feedback.
 - **Nearby cleanse investigation:** Claude identified repeat audio beyond cleanses. Reproduced 14 additional cases. Match announced reminders across temporary interruptions without delaying casts. Known aura instances survive repeated presses, legacy fallback extends only with evidence. Live event order unverified.
 - **Demo:** f9c3868 README and approved docs/bufftap-showcase.gif (4416657 bytes), b5a7b88 synced CurseForge Markdown. Both public pages loaded the screenshot above the GIF. Desktop client unverified.
 - **Shadowform observation:** Original 11_20_13 GIF frames 21–40 blank (~1.4s) between Shadowform and Fortitude. Check cooldown classification and queue refresh timing on 15473. Cause unconfirmed. Demo begins at frame 41. No addon changes.
-- **Base / Target:** a488b21 / 1.38.0.
+- **Base / Target:** ebc7350 / 1.38.1.
 - **Standing popup design:** Owner clarified the first mockup (Crossroads) was intended. Keep the muted subtitle and gold benefit icons with Got it! for dismissal. See AGENTS.md and docs/UPDATE-POPUP.md. No new popup for patches.
-- **Current goal:** Owner approved 1.38.0 release after full suite, reply to demongodlikee and local stable install.
-- **Latest artifact:** _releases/BuffTap-1.38.0.zip (see below).
+- **Current goal:** Owner requested class-aware Essentials and Everyday for new characters and explicit preset selection. Publish and install stable 1.38.1 only after the full suite passes.
+- **Latest artifact:** _releases/BuffTap-1.38.1.zip (see below).
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
 - **CurseForge description:** the live and repository copies match after normalizing Markdown whitespace and bullet markers.
 
+## 1.38.1 (Codex)
+
+Built _releases/BuffTap-1.38.1.zip (298 files, 17179796 bytes, SHA-256 0050bf21420836b2168fc077d324d73ef4bee6f5b0044ee57ff9c398fbc3e89e). Receipt _releases/receipts/BuffTap-1.38.1-build.json. 81 Lua files compiled and locale audit passed (2405 keys across nine translations).
+
+Owner approved beta1 in game. Promoting class-aware presets, including Nearby in Everyday for every class. No new popup or combat behavior changes. No open GitHub issues. Owner requested the sidebar Features tint fix after noticing an inactive orange icon. Stopped the initial run to include the navigation correction and regression test. Owner also requested clearer historical 1.38.0 in-game notes. Rewrote them for the new build and clarified Nearby in 1.38.1. Owner chose muted interface accent on all sidebar icons with full accent on selection, superseding gray. Interrupted the superseded runs and expanded the navigation test to cover both ordinary and multi-part icons. Final BT_KEEP_GOING=1 python tests/run_release.py under mocked Lua 5.1 passed 6536 PASS / 0 FAIL (docs/reviews/1.38.1-full-suite.txt). Sidebar tint verified in mock only. Checked recent issue comments, no new blockers.
+
+## 1.38.1-beta1 (Codex)
+
+Built _releases/betas/BuffTap-1.38.1-beta1.zip (298 files, 17179340 bytes, SHA-256 09dcc29f7ae6d2701d509dbc81fc95b1916f311ab613ff19678423386c80db2d). Receipt _releases/betas/BuffTap-1.38.1-beta1-receipt.json. Installed 1.38.1-beta1 in C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, TOC confirmed, 298 files byte-verified. Reused _releases/BuffTap-1.38.0.zip for recovery, no new backup. WTF and SavedVariables untouched. Receipt _releases/betas/BuffTap-1.38.1-beta1-installed.json. No publication.
+
+Base ebc7350. No open issues. Reviewed recent reports including mexyn's closed #15 and #16. No changes to poison behavior. Modules.lua and Onboarding.lua now share class membership for login, Features and setup cards. Essentials adds Weapons for Rogue/Shaman and Cleanse & resurrection for Druid, Paladin, Priest and Shaman. Everyday includes Nearby, Consumables and Weapons for everyone, adds Cleanse & resurrection for those four plus Mage, and Supplies for Hunter, Rogue and Warlock. Combat cleansing stays separate. Full toolkit and existing saved choices unchanged. Tests in test_modules_1380.py and test_onboarding_quickstart.py. Focused test_bufftap, test_onboarding_quickstart, test_modules_1380 and test_feature_intro_1380 under mocked Lua 5.1 passed 720 PASS / 0 FAIL (_releases/receipts/class-presets-focused.log). Preflight compiled 81 Lua files and audited 2405 keys across nine translations without errors. Version and three notes updated for beta1. Beta rerun of the same four modules passed 720 PASS / 0 FAIL under mocked Lua 5.1 (_releases/receipts/BuffTap-1.38.1-beta1-focused.log). Additional in-memory checks confirmed Nearby checked and enabled after applying Everyday for all nine classes, as requested. Before promotion check the cards in game and run the full release suite.
+
 ## 1.38.0 (Codex)
+
+Pushed main ebc7350b39326d8120949020a0678d92ef171ef2 and annotated tag v1.38.0. GitHub latest release 506022883, asset 981232529, public ZIP SHA-256 verified (_releases/receipts/BuffTap-1.38.0-github.json). CurseForge 1710644 file 10786459, Release for 1.60.1, automatic publication, Embedded LibDBIcon-1.0, observed Processing File (_releases/receipts/BuffTap-1.38.0-curseforge.json). Posted and verified the reply to demongodlikee on the battleground Kings resurrection thread asking for the Blessing and cast method if it recurs.
+
+Installed stable 1.38.0 over beta14 in C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, TOC confirmed and 298 files byte-verified. Reused _releases/betas/BuffTap-1.38.0-beta14.zip for recovery, no new backup. WTF and SavedVariables untouched. Receipt _releases/receipts/BuffTap-1.38.0-installed.json.
 
 Built _releases/BuffTap-1.38.0.zip (298 files, 17178487 bytes, SHA-256 17bb2b79d6ea560814bcc0e2e0971f471720bd03c3eda8edcf5522548d7a1c83). Receipt _releases/receipts/BuffTap-1.38.0-build.json. 81 Lua files compiled and locale audit passed (2405 keys, 9 translations, 0 errors).
 

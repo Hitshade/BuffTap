@@ -787,7 +787,13 @@ function T.Navigation(button,selected)
     button:SetBackdropBorderColor(0,0,0,0)
     if button.icon then
       button.icon:SetDesaturated(false)
-      if selected then button.icon:SetVertexColor(r,g,b,1) else button.icon:SetVertexColor(.56,.60,.66,1) end
+      local ir,ig,ib=r,g,b
+      -- Mix in a little neutral gray so darker accents stay legible on black.
+      if not selected then ir,ig,ib=.12+.60*r,.12+.60*g,.12+.60*b end
+      button.icon:SetVertexColor(ir,ig,ib,1)
+      if button.navIconParts then
+        for _,part in ipairs(button.navIconParts) do part:SetVertexColor(ir,ig,ib,1) end
+      end
     end
     button:SetNormalFontObject(selected and T.fonts.NavActive or T.fonts.Nav); button:SetHighlightFontObject(T.fonts.NavActive)
   elseif style=="list" then

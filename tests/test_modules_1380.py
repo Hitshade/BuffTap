@@ -1,11 +1,13 @@
 from test_bufftap import test, _MOCK_DUMP, _TOC_DUMPS, LuaRuntime, tests
 
 
-def cold(name, saved, checks):
+def cold(name, saved, checks, player_class=None):
     lua = LuaRuntime(unpack_returned_tuples=True)
     load = lua.eval("function(bc, ...) return assert(loadstring(bc))(...) end")
     load(_MOCK_DUMP)
     lua.execute("BuffTapDB=nil; BuffTapProfiles=nil")
+    if player_class:
+        lua.globals().playerClass = player_class
     ns = lua.table()
     for source in _TOC_DUMPS:
         load(source, "BuffTap", ns)
@@ -123,7 +125,7 @@ local function choose(i)
 end
 assert(buttons[3].navSelected and buttons[1]:GetText()==B:Text("Essentials"))
 choose(1)
-for _,r in pairs(d.featureRows) do assert(not r:GetChecked()) end
+for key,r in pairs(d.featureRows) do assert((r:GetChecked()==true)==(key=="cleanse")) end
 assert(not BuffTapDB.modulesOff and d.featureApply.enabled)
 choose(2)
 local everyday={nearby=true,cleanse=true,consumables=true,weapons=true}
@@ -294,6 +296,80 @@ assert(not B.lastError and not B.setupError,B.lastError or B.setupError)
 for mask in range(1 << 9):
     check_module_mask(mask)
 
+
+test("Features tiles follow sidebar selection and theme refresh", """
+local B=BuffTap
+B:Options()
+local f=B.options
+local parts=f.tabs[17].navIconParts
+assert(#parts==4)
+local function capture(s,r,g,b) s.rgb={r,g,b} end
+for _,s in ipairs(parts) do s.SetVertexColor=capture end
+local normal=f.tabs[1].icon
+normal.SetVertexColor=capture
+local function verify(selected)
+ for j=1,3 do
+  local bright=B.OptionsTheme.accent[j]
+  local soft=.12+.60*bright
+  assert(normal.rgb[j]==(selected and soft or bright))
+  for _,s in ipairs(parts) do assert(s.rgb[j]==(selected and bright or soft)) end
+ end
+end
+f.selectTab(17); verify(true)
+f.selectTab(1); verify(false)
+B.OptionsTheme.Refresh(); verify(false)
+f.selectTab(17); verify(true)
+""")
+
+# Exercise the class at ADDON_LOADED, before any preset buttons are clicked.
+for cls in ("WARRIOR", "HUNTER", "ROGUE", "MAGE", "WARLOCK", "PRIEST", "PALADIN", "DRUID", "SHAMAN"):
+    cold("Class preset login, cards and Features " + cls, "nil", """
+local class=B.API.Class("player")
+local healer=class=="PRIEST" or class=="PALADIN" or class=="DRUID" or class=="SHAMAN"
+local basic={cleanse=healer,weapons=class=="ROGUE" or class=="SHAMAN"}
+local daily={nearby=true,consumables=true,weapons=true,cleanse=healer or class=="MAGE",
+             supplies=class=="ROGUE" or class=="HUNTER" or class=="WARLOCK"}
+local before=BuffTapDB.modulesOff
+for key,on in pairs(B.sessionModules) do assert(on==(daily[key]==true),class..key) end
+B:ShowOnboarding()
+local f=B.onboarding
+assert(f.setupPreset==2)
+for i,card in ipairs(f.cards) do
+ card.scripts.OnClick(card)
+ local expected=i==1 and basic or daily
+ assert((f.quickSelection.weapons~=nil)==(i==3 or expected.weapons==true))
+ assert((f.quickSelection.nearby~=nil)==(i~=1))
+ assert((f.quickSelection.cleanseEnabled~=nil)==(healer or (i>1 and class=="MAGE")))
+ assert((card.summary:find(B:Text("Weapons"),1,true)~=nil)==(i==(basic.weapons and 1 or 2)))
+ assert((card.summary:find(B:Text("Supplies"),1,true)~=nil)==(i==(daily.supplies and 2 or 3)))
+end
+assert(BuffTapDB.modulesOff==before)
+f.cards[2].scripts.OnClick(f.cards[2])
+assert(B:ApplyOnboarding() and not f.reloadNeeded)
+B:Options()
+local page=B.options
+page.selectTab(17)
+assert(page.featurePresets[2].navSelected)
+for i,button in ipairs(page.featurePresets) do
+ button.scripts.OnClick(button)
+ assert(button.navSelected)
+ local expected=i==1 and basic or daily
+ for k,row in pairs(page.featureRows) do
+  assert((row:GetChecked()==true)==(i==3 or expected[k]==true),class..k)
+  assert(B:ModuleOn(k)==(daily[k]==true))
+ end
+end
+""", cls)
+
+cold("Existing Rogue keeps disabled poisons and enabled cleansing across login",
+     "{modulesOff={weapons=true,unknown=true}}", """
+assert(not B:ModuleOn("weapons") and B:ModuleOn("cleanse"))
+B:Options(); local f=B.options; f.selectTab(17)
+for _,button in ipairs(f.featurePresets) do assert(not button.navSelected) end
+f.featurePresets[1].scripts.OnClick(f.featurePresets[1])
+f.featureCancel.scripts.OnClick(f.featureCancel)
+assert(BuffTapDB.modulesOff.unknown and BuffTapDB.modulesOff.weapons and not BuffTapDB.modulesOff.cleanse)
+""","ROGUE")
 
 cold("New character boots Everyday before registering feature events","nil","""
 assert(B:ModuleOn('nearby') and B:ModuleOn('cleanse') and B:ModuleOn('weapons') and B:ModuleOn('consumables'))
