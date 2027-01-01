@@ -72,3 +72,14 @@ test('Group rows remain clickable in buff-only view',group+"BuffTap:SetNearbyVie
 
 
 test('Nearby invite plus is a centred smooth icon independent of font metrics',"local create=CreateFrame; CreateFrame=function(...) local f=create(...); local texture=f.CreateTexture; f.CreateTexture=function(self,...) local t=texture(self,...); t.SetPoint=function(self,...) self.point={...} end; t.SetSize=function(self,w,h) self.w=w; self.h=h end; t.SetTexture=function(self,v) self.file=v end; return t end; return f end; "+social+"local r=BuffTap.nearbyFrame.rows[1]; local p=r.invite.plus; assert(p.point[1]=='CENTER' and p.point[2]==r.invite and p.point[4]==0 and p.point[5]==0 and p.w==16 and p.h==16 and p.file:find('UIInvitePlus') and p.shown and not r.invite.arrow.shown and not r.invite.text.shown)")
+
+test('Fighting players stay inviteable in buffs-only view without arming a spell',social+'''
+BuffTap.db.nearbyShowAll=false
+UnitAffectingCombat=function(u) return u=='nameplate1' end
+refresh()
+local r=BuffTap.nearbyFrame.rows[1]
+assert(r.entry and not r.action and not r.attrs.type1 and r.invite.shown)
+assert(not BuffTap:SelectNearby())
+r.invite.scripts.OnClick()
+assert(#invites==1)
+''')

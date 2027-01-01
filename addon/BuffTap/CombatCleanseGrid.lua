@@ -162,7 +162,7 @@ function B:SyncCombatGrid()
           GameTooltip:Show()
         end)
         b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-        RegisterStateDriver(b,"visibility","[group:"..(i<=40 and "raid" or "party")..",@"..unit..",exists] show; hide")
+        RegisterStateDriver(b,"visibility","[group:"..(i<=40 and "raid" or "party,nogroup:raid")..",@"..unit..",exists] show; hide")
       end
     end)
     if not ok then
@@ -317,13 +317,21 @@ end
 function B:OpenCombatGridColor(kind)
   if A.Combat() or not ColorPickerFrame or type(ColorPickerFrame.SetupColorPickerAndShow)~="function" then return end
   local g=self:CombatGridSettings(); local original=kind=="idle" and g.idleColor or g.colors[kind]
+  local epoch=self.profileEpoch
   local function apply(c)
+    if epoch~=self.profileEpoch then return end
+    if A.Combat() then
+      local saved=self:CombatGridSettings()
+      if kind=="idle" then saved.idleColor=c else saved.colors[kind]=c end
+      self.db.combatGrid=saved
+      return
+    end
     if kind=="idle" then self:SetCombatGridSetting("idleColor",c)
     else local colors=self:CombatGridSettings().colors; colors[kind]=c; self:SetCombatGridSetting("colors",colors) end
   end
   ColorPickerFrame:SetupColorPickerAndShow({r=original[1],g=original[2],b=original[3],
     swatchFunc=function() if not A.Combat() then local r,g,b=ColorPickerFrame:GetColorRGB(); apply({r,g,b}) end end,
-    cancelFunc=function() if not A.Combat() then apply(original) end end})
+    cancelFunc=function() apply(original) end})
 end
 
 local function section(ui,p,title,x,y,w,h)

@@ -592,3 +592,24 @@ reset.scripts.OnClick(reset)
 if reset.confirmArmed then reset.scripts.OnClick(reset) end
 assert(d.nearbyHighlight and d.nearbyClassStripes and d.nearbyHighlightMode=='class' and d.nearbyHighlightColor=='65cfff' and d.nearbyHighlightStrength==.45)
 """)
+
+test('Window off blocks Nearby requests',setup+"local B=BuffTap; B.db.nearbyRequests=true; B.db.nearbyEnabled=false; assert(not B:RequestableBuffs({unit='nameplate1',class='MAGE',guid='x'}))")
+
+test('Only a selected fighting player receives a direct Nearby buff',selected_player+'''
+UnitAffectingCombat=function(u) return u~='player' end
+B.nearbySnapshot=nil; refresh()
+local candidates=B:NearbyCandidates(true)
+assert(#candidates==1 and candidates[1].guid==UnitGUID('target'))
+assert(not B:NearbyRecipientSafe('nameplate1') and B.action.nearbyTarget)
+B.button.scripts.PreClick(B.button,'LeftButton',true)
+assert(B.button.attrs.type1=='spell' and B.button.attrs.unit=='target')
+assert(not B:CardsState().main and sounds==0)
+''')
+test('Temporary macro targets and unknown combat status give no permission',selected_player+'''
+UnitAffectingCombat=function() return true end
+B.NearbyTemporaryTarget=function() return true end
+assert(#B:NearbyCandidates(true)==0)
+B.NearbyTemporaryTarget=function() return false end
+UnitAffectingCombat=function() return nil end
+assert(#B:NearbyCandidates(true)==0)
+''')

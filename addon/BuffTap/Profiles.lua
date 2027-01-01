@@ -156,6 +156,7 @@ function B:ClassCopySources(profile)
   table.sort(list); return list
 end
 function B:FinishProfileChange()
+  self.profileEpoch=(self.profileEpoch or 0)+1
   if self.EndNearbyPicker then self:EndNearbyPicker() end
   self.itemAttempt=nil; self.itemAttempts=nil
   self.consumablePending=nil; self.confirmedItems=nil; self.confirmedChecks=nil; self.effectPauses=nil
@@ -191,7 +192,7 @@ function B:CreateSettingsProfile(name,copyCurrent)
   if copyCurrent then self.profileDB:CopyProfile(previous) end
   self:FinishProfileChange(); return true
 end
-local addedCleanseKeys={cleanseEnabled=true,cleanseTypes=true,cleanseSelf=true,cleanseGroup=true,cleanseTarget=true,
+local preserveIfAbsent={placeEnabled=true,placeRules=true,placeChat=true,cleanseEnabled=true,cleanseTypes=true,cleanseSelf=true,cleanseGroup=true,cleanseTarget=true,
   cleanseNearby=true,cleansePreferAbolish=true,cleanseBorder=true,reviveEnabled=true,reviveGroup=true,reviveTarget=true,reviveRebirth=true}
 function B:CopySettingsProfile(source,character)
   if A.Combat() or not cleanName(source) or source==self.profileDB:GetCurrentProfile() or type(self.profileDB.sv.profiles[source])~="table" then return false end
@@ -209,7 +210,7 @@ function B:CopySettingsProfile(source,character)
   if values then
     for _,key in ipairs(classKeys) do
       -- Older snapshots never recorded these fields. Absence is not a request to reset them.
-      if values[key]~=nil or not addedCleanseKeys[key] then self.db[key]=clone(values[key]) end
+      if values[key]~=nil or not preserveIfAbsent[key] then self.db[key]=clone(values[key]) end
     end
     if values.situationSettings~=nil then self.db.situationsRetired=nil end
   end
@@ -330,6 +331,13 @@ function B:ExportSettings(private)
   -- Remembered blessing exceptions name other players: kept in full exports, left out of shared reports.
   -- Settings that name other players stay in full exports but are left out of shared reports.
   for _,key in ipairs(classKeys) do if not (private and privateClassKeys[key]) then data.class[key]=clone(self.db[key]) end end
+  -- Older and privacy-filtered exports can omit fields intentionally. Only a full
+  -- export can explicitly request the implicit default on the destination.
+  if not private then
+    data.unsetShared={}; data.unsetClass={}
+    for key in pairs(shared) do if not PRIVATE[key] and data.shared[key]==nil then data.unsetShared[key]=true end end
+    for _,key in ipairs(classKeys) do if data.class[key]==nil then data.unsetClass[key]=true end end
+  end
   local out={}; encode(data,out,0)
   return "BuffTap1:"..tostring(token() or "NONE")..":"..table.concat(out)
 end
@@ -343,6 +351,28 @@ local classSpellKeys={soloGroupVersion=true,blessingSelf=true,blessingSaved=true
   cleanseEnabled=true,cleanseTypes=true,cleanseSelf=true,cleanseGroup=true,cleanseTarget=true,cleanseNearby=true,cleansePreferAbolish=true,cleanseBorder=true,cleanseFirst=true,
   reviveEnabled=true,reviveGroup=true,reviveTarget=true,reviveRebirth=true,
   combatCleanse=true,combatCleanseGroup=true,combatGrid=true,combatSelf=true,smartShift=true,smartPreset=true,buffPets=true}
+-- Reject malformed containers even in inactive specs and raid plans. Those
+-- may not be read by the refresh that immediately follows import.
+local function validPlans(c)
+  if c==nil then return true end
+  if type(c)~="table" then return false end
+  for _,key in ipairs({"itemSetups","groupContextSettings","situationSettings","placeRules","supplySettings"}) do
+    if c[key]~=nil and type(c[key])~="table" then return false end
+  end
+  for _,rule in pairs(c.placeRules or {}) do if type(rule)~="table" then return false end end
+  local function valid(t)
+    if type(t)~="table" then return false end
+    for _,key in ipairs({"Party","Raid","party","raid","weapons","consumables"}) do
+      if t[key]~=nil and type(t[key])~="table" then return false end
+    end
+    return true
+  end
+  for _,t in ipairs({c.itemSetups or {},c.groupContextSettings or {},c.situationSettings or {}}) do
+    if not valid(t) or (t.spec~=nil and type(t.spec)~="table") then return false end
+    for i=1,2 do if t.spec and t.spec[i]~=nil and not valid(t.spec[i]) then return false end end
+  end
+  return true
+end
 function B:ImportSettings(text)
   if A.Combat() or not self.db then return false,self:Text("Not available in combat.") end
   text=type(text)=="string" and text:gsub("[\r\n]",""):match("^%s*(.-)%s*$") or ""
@@ -357,7 +387,15 @@ function B:ImportSettings(text)
       if data.class[key]~=nil and (class==token() or not classSpellKeys[key]) then applicable=true; break end
     end
   end
-  if not applicable then return false,self:Text("This is not a BuffTap settings string.") end
+  if not applicable or not validPlans(data.class) then return false,self:Text("This is not a BuffTap settings string.") end
+  local snapshots={}
+  local function capture(t) if t then snapshots[t]=clone(t) end end
+  capture(self.db)
+  if self.profileDB then capture(self.profileDB.profile); capture(self.profileDB.global) end
+  local ok=pcall(function()
+  for key in pairs(shared) do
+    if type(data.unsetShared)=="table" and data.unsetShared[key]==true and not PRIVATE[key] and data.shared[key]==nil then self.db[key]=nil end
+  end
   for key in pairs(shared) do if data.shared[key]~=nil then
     if PRIVATE[key] and self:BlacklistAccountWide() then self:MergeBlacklist(key=="blockedGuilds" and "guild" or "player",data.shared[key],true)
     else self.db[key]=clone(data.shared[key]) end
@@ -371,6 +409,11 @@ function B:ImportSettings(text)
       end
       if data.class.itemLocationsMigrated==nil and data.class.itemSetups==nil then
         self.db.itemLocationsMigrated=nil; self.db.itemSetups=nil
+      end
+    end
+    if sameClass and type(data.unsetClass)=="table" then
+      for _,key in ipairs(classKeys) do
+        if data.unsetClass[key]==true and data.class[key]==nil then self.db[key]=nil end
       end
     end
     -- Old group plans had no role-based self choice. Do not inherit the destination's fallback.
@@ -395,7 +438,16 @@ function B:ImportSettings(text)
     if sameClass and data.class.salvationVersion==nil then self.db.salvationVersion=nil end
   end
   self:FinishProfileChange()
-  if sameClass then return true,self:Text("Imported settings.") end
+  end)
+  if not ok then
+    for t,old in pairs(snapshots) do
+      for k in pairs(t) do rawset(t,k,nil) end
+      for k,v in pairs(old) do rawset(t,k,v) end
+    end
+    pcall(self.FinishProfileChange,self)
+    return false,self:Text("This is not a BuffTap settings string.")
+  end
+  if class==token() then return true,self:Text("Imported settings.") end
   local name=LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class] or class
   return true,self:Text("Imported settings from a %s. Buff choices, blessings and class tools were skipped because they belong to that class's spells.",name)
 end

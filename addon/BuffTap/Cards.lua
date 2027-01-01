@@ -753,13 +753,16 @@ local function dissolve(self,c,main,x,y,scale,alpha)
     rate=duration/math.max(.001,left-math.min(.12,math.max(.03,left*.4)))
   end
   -- Only spend time we know the game has reserved. With no confirmed GCD,
-  -- keep the short handoff. Both the sweep and the lift use this clock.
+  -- keep the short handoff. The lift can finish before the decorative trail.
   local handoff=left and left>.25 and duration*.84 or .18
   local ok=self:PlayCardMagic({card=c,textures=pieces(c),x=x,y=y,scale=scale,alpha=alpha,strata=self:GameplayStrata("buff"),width=w,height=h,pad=pad,iconX=icon,style=f[1],accent=accent,time=duration,rate=rate,handoff=main and handoff,
     words=function(a) words(c,a) end,light=function(a) flash(c,a) end,done=done,
     reveal=function(part)
       live.part=part; local n=live.magic; if n and n==live.main then n:SetAlpha(n.a*part) end
-      if part>=1 and live.covered then live.covered=nil; clickable(); visibleAlert() end
+      if part>=1 and live.covered then
+        if n and n==live.main and live.ghost==c.key then c:SetFrameLevel(15) end
+        live.covered=nil; clickable(); visibleAlert()
+      end
     end,
     -- Small cards that are still on their way must not switch the large one off again for a moment.
     ended=function()
@@ -771,7 +774,7 @@ local function dissolve(self,c,main,x,y,scale,alpha)
       end
       if #moves==0 then live.magic=nil end; live.covered=nil; live.ghost=nil; clickable() end})
   -- Until the old words are gone and the next card is readable, the mouse waits. The key binding never does.
-  if ok then live.covered=true; live.ghost=c.key; live.liftTime=handoff/rate else c:SetFrameLevel(20); c.moving=nil; words(c,1); flash(c,0); c:SetAlpha(c.a) end
+  if ok then live.covered=true; live.ghost=c.key; live.liftTime=math.min(.30,handoff/rate) else c:SetFrameLevel(20); c.moving=nil; words(c,1); flash(c,0); c:SetAlpha(c.a) end
   return ok
 end
 
@@ -1300,7 +1303,7 @@ local function samples()
       local id=b.ranks and b.ranks[1]
       local name=id and A.Call(C_Spell and C_Spell.GetSpellName,id)
       list[#list+1]={title=A.Text(name) and name or b.name,icon=B:IconFor(nil,id,b.icon),
-        scene=b.kind=="weapon" and "Poison" or B:CardScene(b),key=b.key}
+        scene=B:CardScene(b),key=b.key}
     end
   end
   return list

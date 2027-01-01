@@ -84,7 +84,7 @@ The highlight uses class colours by default. Change its colour or strength under
 - **Choose which buffs to share.** On the **Target** page, each spell has separate **Target** and **Nearby** switches. Current party and raid members also follow your **Groups** settings. Group members leave the list when no eligible buff is queued.
 - **Quiet buffing,** with no extra reminder icon or notification ding.
 
-**Friendly player names must be enabled,** normally with **Shift+V**; full health-bar nameplates are not required. Nearby is included in **Everyday** for every class, and a short guide explains how it works. Every cast and invitation requires your input, and Nearby can stay open during combat for social controls; buff casting waits until combat ends. PvP and recipient-combat checks continue to protect buff casting.
+**Friendly player names must be enabled,** normally with **Shift+V**; full health-bar nameplates are not required. Nearby is included in **Everyday** for every class, and a short guide explains how it works. Every cast and invitation requires your input, and Nearby can stay open during combat for social controls; buff casting waits until combat ends. Nearby skips players who are fighting when choosing whom to buff automatically. With Target and Nearby buffing enabled, you can still select one yourself. Helping them can pull you into combat. PvP protection still applies.
 
 ## ⚔️ Keep your weapons ready
 

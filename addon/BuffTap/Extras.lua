@@ -646,7 +646,7 @@ function B:UpdateNearbyWindow(...)
 end
 
 -- Right-click menu on a Nearby name.
-local function whisper(name) if type(ChatFrame_SendTell)=="function" then pcall(ChatFrame_SendTell,name) end end
+local function whisper(name) local send=ChatFrameUtil and ChatFrameUtil.SendTell or ChatFrame_SendTell; if type(send)=="function" then pcall(send,name) end end
 local function invite(name)
   if C_PartyInfo and type(C_PartyInfo.InviteUnit)=="function" then pcall(C_PartyInfo.InviteUnit,name)
   elseif type(InviteUnit)=="function" then pcall(InviteUnit,name) end

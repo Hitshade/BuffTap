@@ -439,8 +439,10 @@ function B:NearbyGroupMember(unit)
   -- An unreadable roster entry could be this player: treat as group (safe side), as before.
   return unsure
 end
-function B:NearbyRecipientSafe(unit)
-  if A.Call(UnitAffectingCombat,unit)~=false then
+function B:NearbyRecipientSafe(unit,explicit)
+  local fighting=A.Call(UnitAffectingCombat,unit)
+  -- Only an explicit, non-macro target can opt into helping a fighting player.
+  if fighting~=false and not (explicit and unit=="target" and fighting==true and not self:NearbyTemporaryTarget()) then
     self.nearbySafetyReason="Recipient in combat or combat state unavailable"
     self:AddDiag("Nearby protection -> "..tostring(unit)..": "..self.nearbySafetyReason)
     return false,self.nearbySafetyReason
@@ -625,7 +627,7 @@ end
 function B:SelectedNearbyEntry()
   if not self:RouteTargetToNearby() then return end
   local quick=self:FriendlyTargetEntry()
-  if not quick or not self:NearbyRecipientSafe("target") then return end
+  if not quick or not self:NearbyRecipientSafe("target",true) then return end
   local guid,name=A.Call(UnitGUID,"target"),A.Call(UnitName,"target")
   if not A.Text(guid) or not A.Text(name) then return end
   local list,err=self:ClassList()
@@ -886,7 +888,9 @@ function B:NearbyPlayers()
         entry.requestProvider=not grouped and self.db.nearbyRequests==true and entry.marker~="blocked" and self:RequestableBuffs(entry)~=nil or false
         local needs=#entry.actions>0
         if needs then self.nearbyCounts.need=self.nearbyCounts.need+1 end
-        if needs or entry.selectedTarget or entry.groupRequest or entry.requestProvider or (self.db.nearbyShowAll and not grouped) then out[#out+1]=entry end
+        -- Invitations remain available even when combat excludes a player from automatic buffing.
+        entry.combatInvite=not grouped and A.Call(UnitAffectingCombat,unit)==true and self:NearbyInviteName(entry)~=nil
+        if needs or entry.combatInvite or entry.selectedTarget or entry.groupRequest or entry.requestProvider or (self.db.nearbyShowAll and not grouped) then out[#out+1]=entry end
       end
     end
   end
@@ -1297,12 +1301,18 @@ function B:NearbyDisplayList(list)
     local safe
     if old.entry.selectedTarget then
       safe=entry~=nil and (not entry.selectedTarget or A.Call(UnitGUID,"target")==entry.guid)
+      -- The exact-target macro can clear target before restoring it. A
+      -- verified plate may hold its place, never its old spell payload.
+      if not entry and frozen and (self:NearbyTemporaryTarget() or A.Call(UnitGUID,"target")==old.entry.guid
+        or (self.nearbyQuietCast and now<self.nearbyQuietCast.untilTime and not A.Call(UnitGUID,"target"))) then
+        safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and A.Call(UnitCanAssist,"player",old.entry.unit)==true
+      end
     elseif old.entry.roster then
       -- Group roster rows (no nameplate): kept only while the same member can still be asked.
       safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self:RequestableBuffs(old.entry,"group")~=nil
     else safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self.nearbyUnits[old.entry.unit]==old.entry.guid
       and A.Call(UnitCanAssist,"player",old.entry.unit)==true
-      and (self.db.nearbyShowAll or (old.entry.groupRequest and self:RequestableBuffs(old.entry)~=nil) or ((not delayed or self:NearbyResultFor(old.entry.guid)) and self:NearbyRecipientSafe(old.entry.unit)))
+      and (self.db.nearbyShowAll or (entry and entry.combatInvite) or (old.entry.groupRequest and self:RequestableBuffs(old.entry)~=nil) or ((not delayed or self:NearbyResultFor(old.entry.guid)) and self:NearbyRecipientSafe(old.entry.unit)))
       and not (self.db.nearbyShowAll and self:NearbyGroupMember(old.entry.unit) and not entry) end
     if not safe then
       safetyRemoved=true
@@ -1547,7 +1557,7 @@ function B:CreateNearbyWindow()
   hint(f.allPlayers,function() return self.db.nearbyShowAll and "Show only players needing buffs" or "Show all nearby players" end,"Grey: only players who need your buffs. Gold: everyone nearby. Every listed player has an invite button.")
   f.status=label(c,"",6,-31); f.status:SetWidth(198); f.status:SetJustifyH("LEFT"); f.status:SetWordWrap(true)
   f.statusButton=CreateFrame("Button",nil,c); f.statusButton:SetPoint("TOPLEFT",4,-25); f.statusButton:SetSize(198,34)
-  hint(f.statusButton,function() return self.nearbyStatusText or "Nearby buffing" end,"The Target page decides which spells strangers are offered. Friendly player nameplates must be enabled (Shift+V). Shift-click the minimap icon to toggle. Players in combat are skipped; PvP protection skips flagged or unreadable players.")
+  hint(f.statusButton,function() return self.nearbyStatusText or "Nearby buffing" end,"The Target page decides which spells strangers are offered. Friendly player nameplates must be enabled (Shift+V). Shift-click the minimap icon to toggle. You can invite players who are fighting. To buff one, select them with Target buffing enabled. PvP protection still applies.")
   f.statusButton:SetScript("OnClick",function() if not self.db.nearbyEnabled then self:ToggleNearby() end end)
   local function dragStart() if not A.Combat() and not self.db.nearbyLocked then self.nearbyDragging=true; f:StartMoving() end end
   local function dragStop()
@@ -1708,8 +1718,9 @@ function B:CreateNearbyWindow()
       if button.entry.marker=="pvp" and self.db.pvpProtection~=true then GameTooltip:AddLine(self:Text("PvP flagged. Buffing them will flag you too."),1,.45,.4,true)
       elseif button.entry.marker=="pvp" then GameTooltip:AddLine(self:Text("PvP flagged. Buffing them would flag you, so PvP protection skips them."),1,.45,.4,true)
       elseif button.entry.marker=="pvp-unknown" then GameTooltip:AddLine(self:Text("PvP status unknown, so PvP protection skips them."),.75,.75,.75,true)
-      elseif button.entry.marker=="blocked" then GameTooltip:AddLine(self:Text("Blacklisted. BuffTap offers no buffs or invites."),1,.4,.35,true) end
+      elseif button.entry.marker=="blocked" and not (button.action and button.action.nearbyTarget) then GameTooltip:AddLine(self:Text("Blacklisted. BuffTap offers no buffs or invites."),1,.4,.35,true) end
       if button.action and button.action.deferred then GameTooltip:AddLine(self:Text("Out of range or sight a moment ago. Click to try again once you can see them."),.8,.8,.7,true)
+      elseif button.action and button.action.rangeNotice then GameTooltip:AddLine(self:Text("A buff is due, but that player is out of range."),.8,.8,.7,true)
       elseif button.action and not button.action.ready then GameTooltip:AddLine(self:Text("Waiting for cooldown."),.8,.8,.7)
       elseif button.action and button.action.source=="cleanse" then GameTooltip:AddLine(self:Text("Click: cleanse %s",button.action.debuffName or ""),1,.82,0)
       elseif button.action then GameTooltip:AddLine(self:Text("Click: next appropriate buff"),1,.82,0) end
@@ -2066,7 +2077,7 @@ function B:UpdateNearbyWindow()
     if entry then
       unblankRow(row)
       local parts={entry.guid,self:NearbyDisplayName(entry),entry.class,tostring(entry.marker),tostring(entry.social),tostring(entry.favor and #entry.actions>0),tostring(entry.selectedTarget)}
-      for _,action in ipairs(entry.actions) do parts[#parts+1]=tostring(action.id)..":"..tostring(action.icon)..":"..tostring(action.dispelType) end
+      for _,action in ipairs(entry.actions) do parts[#parts+1]=tostring(action.id)..":"..tostring(action.icon)..":"..tostring(action.dispelType)..":"..tostring(action.rangeNotice) end
       local style=table.concat(parts,"|")
       if row.style~=style then
         row.style=style; row.name:SetText(self:NearbyDisplayName(entry))
@@ -2097,7 +2108,7 @@ function B:UpdateNearbyWindow()
           icon:ClearAllPoints(); edge:ClearAllPoints()
           local offset=-(count-j)*18-8
           edge:SetPoint("RIGHT",offset,0); icon:SetPoint("RIGHT",offset-1,0)
-          icon:SetTexture(action and (action.icon or 134400)); icon:SetShown(action~=nil); edge:SetShown(action~=nil)
+          icon:SetTexture(action and (action.icon or 134400)); icon:SetDesaturated(action and action.rangeNotice==true or false); icon:SetShown(action~=nil); edge:SetShown(action~=nil)
           local tint=action and action.source=="cleanse" and B.CleanseColors and B.CleanseColors[action.dispelType]
           if tint then edge:SetColorTexture(tint[1],tint[2],tint[3],1) else edge:SetColorTexture(.93,.74,.40,.78) end
         end

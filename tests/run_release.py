@@ -1,3 +1,18 @@
+import ast
+import sys
+from pathlib import Path
+
+# A green release log must cover every tracked scenario module on disk.
+_here=Path(__file__).parent
+_expected={p.stem for p in _here.glob("test_*.py")}
+_registered=set()
+for _stmt in ast.parse(Path(__file__).read_text(encoding="utf-8-sig")).body:
+    if isinstance(_stmt,ast.Import):
+        _registered.update(x.name for x in _stmt.names if x.name.startswith("test_"))
+    elif isinstance(_stmt,ast.Expr) and isinstance(_stmt.value,ast.Call) and getattr(_stmt.value.func,"id","")=="__import__":
+        _registered.add(ast.literal_eval(_stmt.value.args[0]))
+if _expected!=_registered:
+    raise SystemExit(f"Missing or stale release registrations: {_expected ^ _registered}")
 __import__('test_consumable_types_1327')
 __import__('test_weapon_group_1326')
 __import__('test_neon_review_1323')
@@ -205,7 +220,10 @@ import test_review_fixes_13213
 import test_stealth_poisons_13215
 
 import test_sound_return_1374
+import test_maintenance_1383
 _review=__import__("test_bufftap")
+if not _expected.issubset(sys.modules) or len(_review.tests)<6597:
+    raise SystemExit(f"Incomplete release run: {_expected-set(sys.modules)}, {len(_review.tests)} passed")
 print("RELEASE_FINAL",len(_review.tests),"PASS",len(_review.failures),"FAIL")
 if _review.failures: raise SystemExit(1)
 from pathlib import Path

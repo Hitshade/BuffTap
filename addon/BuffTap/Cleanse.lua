@@ -263,7 +263,7 @@ function B:CleanseNeed(unit,abilities)
     local left=d.expires>0 and d.expires-GetTime() or math.huge
     if d.type and abilities[d.type] and self.db.cleanseTypes[d.type]~=false and left>0 and not neverOffer(self,d) then
       local id,abolish=self:CleanseSpellFor(d,counts[d.type],abilities,protected)
-      if id then
+      if id and usable(id) then
         local abolishType=d.type=="Poison" or d.type=="Disease"
         if abolishType and abilities[d.type][1].abolish then
           if not abolishChecked then abolishChecked=true; abolishRunning=activeAbolish(unit) end

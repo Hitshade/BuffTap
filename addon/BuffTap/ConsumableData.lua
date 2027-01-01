@@ -219,8 +219,8 @@ elixir.auraNames={}
 elixir.items={
   {id=250350,useSpell=1250985,auraIDs={1250985},name="Elixir of Ferocity",note="Drink to increase your Strength and Agility by 18. Lasts for 1 hour. (3 Sec Cooldown)"},
   {id=9155,useSpell=11390,auraIDs={11390},name="Arcane Elixir",note="Increases spell damage by up to 20 for 1 hour. (3 Sec Cooldown)"},
-  {id=22192,useSpell=27653,auraIDs={27653},name="Bloodkelp Elixir of Dodging",note="Increases chance to dodge by 3% for 30 min."},
-  {id=22193,useSpell=27652,auraIDs={27652},name="Bloodkelp Elixir of Resistance",note="Increases all magical resistances by 15 for 30 min."},
+  {id=22192,useSpell=27653,auraIDs={27653},name="Bloodkelp Elixir of Dodging",note="Increases chance to dodge by 3% for 1 hour."},
+  {id=22193,useSpell=27652,auraIDs={27652},name="Bloodkelp Elixir of Resistance",note="Increases all magical resistances by 15 for 1 hour."},
   {id=250332,useSpell=1250925,auraIDs={1250925},name="Cleric's Elixir",note="Drink to increase healing done by spells and effects by up to 30. Lasts 1 hour. (3 Sec Cooldown)"},
   {id=8949,useSpell=11328,auraIDs={11328},name="Elixir of Agility",note="Increases Agility by 15 for 1 hour. (3 Sec Cooldown)"},
   {id=13453,useSpell=17537,auraIDs={17537},name="Elixir of Brute Force",note="Increases Strength and Stamina by 18 for 1 hour. (3 Sec Cooldown)"},
@@ -353,7 +353,7 @@ B.ConsumableFamilies[#B.ConsumableFamilies+1]={
     {id=246948,useSpell=17038,auraIDs={17038},name="Distilled Firewater",note="35 melee attack power and increased size for 30 min."},
     {id=12820,useSpell=17038,auraIDs={17038},name="Winterfall Firewater",note="35 melee attack power and increased size for 30 min. Shares the Firewater effect."},
     {id=12217,useSpell=15852,auraIDs={15852},name="Dragonbreath Chili",note="Occasional fire damage when striking enemies in melee for 10 min."},
-    {id=9088,useSpell=11371,auraIDs={11371},name="Gift of Arthas",note="10 Shadow resistance and a reactive disease effect for 30 min."},
+    {id=9088,useSpell=11371,auraIDs={11371},name="Gift of Arthas",note="10 Shadow resistance and a reactive disease effect for 1 hour."},
   },
 }
 

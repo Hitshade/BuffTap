@@ -994,7 +994,9 @@ local function runCoreRefresh(self,captureDiagnostics)
   self.cardScan=self.BeginCardScan and self:BeginCardScan() or nil
   self.selectingSounds=true
   local ok,action,reason=pcall(self.Select,self)
-  finishSoundPass(self,ok and action or nil)
+  if ok and not action and reason=="casting / channeling" then
+    self.selectingSounds=nil
+  else finishSoundPass(self,ok and action or nil) end
   local waiting=self.cardScan
   self.cardScan=nil
   self.captureDiagnostics=false
@@ -1251,6 +1253,13 @@ function B:Status(verbose)
   end
 end
 
+-- Channel completion is independent of class readiness subscriptions.
+local channelWake=CreateFrame("Frame")
+channelWake:RegisterEvent("UNIT_SPELLCAST_CHANNEL_STOP")
+channelWake:SetScript("OnEvent",function(_,_,unit)
+  if unit=="player" and B.db and B.db.enabled and not A.Combat() then B:RequestRefresh("channel ended",.05) end
+end)
+
 -- ---------- Events ----------
 local f=CreateFrame("Frame")
 B.events=f
@@ -1322,6 +1331,7 @@ end
 local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   if event=="ADDON_LOADED" then if arg==ADDON then B:InitDB() end; if B.SyncEditMode then B:SyncEditMode() end; return end
   if not B.db then return end
+  if event=="PLAYER_MOUNT_DISPLAY_CHANGED" and A.Combat() and B.combatExpiryActive then B:UpdateCombatExpiryFrame() end
   if event=="UNIT_SPELLCAST_SENT" then B:PlaceSent(spellID,extraSpellID)
   elseif event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then B.placeBorderAt=GetTime() end
   if event=="UNIT_SPELLCAST_SENT" then

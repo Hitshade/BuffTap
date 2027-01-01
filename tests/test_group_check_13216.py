@@ -611,3 +611,5 @@ p[1].missing={food}; B:RenderGroupCheck('raid',p,ctx)
 assert(r.fill.checkCategory=='item' and gradients>0)
 local before=gradients; B:DrawGroupCheck(); assert(gradients==before)
 """)
+
+test('Mark cannot satisfy a food check',PARTY+"B:SetGroupCheckCheck('food',true); aura('party2',1126,'Mark of the Wild'); local _,pl=B:ReadGroupCheck(); assert(gapKeys(pl[3]).food)")

@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.38.2"
+B.version = "1.38.3"
 B.API = {}
 local A = B.API
 
@@ -1371,7 +1371,7 @@ function B:BGSelfRecoveryEvent(event,unit,castGUID,id,recipient)
       local named=A.Text(recipient)
       local full=named and self:UnitFullName("player")
       local own=named and recipient==full
-      if own and A.Text(castGUID) then
+      if (own or (attempt and attempt.bgSelfKey and id==attempt.id and named and bgPreparedSelfName(recipient,full))) and A.Text(castGUID) then
         state.sent={id=id,cast=castGUID,at=GetTime()}
       end
       if attempt and attempt.bgSelfKey and id==attempt.id then
@@ -1661,11 +1661,18 @@ function B:Missing(b,action,auras,rebuffSeconds)
   local bestRemaining=nil
   local shownThreshold=0
   local chargeLimit=action.target=="player" and self:ShieldChargeLimit(b) or 0
-  local protectRank=self:IsPartyBuffRecipient(action.target)
+  local protectRank=action.target=="player" or self:IsPartyBuffRecipient(action.target)
   local strongerUntil
   local lowCharges=false
   for _,a in ipairs(auras) do
-    if ids[a.spellId] or (A.Text(a.name) and names[fold(a.name)]) then
+    -- Only our own aura occupies our Paladin aura slot. A foreign copy
+    -- of the requested aura still covers it. Keep ambiguous owners protected.
+    local foreign=false
+    if b.kind=="aura" and A.Text(a.sourceUnit) and A.Call(UnitIsUnit,a.sourceUnit,"player")==false and A.Number(a.spellId) then
+      foreign=true
+      for _,id in ipairs(b.ranks or {}) do if id==a.spellId then foreign=false; break end end
+    end
+    if not foreign and (ids[a.spellId] or (A.Text(a.name) and names[fold(a.name)])) then
       matched=true
       if not A.Number(a.expirationTime) or a.expirationTime==0 then
         return false,"present (no expiration)",0,nil,nil
@@ -2825,7 +2832,8 @@ function B:SelectFriendlyTarget(quick,list,roster,blessingPlan,scans,scanErrors,
             if fail=="not enough mana" then self.nearbyManaBlocked=true end
             action.ready=valid==true
             action.waiting=not valid and fail=="cooldown / global cooldown"
-            if (valid or action.waiting) and not self:HelperSuppressed(action) then
+            action.rangeNotice=self.db.showOutOfRange and fail=="target out of range" or nil
+            if (valid or action.waiting or action.rangeNotice) and not self:HelperSuppressed(action) then
               action.selectedAt=GetTime(); rows[#rows+1]=action
               if #rows>=4 then return end
             end

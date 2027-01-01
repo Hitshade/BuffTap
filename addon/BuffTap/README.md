@@ -13,7 +13,7 @@ Choose what to maintain, who receives it, and when to refresh it.
 - **Personal and friendly-target buffing** with independent settings and class-aware Paladin target choices.
 - **Per-buff class, role and raid-group filters:** give Thorns to the tank or Wisdom to healers, with priorities and refresh thresholds. Groups lists who gets each buff, with shared settings in one **All buffs** card and an **Own group threshold** link when a single buff needs its own number.
 - **Smart group spells** that check who still needs the buff before spending reagents.
-- **Group check** shows missing or low-rank buffs and missing consumables before a pull. Open it from **Conveniences → Group check** or with `/bt check`. Use the compact strip for a quick look or open Details for player-by-player coverage and a party or raid report.
+- **Group check** shows missing or low-rank buffs and missing consumables before a pull. Open it from **Tools → Group check** or with `/bt check`. Use the compact strip for a quick look or open Details for player-by-player coverage and a party or raid report.
 - **Paladin blessing plans** with separate party/raid choices, priorities that adapt as spells are learned, subgroup overrides and remembered player exceptions. Fixed manual choices stay fixed.
 - **SmartShift for Druids and Shamans:** optionally offer your previous form after a BuffTap buff or cleanse shifts you out. Returning takes another click or binding press and is always silent.
 
@@ -23,7 +23,7 @@ Cleansing and resurrection are included in the recommended setup for classes tha
 
 - **Smart spell choice:** uses Abolish Poison or Abolish Disease when learned, otherwise the plain cure, and lets an active Abolish keep working.
 - **Its own sound and a border in the debuff's colour,** so a cleanse is easy to tell from a buff.
-- **Never cleanse list,** shared by all your characters, with dangerous debuffs such as Mutating Injection already on it. Right-click a cleanse reminder to add its debuff.
+- **Never cleanse list,** shared by all your characters, with dangerous debuffs such as Mutating Injection already on it. Shift-right-click a cleanse reminder to add its debuff.
 - **Resurrection:** Druids, Priests, Paladins and Shamans get their normal resurrection spell offered for dead group members or a dead player they target. Druids can optionally allow Rebirth too.
 
 Optional combat cleansing and decursing: open **Cleanse > Combat cleansing** and choose Yourself (main icon), Party and raid, or both. Both start off. Directly left- or right-click the indicated frame during combat; hover for its spell guide. Combat displays stay silent and your usual buff binding stays unchanged.
@@ -38,6 +38,7 @@ Share buffs with nearby players from a **compact, movable window**, with class-c
 
 - **Configurable list** with 2–40 visible rows (five by default), a scrollbar and support for up to 40 detected players.
 - **Optional all-players view** keeps nearby strangers listed after buffing, with a small header icon to switch views.
+- Fighting players can still be invited. To buff one while you are out of combat, turn on Target and Nearby buffing and select them yourself. Buffing them can draw you into the fight.
 - **One-click social buttons** beside player names: invite, suggest an invite to your leader, or ask to join their group, whichever the game offers.
 - **Ask for a buff you are missing** with a polite whisper to a nearby Mage, Priest, Druid or Paladin.
 - **See whether each cast worked:** after you buff or cleanse a nearby player, their row briefly turns green, or red with the reason, such as out of range.

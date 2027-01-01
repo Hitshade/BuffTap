@@ -304,7 +304,8 @@ function B:SyncSituation()
   local rosterChanged=raid~=self.groupContextRaid or instance~=self.itemInstanceCurrent
   self.itemInstanceCurrent=instance
   self.groupContextRaid=raid
-  local changed=self.situationCurrent~=context or self.situationDirty or spec~=self.specCurrent or rosterChanged
+  local specChanged=spec~=self.specCurrent
+  local changed=self.situationCurrent~=context or self.situationDirty or specChanged or rosterChanged
   self.situationDeferred=nil
   if changed then
     self.situationCurrent=context; self.specCurrent=spec; self.situationLive={}
@@ -314,6 +315,7 @@ function B:SyncSituation()
     self.situationDirty=nil
     if self.situationInitialized then self:InvalidateSituationState() end
     self.situationInitialized=true
+    if specChanged and not self.editSpec and self.options and self.options:IsShown() then self:Options() end
   end
   self:UpdateSituationStatus(); return changed and true or false
 end

@@ -151,3 +151,6 @@ b.scripts.OnEnter(b); key(false); assert(n==1,n)
 advance(.1); refresh(); down=true; press('LeftButton'); advance(.1); key(true); assert(n==2)
 down=false; advance(.1); key(false); assert(n==2,'lost mouse-up without a new enter')
 """)
+
+test('Mounted poison never offers a cleanse',S+"debuff('player',3396,'Corrosive Poison','Poison',20,3); mounted=true; refresh(); assert(not B:SelectCleanse())")
+test('Disable between offer and click cancels cleanse',S+"debuff('player',3396,'Corrosive Poison','Poison',20,3); refresh(); local a=assert(B.action); B.db.cleanseEnabled=false; assert(B:ValidateCleanse(a)==false)")

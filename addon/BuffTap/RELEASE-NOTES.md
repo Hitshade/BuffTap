@@ -1,3 +1,23 @@
+# BuffTap 1.38.3
+
+This maintenance update fixes reminders that came back too often, a few that didn’t come back when they should, and several rough edges when changing gear or settings.
+
+## Cards and reminders
+
+- The next card is ready to click sooner, even while the previous swipe is finishing. Mouse-wheel and key bindings still work at their usual pace.
+- Finishing a fishing cast brings reminders back. Casting an unrelated spell no longer makes the same reminder chime again.
+- BuffTap waits out stronger buffs on you. A different aura from another Paladin no longer hides your chosen aura when the game identifies its caster.
+
+## Gear and settings
+
+- Switching weapons no longer repeats a low-stock warning for the same coating. If an off-hand item blocks a two-handed weapon, BuffTap explains what’s in the way. Clear the slot and use `/bt gear` to try again.
+- Switching specs refreshes the open settings page. Closing the setup guide keeps choices you made in settings, and copying a profile from before Situational preserves your rules.
+
+## Groups and Nearby
+
+- Combat cleansing keeps party buttons out of raid layouts. Group check handles incomplete buff information more cautiously and flags chat restrictions when the game reports them.
+- Nearby keeps invitations available for players who are fighting. The automatic queue passes them by. With Target and Nearby buffing enabled, you can still select one yourself while out of combat. Helping them can draw you into the fight.
+
 # BuffTap 1.38.2
 
 ## Small reminders, clearer at a glance

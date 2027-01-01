@@ -277,6 +277,7 @@ function B:ReadGroupCheckPlayer(player,ctx,providers)
       player.partyAuras[partyKey]=player.partyAuras[partyKey] or {}
       player.partyAuras[partyKey][#player.partyAuras[partyKey]+1]=aura
     end
+    if id and not aura.name and not relevant and not ctx.partyIDs[id] then incomplete=true end
     local key=id or name
     if relevant and not added[key] then added[key]=true; player.active[#player.active+1]=aura end
   end
@@ -859,6 +860,9 @@ function B:ReportGroupCheck(source)
   if #lines==0 then status(L("No confirmed gaps to report.")); return end
   local send=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
   if type(send)~="function" or self:GroupCheckRosterMode()~=mode or destination(mode)~=channel then return end
+  if C_ChatInfo and type(C_ChatInfo.InChatMessagingLockdown)=="function" and A.Call(C_ChatInfo.InChatMessagingLockdown)~=false then
+    status(L("Chat report could not be sent.")); return
+  end
   self.groupCheckReportAfter=GetTime()+10
   for _,text in ipairs(lines) do
     local ok,result=pcall(send,text,channel)

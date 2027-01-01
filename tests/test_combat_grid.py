@@ -47,7 +47,7 @@ for i,b in ipairs(f.buttons) do
   local u=i<=40 and 'raid'..i or i==41 and 'player' or 'party'..(i-41)
   assert(b.unitToken==u and b.attrs.unit==u and b.container.unit==u)
   assert(b.attrs['*spell1']==527 and b.attrs['*spell2']==528 and b.attrs.useOnKeyDown==false)
-  assert(b.driver=='[group:'..(i<=40 and 'raid' or 'party')..',@'..u..',exists] show; hide')
+  assert(b.driver=='[group:'..(i<=40 and 'raid' or 'party,nogroup:raid')..',@'..u..',exists] show; hide')
   for _,slot in pairs(b.container.slots) do assert(not slot.button.mouse and not slot.button.attrs.type1) end
 end
 ''')
@@ -59,9 +59,12 @@ for _,mode in ipairs({'solo','party','raid'}) do
   local shown=0
   -- Verify emitted driver's group and exists conditions, not Blizzard's actual secure engine.
   for _,b in ipairs(B.combatGridFrame.buttons) do
-    local group,unit=b.driver:match('%[group:(%a+),@([%w]+),exists%] show; hide')
+    local group,exclude,unit=b.driver:match('%[group:(%a+)(.-),@([%w]+),exists%] show; hide')
     assert(group and unit==b.unitToken)
-    if group==mode and present[unit] then shown=shown+1 end
+    -- Assume the most permissive client: party also matches in a raid.
+    local eligible=group==mode or group=='party' and mode=='raid'
+    if exclude==',nogroup:raid' and mode=='raid' then eligible=false end
+    if eligible and present[unit] then shown=shown+1 end
   end
   assert(shown==(mode=='solo' and 0 or mode=='party' and 3 or 6))
 end

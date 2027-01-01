@@ -48,8 +48,15 @@ C_UnitAuras={
  GetPlayerAuraBySpellID=function(id) return playerAuras[id] end,
 }
 local function noop() end
+local function fallback(k)
+ if strictWidgets and type(k)=="string" and k:match("^%u") and not strictWidgets[k] then
+  error("Unmodelled widget method: "..k,2)
+ end
+ if widgetCalls then widgetCalls[k]=true end
+ return noop
+end
 local function visual()
- return setmetatable({SetTexture=function(s,v) s.texture=v end,SetText=function(s,v) s.text=v end,SetShown=function(s,v) s.shown=not not v end,Show=function(s) s.shown=true end,Hide=function(s) s.shown=false end,IsShown=function(s) return s.shown end}, {__index=function(_,k) return visualExtra and visualExtra[k] or noop end})
+ return setmetatable({SetTexture=function(s,v) s.texture=v end,SetText=function(s,v) s.text=v end,SetShown=function(s,v) s.shown=not not v end,Show=function(s) s.shown=true end,Hide=function(s) s.shown=false end,IsShown=function(s) return s.shown end}, {__index=function(_,k) return visualExtra and visualExtra[k] or fallback(k) end})
 end
 local methods={}
 function methods:SetParent(parent)
@@ -90,7 +97,7 @@ function methods:SetSize(w,h) assert(not combat or not self.protected,'protected
 function methods:SetPoint() assert(not combat or not self.protected,'protected move') end
 fieldNames={NineSlice=true,ScrollBar=true,Left=true,Right=true,Middle=true,Track=true,Thumb=true,ScrollUpButton=true,ScrollDownButton=true,Background=true,Border=true,Icon=true,Center=true,Highlight=true,TopEdge=true,BottomEdge=true,LeftEdge=true,RightEdge=true,TopLeftCorner=true,TopRightCorner=true,BottomLeftCorner=true,BottomRightCorner=true,Bg=true,TitleBg=true,Inset=true,CloseButton=true}
 function CreateFrame(kind,name,parent,template)
- local f=setmetatable({_frameName=name,kind=kind,attrs={},scripts={},registered={},shown=false,parent=parent,Text=visual(),Low=visual(),High=visual(),protected=template and template:find('Secure')~=nil}, {__index=function(_,k) return methods[k] or (k:match("^%u") and not fieldNames[k] and noop or nil) end})
+ local f=setmetatable({_frameName=name,kind=kind,attrs={},scripts={},registered={},shown=false,parent=parent,Text=visual(),Low=visual(),High=visual(),protected=template and template:find('Secure')~=nil}, {__index=function(_,k) return methods[k] or (k:match("^%u") and not fieldNames[k] and fallback(k) or nil) end})
  if name then _G[name]=f end
  return f
 end

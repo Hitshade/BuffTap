@@ -2902,7 +2902,16 @@ function B:UpdateReminderCoordinates()
   display(f.xEdit,x); display(f.yEdit,y)
 end
 
+local function weaponHint(why)
+  if not why or B.locale=="enUS" or B.locale=="enGB" then return why end
+  if why=="Preferred imbue not learned." then return "Not learned yet" end
+  if why=="Preferred weapon consumable is out of stock." then return "Out of stock" end
+  if why:find("loading",1,true) then return "That item is still loading. Try again in a moment." end
+  if why:find("no carried rank",1,true) then return "No usable stock" end
+  return "Buff unavailable: check form, reagents or requirements."
+end
 function B:Options()
+  if self.onboarding and self.onboarding:IsShown() then self.onboarding.openedSettings=true end
   if self.options and self.options.chatLanguageChoice then self.options.chatLanguageChoice:SetText(self:ChatLanguagePreference()=="enUS" and "English" or L("Follow addon language")) end
   if self.options and self.options.languageChoice then self.options.languageChoice:SetText(self:LanguageLabel(self:LanguagePreference())) end
   if A.Combat() then return end
@@ -3747,8 +3756,8 @@ function B:Options()
       if A.Combat() then return end
       B.db.blacklistInInstances=c:GetChecked()~=true; B:ApplyBlacklist()
     end)
-    addHelp(f.blackInstances,"Ignore the blacklist in dungeons and raids","Useful when a blacklisted player ends up in your dungeon or raid. Your own group is never affected either way.")
-    label(black,"Your own party and raid are never affected.",377,-434,"GameFontDisableSmall",310)
+    addHelp(f.blackInstances,"Ignore the blacklist in dungeons and raids","The blacklist also applies to group resurrection reminders.")
+    label(black,"Group buffs are unaffected.",377,-434,"GameFontDisableSmall",310)
     f.blackLists={}
     for i,kind in ipairs({"player","guild"}) do
       local x=i==1 and 12 or 364
@@ -4542,12 +4551,13 @@ function B:Options()
         end); row.icon=row:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(18,18); row.icon:SetPoint("LEFT",6,0); row.icon:SetTexCoord(.08,.92,.08,.92); pick.menu.rows[i]=row end
         row.hand=handKey; row.choice=choiceKey
         local source,why=self:WeaponChoiceSource(choiceKey and choice or nil)
+        if not choiceKey then why=nil end
         local icon=source and source.icon or (choiceKey and self:WeaponChoiceIcon(choice))
         row.icon:SetTexture(icon or (choiceKey and B.QuestionIcon) or B.NoneIcon)
         local incompatible=choiceKey and B:ItemImbueClass(choice.class) and B:CoatingWeaponMatches(16,choice)~=true
         row:SetText(choice.name..(choiceKey and (incompatible and L(" (incompatible weapon)") or source and (source.count and L(" (in bags: %d)",source.count) or L(" (learned)")) or L(" (unavailable)")) or "")); fitButtonText(row,420); row:Show()
         row.searchCoverageId="weap.main"
-        addHelp(row,choice.name,L(why or "Select this buff for this hand. Highest available rank is used.")..(choice.coating and "\n\n"..L("Uses the same slot as oils and sharpening stones. If you also choose one that fits this weapon, BuffTap uses the oil or stone.") or ""))
+        addHelp(row,choice.name,L(weaponHint(why) or "Select this buff for this hand. Highest available rank is used.")..(choice.coating and "\n\n"..L("Uses the same slot as oils and sharpening stones. If you also choose one that fits this weapon, BuffTap uses the oil or stone.") or ""))
       end
       pick.menu.child:SetHeight(#choices*28)
     end
@@ -4590,7 +4600,7 @@ function B:Options()
         -- "None" has no source to explain, auto rows explain their group, and only multi-rank stones pick a rank.
         local help=not choice.key and "No oil or stone for this hand. BuffTap will not remind you or offer one here. Class weapon buffs such as poisons are not affected."
           or choice.auto and choice.help
-          or why or (#choice.ranks>1 and "Choose this temporary coating. Highest carried usable stone rank is selected. Other enchant categories are preserved." or "Choose this temporary coating. Other enchant categories are preserved.")
+          or weaponHint(why) or (#choice.ranks>1 and "Choose this temporary coating. Highest carried usable stone rank is selected. Other enchant categories are preserved." or "Choose this temporary coating. Other enchant categories are preserved.")
         addHelp(row,choice.name,help)
       end
       pick.menu.child:SetHeight(#choices*28)

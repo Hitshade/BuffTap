@@ -2,6 +2,12 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.38.3",title="Smoother reminders and everyday fixes",items={
+  "Click the next card while the previous cast’s animation finishes. Your keybind works as usual.",
+  "Reminders return when you finish fishing, and casting an unrelated spell no longer repeats an alert you’ve already heard.",
+  "BuffTap waits for a stronger buff to wear off before offering yours. Paladins can keep their own aura up alongside another Paladin’s different aura.",
+  "Switching specs updates the settings you’re looking at. Copying an older profile keeps your Situational rules.",
+  "Swapping weapons no longer repeats a low-supply warning for the same oil or poison."}},
  {version="1.38.2",title="New artwork for cards and icons",items={
   "Halo sweeps a golden ring of sparks across your card. Prism splits a beam of light into crystal shards. They join Vortex, Wildfire and Comet in Full animation, each with its own tint.",
   "The main Classic icon has a touch of class color. The cooldown runs along the edge so you can still see the spell. With the queue on, the next icon rises into place.",
@@ -63,18 +69,6 @@ B.PatchNotes={
   "Useful here, under Your rules on the Situational page, suggests gear and consumables you already carry that fit your location or current enemy. It tells you when nothing fits. Pick an item to start a rule.",
   "The ready-made list has over fifty more pieces, with gear for swimming, travel, certain biomes and fighting Undead or Beasts, plus Stratholme Holy Water. You can also make rules that apply during the day or at night.",
   "On the Target page, each buff now has separate Target and Nearby choices. Offer it when you target someone, in the Nearby window, in both or in neither. Paladins using class-aware blessings can open Include in Nearby. The Nearby window is now titled Nearby, and the Situational window shares its look settings. Thanks to drewwww7460, whose comment inspired the Nearby choices."}},
- {version="1.36.0",title="Situational reminders for the rules you make",items={
-  "Remember building your own WeakAuras triggers? Situational brings that idea to BuffTap. Tell it when you want a buff, an item, or a change of gear.",
-  "You don't need it for everyday buffing. My buffs, Consumables and Weapons are still the simplest way to stay covered. Use Situational when you want to fine-tune.",
-  "Open Situational and turn it on. Start with Choose a rule to add, or drag a piece of gear or a usable item from your bags onto the page.",
-  "Use Add my location to start where you stand, or pick places from the list. Add an exception to skip a place. You can also limit a rule to riding, swimming, being on foot, or playing with a group.",
-  "Try a Fire Protection Potion reminder just for Onyxia's Lair, or a Carrot on a Stick rule for riding. Many ready-made rules already have places filled in, and you can change them. Copy a rule to use the same item in a different situation, or copy rules from your other characters.",
-  "Choose a separate clickable reminder, Use my BuffTap reminder for your usual binding, or Remind only. Gear can also swap automatically out of combat. Spells and consumables still need your input.",
-  "For gear, decide whether to put your usual item back, get a reminder, or leave the new piece on. Use /bt gear to request your usual gear back.",
-  "Add Weapons after fishing while wearing your usual gear. Choose how long BuffTap waits after your last fishing cast before offering to put your weapons back.",
-  "Gift of Arthas can now be offered to characters without mana. Thanks to rowdy82 for finding the issue.",
-  "Rogues: Sebacious, Numbing, Atrophic and Occult Poison share a weapon slot with oils and sharpening stones. If you choose both for one hand, BuffTap gives a compatible oil or stone priority.",
-  "Searching for a setting by its full Korean name works again."}},
 
 }
 function B:PatchNotesUnread()

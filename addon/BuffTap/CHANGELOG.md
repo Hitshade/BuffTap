@@ -1,3 +1,20 @@
+# BuffTap 1.38.3
+
+## Runtime fixes
+
+- Cards cap the queued handoff at 300 ms while keeping the full sweep. Restore channel-stop refresh, combat expiry on dismount, and reminder sound continuity. A Nearby press no longer suppresses a newly due personal buff.
+- Engine protects higher ranks on self, distinguishes readable Paladin aura owners and tracks accepted battleground self casts across duplicate presses. Separate raid and party secure visibility. Skip unusable dispels and treat unmatched nameless auras as uncertain in Group check.
+- Situational resets visits on import, honors manual changes to paired slots and checks module ownership before fishing recovery. Explicit restore rechecks empty slots and exact item identity. Hand conflicts stop automatic attempts and give a reason.
+- Preserve low-supply episodes during weapon swaps. Correct Bloodkelp and Gift of Arthas durations, Shaman card artwork and interface help. Use the available pool functions for bundled glows, prefer modern whisper handling and respect reported chat lockdown.
+- Refresh visible spec options, scope color callbacks to the profile, protect changes made during onboarding and disable ineffective resting controls.
+- Nearby separates social eligibility from combat safety. Only a validated direct Target action may help a known fighting outsider. Temporary targets and unknown combat state stay excluded. Preserve a confirmed nameplate under the pointer through macro target clearing and show selected range warnings without arming them.
+
+## Compatibility and verification
+
+No saved-variable migration. Full exports can mark absent defaults explicitly. Old exports and privacy-filtered snapshots remain readable. Reject malformed plan containers before applying settings and restore saved data on apply errors. Preserve missing Situational fields on legacy copies.
+
+Focused Lua 5.1 runs passed 2,564, 554 and 1,038 checks respectively, with overlap. Nine locale files passed validation. The seeded 120-step comparison against 1.38.2 matched all action IDs. Four deliberately removed safeguards were each caught by a regression test. The full 1.38.3 release suite passed all 6,612 checks under Lua 5.1 using mocked game APIs. The owner tested beta1 in game. Live secure frames, graphics and actual combat event timing still need client verification.
+
 # BuffTap 1.38.2
 
 ## Floating windows

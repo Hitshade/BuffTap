@@ -1,25 +1,48 @@
 ## Active Baton
 - **Installation preference:** Reuse a verified matching local ZIP. Back up only if needed. Record receipt status and recovery path.
 - **Owner direction:** Feature complete. Refine existing features and fix bugs. Any new capability requires explicit owner approval.
-- **Active owner:** Codex, stable release 1.38.2.
+- **Active owner:** Codex, local maintenance beta.
 - **Next owner:** Codex after owner feedback.
 - **Nearby cleanse investigation:** Claude identified repeat audio beyond cleanses. Reproduced 14 additional cases. Match announced reminders across temporary interruptions without delaying casts. Known aura instances survive repeated presses, legacy fallback extends only with evidence. Live event order unverified.
 - **Demo:** f9c3868 README and approved docs/bufftap-showcase.gif (4416657 bytes), b5a7b88 synced CurseForge Markdown. Both public pages loaded the screenshot above the GIF. Desktop client unverified.
 - **Shadowform observation:** Original 11_20_13 GIF frames 21–40 blank (~1.4s) between Shadowform and Fortitude. Check cooldown classification and queue refresh timing on 15473. Cause unconfirmed. Demo begins at frame 41. No addon changes.
-- **Base / Target:** 0e1ba75 / 1.38.2.
+- **Base / Target:** 3aedc93 / 1.38.3.
 - **Standing popup design:** Owner clarified the first mockup (Crossroads) was intended. Keep the muted subtitle and gold benefit icons with Got it! for dismissal. See AGENTS.md and docs/UPDATE-POPUP.md. No new popup for patches.
-- **Current goal:** Owner approved beta16 in game. Run full suite, package, publish to GitHub and CurseForge and install stable.
-- **Latest artifact:** _releases/betas/BuffTap-1.38.2-beta16.zip (installed).
+- **Current goal:** Publish 1.38.3 and install stable only after a successful full suite. No replies requested.
+- **Latest artifact:** _releases/BuffTap-1.38.3.zip.
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - CLAUDE.md import pushed to main as 440166aaa12e86134c97f42ca9a4b9ed9d0f3cbe.
 - **Docs sync:** AGENTS.md pushed to main 0e8219a556b1bf749c3b20705eb3565439b564ca. Added mandatory stable release review of both pages in AGENTS.md, pushed a0c55936c23e946f5b8928f08b2f5838f0073d20 to main.
 
+## 1.38.3 (Codex)
+
+Built _releases/BuffTap-1.38.3.zip (23820025 bytes, 363 files). SHA-256 2838099451e1968c5d5308c4d5c1f3cdd84d2e0fe4dc0343ae6b052aaa419fc0. Receipt _releases/receipts/BuffTap-1.38.3-build.json. 81 Lua files compiled, nine locale files x 2414 keys passed.
+
+Full tests/run_release.py passed 6612 / 0 failed under mocked Lua 5.1. Log _releases/receipts/BuffTap-1.38.3-full.log. No runtime changes since owner-tested beta1 except version and in-game notes. Restored earlier release history and recorded full test results in Markdown. No claim of exhaustive live testing.
+
+Owner tested beta1 and approved stable publication and installation conditional on the full suite passing. Maintenance-focused release notes. GitHub main and tag v1.38.2 at 3aedc93. No open issues. Reviewed resolution comments on #17, #16, #15, #13 and #9. No new issue attribution.
+Reviewed both public pages against the 1.38.2 to 1.38.3 changes. Verified remote README and description blobs and confirmed live CurseForge Markdown matches docs/CURSEFORGE-DESCRIPTION.md after list normalization. The setup, manual Target and social control instructions remain accurate. No new feature or preset changes. Leave CurseForge description and media intact. Clarify the existing combat-safety sentence in the detailed README.
+
+## 1.38.3-beta1 (Codex)
+
+Built _releases/betas/BuffTap-1.38.3-beta1.zip, 23800358 bytes, SHA-256 3cfd130733aafaf5c2971a14f10f4081cd45479b167ed9a741510a43a60e1165. Compiled 81 Lua files. Installed 1.38.3-beta1 to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, verified 363/363 files. Reused _releases/BuffTap-1.38.2.zip for recovery. WTF untouched. Receipts _releases/betas/BuffTap-1.38.3-beta1-receipt.json and _releases/betas/BuffTap-1.38.3-beta1-installed.json.
+
+Local beta only. Follow-up to the comprehensive review in _briefs/087. Owner decision for Nearby: keep fighting players available for invitations. Outside combat, only a deliberately selected player can be buffed while fighting with Target and Nearby enabled. Keep PvP and unknown-state safeguards. No change to own combat invite controls.
+
+In game verify hovering another player during a macro, selecting a fighting target, rapid card clicks, secure party versus raid buttons, glows, fishing recovery and hand conflicts. No client confirmation yet. Do not infer elixir exclusivity or actual client performance from mocks. No new popup. No live changes.
+
+Focused mocked Lua 5.1 runs passed 2564, 554 and 1038 scenarios (overlapping, zero failures). Logs in _releases/receipts/BuffTap-1.38.3-beta1-{checks,final-ui,recheck}.log. Gameplay seeds 1383 and 87. Seed 1383 at 120 steps matched v1.38.2 action IDs, 5 simulated casts, 56 refreshes. 4/4 negative guard mutations caught. Locale audit 2414 keys x 9 files. Full release suite not run.
+
 ## 1.38.2 (Codex)
 
 Promote tested beta16. GitHub preflight found zero open issues. Reviewed closed #17, #16, #15, #13 and #9 and their resolution comments. No new issue fixes claimed. First run stopped at LOCALIZATION_FINAL 6488 PASS / 24 FAIL (_releases/receipts/BuffTap-1.38.2-full.log). Registered Keep above other windows in Cards search and changed the 1.36.0 upgrade test to compare the original fixture with selected Nearby actions and with Target alone, checking the recipient too. No casting code changed after beta16. Full tests/run_release.py rerun 6597 PASS / 0 FAIL (_releases/receipts/BuffTap-1.38.2-rerun.log). Preflight 81 Lua files, 2414 keys across nine locales. Built _releases/BuffTap-1.38.2.zip, 363 files, 23817393 bytes, SHA-256 c15bfdbb06f2f3c22469827e575a16f8108d4c0fb8068d884efff1d2bffd3c4c, receipt _releases/receipts/BuffTap-1.38.2-build.json. Lua 5.1, mocked APIs. Owner approved corrections and publication conditional on a clean full rerun.
 
-Compared v1.38.1 with 1.38.2. Reviewed GitHub main README (0e1ba75) and the CurseForge author Markdown, matching docs/CURSEFORGE-DESCRIPTION.md after normalizing list markers. Prepared matching text about the Cards preview, selected players and row highlights, preserving artwork, presets and setup. Saved the live CurseForge description and verified the reloaded Markdown matches the tracked copy after the same list normalization. GitHub verification pending.
+Compared v1.38.1 with 1.38.2. Reviewed GitHub main README (0e1ba75) and the CurseForge author Markdown, matching docs/CURSEFORGE-DESCRIPTION.md after normalizing list markers. Prepared matching text about the Cards preview, selected players and row highlights, preserving artwork, presets and setup. Saved the live CurseForge description and verified the reloaded Markdown matches the tracked copy after the same list normalization. Verified both document blobs on GitHub main against the release commit.
+
+Release commit 3aedc93fbb89f538f00228a34d3edc9972cb43fc, annotated v1.38.2 (ee84631c864787dc928bc77c724285a75096f16e). GitHub release 506192089 public, asset 982202625 size and SHA-256 verified. CurseForge file 10790188 submitted as Release, 1.60.1, automatic publication, observed Processing File. Receipts _releases/receipts/BuffTap-1.38.2-github.json and _releases/receipts/BuffTap-1.38.2-curseforge.json. No comment replies.
+
+Installed 1.38.2 over 1.38.1 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap. Reused verified _releases/BuffTap-1.38.1.zip (298/298) for recovery. 363/363 installed files byte-verified, WTF/SavedVariables untouched. Receipt _releases/receipts/BuffTap-1.38.2-installed.json.
 
 ## 1.38.2-beta16 (Codex)
 
@@ -28,44 +51,6 @@ Locale audit passed 2414 keys x 9 files and 81 Lua files compiled. Built _releas
 Mock Lua 5.1 logs _releases/receipts/BuffTap-1.38.2-beta16-*.log. focused 696/2 (new test texture reader incorrectly accepted a mock function as a color table), edge 255/0 after correcting reader and adding fire/comet finishes, final 698 PASS 0 FAIL (test_bufftap,test_card_magic_1372,test_card_rows_1371,test_card_queue_1373,test_gcd_display,test_nearby,test_nearby_cleanse,test_customization_polish_132), gcd 256 PASS 0 FAIL (test_bufftap, test_card_magic_1372 including additional early cast check). CardMagic.lua uses the measured painted edge or Minimal panel, brighter flight and synchronized glint. Updated test_card_magic_1372, Engine, TOC and all three notes. Rendering intensity and timing still need live confirmation. No upload.
 
 Base 0e1ba75 plus beta15. Owner approved full-width animation, intensity and finish corrections on all five effects, no change to cast timing. Uncommitted, local testing only. No publication.
-
-## 1.38.2-beta15 (Codex)
-
-Follow-up on 0e1ba75 + beta15, read-only animation triage. Owner also sees early fade live. Inspected 2027-01-01 00_53_52-World_of_Warcraft.mp4 and CardMagic.lua. Halo at 14.50–14.83 fades as its center approaches .86W. Wildfire and Comet at 7.5 and 11.16 lose emphasis around the crest. Shared preview/live renderer uses a fixed .86W glint and fades the outgoing art from .64S. Review per-skin visible bounds, synchronize final light and mask without extending cast timing. No patch, separate live capture or test run for this observation.
-
-Locale audit passed 2414 keys x 9 files and 81 Lua files compiled. Built _releases/betas/BuffTap-1.38.2-beta15.zip, 363 files, 23817128 bytes, SHA-256 12a759b070f9090eecf4ea74bc5e08a02b86a82b44df6df99abd229b52eb23fe. Installed 1.38.2-beta15 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, byte-verified 363/363. Reused verified _releases/betas/BuffTap-1.38.2-beta14.zip for recovery. WTF/SavedVariables untouched. Receipts _releases/betas/BuffTap-1.38.2-beta15-installed.json, _releases/betas/BuffTap-1.38.2-beta15-receipt.json.
-
-Mock Lua 5.1 logs _releases/receipts/BuffTap-1.38.2-beta15-*.log. first 586/0, demo 250/1 (long frame advanced transition immediately), replay 251/0 after correcting dt, focused 715 PASS 0 FAIL (test_bufftap,test_card_magic_1372,test_card_rows_1371,test_card_queue_1373,test_customization_polish_132,test_nearby,test_secondary_icon_style,test_options_smoke_1310,test_localization_1305,test_translation_gaps). Cards.lua, CardOptions.lua and CardMagic.lua use a full-width preview with at most two queued class examples and independent effects. Large card + Full shows all five. Verify layout, glow clipping and slider changes in game. Updated nine locales, Engine, TOC, all three notes, test_card_magic_1372. Archived beta9–11 verbatim. No client observations by Codex.
-
-Base 0e1ba75 plus beta14. Owner approved fitting the full artwork and cycling real class examples through all five effects in the Cards settings preview. No publication. Uncommitted, owner live verification and release gates pending.
-
-## 1.38.2-beta14 (Codex)
-
-Cards preview feasibility review, 0e1ba75 plus local beta14, owner screenshot Desktop/2027-01-01 00_42_48.jpg. Inspected CardOptions.lua, Cards.lua and CardMagic.lua, no probe files. Preview scales to body width and decorative artwork overhangs. Fit visual bounds without changing gameplay anchors. Live PlayCardMagic stops the current run, so isolate any preview playback. Recommendation only, no implementation or build.
-
-Locale audit passed 2414 keys x 9 files and 81 Lua files compiled. Built _releases/betas/BuffTap-1.38.2-beta14.zip, 363 files, 23814834 bytes, SHA-256 91ee87d7db125f60e30c88574555e9d129f2d86a2d699125d5639f743cafb1de. Installed 1.38.2-beta14 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, byte-verified 363/363. Reused verified _releases/betas/BuffTap-1.38.2-beta13.zip for recovery. WTF/SavedVariables untouched. Receipts _releases/betas/BuffTap-1.38.2-beta14-installed.json, _releases/betas/BuffTap-1.38.2-beta14-receipt.json.
-
-Mock Lua 5.1 848 PASS 0 FAIL in _releases/receipts/BuffTap-1.38.2-beta14-focused.log (test_bufftap,test_buff_queue,test_customization_polish_132,test_gcd_display,test_camping,test_supplies,test_secondary_icon_style,test_elixirs,test_cards_1370). Convenience, BuffQueue, Camping, Supplies and build_reminder_geometry remove the rim. Installer left the old IconMetal.tga. Removed only that file after matching beta13 bytes and verified absent in ZIP and game. Updated tests for queue and both helpers, Engine, TOC and all three notes. No client observations by Codex.
-
-Base 0e1ba75 plus beta13. Owner wants Classic icons without the metal rim. Preserve other improvements including the separate class accent. Uncommitted, owner check and release gates pending. No publication.
-
-## 1.38.2-beta13 (Codex)
-
-Locale audit passed 2414 keys x 9 files and 81 Lua files compiled. Built _releases/betas/BuffTap-1.38.2-beta13.zip, 364 files, 23818959 bytes, SHA-256 1689984c1f8dee979055255528af11fbb47c4349bcd4c17aa1713b5b7ec9dc78. Installed 1.38.2-beta13 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, byte-verified 364/364. Reused verified _releases/betas/BuffTap-1.38.2-beta12.zip for recovery. WTF/SavedVariables untouched. Receipts _releases/betas/BuffTap-1.38.2-beta13-installed.json, _releases/betas/BuffTap-1.38.2-beta13-receipt.json.
-
-Mock Lua 5.1 1059 PASS 0 FAIL in _releases/receipts/BuffTap-1.38.2-beta13-focused.log (test_bufftap,test_customization_polish_132,test_nearby,test_gcd_display,test_camping,test_supplies,test_secondary_icon_style,test_elixirs,test_neon_review_1323,test_pre_ship_review,test_cards_1370). Follow-up 105 PASS 0 FAIL in _releases/receipts/BuffTap-1.38.2-beta13-preview.log (test_bufftap,test_customization_polish_132, overlapping and including three new cases). BuffTap.lua shares the native swipe constructor. IconEffects and OptionsRefinement use a preview-only sample clock, separate urgency and settlement, ticking camp text and visible supply selection. VisualOptions and reset default Nearby to class. Updated test_nearby, test_customization_polish_132, Engine, TOC and all three notes. Check glow intensity, sweep, class color and resetting in game. No client observations by Codex.
-
-Base 0e1ba75 plus beta12. Owner approved live icon samples and recipient class as the Nearby highlight default. Read-only inspection found the main-button-only urgency and settle paths in IconEffects.lua. Existing saved blue is indistinguishable from an explicit choice and stays blue. Uncommitted, no publication. Owner live check and release gates pending.
-
-## 1.38.2-beta12 (Codex)
-
-Locale audit passed 2414 keys x 9 files and 81 Lua files compiled. Built _releases/betas/BuffTap-1.38.2-beta12.zip, 364 files, 23818018 bytes, SHA-256 4192a7a14a7b17a615a605aa6becc34a9351861b8d0e947cf585a79acff57213. Installed 1.38.2-beta12 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, byte-verified 364/364. Reused verified _releases/betas/BuffTap-1.38.2-beta11.zip for recovery. WTF/SavedVariables untouched. Receipts _releases/betas/BuffTap-1.38.2-beta12-installed.json, _releases/betas/BuffTap-1.38.2-beta12-receipt.json.
-
-Convenience, Camping, Supplies and OptionsRefinement use shaded icon labels, Classic rims, stack dots and a separate extra count. CombatCleanse and CombatCleanseGrid add caption shading, idle edges and compact L/R cues on native buttons. Updated Engine, TOC, all three notes and four corresponding test files. Archived beta5–8 in docs/archive/handoffs/HANDOFF-1.38.2-beta5-to-beta8.md. GitHub open issues 0, six recent titles reviewed.
-
-Mock Lua 5.1 focused run passed 853 checks including four new regressions (test_bufftap, test_camping,test_supplies,test_combat_cleanse,test_combat_grid,test_review_1301,test_secondary_icon_style,test_cards_1370,test_elixirs). Initial overlapping run before new tests also showed no failures. Logs _releases/receipts/BuffTap-1.38.2-beta12-{initial,focused}.log. Check Classic vs Modern and hidden labels, multiple low items, small self captions and grid cues in game. No live client testing by Codex.
-
-Base 0e1ba75 plus local beta11. Owner approved beta11 in game. Requested visual refinements to Camping, Supplies and Combat cleansing with unchanged anchors, sizes and options. Working tree uncommitted. Live review, full release suite and approval still required.
 
 ## Standing reference: release & installation workflow
 
@@ -95,6 +80,8 @@ Base 0e1ba75 plus local beta11. Owner approved beta11 in game. Requested visual 
 - One-off inn reminder flash/sound with `resting=false` remains unreproduced (request Full check-up if it recurs).
 
 ## History & rolling window policy
+
+- `docs/archive/handoffs/HANDOFF-1.38.2-beta12-to-beta15.md`
 
 - `docs/archive/handoffs/HANDOFF-1.38.2-beta9-to-beta11.md`
 - `docs/archive/handoffs/HANDOFF-1.38.2-beta5-to-beta8.md`

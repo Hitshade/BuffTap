@@ -103,6 +103,12 @@ Show and allow configuration of class-applicable spells regardless of level or l
 Plan, code and test for WoW Forever. The second value of `UnitName` is a surname, not a realm. Buffs are hidden from addons in combat. Never touch WTF or SavedVariables.
 
 ## Tests and evidence
+
+- For fixes, first reproduce the player-visible failure. Add a regression that fails without the correction, a nearby negative case and a recovery case. Exercise related classes and sibling paths. Test actual clickable attributes and recipient GUIDs at offer and press, sound counts, chat text, inventory and profile state as applicable.
+- For timing, lifecycle or casting changes run the seeded simulated client, e.g. `python tests/gameplay.py --seed 1383 --steps 120 --compare v1.38.2` (substitute the last stable tag). Keep deterministic seeds in the release runner. Investigate every changed action. Record the seed, first divergent event, and observable effect. Extend the scenario set when a defect escapes. Include clean login and upgrade, repeated and reordered events, temporary targets, movement, combat, cooldowns and unavailable data where relevant.
+- For risky guards, deliberately disable each in a disposable in-memory test and confirm a targeted check fails. Exercise bundled libraries with representative client capabilities present and missing. Review unexpected mock widget methods before allowing them. Mocked call counts guard against runaway work, never prove live performance.
+- Register every test module in run_release.py. The runner checks registration, imports and the prior stable count floor. Update the floor after stable releases. Verify translations, settings paths and public help against actual controls. Keep an explicit in-game checklist for secure actions, restricted APIs and visual timing.
+
 - Owner rule (2026-12-08): every public release must pass the full release suite BEFORE publication, unless the owner explicitly waives it for that specific publication. Focused checks are appropriate for local betas. Do not infer a waiver from earlier requests to save compute, small scope, visual acceptance or passing beta tests.
 - Commit new regression tests with the fix and import new test modules in `tests/run_release.py`. A release note may only quote a test result that a committed run produced.
 - Do not claim live WoW Forever testing unless it happened. Say what was only checked against the mocked game API.

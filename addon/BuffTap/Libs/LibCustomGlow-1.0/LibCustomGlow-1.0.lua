@@ -1,5 +1,5 @@
 -- BuffTap compatibility guard: unsupported clients retain the native soft glow.
-if not (CreateTexturePool and CreateFramePool and ObjectPoolMixin and CreateFromMixins) then return end
+if not (CreateTexturePool and CreateFramePool and CreateFromMixins) then return end
 --[[
 This library contains work of Hendrick "nevcairiel" Leppkes
 https://www.wowace.com/projects/libbuttonglow-1-0

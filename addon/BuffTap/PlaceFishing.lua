@@ -274,7 +274,7 @@ local function restorable(self)
   if gear[16] or gear[17] then return nil end
   if known.back then return known end
   -- An old pair is only trusted while the rule keeps it up to date.
-  if known.main and self.db.enabled and self.db.placeEnabled==true and rules(self)[1] and isPole(P.wornID(16))==true then return known end
+  if known.main and self:ModuleOn("situational") and self.db.enabled and self.db.placeEnabled==true and rules(self)[1] and isPole(P.wornID(16))==true then return known end
 end
 function B:PlaceHandsRestorable() return restorable(self)~=nil end
 -- One step of a restore you asked for. True while there is more to wait for.

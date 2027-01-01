@@ -501,6 +501,26 @@ function B:SyncSupplies(silent)
       retained[entry.key]=self.supplyEpisodes[entry.key]
     end
   end
+  -- A weapon change can temporarily remove a tracked coating from the list.
+  -- Recheck the stock before retaining an already announced episode.
+  local absent={}
+  local function remember(old)
+    if self.supplyEpisodes[old.key] and retained[old.key]==nil and
+       (old.kind=="coating" or old.kind=="poison" or old.kind=="imbue") then
+      local settings=self.db.supplySettings and self.db.supplySettings[old.key]
+      if settings and settings.enabled then
+        old.settings=settings
+        self:SupplyEntryState(old)
+        if old.state=="low" or old.state=="empty" or old.state=="unusable" then
+          retained[old.key]=true; absent[old.key]=old
+          for _,id in ipairs(old.ids) do self.supplyTrackedIDs[id]=true end
+        end
+      end
+    end
+  end
+  for _,old in ipairs(self.supplyEntries or {}) do remember(old) end
+  for _,old in pairs(self.absentSupplyRows or {}) do remember(old) end
+  self.absentSupplyRows=next(absent) and absent or nil
   self.supplyEpisodes=retained; self.supplyEntries=entries; self.supplyWarnings=warnings; self.supplyDirty=false
   if #newWarnings>0 and not silent then
     if self.db.suppliesChat then

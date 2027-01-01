@@ -141,6 +141,7 @@ function B:InitPlaces()
     end
   end
   db.placeRules=clean
+  self.placeVisits=nil
   for _,rule in ipairs(clean) do rule.id=rule.id or self:NextPlaceRuleID() end
   for axis,default in pairs({placeWindowX=-380,placeWindowY=120}) do
     local at=A.Number(db[axis]) and db[axis] or default
@@ -1212,6 +1213,12 @@ local function backAction(self,memory,slot,mem)
     elseif complete and not mem.told then mem.told=true; B.Print(L("Your usual item, %s, is not in your bags, so nothing was put back.",mem.usual)) end
     return
   end
+  if handConflict(slot,id) then
+    if not mem.handBlocked then B.Print(L("Blocked by your other hand")) end
+    mem.handBlocked=true
+    return
+  end
+  mem.handBlocked=nil
   mem.told=nil
   local auto=after~="remind" and (mem.tries or 0)<3
   if auto or not mem.hidden then return {kind="back",queue=rule and rule.how=="queue" or not rule and mem.queue or nil,rule=rule,slot=slot,item=id,found=usual,auto=auto,note=after~="remind" and not auto and "failed" or nil} end
@@ -1291,7 +1298,7 @@ function B:PlaceActionList(ctx,now)
       end
       local wear
       if visit and visit.manual then self.placeStatus[winner.id]="yours"
-      elseif winner and where=="here" then visit.worn=true
+      elseif winner and (where=="here" or where=="other") then visit.worn=true
       elseif winner and where=="bags" then
         local empty=not mem and emptySlot(self,slot,now)
         if not mem and not worn and not empty then look(now+1) end
@@ -1471,8 +1478,12 @@ function B:PerformPlaceSwap(action)
     self.placePending[slot]=request
   else
     local beforeGUID=copyID(nil,slot)
-    if not before or not linkKey(link) or not beforeGUID then return false,"unreadable" end
-    if mem and (mem.guid~=beforeGUID or not mem.usualGUID) then return false,"unreadable" end
+    local restoreEmpty=action.kind=="back" and action.explicitRestore and self.placeRestoring and mem and
+      not before and not link and not beforeGUID and mem.usualGUID and guid==mem.usualGUID and emptySlot(self,slot,now)
+    if not restoreEmpty then
+      if not before or not linkKey(link) or not beforeGUID then return false,"unreadable" end
+      if mem and (mem.guid~=beforeGUID or not mem.usualGUID) then return false,"unreadable" end
+    end
     if mem and mem.request then return false,"locked" end
     if action.kind=="back" then
       if not mem or guid~=mem.usualGUID then return false,"moved" end
@@ -1784,8 +1795,9 @@ function B:ContinueRestore(run)
       local mine=ownCopy(mem,slot,wornID(slot)); local _,id=linkKey(mem.usual)
       if A.Combat() then run.failed=true
       elseif mem.request then rest[#rest+1]=slot
-      elseif mine==nil then run.failed=true
-      elseif not mine then
+      elseif mine==nil and not (mem.usualGUID and emptySlot(self,slot,GetTime())) then
+        if mem.usualGUID and self.placeEmpty[slot] then rest[#rest+1]=slot else run.failed=true end
+      elseif mine==false then
         memory[slot]=nil
         if copyID(nil,slot)~=mem.usualGUID then run.left=true end
       elseif mem.guid==mem.usualGUID then -- already on; settlePending drops the record once nothing can still arrive
@@ -1794,7 +1806,7 @@ function B:ContinueRestore(run)
         local usual=findInBags(id,mem.usualGUID)
         if not usual then run.told=true; mem.told=true; B.Print(L("Your usual item, %s, is not in your bags, so nothing was put back.",mem.usual))
         else
-          local ok,why=self:PerformPlaceSwap({kind="back",slot=slot,item=id,found=usual,auto=false})
+          local ok,why=self:PerformPlaceSwap({kind="back",slot=slot,item=id,found=usual,auto=false,explicitRestore=true})
           if ok then
             run.moved=true; run.sent[slot]=(run.sent[slot] or 0)+1
             for _,rule in ipairs(self.db.placeRules) do
@@ -1802,6 +1814,7 @@ function B:ContinueRestore(run)
             end
             settlePending(self,GetTime())
             if memory[slot] then rest[#rest+1]=slot end
+          elseif why=="hands" then run.told=true; B.Print(L("Blocked by your other hand"))
           elseif why=="locked" then rest[#rest+1]=slot
           elseif why=="ambiguous" then run.told=true; B.Print(L("BuffTap can't tell your copies of %s apart. Put the one you want on yourself.",mem.usual))
           else run.failed=true end

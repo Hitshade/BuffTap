@@ -402,7 +402,7 @@ local function draw(r,t)
     -- Fade the last edge under the trail. Text still retires promptly.
     local opacity=g.masked and 1-ss(r.crest,r.S+.035,t) or 1-ss(.036,math.max(.16,r.S),t)
     g.card:SetAlpha(r.alpha*opacity)
-    g.words(clamp(1-t/math.max(.16,r.handoff*.38),0,1)); g.light(.8*(t<.05 and t/.05 or max(0,1-(t-.05)/.30)))
+    g.words(clamp(1-t/math.max(.16,r.readable*.38),0,1)); g.light(.8*(t<.05 and t/.05 or max(0,1-(t-.05)/.30)))
     local m=g.masked
     if m and r.kind<4 then
       burnAt(r,m.a,ax,ay); burnAt(r,m.b,bx,by)
@@ -504,7 +504,7 @@ local function tick(_,dt)
   r.t=r.t+(A.Number(dt) and dt or 0)*r.rate; local t=r.t
   if t>=r.T then B:StopCardMagic(); return end
   local clock=stamp()
-  local ok,err=pcall(function() if not r.uncovered then r.reveal(ss(0,r.handoff,t)) end; if t>r.S+.05 then letGo(r) end; draw(r,t); sweepUp() end)
+  local ok,err=pcall(function() if not r.uncovered then r.reveal(ss(0,r.readable,t)) end; if t>r.S+.05 then letGo(r) end; draw(r,t); sweepUp() end)
   local cost,after=B.cardMagicCost,clock and stamp()
   if after and after>=clock and A.Number(dt) and dt>0 then
     local ms=after-clock; cost.frames=cost.frames+1; cost.ms=cost.ms+ms; cost.most=max(cost.most,ms); cost.time=cost.time+dt
@@ -545,6 +545,8 @@ function B:PlayCardMagic(o)
     r={W=W,H=H,Z=W*REACH,unit=H/94.5,T=o.time,rate=o.rate or 1,S=clamp(o.time*.52,.30,.68),t=0,kind=o.kind or nextKind(),seed=random(),dir=random()<.5 and 1 or -1,soft=quiet and .5 or 1,flavor=flavor,alpha=o.alpha,iconX=o.iconX,pad=o.pad,reveal=o.reveal,ended=o.ended}
     -- Leave room for the feathered edge to clear before the new card lands.
     r.handoff=o.handoff or .18
+    -- Leave the trail running while the next card becomes readable and clickable.
+    r.readable=math.min(r.handoff,.30*r.rate)
     if o.handoff then r.S=math.min(o.handoff-.04,o.time*.70) end
     r.custom=quiet
     if not quiet then r.flavor=tint(flavor,r.kind) end

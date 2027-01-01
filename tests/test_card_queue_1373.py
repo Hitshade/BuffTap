@@ -56,7 +56,7 @@ for grow in ('above','below'):
 local row=live.rows[1]; local y=row.y; local scale=row.s
 cooldown();assert(live.main.key==row.key and B:CardMagicRunning())
 assert(B.button.attrs.spell==1243 and bindings.MOUSEWHEELDOWN)
-run(.34);assert(row.y==y and row.s==scale); run(.46);assert(row:IsShown() and row.s>scale and math.abs(row.y-live.main.y)<math.abs(y-live.main.y))
+run(.08);assert(row.y==y and row.s==scale); run(.12);assert(row:IsShown() and row.s>scale and math.abs(row.y-live.main.y)<math.abs(y-live.main.y))
 run(.44);assert(not row:IsShown() and B.button.mouse and B.button.attrs.spell==1243)
 healthy()
 """)
@@ -117,18 +117,18 @@ assert(not live.main and #live.rows==0 and not B.cardWaiting and not B:CardMagic
 """)
 
 for remaining in (1.5,1,.5):
-    test(f'Queued swipe and rise share most of the remaining {remaining}s GCD',MAGIC+PRIEST+CAST+f"""
+    test(f'Next card becomes clickable during a long swipe with {remaining}s GCD',MAGIC+PRIEST+CAST+f"""
 local remaining={remaining}
 start=GetTime()-1.5+remaining
 cooldown()
 local effect=B.cardMagicFrame.magic
-assert(effect and effect.S/effect.rate>=remaining*.50 and live.liftTime>=remaining*.60 and live.liftTime<remaining)
-run(remaining*.34)
+assert(effect and effect.S/effect.rate>=remaining*.50 and live.liftTime<=.30 and live.liftTime<remaining)
+run(.08)
 assert(effect.ghost and effect.ghost.card:IsShown() and live.covered and live.part>0 and live.part<1)
 assert(B.action.id==1243 and B.button.attrs.spell==1243 and bindings.MOUSEWHEELDOWN)
-run(remaining*.53)
+run(.25)
 assert(not live.covered and live.main.alpha==B.db.cardOpacity and B.button.mouse)
-run(.3); healthy()
+run(remaining); healthy()
 """)
 
 for left in (.04,.10,.2,.3,.45,.55,.8,1.0,1.5):

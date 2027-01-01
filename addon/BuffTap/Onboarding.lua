@@ -109,7 +109,7 @@ function B:DismissOnboarding()
   if A.Combat() then f:Hide(); return end
   if f.previewOnly then f:Hide(); return end
   if f.stage=="copy" then self:OnboardingWelcomePage(); return end
-  if f.stage=="switches" and not f.reviewMode then
+  if f.stage=="switches" and not f.reviewMode and not f.openedSettings then
     for _,choice in ipairs(f.choices or {}) do f.quickSelection[choice.spec.key]=choice.check:GetChecked()==true end
     if not self:ApplyFirstRunSetup(f.quickSelection) then return end
     return
@@ -672,6 +672,7 @@ function B:ShowOnboarding(force,preview)
   f.reviewMode=force==true and not f.previewOnly
   f.setupPreset=not f.reviewMode and 2 or nil
   f.savedSwitches={}; f.reloadNeeded=false; f.confirmedReplay=nil
+  self.onboarding.openedSettings=nil
   self.onboarding.quickSelection=nil
   self.onboarding.selection={}; self.onboarding.choices={}; self.onboarding.recommendations=nil; self.onboarding.backup=false
   if self.HideOptionsPopups then self:HideOptionsPopups() end
