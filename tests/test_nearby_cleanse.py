@@ -44,7 +44,9 @@ debuff('nameplate1',8552,'Curse of Weakness','Curse',60); refresh()
 local a=assert(B.action); assert(a.nearby)
 local old=UnitGUID; UnitGUID=function(u) return old(u=='target' and 'nameplate1' or u) end
 UnitIsUnit=function(x,y) return UnitGUID(x)==UnitGUID(y) end
-assert(not B:ValidateCleanse(a)); refresh()
+assert(not B:ValidateCleanse(a))
+-- The selected unit and the plate have the same existing buffs.
+auras.target=auras.nameplate1; B:InvalidateAura('target'); refresh()
 assert(not (B.action and B.action.nearby) and not B.button.attrs.macrotext)
 """)
 test('Disabled friendly plates disarm a previously tracked cleanse',N+"""
@@ -175,3 +177,24 @@ for display in ('cards','icons'):
  for mode in ('same','different','manual'):
   for separate in ('true','false'):
    test(f'Nearby cleanse to Target {display} {mode} separate {separate}',base+f"local mode='{mode}';local separate={separate};"+handoff_cleanse)
+
+test('Release-only Nearby cleanse protects the temporary target without crediting a cast',N+"""
+debuff('nameplate1',8552,'Curse of Weakness','Curse',60)
+B:SetReminderStyle('cards');refresh()
+local b=B.button;local a=B.action
+assert(a.nearby and a.source=='cleanse')
+b.scripts.PreClick(b,'LeftButton',false)
+assert(b.attrs.type1=='macro' and not B.nearbyCastAttempt and not B.nearbyResult)
+local old=UnitGUID;UnitGUID=function(u) if u=='target' then return a.targetGUID end return old(u) end
+assert(B:NearbyTemporaryTarget())
+assert(not B:ReminderSoundAllowed({source='cleanse',target='target',targetGUID=a.targetGUID}))
+""")
+
+test('Nearby cleanse stripe and fade keep the dispel color',N+"""
+debuff('nameplate1',8552,'Curse of Weakness','Curse',60); refresh()
+local r=B.nearbyFrame.rows[1]
+assert(r.cleanseBar.shown and not r.rail.shown and not r.tint.shown and r.marker.fadeR==B.CleanseColors.Curse[1])
+assert(r.marker.shown and r.action.source=='cleanse')
+B.db.nearbyHighlight=false; B.db.nearbyClassStripes=false; B.db.nearbyHighlightStrength=.75; refresh()
+assert(r.cleanseBar.shown and r.marker.shown and r.marker.fadeR==B.CleanseColors.Curse[1] and r.marker.fadeA==B.db.nearbyOpacity*.20)
+""")

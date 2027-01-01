@@ -59,6 +59,39 @@ end
 
 -- GetAuraSlotFrame is used only out of combat. Keep cosmetic resources, never
 -- aura data, visibility observations or a retained native button reference.
+-- All decoration belongs to the native indicator. It follows its visibility
+-- without querying the aura, taking mouse input or resizing a secure button.
+local function selfBands(parent,v,size)
+  if not v.kindShade then
+    local function band(top)
+      local t=parent:CreateTexture(nil,"OVERLAY",nil,-1)
+      local side=top and "TOP" or "BOTTOM"
+      t:SetPoint(side.."LEFT",parent,side.."LEFT",2,top and -2 or 2)
+      t:SetPoint(side.."RIGHT",parent,side.."RIGHT",-2,top and -2 or 2)
+      t:SetHeight(top and 17 or 18); t:SetColorTexture(.012,.025,.05,top and .76 or .93)
+      return t
+    end
+    v.kindShade=band(true); v.backing=band(false)
+  end
+  v.kindShade:SetShown(size>=48)
+  v.backing:SetHeight(size<40 and 14 or 18)
+end
+
+function B:CleanseCue(parent,v,size,side)
+  if not v.cue then
+    v.cue=parent:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    v.cue:SetPoint("BOTTOMRIGHT",parent,"BOTTOMRIGHT",-2,2)
+    v.cue:SetShadowColor(0,0,0,1); v.cue:SetShadowOffset(1,-1)
+    v.cueShade=parent:CreateTexture(nil,"OVERLAY",nil,-1)
+    v.cueShade:SetPoint("TOPLEFT",v.cue,"TOPLEFT",-1,1)
+    v.cueShade:SetPoint("BOTTOMRIGHT",v.cue,"BOTTOMRIGHT",0,0)
+    v.cueShade:SetColorTexture(.012,.025,.05,.94)
+  end
+  v.cue:SetText(side==1 and "L" or "R")
+  local font,_,flags=v.cue:GetFont()
+  if font then v.cue:SetFont(font,math.max(8,math.min(12,size*.45)),flags) end
+end
+
 local function decorate(button,size,entry,priority,options,v)
   options=options or {}; v=v or {}
   button:ClearAllPoints(); button:SetAllPoints(button:GetParent())
@@ -82,16 +115,10 @@ local function decorate(button,size,entry,priority,options,v)
       showWithoutDispelType=false,style=Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,customDispelColorMap=colorMap})
   end
   if options.compact then
-    if not v.cue then
-      v.cue=button:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); v.cue:SetPoint("BOTTOMRIGHT",-1,1)
-      v.cue:SetShadowColor(0,0,0,1); v.cue:SetShadowOffset(1,-1)
-    end
-    v.cue:SetText(entry.button==1 and "L" or "R")
-    local font,_,flags=v.cue:GetFont(); if font then v.cue:SetFont(font,math.max(8,math.min(12,size*.4)),flags) end
+    B:CleanseCue(button,v,size,entry.button)
   else
+    selfBands(button,v,size)
     if not v.caption then
-      v.backing=button:CreateTexture(nil,"OVERLAY",nil,2); v.backing:SetPoint("BOTTOMLEFT",2,2); v.backing:SetPoint("BOTTOMRIGHT",-2,2)
-      v.backing:SetHeight(18); v.backing:SetColorTexture(0,0,0,.85)
       v.caption=button:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); v.caption:SetPoint("BOTTOM",0,5)
       v.kind=button:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); v.kind:SetPoint("TOP",0,-5)
       v.kind:SetShadowColor(0,0,0,1); v.kind:SetShadowOffset(1,-1)
@@ -259,13 +286,15 @@ function B:PreviewCombatCleanse()
   end
   local first=self:CombatCleansePlan()[1]
   f.first=first and first.kind or "Magic"
-  f.caption:SetText(text(first and first.button==2 and "Right click" or "Left click"))
+  f.side=first and first.button or 1
   f.kind:SetText(text(first and first.kind or "Preview"))
   self:PlaceCombatCleansePreview(); f:Show()
 end
 function B:PlaceCombatCleansePreview()
   local f=self.combatCleansePreview; if not f or A.Combat() then return end
   local g=self:CombatSelfSettings(); position(self,f,g); self:ApplyIconStyle(f,f.icon,g.style); self:ColorCombatCleanseSample(f,g.colors[f.first or "Magic"])
+  selfBands(f,f,g.size); f.kind:SetShown(g.size>=48)
+  f.caption:SetText(g.size<40 and (f.side==2 and "R" or "L") or text(f.side==2 and "Right click" or "Left click"))
 end
 function B:ColorCombatCleanseSample(f,color)
   if not f.edges then
@@ -410,6 +439,7 @@ function B:UpdateCombatSelfOptions()
   end
   local v,first=c.preview,self:CombatCleansePlan()[1]; local kind=first and first.kind or "Magic"
   v:SetSize(g.size,g.size); v:SetAlpha(g.opacity); self:ApplyIconStyle(v,v.icon,g.style); self:ColorCombatCleanseSample(v,g.colors[kind])
+  selfBands(v,v,g.size)
   local side=first and first.button==2 and "Right click" or "Left click"
   v.caption:SetText(g.size<40 and (side=="Right click" and "R" or "L") or text(side)); v.kind:SetText(text(kind)); v.kind:SetShown(g.size>=48)
 end

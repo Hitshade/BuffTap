@@ -163,6 +163,52 @@ function B:ApplyLabelStyle(fs,settings,fontObject,defaultColor)
   col=col or colors.default
   fs:SetTextColor(col[1],col[2],col[3])
 end
+function B:FinishHelperIcon(frame,label,gap)
+  local fs=frame.time
+  fs:SetText(label); fs:SetShown(label~="")
+  if label=="" then
+    if frame.helperShade then frame.helperShade:Hide() end
+    return
+  end
+  local shade=frame.helperShade
+  if not shade then
+    shade=frame:CreateTexture(nil,"BACKGROUND")
+    shade:SetColorTexture(.018,.028,.048,.80)
+    frame.helperShade=shade
+  end
+  local width=fs:GetStringWidth() or 0
+  local limit=fs:GetWidth() or 180
+  shade:ClearAllPoints()
+  shade:SetPoint("TOP",fs,"TOP",0,math.min(3,gap))
+  shade:SetPoint("BOTTOM",fs,"BOTTOM",0,-3)
+  shade:SetWidth(math.min(limit,math.max(24,width))+14); shade:Show()
+end
+
+-- Only the main Classic reminder gets the thin class-colour accent.
+local function showAccent(frame)
+  local accent=frame.reminderAccent
+  if not accent then
+    accent=frame:CreateTexture(nil,"OVERLAY",nil,1)
+    accent:SetPoint("TOPLEFT",frame.icon,"TOPLEFT",5,1)
+    accent:SetPoint("TOPRIGHT",frame.icon,"TOPRIGHT",-5,1)
+    accent:SetHeight(2); frame.reminderAccent=accent
+  end
+  local color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[A.Class("player")]
+  local r,g,b=1,.82,.48
+  if color then r,g,b=color.r,color.g,color.b end
+  accent:SetColorTexture(r,g,b,.94); accent:Show()
+end
+function B:ReminderAccent(frame)
+  if not frame or not frame.icon then return end
+  if self:CardsOn() or self.nearbyQuietAction or self.db.iconStyle=="modern" then
+    if frame.reminderAccent then frame.reminderAccent:Hide() end
+    return
+  end
+  if not self.trimError then
+    local ok,err=pcall(showAccent,frame)
+    if not ok then self.trimError=tostring(err) end
+  end
+end
 function B:ApplyReminderStyle(frame)
   local d=self.db
   local timer=frame.timerLabel or frame.timer; local count=frame.groupLabel or frame.count
@@ -198,6 +244,7 @@ function B:ApplyReminderStyle(frame)
   if name then name:SetJustifyH(side and (isLeft and "RIGHT" or "LEFT") or "CENTER") end
   if recipient then recipient:SetJustifyH(side and (isLeft and "RIGHT" or "LEFT") or "CENTER") end
   self:ApplyIconStyle(frame,frame.icon,d.iconStyle)
+  self:ReminderAccent(frame)
 end
 -- Session-only pause: one expiry timer, no saved timestamps or polling.
 function B:PauseReminders(minutes)

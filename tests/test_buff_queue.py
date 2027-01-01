@@ -59,3 +59,11 @@ B.db.buffQueue=true; refresh(); local b=q(1); b.scripts.OnMouseDown(b,'LeftButto
 local valid=B.ValidateQueueClick; B.ValidateQueueClick=function() error('must reject before validation') end
 b.action=B.action; b.scripts.PreClick(b,'LeftButton',false); assert(not b.shown and not b.attrs.type1 and B.buffQueueReason~='click validation unavailable')
 """)
+
+ICON_START=Q+"B.db.buffQueue=true; B.db.iconStyle='classic'; refresh(); assert(B.action.id==5232 and q(1).action.id==467); "
+ICON_SUCCESS="B:BeginHelperAttempt(B.action); B:BuffCastSucceeded('player',5232,'cast'); aura('player',5232,'Mark of the Wild',1800,1800); refresh(); assert(B.action.id==467 and B.button.attrs.spell==467,'next spell'); "
+test('Icon promotion leaves the next secure action ready immediately',ICON_START+ICON_SUCCESS+"assert(B.button.queueLift and B.button.queueLift.tex.texture==B.action.icon,tostring(B.iconLiftError)); assert(not B.iconLiftPending)")
+test('Reduced motion skips the moving copy only',ICON_START+"B.db.optionsReduceMotion=true; "+ICON_SUCCESS+"assert(not B.button.queueLift)")
+test('Nearby casts never arm the icon promotion',ICON_START+"B.action.nearby=true; B:BeginHelperAttempt(B.action); B:BuffCastSucceeded('player',5232,'cast'); assert(not B.iconLiftPending and not B.button.queueLift)")
+test('A missing animation API leaves the spell ready',ICON_START+"B.button.CreateTexture=function() error('no cosmetic texture') end; "+ICON_SUCCESS+"assert(B.iconLiftError)")
+test('Classic keeps its main accent without metal on either icon',ICON_START+"assert(not B.button.reminderMetal and B.button.reminderAccent:IsShown() and not q(1).reminderMetal); B.db.iconStyle='modern'; refresh(); assert(not B.button.reminderAccent:IsShown()); B.db.iconStyle='classic'; refresh(); assert(B.button.reminderAccent:IsShown() and not B.button.reminderMetal and not q(1).reminderMetal)")

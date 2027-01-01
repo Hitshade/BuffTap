@@ -124,17 +124,34 @@ function B:QuietNearbyTargets(action)
   if A.Text(previous) then targets[previous]=now+5 end
   if A.Text(action.targetGUID) then targets[action.targetGUID]=now+5 end
   local exact=action.macroText and action.macroText:find("/targetexact ",1,true)
+  -- More than one targetexact can be in flight. A delayed target event
+  -- must not inherit another recipient's timeout or lose its provenance.
+  local temporary=cast and cast.temporary or {}
+  for guid,record in pairs(temporary) do
+    if record.expires<=now then temporary[guid]=nil end
+  end
+  if exact and A.Text(action.targetGUID) then
+    temporary[action.targetGUID]={expires=now+2}
+  end
   self.nearbyQuietCast={targets=targets,recipient=action.targetGUID,previous=previous,untilTime=now+5,
-    temporaryUntil=exact and now+.5 or nil}
+    temporary=temporary}
   if self.NoteNearbyCardCast then self:NoteNearbyCardCast(action) end
 end
 -- A macro briefly selects its recipient. That target is not a manual choice.
 -- Re-evaluate promptly if the game did not restore the original target.
 function B:NearbyTemporaryTarget()
   local cast=self.nearbyQuietCast
-  if not cast or not cast.temporaryUntil then return false end
-  local left=cast.temporaryUntil-GetTime()
-  if left<=0 or not A.Text(cast.recipient) or A.Call(UnitGUID,"target")~=cast.recipient then return false end
+  if not cast or not cast.temporary or not next(cast.temporary) then return false end
+  if GetTime()>=cast.untilTime then cast.temporary=nil; return false end
+  local guid=A.Call(UnitGUID,"target")
+  local record=A.Text(guid) and cast.temporary[guid]
+  if not record then return false end
+  local now=GetTime()
+  if record.expires<=now then cast.temporary[guid]=nil; return false end
+  -- Start settling when the client first exposes this recipient. Repeated
+  -- scans cannot extend it. A retained target becomes ordinary again.
+  if not record.seen then record.seen=true; record.expires=now+.5 end
+  local left=record.expires-now
   self:ConsiderWake(left)
   return true
 end
@@ -264,7 +281,7 @@ B.NearbyFitText=fitText
 -- The row's own name, class icon, buff icons and tags hide while a result shows, so nothing
 -- draws through the result whatever the frame layering.
 local function rowParts(row)
-  local parts={row.name,row.classIcon,row.classEdge,row.idle,row.cleanseTint,row.cleanseBar,row.marker}
+  local parts={row.name,row.classIcon,row.classEdge,row.idle,row.cleanseTint,row.cleanseBar,row.marker,row.rail,row.tint}
   for _,group in ipairs({row.icons,row.iconEdges,row.tags}) do for _,part in ipairs(group or {}) do parts[#parts+1]=part end end
   return parts
 end
@@ -451,7 +468,7 @@ function B:NearbyEntry(unit,checkOnly)
   local guid=A.Call(UnitGUID,unit)
   if not self.nearbyUnits or self.nearbyUnits[unit]~=guid then return nil end
   if self:NearbyGroupMember(unit) or not self:NearbyRecipientSafe(unit) then return nil end
-  -- Your explicitly selected player remains owned by normal Target mode.
+  -- A manual selection has its own Target rules. Never duplicate it as a passerby.
   if self.db.friendlyTarget and A.Call(UnitIsUnit,unit,"target")==true then return nil end
   return self:FriendlyTargetEntry(unit,true,checkOnly)
 end
@@ -598,13 +615,39 @@ function B:InvalidateAura(unit)
   end
   return invalidateAura(self,unit)
 end
+-- Only transfer friendly passersby. Group members keep their assignments,
+-- and a paused, disabled or invitations-only list must never swallow Target.
+function B:RouteTargetToNearby()
+  return self.db and self.db.enabled and self.db.friendlyTarget and self:NearbyRunning()
+    and self.db.nearbyBuffing~=false and not A.Combat() and not self:NearbyPauseReason()
+    and not self:NearbyGroupMember("target")
+end
+function B:SelectedNearbyEntry()
+  if not self:RouteTargetToNearby() then return end
+  local quick=self:FriendlyTargetEntry()
+  if not quick or not self:NearbyRecipientSafe("target") then return end
+  local guid,name=A.Call(UnitGUID,"target"),A.Call(UnitName,"target")
+  if not A.Text(guid) or not A.Text(name) then return end
+  local list,err=self:ClassList()
+  if err then return end
+  self.blessingClassList=list
+  local actions={}
+  self.nearbyProbes=self.nearbyProbes or {}
+  self:SelectFriendlyTarget(quick,list,nil,false,{},{},actions)
+  if #actions>0 then
+    return {unit="target",guid=guid,name=name,surname=self:NearbySurname("target"),class=quick.class,
+      actions=actions,order=-1,selectedTarget=true}
+  end
+end
 function B:NearbyCandidates(force)
   if not force and self.nearbySnapshot then return self.nearbySnapshot end
   local out,seen={},{}
   self.nearbyProbes={}; self.nearbyCastError=nil; self.nearbySafetyReason=nil; self.nearbyManaBlocked=nil
-  if not self.db or not self.db.enabled or not self.db.nearbyEnabled or not platesOn()
+  if not self.db or not self.db.enabled or not self.db.nearbyEnabled
     or A.Combat() or self:NearbyPauseReason() or A.Call(UnitIsDeadOrGhost,"player")~=false then return out end
-  for unit,guid in pairs(self.nearbyUnits or {}) do
+  local target=self:SelectedNearbyEntry()
+  if target then out[1]=target; seen[target.guid]=true end
+  for unit,guid in pairs(platesOn() and self.nearbyUnits or {}) do
     local entry=self:NearbyEntry(unit)
     if entry and A.Text(guid) and not seen[guid] then
       seen[guid]=true
@@ -622,6 +665,7 @@ function B:NearbyCandidates(force)
     if ad~=bd then return bd end
     local ac,bc=a.actions[1].source=="cleanse",b.actions[1].source=="cleanse"
     if ac~=bc then return ac end
+    if a.selectedTarget~=b.selectedTarget then return a.selectedTarget==true end
     local af,bf=a.favor==true,b.favor==true
     if af~=bf then return af end
     -- Then friends and guild members.
@@ -702,7 +746,7 @@ function B:NearbySocialKind(unit,guid)
   end
 end
 -- Name-field tags, right-aligned next to the buff column: {texture, r, g, b, alpha}.
-local MARKERS={pvp={"UIPvPFlag",.9,.36,.32,1},["pvp-unknown"]={"UIPvPFlag",.6,.6,.6,.55},blocked={"NavBlacklist",.95,.25,.22,1},
+local MARKERS={target={"NavTarget",1,.82,.25,1},pvp={"UIPvPFlag",.9,.36,.32,1},["pvp-unknown"]={"UIPvPFlag",.6,.6,.6,.55},blocked={"NavBlacklist",.95,.25,.22,1},
   friend={"UIFriend",.42,.72,1,1},guild={"UIGuild",.35,.9,.42,1},favor={"UIFavor",1,.82,0,1}}
 B.NearbyTagStyles=MARKERS
 -- Return the favor (optional, on by default): someone who buffed you in the last five minutes moves
@@ -814,9 +858,10 @@ function B:NearbyPlayers()
   local out,seen,byGUID={},{},{}
   self.nearbyCounts={need=0,total=0,flagged=0,blocked=0}
   for _,entry in ipairs(buffs) do byGUID[entry.guid]=entry end
-  if not self.db.enabled or not self.db.nearbyEnabled or not platesOn() or A.Combat() then return out end
+  if not self.db.enabled or not self.db.nearbyEnabled or A.Combat() then return out end
   if self:NearbyPauseReason() and not self:NearbyBrowsePause() then self:NoteSocialWhilePaused(); return out end
-  for unit,guid in pairs(self.nearbyUnits or {}) do
+  local chosen=self:RouteTargetToNearby() and not self:NearbyTemporaryTarget() and A.Call(UnitGUID,"target")
+  for unit,guid in pairs(platesOn() and self.nearbyUnits or {}) do
     if A.Text(guid) and not seen[guid] and A.Call(UnitGUID,unit)==guid
       and A.Call(UnitExists,unit)==true and A.Call(UnitCanAssist,"player",unit)==true
       and A.Call(UnitIsUnit,unit,"player")==false then
@@ -827,6 +872,8 @@ function B:NearbyPlayers()
         local grouped=self:NearbyGroupMember(unit)
         local groupActions=grouped and self:NearbyGroupActions(unit) or {}
         local entry=byGUID[guid] or {unit=unit,guid=guid,name=name,surname=B:NearbySurname(unit),class=class,actions=groupActions,order=self.nearbyOrder[guid] or 0}
+        if guid==chosen and not grouped then entry.selectedTarget=true end
+        if entry.selectedTarget then entry.unit=unit end -- keep social controls on the plate
         entry.surname=entry.surname or B:NearbySurname(unit)
         entry.marker=not grouped and self:NearbyMarker(unit) or nil
         local socialKind=(self.db.nearbyMarkSocial~=false or self.db.nearbySocialAlert==true) and self:NearbySocialKind(unit,guid) or nil
@@ -839,13 +886,19 @@ function B:NearbyPlayers()
         entry.requestProvider=not grouped and self.db.nearbyRequests==true and entry.marker~="blocked" and self:RequestableBuffs(entry)~=nil or false
         local needs=#entry.actions>0
         if needs then self.nearbyCounts.need=self.nearbyCounts.need+1 end
-        if needs or entry.groupRequest or entry.requestProvider or (self.db.nearbyShowAll and not grouped) then out[#out+1]=entry end
+        if needs or entry.selectedTarget or entry.groupRequest or entry.requestProvider or (self.db.nearbyShowAll and not grouped) then out[#out+1]=entry end
       end
+    end
+  end
+  for _,entry in ipairs(buffs) do
+    if entry.selectedTarget and not seen[entry.guid] then
+      out[#out+1]=entry
+      self.nearbyCounts.total=self.nearbyCounts.total+1; self.nearbyCounts.need=self.nearbyCounts.need+1
     end
   end
   -- Players with nothing needed: friends and guild members first, so they stay in the visible rows.
   -- Tiers: needs a cleanse, needs a buff, then friends and guild members, then everyone else.
-  local function tier(e) return e.actions[1] and e.actions[1].source=="cleanse" and 0 or (#e.actions>0 and e.favor) and .5 or (#e.actions>0 and e.social~=nil) and .7 or #e.actions>0 and 1 or e.social~=nil and 2 or 3 end
+  local function tier(e) return e.actions[1] and e.actions[1].source=="cleanse" and 0 or e.selectedTarget and .25 or (#e.actions>0 and e.favor) and .5 or (#e.actions>0 and e.social~=nil) and .7 or #e.actions>0 and 1 or e.social~=nil and 2 or 3 end
   table.sort(out,function(a,b)
     local at,bt=tier(a),tier(b)
     if at~=bt then return at<bt end
@@ -1161,6 +1214,13 @@ function B:SeedNearby(skipUnit)
   end
 end
 function B:ValidateNearby(action)
+  if action and action.nearbyTarget then
+    if action.target~="target" or A.Call(UnitGUID,"target")~=action.targetGUID then return false end
+    self:InvalidateAura("target")
+    local fresh=nextAction(self:SelectedNearbyEntry(),true)
+    return fresh and fresh.targetGUID==action.targetGUID and fresh.id==action.id and fresh.key==action.key
+      and not self:HelperSuppressed(action) and self:Validate(action)==true
+  end
   if action and action.nearbyGroup then
     if A.Combat() or not self.db.enabled or not self.db.nearbyEnabled
       or self.db.nearbyBuffing==false or not platesOn() or self:NearbyPauseReason() then return false end
@@ -1235,7 +1295,9 @@ function B:NearbyDisplayList(list)
       for _,action in ipairs(old.entry.actions) do if self:CastRetryBlocked(action) then delayed=true; break end end
     end
     local safe
-    if old.entry.roster then
+    if old.entry.selectedTarget then
+      safe=entry~=nil and (not entry.selectedTarget or A.Call(UnitGUID,"target")==entry.guid)
+    elseif old.entry.roster then
       -- Group roster rows (no nameplate): kept only while the same member can still be asked.
       safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self:RequestableBuffs(old.entry,"group")~=nil
     else safe=A.Call(UnitGUID,old.entry.unit)==old.entry.guid and self.nearbyUnits[old.entry.unit]==old.entry.guid
@@ -1253,6 +1315,11 @@ function B:NearbyDisplayList(list)
   end
   -- New players join at the bottom, even while the list is held under the mouse: nothing above moves.
   for _,entry in ipairs(list) do
+    -- A target without a plate can join a full list. Displace only the
+    -- last visible candidate, never a row being clicked.
+    if entry.selectedTarget and not frozen and not seen[entry.guid] and #out>=MAX_UNITS then
+      seen[table.remove(out).entry.guid]=nil
+    end
     if not seen[entry.guid] and #out<MAX_UNITS then out[#out+1]={entry=entry,fresh=true}; seen[entry.guid]=true end
   end
   if not frozen and not self.db.nearbyShowAll and self.db.nearbyRequests then
@@ -1283,6 +1350,18 @@ function B:NearbyDisplayList(list)
     end)
   end
   if not frozen then
+    -- Promote in both list modes, without moving a hovered row or a cast result.
+    local selected
+    for i,item in ipairs(out) do
+      if item.fresh and item.entry.selectedTarget then
+        selected=item.entry.guid
+        local pos=1
+        while pos<i and out[pos].fresh and out[pos].entry.actions[1] and out[pos].entry.actions[1].source=="cleanse" do pos=pos+1 end
+        table.remove(out,i); table.insert(out,pos,item); break
+      end
+    end
+    if selected and selected~=self.nearbySelectedGUID then self.nearbyOffset=0 end
+    self.nearbySelectedGUID=selected
     local ready,later={},{}
     for _,item in ipairs(out) do
       local first=item.fresh and item.entry.actions[1]
@@ -1301,7 +1380,7 @@ function B:SetNearbyRowPayload(row,action)
   if action and action.situationRevision==nil then action.situationRevision=self.situationRevision or 0 end
   local ready=action and action.ready~=false and row.nearbySafetyReady==true
   local macro=ready and action.macroText or nil
-  local spell=ready and action.nearbyGroup and action.id or nil
+  local spell=ready and (action.nearbyGroup or action.nearbyTarget) and action.id or nil
   local unit=spell and action.target or nil
   local kind=macro and "macro" or spell and "spell" or nil
   if row:GetAttribute("type1")==kind and row:GetAttribute("macrotext")==macro
@@ -1328,7 +1407,7 @@ local function prepareNearbyClick(self,button,action,down)
   if self:SyncSituation() then self:NoteNearbyClick(nil); self:RequestRefresh("setup changed before nearby click",0); return end
   local ok,valid=pcall(self.ValidateNearby,self,action)
   if ok and valid then
-    if not action.nearbyGroup and not self:PrepareNearbyCast(action) then self:NoteNearbyClick(nil); return end
+    if not (action.nearbyGroup or action.nearbyTarget) and not self:PrepareNearbyCast(action) then self:NoteNearbyClick(nil); return end
     action.ready=true; action.deferred=nil -- just revalidated for this click
     self:NoteNearbyClick(action); self:SetNearbyRowPayload(button,action)
     if down~=false then self:BeginHelperAttempt(action) end
@@ -1345,10 +1424,10 @@ local function releaseNearbyClick(self,button,press)
   if not press.attempt or not button.nearbySafetyReady or not a or not c
     or a.targetGUID~=c.targetGUID or a.target~=c.target or a.key~=c.key or a.id~=c.id
     or a.source~=c.source or a.debuffID~=c.debuffID or a.debuffName~=c.debuffName
-    or a.nearbyGroup~=c.nearbyGroup or a.situationRevision~=c.situationRevision
+    or a.nearbyTarget~=c.nearbyTarget or a.nearbyGroup~=c.nearbyGroup or a.situationRevision~=c.situationRevision
     or self:NearbyClickWaiting(c,press.attempt) or self:SyncSituation() then return end
   local ok,valid=pcall(self.ValidateNearby,self,c)
-  if not ok or not valid or (not c.nearbyGroup and not self:PrepareNearbyCast(c)) then return end
+  if not ok or not valid or (not (c.nearbyGroup or c.nearbyTarget) and not self:PrepareNearbyCast(c)) then return end
   c.ready=true
   self:SetNearbyRowPayload(button,c)
   if not c.nearbyGroup then self:QuietNearbyTargets(c) end
@@ -1423,7 +1502,7 @@ function B:CreateNearbyWindow()
   local c=CreateFrame("Frame",nil,f); f.content=c; c:SetSize(WIDTH,HEIGHT); c:SetPoint("TOPLEFT",24,0); c:EnableMouse(false)
   f.header=wash(c,"BACKGROUND",.055,.07,.09,.50); f.header:SetPoint("TOPLEFT"); f.header:SetWidth(WIDTH); f.header:SetHeight(21)
   f.line=wash(c,"BORDER",.72,.58,.25,.80); f.line:SetPoint("TOPLEFT",0,-21); f.line:SetWidth(WIDTH); f.line:SetHeight(1)
-  f.title=label(c,B:Text("Nearby"),5,-5); f.title:SetTextColor(1,.82,0); f.title:SetJustifyH("LEFT"); f.title:SetWordWrap(false)
+  f.title=label(c,B:Text("Nearby"),5,-5); f.title:SetTextColor(1,.84,.32); f.title:SetJustifyH("LEFT"); f.title:SetWordWrap(false)
   f.count=label(c,"0/0",69,-5); f.count:SetWidth(75); f.count:SetJustifyH("RIGHT"); f.count:SetTextColor(.82,.82,.79)
   f.lock=CreateFrame("Button",nil,c); f.lock:SetSize(12,15); f.lock:SetPoint("TOPLEFT",176,-3)
   -- Padlock: closed and gold when locked, open and grey when unlocked.
@@ -1527,7 +1606,11 @@ function B:CreateNearbyWindow()
     if not row.nearbySafetyReady then self.nearbySetupError="Secure Nearby row safety unavailable" end
     row.wash=wash(row,"BACKGROUND",.055,.075,.095,.34); row.wash:SetAllPoints()
     row.hover=wash(row,"HIGHLIGHT",.75,.60,.25,.17); row.hover:SetAllPoints()
-    row.marker=wash(row,"BACKGROUND",.75,.60,.25,.075); row.marker:SetAllPoints()
+    row.marker=wash(row,"BACKGROUND",1,1,1,1); row.marker:SetPoint("TOPLEFT"); row.marker:Hide()
+    -- Paint only. No extra mouse surfaces, row padding or movement.
+    row.rail=wash(row,"BORDER",1,.81,.32,.85)
+    row.rail:SetPoint("TOPLEFT"); row.rail:SetPoint("BOTTOMLEFT"); row.rail:SetWidth(2)
+    row.tint=wash(row,"BACKGROUND",1,1,1,1); row.tint:SetAllPoints()
     -- A player who needs a cleanse: faint tint and a bar on the left, in the debuff's colour.
     row.cleanseTint=wash(row,"BACKGROUND",.6,0,1,.15); row.cleanseTint:SetAllPoints(); row.cleanseTint:Hide()
     row.socialFlash=wash(row,"BACKGROUND",.42,.72,1,.22); row.socialFlash:SetAllPoints(); row.socialFlash:Hide()
@@ -1696,7 +1779,45 @@ end
 local function stopMotion(row)
   if row.motion and row.motion.ag and row.motion.ag:IsPlaying() then row.motion.ag:Stop() end
 end
+local function fadeAcross(texture,r,g,b,a)
+  if texture.fadeR==r and texture.fadeG==g and texture.fadeB==b and texture.fadeA==a then return end
+  if type(CreateColor)=="function" and type(texture.SetGradient)=="function" then
+    texture:SetGradient("HORIZONTAL",CreateColor(r,g,b,a),CreateColor(r,g,b,0))
+  else texture:SetVertexColor(r,g,b,a*.5) end
+  texture.fadeR,texture.fadeG,texture.fadeB,texture.fadeA=r,g,b,a
+end
+local function paintRecipient(row,class,lead,cleanse,opacity)
+  local d=B.db
+  if lead and not cleanse and d.nearbyHighlight==false then lead=false end
+  local active=lead and opacity>0 or false
+  local stripe=class~=nil and d.nearbyClassStripes~=false and not lead and not cleanse and opacity>0
+  row.marker:SetShown(active)
+  row.rail:SetShown(stripe); row.tint:SetShown(stripe)
+  if active then
+    -- Keep the spell icons clear. Dispel rows retain their own type color.
+    local r,g,b=101/255,207/255,1
+    if cleanse then
+      r,g,b=cleanse[1],cleanse[2],cleanse[3]
+    elseif d.nearbyHighlightMode=="class" then
+      local c=RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+      if c then r,g,b=c.r,c.g,c.b end
+    elseif d.nearbyHighlightMode=="accent" then
+      r,g,b=B:InterfaceAccent()
+    elseif d.nearbyHighlightMode=="custom" then
+      local hex=d.nearbyHighlightColor
+      r,g,b=tonumber(hex:sub(1,2),16)/255,tonumber(hex:sub(3,4),16)/255,tonumber(hex:sub(5,6),16)/255
+    end
+    fadeAcross(row.marker,r,g,b,cleanse and opacity*.20 or (d.nearbyHighlightStrength or .45)*math.min(1,opacity*2))
+  elseif stripe then
+    local color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    local r,g,b=1,.81,.32
+    if color then r,g,b=color.r,color.g,color.b end
+    row.rail:SetColorTexture(r,g,b,math.min(1,opacity*1.35))
+    fadeAcross(row.tint,r,g,b,opacity*.10)
+  end
+end
 local function blankRow(row)
+  paintRecipient(row)
   stopMotion(row)
   row.entry=nil; row.action=nil; row.style=nil; row.blank=true
   row.name:SetText(""); row.classIcon:Hide(); row.classEdge:Hide(); row.idle:Hide(); row.marker:Hide()
@@ -1752,6 +1873,7 @@ function B:UpdateNearbyCombatList()
         row.name:SetWidth(WIDTH-26-12-18-#tagged*14)
         for j,icon in ipairs(row.icons) do icon:Hide(); row.iconEdges[j]:Hide() end
         row.idle:Hide(); row.cleanseTint:Hide(); row.cleanseBar:Hide(); row.marker:Hide(); row.request:Hide()
+        paintRecipient(row,entry.class,false,false,self.db.nearbyOpacity)
         local name,mode=self:NearbyInviteName(entry)
         local invited=self.nearbyInvited and self.nearbyInvited[entry.guid] and GetTime()-self.nearbyInvited[entry.guid]<10
         local request=mode=="REQUEST_INVITE"
@@ -1861,7 +1983,7 @@ function B:UpdateNearbyWindow()
     -- Invite and request buttons sit in a 24px gutter on the chosen side of the list.
     f.content:ClearAllPoints(); f.content:SetPoint("TOPLEFT",right and 0 or 24,0)
     for _,row in ipairs(f.rows) do row.invite:ClearAllPoints(); if right then row.invite:SetPoint("LEFT",row,"RIGHT",4,0) else row.invite:SetPoint("RIGHT",row,"LEFT",-4,0) end end
-    f.header:SetWidth(WIDTH); f.header:SetColorTexture(.055,.07,.09,self.db.nearbyOpacity)
+    f.header:SetWidth(WIDTH); f.header:SetColorTexture(.045,.06,.085,self.db.nearbyOpacity*(1.4-.4*self.db.nearbyOpacity))
     -- The title and counter share the list's font and outline; their size stops at 13 px to fit the header.
     for _,text in ipairs({f.title,f.count}) do
       local size=math.min(fontSize,13)
@@ -1877,7 +1999,7 @@ function B:UpdateNearbyWindow()
     f.scroll:ClearAllPoints(); f.scroll:SetPoint("TOPLEFT",WIDTH-5,-25); f.scroll:SetHeight(ROWS*ROW_HEIGHT-2)
     for i,row in ipairs(f.rows) do
       row:SetSize(WIDTH,ROW_HEIGHT-1); row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-25-(i-1)*ROW_HEIGHT)
-      row.wash:SetColorTexture(.055,.075,.095,self.db.nearbyOpacity*.68); row.idle:ClearAllPoints(); row.idle:SetPoint("CENTER",row,"RIGHT",-16,0); row.style=nil
+      row.wash:SetColorTexture(.045,.06,.085,self.db.nearbyOpacity*.88); row.idle:ClearAllPoints(); row.idle:SetPoint("CENTER",row,"RIGHT",-16,0); row.style=nil
       if not row.name:SetFont(fontPath,fontSize,fontFlags) then row.name:SetFont(B:GameplayFontPath(),fontSize,fontFlags) end
       row.name:ClearAllPoints(); row.name:SetPoint("LEFT",26,0)
     end
@@ -1886,7 +2008,7 @@ function B:UpdateNearbyWindow()
   if self.InterfaceAccent then local r,g,b=self:InterfaceAccent(); f.line:SetColorTexture(r,g,b,.80) end
   local list=self:NearbyPlayers()
   local rosterRequests=self.db.groupRequests==true and A.Call(IsInGroup)==true
-  if not self.db.enabled or not self.db.nearbyEnabled or (not platesOn() and not rosterRequests) or (self:NearbyPauseReason() and not self:NearbyBrowsePause()) then self.nearbyDisplay=nil end
+  if not self.db.enabled or not self.db.nearbyEnabled or (not platesOn() and not rosterRequests and #list==0) or (self:NearbyPauseReason() and not self:NearbyBrowsePause()) then self.nearbyDisplay=nil end
   local display=self:NearbyDisplayList(list)
   local x,y=self.db.nearbyX,self.db.nearbyY
   x=A.Number(x) and x or 240; y=A.Number(y) and y or 0
@@ -1932,6 +2054,9 @@ function B:UpdateNearbyWindow()
   local shown=ROWS-pin
   self.nearbyOffset=math.max(0,math.min(self.nearbyOffset or 0,math.max(0,#display-shown)))
   f.scroll:SetMinMaxValues(0,math.max(0,#display-shown)); f.scroll:SetValue(self.nearbyOffset); f.scroll:SetShown(#display>shown)
+  -- Follow the first ready player in the visible Nearby list even when
+  -- the main button is busy, or Nearby has its own key or action-bar slot.
+  local highlighted=false
   for i,row in ipairs(f.rows) do
     local item=i<=ROWS and i>pin and display[i-pin+self.nearbyOffset] or nil; local entry=item and item.entry
     -- A failed cast keeps its action so the row can be clicked again straight away.
@@ -1940,7 +2065,7 @@ function B:UpdateNearbyWindow()
     self:SetNearbyRowPayload(row,row.action)
     if entry then
       unblankRow(row)
-      local parts={entry.guid,self:NearbyDisplayName(entry),entry.class,tostring(entry.marker),tostring(entry.social),tostring(entry.favor and #entry.actions>0)}
+      local parts={entry.guid,self:NearbyDisplayName(entry),entry.class,tostring(entry.marker),tostring(entry.social),tostring(entry.favor and #entry.actions>0),tostring(entry.selectedTarget)}
       for _,action in ipairs(entry.actions) do parts[#parts+1]=tostring(action.id)..":"..tostring(action.icon)..":"..tostring(action.dispelType) end
       local style=table.concat(parts,"|")
       if row.style~=style then
@@ -1952,6 +2077,7 @@ function B:UpdateNearbyWindow()
         if color then row.name:SetTextColor(color.r,color.g,color.b) else row.name:SetTextColor(1,1,1) end
         local count=math.min(4,#entry.actions); local slots=math.max(1,count)
         local tagged={}
+        if entry.selectedTarget then tagged[1]=MARKERS.target end
         if MARKERS[entry.marker or ""] then tagged[#tagged+1]=MARKERS[entry.marker] end
         if MARKERS[entry.social or ""] then tagged[#tagged+1]=MARKERS[entry.social] end
         if entry.favor and #entry.actions>0 then tagged[#tagged+1]=MARKERS.favor end
@@ -1963,7 +2089,9 @@ function B:UpdateNearbyWindow()
             tag:SetTexture("Interface\\AddOns\\BuffTap\\Media\\"..style[1]); tag:SetVertexColor(style[2],style[3],style[4]); tag:SetAlpha(style[5]); tag.baseAlpha=style[5]; tag:Show()
           else tag:Hide() end
         end
-        row.name:SetWidth(WIDTH-26-12-slots*18-#tagged*14)
+        local textEnd=12+slots*18+#tagged*14
+        row.name:SetWidth(WIDTH-26-textEnd)
+        row.marker:ClearAllPoints(); row.marker:SetPoint("TOPLEFT"); row.marker:SetPoint("BOTTOMRIGHT",row,"BOTTOMRIGHT",-textEnd,0)
         for j,icon in ipairs(row.icons) do
           local action=entry.actions[j]; local edge=row.iconEdges[j]
           icon:ClearAllPoints(); edge:ClearAllPoints()
@@ -1971,7 +2099,7 @@ function B:UpdateNearbyWindow()
           edge:SetPoint("RIGHT",offset,0); icon:SetPoint("RIGHT",offset-1,0)
           icon:SetTexture(action and (action.icon or 134400)); icon:SetShown(action~=nil); edge:SetShown(action~=nil)
           local tint=action and action.source=="cleanse" and B.CleanseColors and B.CleanseColors[action.dispelType]
-          if tint then edge:SetColorTexture(tint[1],tint[2],tint[3],1) else edge:SetColorTexture(.55,.47,.30,.70) end
+          if tint then edge:SetColorTexture(tint[1],tint[2],tint[3],1) else edge:SetColorTexture(.93,.74,.40,.78) end
         end
       end
       local first=item.fresh and entry.actions[1]
@@ -1984,7 +2112,7 @@ function B:UpdateNearbyWindow()
       local pulse,pulseUntil=self:NearbySocialPulse(entry)
       socialGlow(row,pulse,pulseUntil)
       row:SetAlpha(pulse and 1 or row.action and (row.action.ready and 1 or .72) or (self.db.nearbyShowAll and .60 or .40))
-      row.idle:SetShown(self.db.nearbyShowAll and not row.action and #entry.actions==0)
+      row.idle:SetShown((self.db.nearbyShowAll or entry.selectedTarget==true) and not row.action and #entry.actions==0)
       local invited=self.nearbyInvited and self.nearbyInvited[entry.guid]
       local inviteName,inviteMode=self:NearbyInviteName(entry)
       local request=inviteMode=="REQUEST_INVITE"
@@ -2001,7 +2129,9 @@ function B:UpdateNearbyWindow()
       elseif row.invite:IsShown() then row.request:SetPoint("RIGHT",row.invite,"LEFT",-2,0) else row.request:SetPoint("RIGHT",row,"LEFT",-4,0) end
       if requests then row.request.icon:SetTexture(requests[1].icon); row.request:SetAlpha(self:RequestCooling(entry) and .45 or 1) end
       row.request:SetShown(type(requests)=="table")
-      row.marker:SetShown(row.action and row.action.ready and self.action and self.action.nearby and self.action.targetGUID==entry.guid or false)
+      local lead=not highlighted and item.fresh and row.action and row.action.ready==true or false
+      if lead then highlighted=true end
+      paintRecipient(row,entry.class,lead,tint,self.db.nearbyOpacity)
       self:ShowNearbyRowResult(row,self:NearbyResultFor(entry.guid))
       if not row:IsShown() then row:Show() end
     elseif i<=ROWS and f.keepsCombat then
@@ -2135,13 +2265,15 @@ end
 function B:WatchNearbyRange()
   if not self:ModuleOn("nearby") then return nil end
   self:CancelTimer("nearby-range")
-  if not self.db.nearbyEnabled or not self.db.enabled or not platesOn() or A.Combat()
-    or self:NearbyPauseReason() or not next(self.nearbyUnits or {}) then return end
+  local selected=self:RouteTargetToNearby() and A.Call(UnitCanAssist,"player","target")==true
+  if not self.db.nearbyEnabled or not self.db.enabled or A.Combat()
+    or self:NearbyPauseReason() or (not selected and (not platesOn() or not next(self.nearbyUnits or {}))) then return end
   local safety={}
   local function state(unit)
     return tostring(A.Call(UnitAffectingCombat,unit))..":"..tostring(A.Call(UnitIsPVP,unit))..":"..tostring(A.Call(UnitIsPVPFreeForAll,unit))
   end
-  for unit in pairs(self.nearbyUnits) do safety[unit]=state(unit) end
+  if selected then safety.target=state("target") end
+  for unit in pairs(self.nearbyUnits or {}) do safety[unit]=state(unit) end
   self:StartTimer("nearby-range",1,function()
     if A.Combat() or not B.db.nearbyEnabled then return end
     for unit,previous in pairs(safety) do
@@ -2177,7 +2309,7 @@ B:RegisterRefreshHook("after",function(self)
 end)
 local validate=B.Validate
 function B:Validate(action)
-  if action and action.nearby and not self:NearbyEntry(action.target,true) then return false,"nearby player no longer eligible" end
+  if action and action.nearby and not action.nearbyTarget and not self:NearbyEntry(action.target,true) then return false,"nearby player no longer eligible" end
   return validate(self,action)
 end
 local slash=SlashCmdList.BUFFTAP

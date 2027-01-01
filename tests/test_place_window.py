@@ -572,3 +572,16 @@ assert(B:PlaceGearMemory()[6] and B:PlaceGearMemory()[6].usualGUID=='copy:'..LIN
 verify('a different or unreadable copy is still listed when a fight starts',LANDED+'''
 LANDS=LINK(7052,911); B:StartPlaceEquip(); local line=stopped(); assert(line:find('Item 7052') and line:find('Item 11122'),line)
 ''')
+
+t('gear emphasis follows availability and panel respects transparent backgrounds','''
+on('argent'); local f=open(); go('Eastern Plaguelands'); advance(5)
+local equip,restore,alpha
+f.equip.text.SetTextColor=function(_,r,g,b) equip=r end
+f.restore.text.SetTextColor=function(_,r,g,b) restore=r end
+f.panel.SetColorTexture=function(_,r,g,b,a) alpha=a end
+B:VisualSetting('nearbyOpacity',0); B:UpdatePlaceWindow()
+assert(alpha==0 and equip==1 and restore<1)
+assert(row(1):GetHeight()>=30 and f.equip.enabled~=false and not f.restore.enabled)
+tap(row(1)); advance(3); B:UpdatePlaceWindow()
+assert(restore==1 and f.restore.shown and f.restore.enabled~=false)
+''')

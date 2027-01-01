@@ -23,7 +23,11 @@ function B:NormalizeVisualOptions()
   if type(d.nearbyShowLevel)~="boolean" then d.nearbyShowLevel=false end
   d.nearbyFontSize=A.Number(d.nearbyFontSize) and (d.nearbyFontSize==0 and 0 or math.max(8,math.min(20,math.floor(d.nearbyFontSize)))) or 0
   if not ({none=true,outline=true,thick=true})[d.nearbyFontOutline] then d.nearbyFontOutline="none" end
-  for key,spec in pairs({optionsScale={1,.65,1.25},nearbyScale={1,.7,1.5},nearbyRows={5,2,40},nearbyWidth={240,180,360},nearbyOpacity={.5,0,1}}) do
+  if type(d.nearbyClassStripes)~="boolean" then d.nearbyClassStripes=true end
+  if type(d.nearbyHighlight)~="boolean" then d.nearbyHighlight=true end
+  if not ({blue=true,class=true,accent=true,custom=true})[d.nearbyHighlightMode] then d.nearbyHighlightMode="class" end
+  if type(d.nearbyHighlightColor)~="string" or not d.nearbyHighlightColor:match("^%x%x%x%x%x%x$") then d.nearbyHighlightColor="65cfff" end
+  for key,spec in pairs({nearbyHighlightStrength={.45,.10,.75},optionsScale={1,.65,1.25},nearbyScale={1,.7,1.5},nearbyRows={5,2,40},nearbyWidth={240,180,360},nearbyOpacity={.5,0,1}}) do
     local value=d[key]; if not A.Number(value) then value=spec[1] end
     d[key]=math.max(spec[2],math.min(spec[3],value))
   end

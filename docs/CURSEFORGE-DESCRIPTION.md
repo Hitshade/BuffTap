@@ -45,6 +45,8 @@ Already using BuffTap? Your setup stays as it is. Type `/bt setup` to preview yo
 
 _Your next buff at a glance, as simple icons or detailed cards, with a compact Nearby window for sharing buffs and inviting players._
 
+Preview your class buffs under **Customization → Cards**. Choose **Full** under **Display & animation** to see all five cast effects. The 52 paintings across the classes are softer on queued cards so your next cast stands out.
+
 ## 🛡️ Your buffs, your priorities
 
 - **Personal buffs and friendly targets:** independent choices, refresh timings and priorities.
@@ -85,7 +87,11 @@ Enable **Group check** in **Features**, then choose when to show the quick strip
 
 ## 👥 Nearby buffs, requests and quick invites
 
-See who nearby could use a buff you can cast. Players who need one appear first in the compact, movable window. Click their row or use your normal BuffTap binding to cast.
+See who nearby could use a buff you can cast. Click a row in the compact window or use your normal BuffTap binding to cast.
+
+With **Target** and **Nearby** buffing on, select a friendly player outside your group to pin them at the top. Look for the gold crosshair. Your Target spell choices still apply. Their row stays handy for an invite while the highlight moves to the next player who needs a buff. If Nearby buffing is off or paused, Target works as usual.
+
+The highlight uses class colours by default. Change its colour or strength under **Customization → Nearby window → Row highlights**.
 
 Switch to the all-players view to spot friends and guildmates, invite someone, ask to join their group, or whisper a nearby player for a buff you're missing.
 

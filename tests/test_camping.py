@@ -194,3 +194,11 @@ test('Legacy camp default outline resolves without retaining a dead choice',"loc
 test('Camp default color becomes the single white option',"local B=BuffTap; B.db.campTextColor='default'; B:NormalizeCamping(); assert(B.db.campTextColor=='white'); local whites=0; for _,v in ipairs(B:ReminderColors(true)) do assert(v.key~='default'); if v.key=='white' then whites=whites+1 end end; assert(whites==1)")
 test('Main inherited colors describe the white and gold distinction',"local choices=BuffTap:ReminderColors(); assert(choices[1].key=='default' and choices[1].name=='Text: white + gold count')")
 test('Duplicate font files are normalized and omitted from the menu',"local B=BuffTap; GameFontHighlightSmall={GetFont=function() return 'Fonts/FRIZQT__.TTF',10,'' end}; UNIT_NAME_FONT='fonts\\\\frizqt__.ttf'; DAMAGE_TEXT_FONT='Fonts/SKURRI.TTF'; B.db.labelFont='names'; B.db.campTextFont='names'; B:InitDB(); assert(B.db.labelFont=='default' and B.db.campTextFont=='default'); local choices=B:ReminderFonts(); assert(#choices==2 and choices[1].key=='default' and choices[2].key=='numbers')")
+
+test('Camp icon respects style and label switches',"""
+local B=BuffTap; B:PreviewCampReminder(); local f=B.campReminderIcon
+assert(not f.helperRim and f.helperShade.shown and f.time.text:find("UIKnob",1,true) and f.time.text:find('2/3',1,true))
+assert(not B:CampLabelText({},true):find('UIKnob',1,true))
+B.db.campIconStyle='modern'; B.db.campShowStacks=false; B.db.campShowCountdown=false
+B:UpdateCamping(); assert(not f.helperRim and not f.helperShade.shown)
+""")

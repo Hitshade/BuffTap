@@ -568,6 +568,55 @@ cards(); local c=live.main; c.title.SetText=function() error('first') end; c.Hid
 B:SyncCards(); assert(live.main~=c and live.main.title.text=='New name' and B.button.mouse==true)
 """)
 
+test('Every ordinary class buff has a painting, without changing item or Nearby scenes',STILL+"""
+local art,total={},0
+for _,b in ipairs(B.Buffs) do
+ if b.kind~='weapon' and b.kind~='pet' and b.kind~='tracking' then
+  local scene=B:CardScene({key=b.key,source='spell',groupCast=b.kind=='group'})
+  assert(scene:find('^Spell%-'),b.key); art[scene]=true; total=total+1
+ end
+end
+local n=0; for k in pairs(art) do n=n+1 end; assert(total==60 and n==52,total..'/'..n)
+assert(B:CardScene({key='fort',nearby=true})=='Nearby')
+assert(B:CardScene({key='pof',groupCast=true})=='Spell-fort')
+assert(B:CardScene({key='motw',source='consumable',familyKey='food'})=='Food')
+assert(B:CardScene({key='thorns',source='weapon-reminder'})=='Weapon')
+""")
+test('Minimal paintings are opt-in and always keep the real icon through style changes',STILL+"""
+cards(); local icon=B.action.icon; assert(icon and live.main.icon.texture==icon)
+assert(live.main.scene.texture:find('SceneSpell-motw.tga',1,true))
+B:CardSetting('cardFrame','minimal'); refresh()
+assert(not B.db.cardMinimalScenes and not live.main.scene:IsShown() and live.main.icon.texture==icon)
+B:CardSetting('cardMinimalScenes',true); refresh()
+assert(live.main.scene:IsShown() and live.main.scene.texture:find('SceneSpell-motw.tga',1,true))
+assert(live.main.icon.texture==icon and B.button.attrs.type1=='spell')
+B:CardSetting('cardMinimalScenes',false); refresh()
+assert(not live.main.scene:IsShown() and not live.main.panelScene and live.main.icon.texture==icon)
+B:CardSetting('cardFrame','forever'); refresh()
+assert(live.main.scene:IsShown() and live.main.icon.texture==icon and B.db.cardScenes)
+""")
+test('Painted Minimal keeps the active small card bright and softens only the queue',STILL+"""
+B.db.cardFrame='minimal'; B.db.cardMinimalScenes=true; B.db.cardLarge=false
+cards(); B.cardUpcoming={{key='two',scene='Spell-thorns',icon=136104,title='Thorns'}}; B:SyncCards()
+local first,second=live.rows[1],live.rows[2]; assert(first.entry.primary and not second.entry.primary)
+local bright,soft
+first.scene.SetAlpha=function(_,v) bright=v end; second.scene.SetAlpha=function(_,v) soft=v end
+first.artKey=nil; second.artKey=nil; B:SyncCards()
+assert(bright==.8 and soft==bright*.7 and second.icon.texture==136104)
+for _,row in ipairs({first,second}) do
+ assert(row.fade:IsShown() and row.fade.texture:find('FxFade.tga',1,true))
+ assert(not row.panelScene,'unavailable masks use the rounded fallback')
+ local l,r
+ row.scene.SetPoint=function(_,point,_,_,x,y) if point=='TOPLEFT' then l={x,y} else r={x,y} end end
+ row.artKey=nil; B:SyncCards()
+ assert(l[1]<12 and r[1]>190,'paint behind the icon even on the fallback')
+end
+B:Options(); B.options.selectTab(8); B:SetAppearanceView('cards')
+local o=B.options.cards; assert(o.cardMinimalScenes:IsShown() and o.cardMinimalScenes:GetChecked())
+B:CardSetting('cardFrame','forever'); B:CardSetting('cardRowFrame','minimal')
+assert(o.cardMinimalScenes:IsShown() and o.cardScenes:IsShown())
+B:CardSetting('cardMinimalScenes',false); assert(B.db.cardScenes and not B.db.cardMinimalScenes)
+""")
 def art_files_exist():
     data=(ADDON/'CardData.lua').read_text(encoding='utf-8'); folder=ADDON/'Media/Cards'
     frames=re.findall(r'^  \w+=\{"(\w+)",',data,re.M); scenes=re.findall(r'"(\w+)"',re.search(r'B\.CardScenes=\{(.*?)\}',data).group(1))
@@ -575,6 +624,9 @@ def art_files_exist():
     want={n+k+h:((1024,256) if k=='Main' else (512,128)) for n in frames for k in ('Main','Row') for h in ('','Half')}
     want={n:((w//2,h//2) if n.endswith('Half') else (w,h)) for n,(w,h) in want.items()}
     want.update({'Scene'+s:(512,128) for s in scenes}); want.update({'Fx'+n:None for n in ('ShadowMain','ShadowRow','GlowMain','GlowRow','Fade','Timer')})
+    spells=set(re.findall(r'"(Spell-[a-z-]+)"',data))
+    assert len(spells)==52 and {f.stem[5:] for f in folder.glob('SceneSpell-*.tga')}==spells
+    want.update({'Scene'+s:(512,128) for s in spells})
     for name,size in want.items():
         head=(folder/(name+'.tga')).read_bytes()[:18]; got=struct.unpack('<HH',head[12:16])
         assert size is None or got==size,(name,got,size)

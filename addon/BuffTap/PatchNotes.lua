@@ -2,6 +2,18 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.38.2",title="New artwork for cards and icons",items={
+  "Halo sweeps a golden ring of sparks across your card. Prism splits a beam of light into crystal shards. They join Vortex, Wildfire and Comet in Full animation, each with its own tint.",
+  "The main Classic icon has a touch of class color. The cooldown runs along the edge so you can still see the spell. With the queue on, the next icon rises into place.",
+  "A crown for Kings, tangled briars for Thorns and a violet eclipse for Shadow Protection. 52 new paintings bring your class buffs to life. The smaller cards keep their artwork a little softer so the next cast stands out.",
+  "Prefer Minimal? Painted backgrounds fill the card right up to its rounded border. Turn them on under Customization > Cards or keep the plain look.",
+  "With Target and Nearby buffing on, select a friendly player outside your group to move them to the top of Nearby. They stay handy for an invite while the queue moves on.",
+  "Nearby highlights the next player in their class colour by default. Your saved colour stays the same. Choose the colour and strength or turn off highlights and class stripes under Customization > Nearby window. In Situational, gold lettering shows which gear buttons you can use.",
+  "Group check uses blue for class buffs and gold for consumables. In raid Details, pick a group above the list to see who needs what.",
+  "Watch your class buffs cycle through all five effects at the top of Customization > Cards. Choose Full under Display & animation to see them.",
+  "Try a glow under Customization > Icons. Watch the sample buff count down, expire and start again as you adjust the effect.",
+  "Camping and Supplies labels are easier to read against bright scenery. Combat cleansing shows L or R on the group buttons so you know which mouse button to use.",
+  "All five effects finish with a flash at the far edge of the card as the next buff rises during the global cooldown. Cast again and the animation gets out of your way."}},
  {version="1.38.1",title="A starting point for your class",items={
   "Essentials now includes Weapons for Rogues and Shamans, so poisons and weapon buffs are easy to find. Priests, Paladins, Druids and Shamans also get Cleanse & resurrection.",
   "Everyday is our pick for most players. Everyone gets Nearby, Consumables and Weapons. Hunters, Rogues and Warlocks also get Supplies. Classes that can cleanse or resurrect get those reminders, too.",
@@ -63,14 +75,6 @@ B.PatchNotes={
   "Gift of Arthas can now be offered to characters without mana. Thanks to rowdy82 for finding the issue.",
   "Rogues: Sebacious, Numbing, Atrophic and Occult Poison share a weapon slot with oils and sharpening stones. If you choose both for one hand, BuffTap gives a compatible oil or stone priority.",
   "Searching for a setting by its full Korean name works again."}},
- {version="1.35.1",title="Class reagents and pet feeding fixes",items={
-  "Turn on Track class reagents on the Supplies page for low-stock warnings on Arcane Powder, candles, Ankhs, Flash Powder and other reagents your spells use. It starts off and only warns while supply warnings are on.",
-  "Have the Reagent Economy perk? Reagents it covers show Not needed and never warn.",
-  "Common reagents start ticked. Tick the others, like teleport runes and Light Feathers, if you want them.",
-  "Supplies can track both reagents when different ranks of a group buff use different items. Perk status refreshes when your talents change.",
-  "Right-clicking the pet feeding reminder only dismisses it. If the game leaves the targeting cursor open after a feeding attempt, BuffTap tells you how to clear it. Unreadable bag slots no longer cause false pet food warnings.",
-  "Warlocks with no Soul Shards are no longer reminded about a missing Firestone or Spellstone. Thanks, Optix!",
-  "Create Soulstone reminders wait for your Soulstone cooldown, and weapon stone reminders no longer switch to an out-of-stock icon while you walk."}},
 
 }
 function B:PatchNotesUnread()

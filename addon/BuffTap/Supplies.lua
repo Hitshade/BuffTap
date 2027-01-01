@@ -557,19 +557,41 @@ function B:SupplyVisibleWarnings()
   return visible
 end
 
-function B:SupplyLabelText(preview)
-  local d=self.db; local visible=self:SupplyVisibleWarnings(); local first=preview or visible[1]
+function B:SupplyLabelText(preview,iconOnly,warnings)
+  local d=self.db; local visible=warnings or self:SupplyVisibleWarnings(); local first=preview or visible[1]
   if not first then return "" end
   local lines={}
   if d.supplyShowName then lines[#lines+1]=L(first.name or "") end
   if d.supplyShowCount then
     local count=first.count~=nil and tostring(first.count) or "?"
     local want=first.settings and first.settings.target
+    if iconOnly and d.supplyTextColor=="white" and first.count~=nil then
+      count=(first.count==0 and "|cffff9975" or "|cffffcf77")..count.."|r"
+    end
     lines[#lines+1]=want and (count.." / "..want) or count
   end
   local more=#visible-1
-  if not preview and more>0 then lines[#lines+1]="+"..more end
+  if not iconOnly and not preview and more>0 then lines[#lines+1]="+"..more end
   return table.concat(lines,"\n")
+end
+
+function B:PaintSupplyLabel(f,sample,warnings)
+  local d=self.db
+  local label=self:SupplyLabelText(sample,true,warnings)
+  self:FinishHelperIcon(f,label,d.supplyTextGap)
+  local extra=warnings and #warnings-1 or 0
+  if extra>0 and not f.extraCount then
+    local count=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    count:SetPoint("CENTER",f,"TOPRIGHT",-2,-3); count:SetTextColor(1,.84,.54)
+    local plate=f:CreateTexture(nil,"OVERLAY",nil,-1)
+    plate:SetPoint("TOPLEFT",count,"TOPLEFT",-3,2); plate:SetPoint("BOTTOMRIGHT",count,"BOTTOMRIGHT",3,-2)
+    plate:SetColorTexture(.04,.06,.09,.96)
+    f.extraCount=count; f.extraPlate=plate
+  end
+  if f.extraCount then
+    if extra>0 then f.extraCount:SetText("+"..extra) end
+    f.extraCount:SetShown(extra>0); f.extraPlate:SetShown(extra>0)
+  end
 end
 
 function B:CreateSupplyBadge()
@@ -663,8 +685,7 @@ function B:UpdateSupplyBadge()
   f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",d.supplyX,d.supplyY)
   f:SetSize(d.supplySize,d.supplySize); f:SetAlpha(d.supplyOpacity)
   f.icon:SetTexture((warnings[1] and warnings[1].icon) or (sample and sample.icon) or B.QuestionIcon)
-  local text=self:SupplyLabelText(sample)
-  f.time:SetText(text); f.time:SetShown(text~="")
+  self:PaintSupplyLabel(f,sample,warnings)
   if self.ApplyIconEffect then
     self.supplyEffectSettings=self.supplyEffectSettings or {}
     local e=self.supplyEffectSettings; e.effectStyle=d.supplyEffectStyle; e.effectColor=d.supplyEffectColor; e.effectSpeed=d.supplyEffectSpeed

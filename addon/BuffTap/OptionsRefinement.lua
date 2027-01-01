@@ -102,11 +102,66 @@ function B:CreateOptionsPreview(parent,kind,ui)
     end
   end
   holder.icon=icon; holder.kind=kind
-  holder:HookScript("OnHide",function() B:StopIconEffect(icon) end)
+  if kind=="buff" then self:CreateIconSwipe(icon) end
+  holder:HookScript("OnHide",function() B:StopIconDemo(icon) end)
   return holder
 end
+-- Only the visible preview owns a clock. Never borrow a live action or
+-- its timers. Let native animations run between whole-second changes.
+function B:StopIconDemo(icon)
+  if icon.demoKey then
+    icon:SetScript("OnUpdate",nil)
+    icon.demoKey=nil; icon.demoUrgency=nil; icon.demoSettled=nil
+    if icon.swipe then icon.swipe:Hide() end
+  end
+  self:StopIconEffect(icon)
+end
+
+local function sampleTick(icon,elapsed)
+  if A.Combat() then return end
+  local t=icon.demoTime+elapsed
+  local camp=icon.demoCamp
+  local period=camp and 45 or 10
+  local restart=t>=period
+  icon.demoTime=t%period
+  local second=math.floor(icon.demoTime)
+  if not restart and second==icon.demoSecond then return end
+  icon.demoSecond=second
+  if camp then
+    B:PaintCampLabel(icon,{active=true,remaining=45-second,bagStacks=2,bagRemaining=7199-second,bagActive=true},false)
+    return
+  end
+  local d=B.db
+  local left=math.max(0,8-second)
+  icon.timer:SetText(left.."s")
+  if icon.swipe then
+    if d.showSwipe and left>0 then
+      if restart or second==0 then
+        pcall(icon.swipe.SetCooldown,icon.swipe,GetTime()-icon.demoTime,8)
+      end
+      icon.swipe:Show()
+    else icon.swipe:Hide() end
+  end
+  icon.demoUrgency=left==0 and "red" or left<=4 and "amber" or nil
+  icon.demoSettled=d.effectOnce and second>=B:EffectFlashDuration(d) or false
+  B:ApplyIconEffect(icon,true,d)
+end
+
+local function startSample(icon,camp,effect)
+  local d=B.db
+  local key=table.concat({B:IconEffectStyle(effect),tostring(effect.effectColor),tostring(effect.effectSpeed),
+    tostring(d.effectOnce),tostring(d.effectUrgency),tostring(d.showSwipe),tostring(d.optionsReduceMotion),
+    tostring(icon.buffTapIconStyle),tostring(icon:GetWidth())},":")
+  if icon.demoKey~=key then
+    icon.demoKey=key; icon.demoTime=0
+    icon:SetScript("OnUpdate",sampleTick)
+  end
+  icon.demoCamp=camp; icon.demoSecond=nil
+  sampleTick(icon,0)
+end
+
 function B:StopOptionsPreviews()
-  for _,preview in pairs(self.optionsPreviews or {}) do self:StopIconEffect(preview.icon) end
+  for _,preview in pairs(self.optionsPreviews or {}) do self:StopIconDemo(preview.icon) end
 end
 function B:UpdateOptionsPreviews()
   local f=self.options; if not f or not self.optionsPreviews then return end
@@ -116,17 +171,18 @@ function B:UpdateOptionsPreviews()
       local d=self.db; self:NormalizeSupplyReminder()
       local shown=math.min(96,d.supplySize); icon:SetSize(shown,shown); icon:SetAlpha(d.supplyOpacity)
       -- Preview your own supplies: something low first, then the first item you track, else a plain bag.
-      local sample=(self.supplyWarnings or {})[1]
+      local warnings=self:SupplyVisibleWarnings()
+      local sample=warnings[1] or (self.supplyWarnings or {})[1]
       if not sample then local ok,list=pcall(self.SupplyDisplayEntries,self); sample=ok and list and list[1] or nil end
       sample=sample or {name=self:Text("Your item"),count=2,settings={target=8},icon="Interface\\Icons\\INV_Crate_01"}
       icon.icon:SetTexture(sample.icon or "Interface\\Icons\\INV_Crate_01")
       for _,fs in ipairs({icon.nameLabel,icon.recipient,icon.timer,icon.count}) do fs:Hide() end
       icon.time:Show(); self:StyleSupplyLabel(icon.time,icon)
-      icon.time:SetText(self:SupplyLabelText(sample))
+      self:PaintSupplyLabel(icon,sample,warnings)
       self:ApplyIconStyle(icon,icon.icon,d.supplyIconStyle)
       self:ApplyIconEffect(icon,true,{effectStyle=d.supplyEffectStyle,effectColor=d.supplyEffectColor,effectSpeed=d.supplyEffectSpeed})
       preview.hint:SetText(self:Text("What is running low")); icon.icon:SetAlpha(1)
-    elseif not active then self:StopIconEffect(icon) else
+    elseif not active then self:StopIconDemo(icon) else
       local d=self.db; local camp=kind=="camp"
       local shown=math.min(camp and 96 or 64,camp and d.campSize or d.size); icon:SetSize(shown,shown); icon:SetAlpha(camp and d.campOpacity or d.opacity)
       local previewIconY
@@ -170,8 +226,6 @@ function B:UpdateOptionsPreviews()
       icon.timer:ClearAllPoints(); icon.timer:SetPoint("BOTTOM",icon,"BOTTOM",0,3); icon.timer:SetShown(not camp and d.showTimer)
       icon.count:SetShown(not camp and d.showGroupBadge)
       if camp then
-        icon.time:Show(); self:StyleCampLabel(icon)
-        icon.time:SetText(self:CampLabelText({active=true,remaining=1800,bagStacks=2,bagRemaining=7199,bagActive=true},true))
         self:ApplyIconStyle(icon,icon.icon,d.campIconStyle)
       else
         icon.time:Hide()
@@ -196,11 +250,16 @@ function B:UpdateOptionsPreviews()
         icon:ClearAllPoints(); icon:SetPoint("TOP",preview,"TOP",x,previewIconY)
       end
       local effect=camp and {effectStyle=d.campEffectStyle,effectColor=d.campEffectColor,effectSpeed=d.campEffectSpeed} or d
-      self:ApplyIconEffect(icon,true,effect)
       local hidden=not camp and d.showReminder==false
+      if hidden then
+        self:StopIconDemo(icon); icon.timer:Hide()
+      else
+        if camp then self:ApplyIconEffect(icon,true,effect) end
+        startSample(icon,camp,effect)
+      end
       preview.hint:SetText(self:Text(camp and "Camp timer and rest stacks" or hidden and "Icon hidden. Your binding stays active." or "Sample only. No buffs are cast."))
       preview.hint:SetShown(camp or hidden)
-      icon.icon:SetAlpha(hidden and .18 or 1); if hidden then self:StopIconEffect(icon) end
+      icon.icon:SetAlpha(hidden and .18 or 1)
     end
   end
 end
@@ -742,23 +801,52 @@ function B:RefineNearbyPage(ui,tabs)
   f.nearbyRules={}
   self:BuildNearbyAppearance(ui,f.appearancePanes.nearby)
 end
+local highlightChoices={{key="blue",name="BuffTap blue"},{key="class",name="Recipient class colour"},{key="accent",name="Interface accent"},{key="custom",name="Custom colour"}}
+function B:EndNearbyPicker()
+  local pick=self.nearbyPicker
+  self.nearbyPicker=nil
+  if pick and ColorPickerFrame and ColorPickerFrame.swatchFunc==pick.swatchFunc then ColorPickerFrame:Hide() end
+end
+function B:OpenNearbyPicker()
+  if A.Combat() or self.db.nearbyHighlightMode~="custom" or not ColorPickerFrame or type(ColorPickerFrame.SetupColorPickerAndShow)~="function" then return end
+  self:EndNearbyPicker()
+  local db=self.db
+  local hex=db.nearbyHighlightColor
+  local pick={r=tonumber(hex:sub(1,2),16)/255,g=tonumber(hex:sub(3,4),16)/255,b=tonumber(hex:sub(5,6),16)/255}
+  local function current() return B.nearbyPicker==pick and db==B.db and db.nearbyHighlightMode=="custom" end
+  local function byte(v) return math.floor(math.max(0,math.min(1,v))*255+.5) end
+  pick.swatchFunc=function()
+    if not current() or A.Combat() then return end
+    local r,g,b=ColorPickerFrame:GetColorRGB()
+    if not A.Number(r) or not A.Number(g) or not A.Number(b) then return end
+    db.nearbyHighlightColor=string.format("%02x%02x%02x",byte(r),byte(g),byte(b))
+    if B.nearbyFrame then B:UpdateNearbyWindow() end
+  end
+  pick.cancelFunc=function()
+    if not current() then return end
+    B.nearbyPicker=nil; db.nearbyHighlightColor=hex
+    if A.Combat() then B.dirty=true elseif B.nearbyFrame then B:UpdateNearbyWindow() end
+  end
+  self.nearbyPicker=pick
+  ColorPickerFrame:SetupColorPickerAndShow(pick)
+end
 -- Customization > Nearby window: size, rows, text, button side and position.
 function B:BuildNearbyAppearance(ui,p)
   local f=self.options
-  section(ui,p,"Window appearance",12,-12,692,296)
+  section(ui,p,"Window appearance",12,-12,692,244)
   f.nearbySettingsLink=ui.button(p,"Nearby settings",520,-24,168,function() if not A.Combat() then B:LinkNavigate(function() f.selectTab(4) end) end end); f.nearbySettingsLink:SetHeight(20)
   for i,spec in ipairs({{"nearbyScale","Scale",70,150,5,100,"%"},{"nearbyRows","Visible rows",2,40,1},{"nearbyWidth","Width",180,360,5,nil,"px"},{"nearbyOpacity","Background",0,100,5,100,"%"}}) do
-    local key=spec[1]; local y=-56-(i-1)*44
+    local key=spec[1]; local y=-55-(i-1)*34
     ui.label(p,spec[2],26,y-3,"GameFontHighlightSmall",182)
     local s=ui.slider(p,spec[3],spec[4],spec[5],462,tostring,function(_,v) B:VisualSetting(key,spec[6] and v/spec[6] or v) end)
     s:SetPoint("TOPLEFT",226,y); s.visualKey=key; f.finderVisual=f.finderVisual or {}; f.finderVisual[key]=s; s.visualMultiplier=spec[6]; if spec[7] then s:SetUnit(spec[7]) end; s:SetFieldWidth(80); f.refinedSliders[#f.refinedSliders+1]=s
   end
   -- Button side sits in the slider column as a fifth row, split evenly across the slider width.
-  ui.label(p,"Invite and request buttons",26,-235,"GameFontHighlightSmall",190)
+  ui.label(p,"Invite and request buttons",26,-194,"GameFontHighlightSmall",190)
   f.nearbySide={}
   for i,spec in ipairs({{"left","Left side"},{"right","Right side"}}) do
     local side=spec[1]
-    local b=ui.flatButton(p,spec[2],226+(i-1)*235,-230,227,function()
+    local b=ui.flatButton(p,spec[2],226+(i-1)*235,-189,227,function()
       if A.Combat() then return end
       B.db.nearbyButtonSide=side; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:Options()
     end)
@@ -766,56 +854,78 @@ function B:BuildNearbyAppearance(ui,p)
   end
   -- Text: font, size and outline for the player list, in the slider column as a sixth row.
   -- Give the font and size enough width to show their selected names.
-  f.nearbyFontButton=ui.selector(p,"",26,-272,310,function() return B:NearbyFonts() end,function(v) B:VisualSetting("nearbyFont",v); B:Options() end,true)
-  f.nearbyFontSizeButton=ui.selector(p,"",344,-272,160,function() return B:NearbyTextSizes() end,function(v) B:VisualSetting("nearbyFontSize",v); B:Options() end,"scroll")
-  f.nearbyFontOutlineButton=ui.selector(p,"",512,-272,176,function() return B:TextOutlineChoices() end,function(v) B:VisualSetting("nearbyFontOutline",v); B:Options() end)
-  section(ui,p,"Position",12,-324,692,112)
-  section(ui,p,"Title bar and rows",12,-452,692,150)
-  f.quietStatus=ui.check(p,"Hide idle and paused text",26,-562,function(c) if A.Combat() then c:SetChecked(B.db.quietStatusText==true); return end; B.db.quietStatusText=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
+  f.nearbyFontButton=ui.selector(p,"",26,-222,310,function() return B:NearbyFonts() end,function(v) B:VisualSetting("nearbyFont",v); B:Options() end,true)
+  f.nearbyFontSizeButton=ui.selector(p,"",344,-222,160,function() return B:NearbyTextSizes() end,function(v) B:VisualSetting("nearbyFontSize",v); B:Options() end,"scroll")
+  f.nearbyFontOutlineButton=ui.selector(p,"",512,-222,176,function() return B:TextOutlineChoices() end,function(v) B:VisualSetting("nearbyFontOutline",v); B:Options() end)
+  section(ui,p,"Position",12,-266,692,102)
+  section(ui,p,"Title bar and rows",12,-378,692,130)
+  f.quietStatus=ui.check(p,"Hide idle and paused text",26,-476,function(c) if A.Combat() then c:SetChecked(B.db.quietStatusText==true); return end; B.db.quietStatusText=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
   f.quietStatus:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Hide idle and paused text"),B:Text("Nearby status messages appear only on hover. Player rows, invites and requests stay available.")) end)
   f.quietStatus:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyHideHeader=ui.check(p,"Hide the title bar until the mouse is over the window",26,-494,function(c)
+  f.nearbyHideHeader=ui.check(p,"Hide the title bar until the mouse is over the window",26,-414,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyHideHeader==true); return end
     B.db.nearbyHideHeader=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end; B:UpdatePlaceWindow(); B:Options()
   end)
-  f.nearbyKeepLine=ui.check(p,"Keep the hairline",480,-494,function(c)
+  f.nearbyKeepLine=ui.check(p,"Keep the hairline",480,-414,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyKeepLine~=false); return end
     B.db.nearbyKeepLine=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyHeaderFade(true) end; B:UpdatePlaceWindow()
   end)
-  f.nearbyAnimate=ui.check(p,"Animated list",480,-528,function(c)
+  f.nearbyAnimate=ui.check(p,"Animated list",480,-445,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyAnimate~=false); return end
     B.db.nearbyAnimate=c:GetChecked()==true; B.nearbyRowSlots=nil
   end)
   f.nearbyAnimate:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Animated list"),B:Text("Players glide to their new place when the list reorders, and new players fade in. Off when Reduce animation is on.")) end)
   f.nearbyAnimate:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyCastResult=ui.check(p,"Show whether each cast worked",26,-528,function(c)
+  f.nearbyCastResult=ui.check(p,"Show whether each cast worked",26,-445,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyCastResult~=false); return end
     B.db.nearbyCastResult=c:GetChecked()==true; if not B.db.nearbyCastResult then B.nearbyResult=nil end; if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
   f.nearbyCastResult:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Show whether each cast worked"),B:Text("After you buff or cleanse a Nearby player, their row briefly turns green with a tick, or red with the game's reason, such as out of range.")) end)
   f.nearbyCastResult:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyLock=ui.check(p,"Lock window position",26,-366,function(c) if A.Combat() then c:SetChecked(B.db.nearbyLocked==true); return end; B.db.nearbyLocked=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
-  f.nearbyOnTop=ui.check(p,"Keep above other windows",230,-366,function(c)
+  f.nearbyLock=ui.check(p,"Lock window position",26,-304,function(c) if A.Combat() then c:SetChecked(B.db.nearbyLocked==true); return end; B.db.nearbyLocked=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end end)
+  f.nearbyOnTop=ui.check(p,"Keep above other windows",230,-304,function(c)
     if A.Combat() then return end
     B.db.nearbyOnTop=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:UpdatePlaceWindow()
   end)
   f.nearbyOnTop:SetScript("OnEnter",function(s) T.Tooltip(s,B:Text("Keep above other windows"),B:Text("Off: interface windows such as professions and bags open on top of Nearby. On: Nearby stays above them.")) end)
   f.nearbyOnTop:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.nearbyInCombat=ui.check(p,"Keep open in combat",480,-366,function(c)
+  f.nearbyInCombat=ui.check(p,"Keep open in combat",480,-304,function(c)
     if A.Combat() then c:SetChecked(B.db.nearbyInCombat==true); return end
     B.db.nearbyInCombat=c:GetChecked()==true; if B.nearbyFrame then B:UpdateNearbyWindow() end
   end)
   f.nearbyInCombat:SetScript("OnEnter",function(s) T.Tooltip(s,B:Text("Keep open in combat"),B:Text("Off: Nearby hides while you are in combat. On: it stays open so you can still invite players or ask to join a group. Buffing waits until combat ends, and the list updates afterwards.")) end)
   f.nearbyInCombat:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  ui.button(p,"Move Nearby window",26,-404,234,function() B:MoveAllFrames("nearby") end)
-  f.nearbyResetLook=T.Confirm(ui.button(p,"Restore window defaults",450,-404,234,function()
+  ui.button(p,"Move Nearby window",26,-333,234,function() B:MoveAllFrames("nearby") end)
+  f.nearbyResetLook=T.Confirm(ui.button(p,"Restore window defaults",450,-333,234,function()
     if A.Combat() then return end
+    B:EndNearbyPicker()
+    B.db.nearbyHighlight=true; B.db.nearbyClassStripes=true; B.db.nearbyHighlightMode="class"
+    B.db.nearbyHighlightColor="65cfff"; B.db.nearbyHighlightStrength=.45
     B.db.nearbyLocked=false; B.db.nearbyHideHeader=false; B.db.nearbyKeepLine=true; B.db.nearbyAnimate=true; B.db.nearbyCastResult=true
     B:ResetReminderPosition("nearby")
     B.db.quietStatusText=false; B.db.nearbyOnTop=false; B.db.nearbyInCombat=true; B.db.nearbyScale=1; B.db.nearbyRows=5; B.db.nearbyWidth=240; B.db.nearbyOpacity=.5; B.db.nearbyButtonSide="left"; B.db.nearbyFont="default"; B.db.nearbyFontSize=0; B.db.nearbyFontOutline="none"
     if B.nearbyFrame then B.nearbyFrame.positionX=nil; B.nearbyFrame.positionY=nil; B:UpdateNearbyWindow() end; B:UpdatePlaceWindow(); B:Options()
   end))
-  ui.label(p,"Drag the title bar to move the window. A hidden title bar comes back while the mouse is over it. The Situational window uses the same look.",26,-610,"GameFontDisableSmall",650)
+  section(ui,p,"Row highlights",12,-518,692,134)
+  local function toggle(key,label,x)
+    f[key]=ui.check(p,label,x,-554,function(c)
+      if A.Combat() then c:SetChecked(B.db[key]~=false); return end
+      B:VisualSetting(key,c:GetChecked()==true)
+    end)
+  end
+  toggle("nearbyHighlight","Highlight next player",26)
+  toggle("nearbyClassStripes","Show class stripes",368)
+  ui.label(p,"Highlight colour",26,-590,"GameFontHighlightSmall",190)
+  f.nearbyHighlightMode=ui.selector(p,"",226,-584,284,function() return highlightChoices end,function(v)
+    B:EndNearbyPicker(); B:VisualSetting("nearbyHighlightMode",v); B:Options()
+  end)
+  f.nearbyPick=ui.button(p,"Pick colour",520,-584,168,function() B:OpenNearbyPicker() end)
+  ui.label(p,"Highlight strength",26,-628,"GameFontHighlightSmall",190)
+  local strength=ui.slider(p,10,75,5,462,tostring,function(_,v) B:VisualSetting("nearbyHighlightStrength",v/100) end)
+  strength:SetPoint("TOPLEFT",226,-625); strength:SetUnit("%"); strength:SetFieldWidth(80)
+  strength.visualKey="nearbyHighlightStrength"; strength.visualMultiplier=100
+  f.nearbyStrength=strength; f.refinedSliders[#f.refinedSliders+1]=strength
+  ui.label(p,"Drag the title bar to move the window. A hidden title bar comes back while the mouse is over it. The Situational window uses the same look.",26,-659,"GameFontDisableSmall",650)
 end
 
 function B:BuildPatchNotesPage(ui,tabs)
@@ -1174,6 +1284,15 @@ function B:UpdateRefinedOptions()
     for _,v in ipairs(self:NearbyFonts()) do if v.key==self.db.nearbyFont then f.nearbyFontButton:SetText(self:Text(v.name)) end end
     for _,v in ipairs(self:NearbyTextSizes()) do if v.key==self.db.nearbyFontSize then f.nearbyFontSizeButton:SetText(v.name) end end
     for _,v in ipairs(self:TextOutlineChoices()) do if v.key==self.db.nearbyFontOutline then f.nearbyFontOutlineButton:SetText(self:Text(v.name)) end end
+  end
+  if f.nearbyHighlight then
+    f.nearbyHighlight:SetChecked(self.db.nearbyHighlight~=false)
+    f.nearbyClassStripes:SetChecked(self.db.nearbyClassStripes~=false)
+    for _,v in ipairs(highlightChoices) do
+      if v.key==self.db.nearbyHighlightMode then f.nearbyHighlightMode:SetText(self:Text(v.name)) end
+    end
+    f.nearbyPick:SetShown(self.db.nearbyHighlightMode=="custom")
+    f.nearbyPick:SetEnabled(ColorPickerFrame and type(ColorPickerFrame.SetupColorPickerAndShow)=="function" or false)
   end
   for _,b in ipairs(f.nearbySide or {}) do T.Navigation(b,b.side==(self.db.nearbyButtonSide=="right" and "right" or "left")) end
   f.patchUnread:SetChecked(self.db.optionsPatchDot~=false); f.patchDot:SetShown(self:PatchNotesUnread() and true or false)

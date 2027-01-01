@@ -386,6 +386,11 @@ for i,row in ipairs(rows) do
   if i>1 and (rows[i-1].column.consumable==true)==(row.column.consumable==true) then assert(rows[i-1].column.name<row.column.name,'alphabetical') end
 end
 assert(f.sectionBuffs.shown and f.sectionConsumables.shown)
+local function top(widget) return select(5,widget:GetPoint(1)) end
+assert(top(f.cells[1])>top(f.sectionBuffs) and top(f.sectionBuffs)>top(rows[1]))
+for _,r in ipairs(rows) do
+ assert(r.fill.checkCategory==(r.column.consumable and 'item' or 'buff'))
+end
 local fort,spirit,flask
 for _,row in ipairs(rows) do
   if row.column.key=='fort' then fort=row elseif row.column.key=='spirit' then spirit=row elseif row.column.key=='flask' then flask=row end
@@ -585,4 +590,24 @@ local elixirs=w.toggles[3]; elixirs:SetChecked(false); elixirs.scripts.OnClick(e
 for _,item in ipairs(w.visible or {}) do assert(item.column.key~='elixir') end
 local last=w.toggles[3].__draw.points[#w.toggles[3].__draw.points]; assert(last[2]+20+60<=592-12)
 B.db.groupCheckX,B.db.groupCheckY=100,50; f.groupCheckReset.scripts.OnClick(); assert(B.db.groupCheckX==nil and B.db.groupCheckY==nil)
+""")
+
+test('Raid summary counts distinct players and a reused row changes color family', RECORD+LAYOUT_RAID+"""
+local gradients=0
+CreateColor=function(...) return {...} end
+B:OpenGroupCheck()
+local f=B.coverageFrame
+local r=f.buffRows[1]
+r.fill.SetGradient=function(_,axis,l,h) assert(axis=='HORIZONTAL'); gradients=gradients+1 end
+local fort={key='fort',name='Fortitude',icon=135987}
+local food={key='food',name='Food',icon=1,consumable=true}
+local p={{name='Mira',class='DRUID',group=1,eligible={fort=true,food=true},missing={fort,food}},
+         {name='Finn',class='HUNTER',group=2,eligible={fort=true,food=true},missing={}}}
+local ctx={columns={fort,food}}
+B:RenderGroupCheck('raid',p,ctx)
+assert(f.footer:GetText()==B:Text('%d of %d players with gaps'):format(1,2))
+assert(r.fill.checkCategory=='buff')
+p[1].missing={food}; B:RenderGroupCheck('raid',p,ctx)
+assert(r.fill.checkCategory=='item' and gradients>0)
+local before=gradients; B:DrawGroupCheck(); assert(gradients==before)
 """)

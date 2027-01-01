@@ -2,7 +2,7 @@
 -- The cast animation of the large card: the card that was just used dissolves and shows the next one,
 -- which is already in place underneath. This file only draws. It never touches a button, takes the
 -- mouse or decides when a cast is possible, and everything it shows ends before the next cast.
--- One of three fronts crosses the card: 1 Vortex, 2 Wildfire, 3 Comet.
+-- 1 Vortex, 2 Wildfire, 3 Comet, 4 Halo, 5 Prism.
 local _,B=...
 local A=B.API
 local sin,cos,abs,floor,min,max,random=math.sin,math.cos,math.abs,math.floor,math.min,math.max,math.random
@@ -29,6 +29,18 @@ local TRAIL={
   {file="FxTrailMid",life=.58,fall=1.3,drag=.30,lift=7,open=.25,len=.90,a=.80,col="c"},
   {file="FxTrailShort",life=.27,fall=1.1,drag=.50,lift=2,open=.10,len=.75,a=.75,col="h"},
 }
+-- Mix into a private palette once per cast. Keep the skin's particles and the user's Minimal color.
+local ACCENTS={{.49,.69,1},{1,.36,.24},{.29,.95,.93},{1,.83,.49},{.73,.57,1}}
+local function tint(fl,kind)
+  local out={}; for k,v in pairs(fl) do out[k]=v end
+  local tone=ACCENTS[kind]; out.c={}; out.h={}
+  for i=1,3 do
+    out.c[i]=fl.c[i]*.50+tone[i]*.50
+    out.h[i]=fl.h[i]*.68+tone[i]*.32
+  end
+  return out
+end
+local PRISM_BLUE={.28,.86,1}
 local COLUMNS=26
 local PAIR={{"A","B"},{"C","D"},{"E","F"}}
 -- Pictures that are longer than they are high are turned corner by corner, the square ones as a whole.
@@ -49,6 +61,9 @@ local function crisp(t)
   return t
 end
 
+-- The settings sample gets a separate pool, driver, failure state and counters.
+-- Share the drawing code and immutable art data, never a running cast.
+local function installRenderer(B,parent)
 local f,run,broken,noMasks
 local pool,columns,rim,masks={},{},nil,nil
 -- Every call into the game costs time, so nothing is told twice.
@@ -80,13 +95,19 @@ end
 local function hideTrail() for _,set in ipairs(columns) do for _,t in pairs(set) do t.lit=nil; t:Hide() end end end
 
 -- ---------- Movement ----------
+-- Transparent columns beyond the last painted pixel (alpha >= 100) in
+-- the 1024-wide Main art. Stretching the middle leaves this inset fixed.
+local inset={BuffTap=37,Classic=33,Druid=17,Forever=4,Hunter=3,Mage=14,Paladin=13,
+             Priest=24,Rogue=4,Shaman=7,Warlock=7,Warrior=26}
 -- Where the burn is, from just before the card to just behind it.
-local function front(r,t) local p=clamp((t-.03)/r.S,0,1); return r.W*(-.01+1.09*(.5*p+.5*p*p*(3-2*p))) end
+local function front(r,t) local p=clamp(t/r.S,0,1); return r.W*(-.01+1.09*(.5*p+.5*p*p*(3-2*p))) end
 -- The moment it gets to a place.
-local function reach(r,x) local a,b=.03,.03+r.S; for _=1,14 do local m=(a+b)/2; if front(r,m)<x then a=m else b=m end end; return a end
+local function reach(r,x) local a,b=0,r.S; for _=1,14 do local m=(a+b)/2; if front(r,m)<x then a=m else b=m end end; return a end
 -- The two burn edges: place, height and heat of each. They move against each other, so the line never holds still.
 local function edges(r,t)
-  local Z,H,s,k=r.Z,r.H,r.seed*TAU,clamp(t/r.S,0,1); local x=front(r,t)
+  local H,s,k=r.H,r.seed*TAU,clamp(t/r.S,0,1); local x=front(r,t)
+  -- Draw the wandering mask edges together as they pass the ornament.
+  local Z=r.Z*ss(r.edge,r.edge*.72,x)
   if r.kind==2 then
     x=x-Z*.14
     return x+Z*(.07*sin(t*15+s)+.03*sin(t*37+s*3)),H*(.22-.44*k),.75+.25*sin(t*43+s),x+Z*(.07*sin(t*15+s+3.1)+.03*sin(t*33+s*5)),H*(.06-.30*k),.75+.25*sin(t*51+s*2)
@@ -100,7 +121,9 @@ end
 -- The middle of the vortex: place, size and how far it has turned. It opens at the icon and collapses at the crest.
 local function eye(r,t)
   local s=r.seed*TAU
-  return front(r,t)-r.Z*.06+r.Z*.035*sin(t*8+s),r.H*(.5+.06*sin(t*10+s*2)),(.30+.70*ss(0,.16,t))*(1-.72*ss(r.S-.13,r.S+.05,t)),s+t*9+5*t*t
+  local x=front(r,t); local drift=ss(r.edge,r.edge*.72,x)
+  return min(x,r.edge)+r.Z*drift*(-.06+.035*sin(t*8+s)),r.H*(.5+.06*drift*sin(t*10+s*2)),
+    (.30+.70*ss(0,min(.16,r.S*.55),t))*(1-.84*ss(r.crest,r.S+.05,t)),s+t*9+5*t*t
 end
 
 -- ---------- What one cast throws around ----------
@@ -121,16 +144,16 @@ local function scatter(r)
     end
   elseif r.kind==2 then
     local n=count(22); for i=0,n-1 do
-      local x=W*(.07+.82*(i+random())/n); local b=max(.01,reach(r,x)-rnd(.035,.075)); local large=i%3==0
+      local x=.07*W+(r.edge-.07*W)*(i+random())/n; local b=max(.01,reach(r,x)-rnd(.035,.075)); local large=i%3==0
       r.flames[#r.flames+1]={x=x,y=H*(.24+.60*((i*.618+rnd(0,.2))%1)),b=b,life=min(large and rnd(.20,.28) or rnd(.15,.24),T-b),s=H*(large and rnd(.62,.84) or rnd(.34,.52)),f=floor(rnd(0,16)),fps=rnd(26,36),go=rnd(16,40)*u}
     end
     for _=1,count(30) do
       local x=W*rnd(.05,.92); local b=max(.02,reach(r,x)+rnd(-.04,.03))
       if b<T-.2 then stars[#stars+1]={x=x,y=H*rnd(.20,.80),b=b,life=min(rnd(.30,.75),T-b),s=rnd(2,5)*u,vy=-rnd(30,105)*u,vx=rnd(-14,14)*u,ph=rnd(0,TAU),hot=random()<.6} end
     end
-  else
+  elseif r.kind==3 then
     local n=count(14); for i=0,n-1 do
-      local x=W*(.05+.78*(i+random())/n); local b=max(.02,reach(r,x)-rnd(-.02,.03)); local up=random()<.5 and -1 or 1
+      local x=.05*W+(r.edge-.05*W)*(i+random())/n; local b=max(.02,reach(r,x)-rnd(-.02,.03)); local up=random()<.5 and -1 or 1
       stars[#stars+1]={x=x,y=H*(.5+up*rnd(.02,.22)),b=b,life=min(rnd(.28,.50),T-b),v=rnd(330,620)*u,vy=up*rnd(20,85)*u,bend=-up*rnd(20,190)*u,w=rnd(34,70)*u,h=rnd(7,13)*u}
     end
     for _=1,count(34) do
@@ -140,10 +163,10 @@ local function scatter(r)
   end
   -- The style's own particles break off where the burn passes.
   local sum=0; for _,p in ipairs(fl.p) do sum=sum+p[2] end
-  local n=floor(fl.n*(r.soft<1 and .75 or 1.5)+.5)
+  local n=floor(fl.n*(r.soft<1 and .75 or r.kind>=4 and .85 or 1.5)+.5)
   for i=0,n-1 do
     local pick,k=random()*sum,fl.p[#fl.p]; for _,p in ipairs(fl.p) do pick=pick-p[2]; if pick<=0 then k=p; break end end
-    local x=W*(.10+.80*(i+random())/n); local at=reach(r,x); local b=at+rnd(-.02,.05)
+    local x=W*(.10+.80*(i+random())/n); local at=r.kind==5 and S*rnd(.14,.52) or reach(r,x); local b=at+rnd(-.02,.05)
     if b<=T-.2 then
       local file=k[1]; local mote=file=="FxMote"
       if i%2==0 then
@@ -168,7 +191,7 @@ local function drawTrail(r,t,x,fade)
     local function glow(i)
       local age=t-r.at[i]; if age<=0 or age>=life then return 0 end
       local part=.05+.93*i/COLUMNS
-      return l.a*ss(0,.05,age)*(1-age/life)^l.fall*ss(.05,.24,part)*ss(.97,.80,part)*fade
+      return l.a*ss(0,.05,age)*(1-age/life)^l.fall*ss(.05,.24,part)*ss(r.edge/W+.06,r.edge/W-.06,part)*fade
     end
     local left=glow(0)
     for i=1,COLUMNS do
@@ -262,27 +285,126 @@ local function draw(r,t)
   if t<.26 then
     local p,at=t/.26,r.iconX; put("FxMote",at,H/2,H*(1+1.5*p),H*(1+1.5*p),fl.c,.85*(1-p)^1.4*ss(0,.03,t)*(soft<1 and .6 or 1)); put("FxGlint",at,H/2,H*(.7+.7*p),H*(.7+.7*p),fl.h,.75*(1-p)^2*(soft<1 and .6 or 1),p*.3)
   end
-  -- The trail is a slow blur and most of the work, so it is redrawn sixty times a second at most.
-  if not r.trailAt or t-r.trailAt>=.0155 then r.trailAt=t; drawTrail(r,t,x,fade) end
-  local ax,ay,ah,bx,by,bh=edges(r,t)
-  if rim then
-    local e=ss(0,.08,t)*ss(r.S+.05,r.S-.06,t)*(soft<1 and .7 or 1)*(r.kind==1 and .38 or 1)
-    burnAt(r,masks.a,ax,ay); burnAt(r,masks.b,bx,by)
-    rimAt(r,rim.haloA,ax,ay,fl.c,.62*e*ah); rimAt(r,rim.haloB,bx,by,fl.c,.62*e*bh); rimAt(r,rim.coreA,ax,ay,fl.h,e*(.75+.25*ah)); rimAt(r,rim.coreB,bx,by,fl.h,e*(.75+.25*bh))
+  -- A short catch of light as the incoming icon lands, on the same clock.
+  if t>.105 and t<.26 then
+    local u=(t-.105)/.155
+    put("FxGlint",r.iconX,H*.5,H*.67,H*.67,fl.h,sin(math.pi*u)*.86*soft,u*.65)
   end
-  local body=ss(.03,.14,t)*ss(r.S+.06,r.S-.10,t)*ss(.05,.18,x/W)*ss(.99,.86,x/W)*soft
-  if r.kind==1 then drawVortex(r,t,fade) elseif r.kind==2 then drawFire(r,t,x,body,fade) else drawComet(r,t,x,body,fade) end
+  local ax,ay,ah,bx,by,bh
+  if r.kind>=4 then
+    local p=ss(0,r.S,t)
+    local a=ss(0,min(.06,r.S*.3),t)*ss(r.S+.05,r.crest,t)*fade
+    local g=r.ghost; local m=g and g.masked
+    if r.kind==4 then
+      -- Wave and iris share a radius. Only the leaving card is masked.
+      local diameter=max(1,2.5*max(r.iconX,r.edge-r.iconX,H*.6)*p)
+      for j=1,2 do
+        local size=diameter*(j==1 and 1 or .81)
+        if m then
+          local mask=j==1 and m.a or m.b
+          sized(mask,size,size); mask:SetPoint("CENTER",f,"TOPLEFT",r.iconX,-H*.5)
+        end
+        if rim and not noMasks then
+          local wave=j==1 and rim.haloA or rim.haloB
+          local color=j==1 and fl.h or fl.c
+          sized(wave,size,size); wave:SetPoint("CENTER",f,"TOPLEFT",r.iconX,-H*.5)
+          wave:SetVertexColor(color[1],color[2],color[3],a*(j==1 and 1 or .62)); wave:SetShown(a>.004)
+        end
+      end
+      -- A travelling solar corona. Sparks orbit the leading edge and
+      -- sweep back together at the crest; keep the centre readable.
+      local cx=r.iconX+(r.edge-r.iconX)*ss(0,r.crest,t)
+      local size=H*(.52+.55*sin(math.pi*p))
+      put("FxWave",cx,H*.5,size,size,fl.c,a)
+      put("FxWave",cx,H*.5,size*.78,size*.78,fl.h,.94*a)
+      put("FxMote",cx,H*.5,size*1.25,size*1.25,fl.c,.62*a)
+      for j=1,8 do
+        local angle=j*TAU/8+r.dir*p*4.4
+        local x,y=cx+cos(angle)*size*.4,H*.5+sin(angle)*size*.4
+        local s=H*(j%2==0 and .36 or .17)
+        put("FxGlint",x,y,s,s,fl.h,a,angle)
+      end
+      for j=-1,1,2 do
+        local y=H*(.5+j*.36*sin(math.pi*p))
+        put("FxStreak",cx-H*.43,y,H*1.5,H*.13,fl.c,.96*a,0)
+        put("FxGlint",cx,y,H*.57,H*.57,fl.h,a,j*p)
+      end
+      if not rim or noMasks then
+        local s=H*(.35+.98*p)
+        put("FxWave",r.iconX,H*.5,s,s,fl.h,a)
+      end
+    else
+      -- Alternate panes open from opposite edges. Compensate for their slope as the masks move.
+      if m then
+        for j=1,2 do
+          local mask=j==1 and m.a or m.b
+          local dy=(j==1 and 1 or -1)*(p-.5)*H*1.28
+          sized(mask,W*1.1,H*3); mask:SetPoint("CENTER",f,"TOPLEFT",W*.5-.044*W*dy/H,-H*.5-dy)
+        end
+      end
+      -- Split a beam into alternating violet and cyan facets, then
+      -- throw shards outward from each seam in a staggered wave.
+      local split=r.custom and fl.c or PRISM_BLUE
+      put("FxStreak",W*.5,H*.5,W*.94,H*.18,fl.h,a*.86,0)
+      -- Keep the first eight seams aligned with the pane masks. The
+      -- closing facet breaks at the visible edge, even on wide skins.
+      for j=1,9 do
+        local tip=j==9
+        local q=tip and ss(.52*r.crest,1.48*r.crest,t) or ss(.016+.042*j,.64+.044*j,p)
+        local sign=j%2==0 and 1 or -1
+        local col=sign==1 and fl.c or split
+        local y=H*(.5+sign*.56*q)
+        local xx=tip and r.edge or W*(.005+.11*j)-.044*W*(y/H-.5)
+        local strength=sin(math.pi*q)*a*(tip and 1.3 or 1)
+        local angle=-math.atan2(H,.044*W)
+        put("FxStreak",xx,y,H*1.32,H*.26,col,strength,angle)
+        put("FxStreak",xx,y,H*1.12,H*.066,fl.h,strength,angle)
+        local shard=H*(tip and .86 or .62)
+        put("FxShard",xx,y,shard,shard,col,strength,sign*q*2)
+        put("FxGlint",xx,y,H*.51,H*.51,fl.h,strength,sign*q)
+        put("FxShard",xx+sign*H*.22*q,H-y,H*.33,H*.33,fl.h,strength*.87,-sign*q*3)
+      end
+    end
+  else
+    -- The trail is a slow blur and most of the work, so it is redrawn sixty times a second at most.
+    if not r.trailAt or t-r.trailAt>=.0155 then r.trailAt=t; drawTrail(r,t,x,fade) end
+    ax,ay,ah,bx,by,bh=edges(r,t)
+    if rim and not noMasks then
+      local e=ss(0,.08,t)*ss(r.S+.05,r.S-.06,t)*(soft<1 and .7 or 1)*(r.kind==1 and .38 or 1)
+      burnAt(r,masks.a,ax,ay); burnAt(r,masks.b,bx,by)
+      rimAt(r,rim.haloA,ax,ay,fl.c,.62*e*ah); rimAt(r,rim.haloB,bx,by,fl.c,.62*e*bh); rimAt(r,rim.coreA,ax,ay,fl.h,e*(.75+.25*ah)); rimAt(r,rim.coreB,bx,by,fl.h,e*(.75+.25*bh))
+    end
+    local body=ss(0,min(.14,r.S*.5),t)*ss(r.S+.06,r.crest,t)*ss(.05,.18,x/W)*soft
+    x=min(x,r.edge)
+    if r.kind==1 then drawVortex(r,t,fade) elseif r.kind==2 then drawFire(r,t,x,body,fade) else drawComet(r,t,x,body,fade) end
+  end
   -- The far end answers when the burn gets there.
   local c=t-r.crest
-  if c>0 and c<.42 then local p=c/.42; local a=sin(math.pi*p^.6)*fade; put("FxMote",W*.86,H*.5,H*(1.1+.7*p),H*(1.1+.7*p),fl.c,.55*a); put("FxGlint",W*.86,H*.5,H*(.55+.75*p),H*(.55+.75*p),fl.h,.8*a,.25*p) end
+  local tail=min(.36,r.T-r.crest)
+  if c>-.06 and c<tail then
+    local p=clamp(c/tail,0,1)
+    local a=ss(-.06,0,c)*ss(1,0,p)*fade
+    -- Carry the spell's own shape through the impact, before the glint settles.
+    if r.kind==2 then
+      local size=H*(.85+.26*p)
+      put("FxFire",r.edge,H*(.48-.32*p),size*.82,size,fl.c,.95*a,nil,floor(p*15))
+    elseif r.kind==3 then
+      put("FxStreak",r.edge,H*.5,H*(1.6-.9*p),H*.22,fl.h,.9*a,0)
+    end
+    put("FxMote",r.edge,H*.5,H*(1.1+.7*p),H*(1.1+.7*p),fl.c,.76*a)
+    put("FxGlint",r.edge,H*.5,H*(.86+.6*p),H*(.86+.6*p),fl.h,a,.65*p)
+  end
   drawParts(r,t,last)
   -- The leaving card itself.
   local g=r.ghost
   if g then
-    g.card:SetAlpha(r.alpha*(g.masked and ss(r.S+.05,r.S-.04,t) or 1-ss(.02,.26,t)))
-    g.words(clamp(1-t/.16,0,1)); g.light(.8*(t<.05 and t/.05 or max(0,1-(t-.05)/.30)))
+    -- Keep the uncut side painted until the moving masks reach it.
+    -- Fade the last edge under the trail. Text still retires promptly.
+    local opacity=g.masked and 1-ss(r.crest,r.S+.035,t) or 1-ss(.036,math.max(.16,r.S),t)
+    g.card:SetAlpha(r.alpha*opacity)
+    g.words(clamp(1-t/math.max(.16,r.handoff*.38),0,1)); g.light(.8*(t<.05 and t/.05 or max(0,1-(t-.05)/.30)))
     local m=g.masked
-    if m then
+    if m and r.kind<4 then
       burnAt(r,m.a,ax,ay); burnAt(r,m.b,bx,by)
       if r.kind==1 then
         local ex,ey,_,turn=eye(r,t); local s=max(1.62*H/MAW,2.2*W); sized(m.maw,s,s); m.maw:SetPoint("CENTER",f,"TOPLEFT",ex-W*.25*(1-ss(0,.10,t)),-ey); m.maw:SetRotation(-turn)
@@ -303,19 +425,28 @@ local function maskCard(r,o)
     m.charA,m.charB=crisp(c:CreateTexture(nil,"ARTWORK",nil,6)),crisp(c:CreateTexture(nil,"ARTWORK",nil,7)); m.charA:Hide(); m.charB:Hide()
     for _,t in ipairs({m.charA,m.charB}) do t:AddMaskTexture(m.a); t:AddMaskTexture(m.b); t:AddMaskTexture(m.soft) end
   end
-  local pair=PAIR[r.kind]; media(m.a,"FxBurn"..pair[1]); media(m.b,"FxBurn"..pair[2]); onBody(r,m.soft)
+  if r.kind==4 then media(m.a,"FxIris"); media(m.b,"FxIris")
+  elseif r.kind==5 then media(m.a,"FxPaneUp"); media(m.b,"FxPaneDown")
+  else local pair=PAIR[r.kind]; media(m.a,"FxBurn"..pair[1]); media(m.b,"FxBurn"..pair[2]) end
+  onBody(r,m.soft)
   if r.kind==2 then media(m.charA,"FxCharC"); media(m.charB,"FxCharD") end
-  m.on={}; r.ghost.masked=m
+  m.on={}; m.withMaw=r.kind==1 and {} or nil; r.ghost.masked=m
   for _,t in ipairs(o.textures) do
-    m.on[#m.on+1]=t; t:AddMaskTexture(m.a); t:AddMaskTexture(m.b); if r.kind==1 then t:AddMaskTexture(m.maw) end
+    m.on[#m.on+1]=t; t:AddMaskTexture(m.a); t:AddMaskTexture(m.b)
+    -- Reserve the third slot for the rounded Minimal stencil when present.
+    if r.kind==1 and not (c.panelScene and (t==c.scene or t==c.fade)) then m.withMaw[t]=true; t:AddMaskTexture(m.maw) end
   end
 end
 -- False when a mask could not be taken off again.
 local function unmask(m)
   local clean=true
   if m.charA then pcall(m.charA.Hide,m.charA) end; if m.charB then pcall(m.charB.Hide,m.charB) end
-  for _,t in ipairs(m.on or {}) do for _,k in ipairs({"a","b","maw"}) do if m[k] and not pcall(t.RemoveMaskTexture,t,m[k]) then clean=false end end end
-  m.on=nil; return clean
+  for _,t in ipairs(m.on or {}) do
+    if not pcall(t.RemoveMaskTexture,t,m.a) then clean=false end
+    if not pcall(t.RemoveMaskTexture,t,m.b) then clean=false end
+    if m.withMaw and m.withMaw[t] and not pcall(t.RemoveMaskTexture,t,m.maw) then clean=false end
+  end
+  m.on=nil; m.withMaw=nil; return clean
 end
 local function prepareRim(r)
   if not masks then
@@ -323,6 +454,11 @@ local function prepareRim(r)
     local four={}; for _,k in ipairs({"haloA","haloB","coreA","coreB"}) do local t=crisp(f:CreateTexture(nil,"BORDER")); t:SetBlendMode("ADD"); t:Hide(); t:AddMaskTexture(set.soft); four[k]=t end
     -- Each bright line only shows where the other edge has not burned yet.
     four.coreA:AddMaskTexture(set.b); four.coreB:AddMaskTexture(set.a); masks,rim=set,four
+  end
+  if r.kind>=4 then
+    onBody(r,masks.soft)
+    if r.kind==4 then media(rim.haloA,"FxWave"); media(rim.haloB,"FxWave") end
+    return
   end
   local pair=PAIR[r.kind]; media(masks.a,"FxBurn"..pair[1]); media(masks.b,"FxBurn"..pair[2]); onBody(r,masks.soft)
   media(rim.haloA,"FxHalo"..pair[1]); media(rim.haloB,"FxHalo"..pair[2]); media(rim.coreA,"FxCore"..pair[1]); media(rim.coreB,"FxCore"..pair[2])
@@ -350,6 +486,12 @@ function B:StopCardMagic()
   local r=run; if not r then return end; run=nil
   clear(); try(r.reveal,1); letGo(r); if r.ended then try(r.ended) end
 end
+-- An early request can still fail on the GCD. Retire only the opaque
+-- card, leaving the previous cast's lights on their original clock.
+function B:RevealCardNow()
+  local r=run; if not r or r.uncovered then return end
+  r.uncovered=true; letGo(r); try(r.reveal,1)
+end
 -- What the animation costs, for the diagnostics.
 B.cardMagicCost={plays=0,frames=0,ms=0,most=0,time=0,before=0,known=0}
 local function stamp() local ms=A.Call(debugprofilestop); return A.Number(ms) and ms or nil end
@@ -362,7 +504,7 @@ local function tick(_,dt)
   r.t=r.t+(A.Number(dt) and dt or 0)*r.rate; local t=r.t
   if t>=r.T then B:StopCardMagic(); return end
   local clock=stamp()
-  local ok,err=pcall(function() r.reveal(min(1,t/.18)); if t>r.S+.05 then letGo(r) end; draw(r,t); sweepUp() end)
+  local ok,err=pcall(function() if not r.uncovered then r.reveal(ss(0,r.handoff,t)) end; if t>r.S+.05 then letGo(r) end; draw(r,t); sweepUp() end)
   local cost,after=B.cardMagicCost,clock and stamp()
   if after and after>=clock and A.Number(dt) and dt>0 then
     local ms=after-clock; cost.frames=cost.frames+1; cost.ms=cost.ms+ms; cost.most=max(cost.most,ms); cost.time=cost.time+dt
@@ -370,17 +512,17 @@ local function tick(_,dt)
   -- A client that cannot draw this goes back to the plain fade for good.
   if not ok then broken=true; B.cardMagicError=B.cardMagicError or tostring(err); B:StopCardMagic() end
 end
--- All three come up equally often, and never the same one twice in a row.
+-- All five come up equally often, and never the same one twice in a row.
 local bag,lastKind={},0
 local function nextKind()
   if #bag==0 then
-    bag={1,2,3}; for i=3,2,-1 do local j=random(i); bag[i],bag[j]=bag[j],bag[i] end
-    if bag[3]==lastKind then bag[1],bag[3]=bag[3],bag[1] end
+    bag={1,2,3,4,5}; for i=#bag,2,-1 do local j=random(i); bag[i],bag[j]=bag[j],bag[i] end
+    if bag[#bag]==lastKind then bag[1],bag[#bag]=bag[#bag],bag[1] end
   end
   lastKind=table.remove(bag); return lastKind
 end
 local function window()
-  if not f then f=CreateFrame("Frame",nil,UIParent); f:Hide(); f:EnableMouse(false); f:SetFrameLevel(60); B.cardMagicFrame=f end
+  if not f then f=CreateFrame("Frame",nil,parent or UIParent); f:Hide(); f:EnableMouse(false); f:SetFrameLevel(parent and (parent:GetFrameLevel() or 0)+8 or 60); B.cardMagicFrame=f end
   return f
 end
 -- Seconds the animation may take: over just before the next cast is possible. left = what remains of the
@@ -401,10 +543,18 @@ function B:PlayCardMagic(o)
     window(); local W,H=o.width,o.height; local quiet=o.accent
     local flavor=quiet and {c=quiet,h={(quiet[1]+2)/3,(quiet[2]+2)/3,(quiet[3]+2)/3},p={{"FxGlint",1,14},{"FxMote",6,8}},rise=20,sway=6,spin=.3,n=24} or FLAVOR[o.style] or FLAVOR.BuffTap
     r={W=W,H=H,Z=W*REACH,unit=H/94.5,T=o.time,rate=o.rate or 1,S=clamp(o.time*.52,.30,.68),t=0,kind=o.kind or nextKind(),seed=random(),dir=random()<.5 and 1 or -1,soft=quiet and .5 or 1,flavor=flavor,alpha=o.alpha,iconX=o.iconX,pad=o.pad,reveal=o.reveal,ended=o.ended}
-    r.crest=reach(r,W*.84); scatter(r)
-    f:SetFrameStrata(o.strata); f:SetScale(o.scale); f:SetSize(W,H); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",o.x/o.scale,o.y/o.scale); f:SetAlpha(o.alpha)
+    -- Leave room for the feathered edge to clear before the new card lands.
+    r.handoff=o.handoff or .18
+    if o.handoff then r.S=math.min(o.handoff-.04,o.time*.70) end
+    r.custom=quiet
+    if not quiet then r.flavor=tint(flavor,r.kind) end
+    r.edge=W-(quiet and o.pad or (inset[o.style] or 0)*H/256)
+    r.crest=reach(r,r.edge)
+    scatter(r)
+    if not parent then f:SetFrameStrata(o.strata) end
+    f:SetScale(o.scale); f:SetSize(W,H); f:ClearAllPoints(); f:SetPoint("CENTER",parent or UIParent,"CENTER",o.x/o.scale,o.y/o.scale); f:SetAlpha(o.alpha)
     r.ghost={card=o.card,words=o.words,light=o.light,done=o.done}
-    -- Without masks the card fades quickly and the light still passes over it.
+    -- Without masks the card fades with the sweep and the light still passes over it.
     -- Pictures cannot be deleted, so a client that fails once is not asked again.
     if not noMasks and type(f.CreateMaskTexture)=="function" then
       local fine,why=pcall(prepareRim,r); if fine then fine,why=pcall(maskCard,r,o) end
@@ -431,10 +581,18 @@ local warmed={}
 function B:WarmCardMagic(style)
   if broken or warmed[style] then return end; warmed[style]=true
   local ok=pcall(function()
-    window(); local names={"FxMote","FxGlint","FxEmber","FxStreak","FxFire","FxArms","FxEye","FxArcA","FxArcB","FxArcC","FxTrailLong","FxTrailMid","FxTrailShort","FxMaw","FxSoft","FxCharC","FxCharD"}
+    window(); local names={"FxIris","FxWave","FxPaneUp","FxPaneDown","FxShard","FxMote","FxGlint","FxEmber","FxStreak","FxFire","FxArms","FxEye","FxArcA","FxArcB","FxArcC","FxTrailLong","FxTrailMid","FxTrailShort","FxMaw","FxSoft","FxCharC","FxCharD"}
     for _,k in ipairs({"A","B","C","D","E","F"}) do for _,n in ipairs({"FxBurn","FxHalo","FxCore"}) do names[#names+1]=n..k end end
     for _,p in ipairs(FLAVOR[style] and FLAVOR[style].p or {}) do names[#names+1]=p[1] end
     f.warm=f.warm or {}; for _,n in ipairs(names) do if not f.warm[n] then local t=f:CreateTexture(nil,"BACKGROUND"); t:Hide(); media(t,n,n:find("Trail") and "REPEAT" or nil); f.warm[n]=t end end
   end)
   if not ok then warmed[style]=nil end
+end
+end
+
+installRenderer(B)
+function B:NewCardPreviewRenderer(parent)
+  local renderer={}
+  installRenderer(renderer,parent)
+  return renderer
 end

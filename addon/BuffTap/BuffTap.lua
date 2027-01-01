@@ -13,6 +13,7 @@ end
 -- One reset path for the settings window and /bt reset confirm: settings plus every derived cache.
 function B:ResetEverything()
   if A.Combat() then return false end
+  if self.EndNearbyPicker then self:EndNearbyPicker() end
   self:ResetCharacterSettings(); self:ClearHelperDismissals(); self.helperThankSeen=nil; self.bookDirty=true
   self.resolveCache=nil; self.rankChoiceCache=nil; self.coverCache=nil; self:InvalidateRoster(); self:InvalidateAura(); self.appearance=nil
   return true
@@ -195,18 +196,28 @@ function B:InstallButtonSafety(b)
   b.safetyInstalled=true
 end
 
-function B:BuildButtonVisuals(b)
-  b:HookScript("OnHide",function(frame) if not A.Combat() and B.StopIconEffect then B:StopIconEffect(frame) end end)
-  b.icon=b:CreateTexture(nil,"ARTWORK"); b.icon:SetAllPoints()
-  -- Optional clock sweep across the rebuff window. Display only; it never affects the secure action.
+function B:CreateIconSwipe(b)
   local okSwipe,swipe=pcall(CreateFrame,"Cooldown",nil,b,"CooldownFrameTemplate")
   if okSwipe and swipe then
     b.swipe=swipe; swipe:SetAllPoints(b.icon); swipe:EnableMouse(false)
+    -- The native cooldown still owns all timing. Keep its default if the API is missing.
+    if type(swipe.SetSwipeTexture)=="function" and type(swipe.SetSwipeColor)=="function" then
+      local applied,result=pcall(swipe.SetSwipeTexture,swipe,B.CardMedia.."IconClock.tga")
+      if applied and result~=false then
+        pcall(swipe.SetSwipeColor,swipe,1,.82,.42,1)
+      end
+    end
     if swipe.SetHideCountdownNumbers then swipe:SetHideCountdownNumbers(true) end
     if swipe.SetDrawEdge then swipe:SetDrawEdge(false) end
     if swipe.SetReverse then swipe:SetReverse(false) end
     swipe:Hide()
   end
+end
+function B:BuildButtonVisuals(b)
+  b:HookScript("OnHide",function(frame) if not A.Combat() and B.StopIconEffect then B:StopIconEffect(frame) end end)
+  b.icon=b:CreateTexture(nil,"ARTWORK"); b.icon:SetAllPoints()
+  -- Optional clock sweep across the rebuff window. Display only; it never affects the secure action.
+  self:CreateIconSwipe(b)
   b.glow=b:CreateTexture(nil,"OVERLAY"); b.glow:SetAllPoints()
   b.glow:SetTexture("Interface\\Buttons\\CheckButtonHilight"); b.glow:SetBlendMode("ADD")
   b.nameLabel=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
@@ -435,20 +446,23 @@ function B:BuildButtonVisuals(b)
       if not B:ValidateCleanse(action) then B:Commit(nil,"cleanse no longer needed"); B:RequestRefresh("cleanse changed",0); return end
       if action.nearby then
         if not B:PrepareNearbyCast(action) then B:Commit(nil,"nearby cleanse changed"); B:RequestRefresh("nearby cleanse changed",0); return end
+        -- The macro can run even on a release without a matching down event.
+        -- Guard its target on every validated phase, but only count one attempt.
+        B:QuietNearbyTargets(action)
         B.button:SetAttribute("macrotext",action.macroText)
       end
       if action.nearby and counts and B.NoteNearbyResult then
         B.nearbyClickAt=GetTime(); B.nearbyClickError=nil; B:NoteNearbyResult(action)
         B.nearbyCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime()}
-        -- Same quiet window as a row click: the macro briefly targets this player.
-        B:QuietNearbyTargets(action)
       end
       return
     end
     if action.nearby then
-      if not B:ValidateNearby(action) or not B:PrepareNearbyCast(action) then B:NoteNearbyClick(nil); B:Commit(nil,"nearby click changed"); B:RequestRefresh("nearby click changed",0); return end
-      if counts then B:NoteNearbyClick(action) end
-      B.button:SetAttribute("macrotext",action.macroText)
+      if not B:ValidateNearby(action) or (not action.nearbyTarget and not B:PrepareNearbyCast(action)) then B:NoteNearbyClick(nil); B:Commit(nil,"nearby click changed"); B:RequestRefresh("nearby click changed",0); return end
+      -- NoteNearbyClick already guards the target on counted presses.
+      -- The secure macro is armed on release-only input as well.
+      if counts then B:NoteNearbyClick(action) else B:QuietNearbyTargets(action) end
+      if not action.nearbyTarget then B.button:SetAttribute("macrotext",action.macroText) end
       return
     end
     local valid=B:Validate(action)

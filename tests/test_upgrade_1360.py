@@ -28,7 +28,19 @@ for _,c in ipairs({'WARRIOR','MAGE','PRIEST','ROGUE'}) do
  for _,n in ipairs(B:NearbyNeeds({unit='nameplate1',class=c,name='X',nearby=true,guid='Player-nameplate1'},list)) do o[#o+1]=n.action.key end
  out['nearby-'..c]=table.concat(o,' ')
  local keep=B.db.friendlyTarget; B.db.friendlyTarget=true; B:InvalidateAura(); B:Refresh()
- out['ontarget-'..c]=B.action and B.action.quickTarget and B.action.key or 'none'; B.db.friendlyTarget=keep
+ -- A selected outsider now uses Nearby while both modes are active. The
+ -- main action may be a personal buff, even a different blessing.
+ local routed=B:RouteTargetToNearby()
+ local s=routed and B:SelectedNearbyEntry()
+ local act=s and s.actions[1] or (not routed and B.action)
+ out['ontarget-'..c]=act and act.quickTarget and act.key or 'none'
+ if routed then
+  if act then assert(act.nearbyTarget and act.target=='target','wrong Nearby recipient for '..c) end
+  local enabled=B.db.nearbyBuffing; B.db.nearbyBuffing=false; B:InvalidateAura(); B:Refresh()
+  assert(out['ontarget-'..c]==(B.action and B.action.quickTarget and B.action.key or 'none'),'Target-only mismatch for '..c)
+  B.db.nearbyBuffing=enabled
+ end
+ B.db.friendlyTarget=keep
 end
 out.keys=SER(B.db.keys); out.size=tostring(B.db.size); out.placeOn=tostring(B.db.placeEnabled)
 out.sound=tostring(B.db.placeSoundEnabled)..tostring(B.db.placeSound)..tostring(B.db.placeChat)

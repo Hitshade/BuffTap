@@ -149,7 +149,7 @@ function B:SyncCombatGrid()
         if not b.idle then
         b.idle=b:CreateTexture(nil,"BACKGROUND"); b.idle:SetAllPoints()
         for _,edge in ipairs({{"TOPLEFT","TOPRIGHT",g.size,1},{"BOTTOMLEFT","BOTTOMRIGHT",g.size,1},{"TOPLEFT","BOTTOMLEFT",1,g.size},{"TOPRIGHT","BOTTOMRIGHT",1,g.size}}) do
-          local t=b:CreateTexture(nil,"BORDER"); t:SetPoint(edge[1],b,edge[1]); t:SetPoint(edge[2],b,edge[2]); if edge[3]==1 then t:SetWidth(1) else t:SetHeight(1) end; t:SetColorTexture(.1,.1,.1,.65)
+          local t=b:CreateTexture(nil,"BORDER"); t:SetPoint(edge[1],b,edge[1]); t:SetPoint(edge[2],b,edge[2]); if edge[3]==1 then t:SetWidth(1) else t:SetHeight(1) end; t:SetColorTexture(.60,.70,.82,.18)
         end
         end
         b:SetScript("OnEnter",function(s)
@@ -210,6 +210,8 @@ end
 
 -- Plain, non-casting 40-slot sample. Parent intercepts edit clicks; no secure payloads.
 function B:RenderCombatGridPreview(f,g,layout)
+  local buttons={}
+  for _,entry in ipairs(self:CombatCleansePlan()) do buttons[entry.kind]=entry.button end
   f.cells=f.cells or {}
   if not f.backing then
     f.backing=f:CreateTexture(nil,"BACKGROUND"); f.backing:SetPoint("TOPLEFT",-5,5); f.backing:SetPoint("BOTTOMRIGHT",5,-5)
@@ -241,8 +243,14 @@ function B:RenderCombatGridPreview(f,g,layout)
     b.fill:SetColorTexture(c[1],c[2],c[3],sample and 1 or g.idleOpacity)
     b.icon:SetShown(sample~=nil); b.number:SetShown(sample==nil)
     if sample then b.icon:SetTexture(sample[2]); self:ApplyIconStyle(b,b.icon,g.style) end
+    local side=sample and buttons[sample[1]]
+    if side then self:CleanseCue(b,b,g.size,side) end
+    if b.cue then b.cue:SetShown(side~=nil); b.cueShade:SetShown(side~=nil) end
     local font,_,flags=b.number:GetFont(); if font then b.number:SetFont(font,math.max(7,math.min(10,g.size*.4)),flags) end
-    for _,edge in ipairs(b.edges) do edge:SetColorTexture(c[1],c[2],c[3],sample and 1 or .4) end
+    for _,edge in ipairs(b.edges) do
+      if sample then edge:SetColorTexture(c[1],c[2],c[3],1)
+      else edge:SetColorTexture(.60,.70,.82,.18) end
+    end
     b:Show()
   end
   f:SetSize(layout.width,layout.height); f.layout=layout

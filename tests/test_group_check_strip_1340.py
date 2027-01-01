@@ -33,6 +33,7 @@ B:GroupCheckRosterChanged()
 advance(3.9); assert(not strip(),'settle delay')
 advance(.3); assert(strip() and not (B.coverageFrame and B.coverageFrame:IsShown()))
 local k=chipKeys(); assert(k.fort and k.ai and k.motw and not k.food)
+assert(k.fort.wash.checkCategory=='buff' and k.fort.wash.shown)
 assert(B.groupCheckStrip.report:GetText()==B:Text('Report to party'))
 """)
 
@@ -142,6 +143,7 @@ local add=GameTooltip.AddLine; GameTooltip.AddLine=function(_,t) lines[#lines+1]
 local k=chipKeys()
 k.ai.scripts.OnEnter(k.ai)
 local all=table.concat(lines,'|'); assert(all:find('Mira',1,true) and not all:find('Right',1,true))
+assert(k.food.wash.checkCategory=='item' and k.food.wash.shown)
 lines={}; k.food.scripts.OnEnter(k.food)
 assert(table.concat(lines,'|'):find('Right-click',1,true))
 GameTooltip.AddLine=add

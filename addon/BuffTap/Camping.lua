@@ -250,13 +250,26 @@ local function labelClock(value)
   if value>=3600 then return string.format("%dh %02dm",math.floor(value/3600),math.floor(value%3600/60)) end
   return clock(value)
 end
-function B:CampLabelText(state,preview)
+-- Inline dots use the existing white UI texture. The plain label remains
+-- available for Cards and accessibility, even when the icon uses colour.
+local function stackMarks(stacks)
+  local dots=""
+  for i=1,3 do
+    local rgb=i<=stacks and "255:207:104" or "92:102:118"
+    dots=dots.."|TInterface\\AddOns\\BuffTap\\Media\\UIKnob:6:6:0:0:64:64:0:64:0:64:"..rgb.."|t "
+  end
+  return dots
+end
+function B:CampLabelText(state,preview,paint)
   local d=self.db; local lines={}
   local elapsed=math.max(0,GetTime()-(state.readAt or GetTime()))
   local function remaining(value) return A.Number(value) and math.max(0,value-elapsed) or nil end
   if d.campShowCountdown and d.campTrackBenefits then
     local value=preview and 45 or remaining(state.waiting or state.remaining)
     local label=(state.globalUnknown or state.campUnknown) and "?" or value and labelClock(value) or state.active and L("active") or L("missing")
+    if paint and d.campTextColor=="white" and label~="?" then
+      label=(not value and not state.active and "|cffff9975" or "|cffffcf77")..label.."|r"
+    end
     lines[#lines+1]=L("Camp:").." "..label
   end
   -- The bag line also shows while you have stacks, even where the bag isn't needed (max level).
@@ -268,6 +281,7 @@ function B:CampLabelText(state,preview)
       local stacks=preview and 2 or state.bagStacks or 0
       local value=preview and 7199 or remaining(state.bagRemaining)
       local count=d.campShowStacks and tostring(stacks).."/3" or nil
+      if paint and count then count=stackMarks(stacks)..count end
       local timer=d.campShowCountdown and value and labelClock(value) or nil
       label=count and timer and count.." - "..timer or count or timer or (state.bagActive and L("active") or L("missing"))
     end
@@ -302,8 +316,12 @@ end
 function B:UpdateCampLabel(icon,state,preview)
   if not icon then return end
   self:StyleCampIcon(icon)
-  local text=self:CampLabelText(state,preview)
-  self:StyleCampLabel(icon); icon.time:SetText(text); icon.time:SetShown(text~="")
+  self:PaintCampLabel(icon,state,preview)
+end
+function B:PaintCampLabel(icon,state,preview)
+  self:StyleCampLabel(icon)
+  local label=self:CampLabelText(state,preview,not self:CardsOn())
+  self:FinishHelperIcon(icon,label,self.db.campTextGap)
 end
 function B:ScheduleCampLabel(state,preview)
   self:CancelTimer("camp-text")

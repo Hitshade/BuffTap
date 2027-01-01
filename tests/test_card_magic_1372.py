@@ -6,10 +6,16 @@ from test_cards_1370 import START
 # Textures that remember their masks, and refuse what the game would refuse.
 MAGIC=START+"""
 local made,masksMade=0,0
+local observe
 local function picture(t)
  if rawget(t,'pictured') then return t end; rawset(t,'pictured',true); t.on={}; t.visible=true
  t.Show=function(s) s.visible=true end; t.Hide=function(s) s.visible=false end; t.SetShown=function(s,v) s.visible=v and true or false end; t.IsShown=function(s) return s.visible end
  t.SetTexture=function(s,f) s.file=f; return true end
+ local point=t.SetPoint
+ t.SetPoint=function(s,k,frame,where,x,y,...)
+   if observe and k=='CENTER' and where=='TOPLEFT' then observe[s]=x end
+   return point(s,k,frame,where,x,y,...)
+ end
  t.SetRotation=function(s,v) assert(v==v and math.abs(v)<1e4,'rotation'); s.turn=v end
  t.SetVertexOffset=function(s,i,x,y) assert(i>=1 and i<=4 and x==x and y==y,'corner') end
  t.SetSize=function(s,w,h) assert(w==w and h==h and w>=0 and h>=0 and w<20000,'size '..tostring(w)..' '..tostring(h)); s.width=w; s.height=h end
@@ -68,9 +74,9 @@ cast(); buffed(); healthy(); local r=B.cardMagicFrame.magic; assert(math.abs(r.T
 
 test('Every front in every style draws a whole cast without an error',MAGIC+"""
 cards(); run(1); local play=B.PlayCardMagic; local want; B.PlayCardMagic=function(s,o) o.kind=want; return play(s,o) end
-for _,style in ipairs(B.CardFrameOrder) do if style~='class' then for kind=1,3 do
+for _,style in ipairs(B.CardFrameOrder) do if style~='class' then for kind=1,5 do
  want=kind; auras.player={}; B.db.cardFrame=style; B.db.cardWidth=kind==2 and 1.8 or 1; B:NormalizeCards(); refresh(); run(1); local old=cast(); buffed(); healthy()
- assert(B:CardMagicRunning(),style..kind); local f=B.cardMagicFrame; assert(f.magic.kind==kind); run(.2); assert(old:IsShown() and masked(old)>0 or style=='minimal' and old:IsShown()); run(1.2); healthy(); assert(not B:CardMagicRunning() and not old:IsShown(),style..kind)
+ assert(B:CardMagicRunning(),style..kind); local f=B.cardMagicFrame; assert(f.magic.kind==kind); run(.08); assert(old:IsShown() and masked(old)>0 or style=='minimal' and old:IsShown()); run(1.2); healthy(); assert(not B:CardMagicRunning() and not old:IsShown(),style..kind)
 end end end
 """)
 
@@ -124,10 +130,10 @@ test('The last card dissolves too, and leaves nothing',MAGIC+"""
 aura('player',467,'Thorns',600,600); cards(); run(1); local old=cast(); buffed(); healthy(); assert(live.main==nil and B:CardMagicRunning() and old:IsShown(),'it plays without a next card'); run(2); assert(not B:CardMagicRunning()); healthy(); assert(not old:IsShown() and masked(old)==0)
 """)
 
-test('The three fronts take turns and never repeat',MAGIC+"""
-cards(); run(1); local n,last={0,0,0},0
+test('The five fronts take turns and never repeat',MAGIC+"""
+cards(); run(1); local n,last={0,0,0,0,0},0
 for i=1,30 do cast(); if i%2==1 then buffed() else auras.player={}; refresh() end; local k=B.cardMagicFrame.magic.kind; assert(B:CardMagicRunning()); assert(k~=last,'repeat'); last=k; n[k]=n[k]+1; run(1.5) end
-assert(n[1]==10 and n[2]==10 and n[3]==10)
+for j=1,5 do assert(n[j]==6) end
 """)
 
 # Beta1 in the live game: with fast casting some casts had no animation.
@@ -291,4 +297,183 @@ local g=mode=='no start' and 'no-start' or sent(id,'')
 assert(not B:CardCastKey(g)); landed(g,id); run(.1)
 assert(not c.castAt and live.main==c and not live.heard and not B:CardMagicRunning() and #moves==0)
 B.button.scripts.PreClick(B.button,'LeftButton',true); landed(sent(id),id); assert(c.castAt,'real click still counts')
+""")
+
+test('Minimal painting fills the inner border on both sizes and survives each dissolve',MAGIC+"""
+B.db.cardFrame='minimal'; B.db.cardRowFrame='minimal'; B.db.cardMinimalScenes=true
+cards();run(1)
+local function check(c)
+ assert(c.panelScene and c.panelFade and c.scene.on[c.panelMask] and c.fade.on[c.panelMask],'missing stencil')
+ local l,r
+ c.scene.SetPoint=function(_,point,_,_,x,y) if point=='TOPLEFT' then l={x,y} else r={x,y} end end
+ c.artKey=nil; B:SyncCards()
+ assert(l and r and l[1]==-l[2] and math.abs(c.width-r[1]-l[1])<.001 and math.abs(c.height+r[2]-l[1])<.001,'one border on every edge')
+ assert(not c.icon.on[c.panelMask] and c.icon.file==c.entry.icon)
+end
+check(live.main); check(live.rows[1])
+local play=B.PlayCardMagic; local kind
+B.PlayCardMagic=function(self,o) o.kind=kind; return play(self,o) end
+for i=1,5 do
+ kind=i; local old=cast(); buffed(); run(.06)
+ assert(not B.cardMagicMaskError,tostring(B.cardMagicMaskError))
+ run(1.6); healthy(); assert(masked(old)==2 and old.scene.on[old.panelMask])
+ auras.player={}; refresh(); run(1)
+end
+B:CardSetting('cardFrame','forever');refresh();run(1)
+assert(not live.main.panelScene and not live.main.panelFade and masked(live.main)==0)
+""")
+
+test('Final cast keeps uncut artwork through the sweep and releases every mask',MAGIC+"""
+cards(); run(1); cast(); buffed(); run(1.6); local old=cast()
+aura('player',467,'Thorns',600,600); refresh(); run(.20); healthy()
+assert(not live.main and old:IsShown() and masked(old)>0 and old.alpha>.4,'last card disappeared before the swipe')
+run(1.6); assert(not old:IsShown() and masked(old)==0 and not B:CardMagicRunning())
+""")
+
+DEMO=MAGIC+"""
+cards(); run(1); B:Options(); B.options.selectTab(8); B:SetAppearanceView('cards')
+local panel=B.options.cards.preview; local p=panel.cardPreview
+local function step(t)
+  local fx=p.fx and p.fx.cardMagicFrame
+  if fx and fx.scripts.OnUpdate then fx.scripts.OnUpdate(fx,t) end
+  if panel.scripts.OnUpdate then panel.scripts.OnUpdate(panel,t) end
+end
+"""
+test('Settings cycle all five effects with class samples and release masks',DEMO+"""
+assert(panel:GetWidth()>600 and p.n==2 and p.front.entry.scene:find('Spell-'))
+local before=B.cardMagicCost.plays
+for i=1,6 do
+ local nextTitle=p.rows[1].entry.title
+ step(i==1 and 1.81 or 2.21)
+ assert(p.sweep,p.fx and p.fx.cardMagicError or 'no demo effect')
+ assert(p.fx.cardMagicFrame.magic.kind==(i-1)%5+1 and p.front.entry.title==nextTitle)
+ assert(p.waiting[1]:IsShown() and p.old:IsShown() and not B:CardMagicRunning())
+ for j=1,14 do step(.1) end
+ assert(not p.old:IsShown() and not p.waiting[1]:IsShown() and masked(p.old)==0 and not p.fx.cardMagicError,p.fx.cardMagicError)
+end
+assert(before==B.cardMagicCost.plays)
+""")
+test('Closing a playing preview cannot stop a real cast',DEMO+"""
+local c=cast(); buffed(); assert(B:CardMagicRunning())
+local real=B.cardMagicFrame.magic; step(1.9); assert(p.fx:CardMagicRunning())
+panel:Hide(); assert(not panel.scripts.OnUpdate and not p.fx:CardMagicRunning() and not p.old:IsShown())
+assert(B:CardMagicRunning() and B.cardMagicFrame.magic==real and c:IsShown())
+run(1.5); healthy(); assert(not B:CardMagicRunning())
+panel:Show(); assert(panel.scripts.OnUpdate)
+""")
+test('Preview respects motion switches, small only, no queue and short class lists',DEMO+"""
+B:CardSetting('cardMotion','off'); assert(not panel.scripts.OnUpdate)
+B:CardSetting('cardMotion','subtle'); step(2); assert(not p.fx and not p.sweep); step(.4)
+B.db.optionsReduceMotion=true; B:CardSetting('cardMotion','full'); assert(p.motion=='subtle')
+B.db.optionsReduceMotion=false; B:CardSetting('cardLarge',false); step(2); step(1.5)
+assert(p.front==p.rows[1] and not p.main:IsShown() and not p.fx)
+B:CardSetting('cardRows',0); assert(p.n==1); step(2); step(1.5)
+UnitClass=function() return 'Warrior','WARRIOR' end; B:CardSetting('cardLarge',true)
+assert(#p.list==1 and p.n==0 and p.list[1].key=='battle-shout'); step(2); assert(p.sweep)
+""")
+test('Full preview fits both growth directions and follows size below its limit',DEMO+"""
+B:CardSetting('cardScale',.6); local small=p.main.s; B:CardSetting('cardScale',.85); assert(p.main.s>small)
+for _,align in ipairs({'left','center','right'}) do for _,grow in ipairs({'above','below'}) do
+ for _,frame in ipairs({'forever','minimal','class'}) do
+ B.db.cardGrow=grow; B.db.cardAlign=align; B.db.cardWidth=1.8; B.db.cardScale=1.8
+ B:CardSetting('cardFrame',frame)
+ for _,c in ipairs({p.main,p.rows[1],p.rows[2]}) do
+ assert(math.abs(c.x)+c.width*c.s/2<=panel:GetWidth()/2 and math.abs(c.y)+c.height*c.s/2<=panel:GetHeight()/2)
+ end
+ end
+end end
+""")
+
+test('Every class gets its own real catalog entries and increasing slider sizes',DEMO+"""
+for _,token in ipairs({'WARRIOR','ROGUE','PRIEST','MAGE','HUNTER','DRUID','PALADIN','SHAMAN','WARLOCK'}) do
+ UnitClass=function() return token,token end; B:UpdateCardOptions()
+ local keys={}; for _,b in ipairs(B.Buffs) do if b.class==token then keys[b.key]=true end end
+ assert(#p.list>0,token)
+ for _,sample in ipairs(p.list) do assert(keys[sample.key] and sample.title and sample.icon,token) end
+end
+B:CardSetting('cardScale',1.2); local s=p.main.s; B:CardSetting('cardScale',1.8); assert(p.main.s>s)
+""")
+test('Switching skins mid sweep cancels only the demo and resets row positions',DEMO+"""
+step(2); assert(p.sweep and p.old:IsShown())
+B:CardSetting('cardFrame','minimal'); assert(p.front.mini and not p.old:IsShown() and not p.fx:CardMagicRunning())
+step(2); step(.65); B:CardSetting('cardGrow','above')
+assert(not p.old:IsShown() and p.rows[1].y>p.front.y and p.front.alpha==B.db.cardOpacity)
+for _,c in ipairs(p.waiting) do assert(not c:IsShown()) end
+""")
+
+# Take the expected endpoints from the actual artwork, independently of the renderer.
+def art_edges():
+    result=[]
+    for file in sorted((ADDON/'Media/Cards').glob('*Main.tga')):
+        if file.name.startswith('Fx'): continue
+        data=file.read_bytes()
+        assert data[2]==2 and data[16]==32 and struct.unpack_from('<HH',data,12)==(1024,256)
+        alpha=data[21:18+1024*256*4:4]
+        right=max(x for x in range(1024) if max(alpha[x::1024])>=100)
+        result.append(file.stem[:-4]+'='+str(1023-right))
+    assert len(result)==12
+    return 'local expected={'+','.join(result)+'}'
+
+EDGE=art_edges()+"""
+local function checkEdge(renderer,style,kind)
+ local f=renderer.cardMagicFrame; local r=f.magic
+ local edge=r.W-(style=='minimal' and r.pad or expected[style]*r.H/256)
+ local mask=r.ghost.masked
+ local card=r.ghost.card
+ assert(math.abs(r.edge-edge)<.01 and r.crest<r.S and r.S<r.T,style)
+ observe={}; f.scripts.OnUpdate(f,r.crest/r.rate)
+ local hit,detail=false,false
+ for texture,x in pairs(observe) do
+   if math.abs(x-edge)<.1 and texture.visible and type(texture.tone)=="table" and texture.tone[4]>.35*r.soft then
+     local file=texture.file or ''
+     if file:find('FxGlint') then hit=true end
+     if file:find(({'FxEye','FxFire','FxStreak','FxWave','FxShard'})[kind]) then detail=true end
+   end
+ end
+ observe=nil
+ if mask then assert(card.alpha>=r.alpha*.95,style..' faded before impact '..kind) end
+ assert(hit,style..' missing final glint '..kind)
+ assert(detail,style..' short effect '..kind)
+ assert(not renderer.cardMagicError,renderer.cardMagicError)
+end
+"""
+test('Live endpoints reach measured skin edges for every effect at both width limits',MAGIC+EDGE+"""
+cards(); run(1); local play=B.PlayCardMagic; local want
+B.PlayCardMagic=function(s,o) o.kind=want; return play(s,o) end
+for _,style in ipairs(B.CardFrameOrder) do if style~='class' then
+ for _,width in ipairs({style=='minimal' and .5 or 1,1.8}) do
+  B.db.cardFrame=style; B.db.cardRowFrame='same'; B.db.cardWidth=width; B:NormalizeCards()
+  for kind=1,5 do
+   want=kind; auras.player={}; refresh(); run(1); cast(); buffed()
+   checkEdge(B,style=='minimal' and style or B:CardFrame(nil,'Main')[1],kind)
+   assert(B.button.attrs.type1=='spell' and bindings.MOUSEWHEELDOWN)
+   run(1.2); healthy(); assert(not B:CardMagicRunning())
+  end
+ end
+end end
+""")
+test('Settings use the live endpoints on every effect without changing the cycle clock',DEMO+EDGE+"""
+B:CardSetting('cardFrame','priest')
+for kind=1,5 do
+ step(kind==1 and 1.81 or 2.21)
+ assert(p.effect==kind and p.fx.cardMagicFrame.magic.T==1.35)
+ checkEdge(p.fx,'Priest',kind)
+ step(1.4); assert(not p.fx:CardMagicRunning())
+end
+""")
+
+test('Full GCD sweeps reach the edge and still yield to an early cast',MAGIC+EDGE+"""
+cards(); run(1); local cd=C_Spell.GetSpellCooldown
+local play=B.PlayCardMagic; local want
+B.PlayCardMagic=function(s,o) o.kind=want; return play(s,o) end
+B.db.cardFrame='forever'
+for kind=1,5 do
+ want=kind; C_Spell.GetSpellCooldown=cd; auras.player={}; refresh(); run(1.5)
+ C_Spell.GetSpellCooldown=function(id) if id==61304 then return {startTime=GetTime()-.1,duration=1.5} end; return cd(id) end
+ cast(); buffed(); local r=B.cardMagicFrame.magic
+ assert(math.abs(r.T-1.28)<.03 and r.crest<r.handoff and B.button.attrs.type1=='spell')
+ checkEdge(B,'Forever',kind)
+ B:RevealCardNow(); assert(not r.ghost and B.button.attrs.type1=='spell')
+ run(.6); healthy(); assert(not B:CardMagicRunning())
+end
 """)

@@ -26,7 +26,7 @@ B.CardKinds={
   Row={w=512,h=128,a=140,b=370,unit=167/424,scene={108,35,462,93},text=127,bodyW=424,bodyH=76,title=29,oneY=64,gap=8},
 }
 B.CardRowExtraStretch=.2
--- Minimal has no art: it is drawn like the settings window, so any size stays sharp. One unit per pixel.
+-- Minimal uses the settings panel and an optional inset painting. One unit per pixel.
 B.CardFrames.minimal={"Minimal",mini=true}
 local function minimal(height)
   local f=B.CardFrames.minimal; if f.height==height then return f end
@@ -94,6 +94,22 @@ local function consumable(key)
   if key:match("^food") then return "Food" elseif key:match("^flask") then return "Flask" end
   return "Elixir"
 end
+-- Spell keys survive localization and ranks. Group casts reuse their single spell art.
+local spellScenes={
+  ["inner-fire"]="Spell-inner-fire",["fear-ward"]="Spell-fear-ward",["shadowform"]="Spell-shadowform",["shadowguard"]="Spell-shadowguard",["touch-weakness"]="Spell-touch-weakness",
+  ["ai"]="Spell-ai",["mage-armor"]="Spell-mage-armor",["ice-armor"]="Spell-ice-armor",["frost-armor"]="Spell-frost-armor",["dampen"]="Spell-dampen",["amplify"]="Spell-amplify",
+  ["bok"]="Spell-bok",["bom"]="Spell-bom",["bow"]="Spell-bow",["righteous-fury"]="Spell-righteous-fury",["devotion"]="Spell-devotion",
+  ["retribution"]="Spell-retribution",["concentration"]="Spell-concentration",["shadow-res-aura"]="Spell-shadow-res-aura",["frost-res-aura"]="Spell-frost-res-aura",["fire-res-aura"]="Spell-fire-res-aura",
+  ["seal-righteousness"]="Spell-seal-righteousness",["seal-crusader"]="Spell-seal-crusader",["seal-command"]="Spell-seal-command",["seal-justice"]="Spell-seal-justice",["seal-light"]="Spell-seal-light",["seal-wisdom"]="Spell-seal-wisdom",
+  ["aspect-hawk"]="Spell-aspect-hawk",["aspect-monkey"]="Spell-aspect-monkey",["aspect-cheetah"]="Spell-aspect-cheetah",["aspect-beast"]="Spell-aspect-beast",["aspect-pack"]="Spell-aspect-pack",
+  ["water-shield"]="Spell-water-shield",["lightning-shield"]="Spell-lightning-shield",["water-breathing"]="Spell-water-breathing",["water-walking"]="Spell-water-walking",["aspect-wild"]="Spell-aspect-wild",
+  ["demon-armor"]="Spell-demon-armor",["demon-skin"]="Spell-demon-skin",["unending-breath"]="Spell-unending-breath",["detect-invis"]="Spell-detect-invis",["soul-link"]="Spell-soul-link",
+  ["natures-grasp"]="Spell-natures-grasp",["aquatic-form"]="Spell-aquatic-form",["battle-shout"]="Spell-battle-shout",["trueshot"]="Spell-trueshot",["seal-fury"]="Spell-seal-fury",
+  ["fort"]="Spell-fort",["spirit"]="Spell-spirit",["sp"]="Spell-sp",["motw"]="Spell-motw",["thorns"]="Spell-thorns",
+}
+for group,single in pairs({gotw="motw",ab="ai",pof="fort",pos="spirit",posp="sp",gbok="bok",gbom="bom",gbow="bow"}) do
+  spellScenes[group]=spellScenes[single]
+end
 -- Which painted background suits an action.
 function B:CardScene(action)
   local source=action.source
@@ -101,6 +117,7 @@ function B:CardScene(action)
   if source=="weapon-reminder" then return A.Class("player")=="ROGUE" and "Poison" or "Weapon" end
   if source=="cleanse" then return "Cleanse" elseif source=="revive" then return "Revive" elseif source=="place" then return "Place" end
   if source=="readiness" or source=="tracking" or source=="smartshift" then return "Helper" end
+  if not action.nearby and spellScenes[action.key] then return spellScenes[action.key] end
   if action.groupCast then return "Group" end
   if action.quickTarget or action.nearby then return "Nearby" end
   return "Buff"
@@ -108,7 +125,7 @@ end
 function B:CardConsumableScene(family) return consumable(family and family.key) end
 
 -- Settings. cardX and cardY stay empty until Cards is first used, then start where the icon was.
-local DEFAULTS={cardFrame="bufftap",cardScenes=true,cardScale=.9,cardWidth=1.4,cardHeight=1,cardOpacity=1,cardAlign="center",cardGrow="below",cardRows=3,
+local DEFAULTS={cardFrame="bufftap",cardScenes=true,cardMinimalScenes=false,cardScale=.9,cardWidth=1.4,cardHeight=1,cardOpacity=1,cardAlign="center",cardGrow="below",cardRows=3,
   cardFont="default",cardTextScale=1,cardOutline="outline",cardMotion="full",cardTimer="both",cardOnTop=false,cardLarge=true,cardColor="",cardRowFrame="same",cardRowColor=""}
 local LIMITS={cardScale={.4,1.8},cardWidth={.5,1.8},cardHeight={.7,1.4},cardOpacity={.2,1},cardRows={0,5},cardTextScale={.8,1.3}}
 local CHOICES={cardAlign={left=true,center=true,right=true},cardGrow={below=true,above=true},cardOutline={none=true,outline=true,thick=true},cardMotion={full=true,subtle=true,off=true},cardTimer={both=true,icon=true,line=true,off=true}}

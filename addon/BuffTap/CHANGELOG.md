@@ -1,3 +1,44 @@
+# BuffTap 1.38.2
+
+## Floating windows
+
+- All five effects follow the right edge of each skin at every width. Keep the final trail and glint visible through the handoff without changing the cast clock.
+
+- The Cards page now fits a class sample across the top, with Display & animation beside the card settings. Its effect renderer is independent of gameplay.
+
+- Icon previews loop a sample expiration and show urgency and one-shot effects without changing the active reminder.
+
+- Camping and Supplies icons use shaded labels. Sleeping bag stacks have dots alongside the count. Extra supply warnings share a corner counter. Combat cleansing adds contrast behind self labels and left/right click cues on the group grid. Sizes, anchors and bindings are unchanged.
+
+- Group check keeps the one-line strip. Chips and raid rows distinguish class buffs from consumables with blue and amber fades. Group filters now sit above the results. Short lists have larger icons and more space, while longer lists and the settings sample stay compact. Coverage rules and reporting are unchanged.
+- Nearby retains row geometry, controls and bindings. Added class accents, a borderless gradient ending before the current recipient’s tags and spell icons and clearer buff borders. Mark the first fresh, ready row independently of the main queue. New profiles and restored defaults use recipient class color at 45% strength. Saved choices are retained. Profiles store the highlight and class stripe toggles, color source, custom RGB and 10–75% strength. Restore window defaults resets all five. Dispel colors are independent. Refresh the crosshair when selection changes without a change in spells.
+- PlaceWindow adds four units of vertical space per row, a common backdrop and separate ready and disabled gear label colors. Existing background and text preferences still apply. No new settings.
+
+## Target and Nearby
+
+- Route selected friendly passersby through Nearby when both features are active. Keep Target spell preferences, direct casts and identity checks. Keep a selected nameplate available for invites while the queue advances.
+
+## Cast effects and icons
+
+- The fixed 160 ms opacity fade could finish ahead of the swipe. CardMagic now clears the painting under the moving masks, with a longer finish for the last card. A new reminder interrupts that finish.
+- Track overlapping Nearby macro targets independently and settle each when observed. Guard the temporary target even when a binding reports only a release, so a Nearby buff or cleanse does not trigger a target card or sound.
+- Clear outgoing artwork before the next reveal completes. A matching spell start finishes a pending promotion and prevents a late replay covering the new main card. Queued wipes and promotions share the remaining global cooldown budget, keeping the short reveal when no cooldown is known. The matching spell request can interrupt the lift without waiting for the visual effect. Added stronger tints, orbiting Halo sparks and split Prism shards.
+- Full card animations rotate through five effects. Halo and Prism use the same timing and cleanup as the other three. Minimal keeps its accent.
+- Classic icons keep the game artwork with a class accent on the main reminder and softer queued icons. The main icon uses an edge countdown on supported clients. Queue promotion animates a copy after a confirmed main cast, with no new binding or click target.
+
+## Class buff artwork
+
+- Added 52 backgrounds for 60 class spells. Ranks, party versions and Greater Blessings share artwork with the corresponding single buff.
+- Subdued spell artwork on small cards. Added an independent Minimal background preference, off by default. Minimal fills the inside of the rounded border, including behind the spell icon. The cast masks leave one slot for the corner stencil. Kept the original icons, bindings and item reminders.
+
+## Verification
+
+The owner tested beta16 in game. The final beta passed 698 focused Lua 5.1 checks and an overlapping 256-check animation run, including all five effects at both width limits, preview isolation and early interruption.
+
+## Compatibility
+
+No settings migration. Existing highlights retain their saved colors. Invites still need a friendly nameplate. Without mask support, the outgoing card fades under the effect.
+
 # BuffTap 1.38.1
 
 ## Class-aware presets

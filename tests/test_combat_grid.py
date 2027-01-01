@@ -220,3 +220,9 @@ assert(B.combatCleanseFrame.driver=='[combat,nodead] show; hide')
 B.db.combatCleanse=false; B:SyncCombatCleanse()
 assert(not B.combatCleanseFrame and B.combatGridFrame)
 ''')
+
+test('Roster cues follow the prepared priest buttons',GRID+"""
+setup(); local b=B.combatGridFrame.buttons[1]; local v=b.cleanseVisuals
+assert(v.Magic.cue.text=='L' and v.Disease.cue.text=='R' and v.Magic.cueShade)
+assert(b.attrs['*spell1']==527 and b.attrs['*spell2']==528)
+""")

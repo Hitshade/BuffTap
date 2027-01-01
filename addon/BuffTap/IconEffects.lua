@@ -109,8 +109,13 @@ end
 -- refresh window, red once the buff is gone.
 local amber,urgentRed={1,.6,.1,1},{1,.22,.18,1}
 local EFFECT_SPEEDS={slow=.5,normal=1,fast=1.5}
+function B:EffectFlashDuration(d)
+  return 3/(EFFECT_SPEEDS[d.effectSpeed] or 1)
+end
 function B:EffectUrgency(frame,d)
-  if frame~=self.button or not d.effectUrgency or not self.action then return nil end
+  if not d.effectUrgency then return nil end
+  if frame~=self.button then return frame.demoUrgency end
+  if not self.action then return nil end
   local a=self.action
   if a.needState=="missing" then return "red" end
   if a.needState=="expiring" and type(a.remaining)=="number" and type(a.threshold)=="number" and a.threshold>0 then
@@ -128,7 +133,7 @@ function B:ApplyIconEffect(frame,enabled,settings)
   end
   local modern=frame.buffTapIconStyle=="modern"
   local d=settings or self.db or {}; local style=enabled and self:IconEffectStyle(d) or "none"
-  if self.db and self.db.optionsReduceMotion and style~="none" then style="soft" end
+  if (frame.demoSettled==true or self.db and self.db.optionsReduceMotion) and style~="none" then style="soft" end
   local color=colors[d.effectColor] or colors.gold
   local speed=EFFECT_SPEEDS[d.effectSpeed] or 1
   local urgency,urgencyDue
@@ -163,7 +168,7 @@ function B:ApplyIconEffect(frame,enabled,settings)
     self:StartTimer("effect-urgency",math.max(.05,urgencyDue-GetTime()),function() if not B.API.Combat() then B:UpdatePulse() end end)
   end
   if once then
-    self:StartTimer("effect-once",3/speed,function()
+    self:StartTimer("effect-once",self:EffectFlashDuration(d),function()
       if B.API.Combat() or not frame:IsShown() or frame.buffTapEffectKey~=key then return end
       B:StopIconEffect(frame); frame.buffTapEffectKey=key
       frame.glow:SetDesaturated(true); frame.glow:SetVertexColor(color[1],color[2],color[3]); frame.glow:Show()

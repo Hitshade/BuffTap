@@ -1,3 +1,47 @@
+# BuffTap 1.38.2
+
+## Small reminders, clearer at a glance
+
+Try the glow effects under **Customization → Icons**. The sample buff counts down and starts over so you can see the sweep, urgency colors and how the glow settles after a flash. Camping and Supplies show their own effects as you adjust them.
+
+Camping shows sleeping bag stacks as three dots beside the count. Supplies puts the number of other low items in the corner of the icon. Both use a darker background behind the text so you can read it against bright scenery.
+
+Combat cleansing keeps your buttons where you put them. Look for **L** or **R** on a group member’s debuff to see which button to click.
+
+## Five ways to reveal your next buff
+
+Open **Customization → Cards** and choose **Full** under **Display & animation**. The wider preview cycles through all five effects using sample buffs from your class. Try different sizes and styles without casting a spell.
+
+**Halo** sends a ring of sparks from your icon across the card. **Prism** splits a beam of light into crystal shards. Both join Vortex, Wildfire and Comet when you choose **Full** animation under **Customization > Cards**.
+
+A brighter sweep carries all the way to the far edge of your chosen frame as the next card rises. With buffs queued, the animation uses most of the global cooldown. If you cast again sooner, the next card comes straight into view.
+
+The **Classic** reminder has a thin accent in your class color. The main cooldown follows the edge, keeping the spell visible. With the queue enabled, the next icon lifts into place as you buff.
+
+## Who still needs a buff?
+
+In **Group check**, look for blue behind class buffs and gold behind consumables. The Quick strip keeps its single row. Open **Details** in a raid and click a group above the list to see just those players. Click the same group again to see everyone. The report still covers the raid.
+
+## A clearer view in a crowd
+
+Nearby keeps your buttons and rows in place. A soft highlight marks the first visible player ready for a buff. It stays visible when your main reminder is busy or you use a separate Nearby key or macro. Other rows have a thin stripe in the player’s class color. Cleanse colors still take priority.
+
+Nearby now highlights the next player in their class color by default. If you already have a color saved, it stays. Choose class color, BuffTap blue, your interface accent or a custom color under **Customization → Nearby window → Row highlights**. Adjust the strength from 10% to 75% or switch the highlight off. You can hide the class stripes separately.
+
+Situational gives each item a little more space, with the reason just below its name. Available gear actions light up in gold. Both windows still use your background setting under **Customization > Nearby window**.
+
+## Pick someone out of a crowd
+
+With **Target** and **Nearby** buffing on, select a friendly player outside your group. Look for the gold crosshair in Nearby. Your Target spell choices still apply, without a separate card or chime. Once they’re buffed, their row stays handy for an invite while the queue moves on. When Nearby buffing is off or paused, Target works as usual.
+
+A separate Nearby key or action-bar slot works for the selected player, too. Invites still require a friendly nameplate. Party and raid members keep their usual group rules.
+
+## A painting for each buff
+
+Spot a crown behind Blessing of Kings, a tangle of briars behind Thorns or a violet eclipse behind Shadow Protection. There are 52 new paintings for class buffs. The small cards use softer artwork so the next cast stands out.
+
+**Minimal** stays plain until you turn on **Painted backgrounds** under **Customization > Cards**. If you mix styles, use **Minimal · Background** for the Minimal cards. The artwork fills the card to its rounded border, with your usual spell icon on top.
+
 # BuffTap 1.38.1
 
 ## Pick a setup that fits your class

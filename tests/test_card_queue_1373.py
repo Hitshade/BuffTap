@@ -56,8 +56,8 @@ for grow in ('above','below'):
 local row=live.rows[1]; local y=row.y; local scale=row.s
 cooldown();assert(live.main.key==row.key and B:CardMagicRunning())
 assert(B.button.attrs.spell==1243 and bindings.MOUSEWHEELDOWN)
-run(.1);assert(row:IsShown() and row.s>scale and math.abs(row.y-live.main.y)<math.abs(y-live.main.y))
-run(.1);assert(not row:IsShown() and B.button.mouse and B.button.attrs.spell==1243)
+run(.34);assert(row.y==y and row.s==scale); run(.46);assert(row:IsShown() and row.s>scale and math.abs(row.y-live.main.y)<math.abs(y-live.main.y))
+run(.44);assert(not row:IsShown() and B.button.mouse and B.button.attrs.spell==1243)
 healthy()
 """)
 
@@ -116,6 +116,21 @@ combat=true;B.cardEvents.scripts.OnEvent(nil,'PLAYER_REGEN_DISABLED')
 assert(not live.main and #live.rows==0 and not B.cardWaiting and not B:CardMagicRunning())
 """)
 
+for remaining in (1.5,1,.5):
+    test(f'Queued swipe and rise share most of the remaining {remaining}s GCD',MAGIC+PRIEST+CAST+f"""
+local remaining={remaining}
+start=GetTime()-1.5+remaining
+cooldown()
+local effect=B.cardMagicFrame.magic
+assert(effect and effect.S/effect.rate>=remaining*.50 and live.liftTime>=remaining*.60 and live.liftTime<remaining)
+run(remaining*.34)
+assert(effect.ghost and effect.ghost.card:IsShown() and live.covered and live.part>0 and live.part<1)
+assert(B.action.id==1243 and B.button.attrs.spell==1243 and bindings.MOUSEWHEELDOWN)
+run(remaining*.53)
+assert(not live.covered and live.main.alpha==B.db.cardOpacity and B.button.mouse)
+run(.3); healthy()
+""")
+
 for left in (.04,.10,.2,.3,.45,.55,.8,1.0,1.5):
     test(f'Cards finish before a known {left}s cooldown runs out',MAGIC+PRIEST+CAST+f"""
 local left={left}
@@ -126,4 +141,46 @@ run(left-.02)
 assert(not B:CardMagicRunning() and live.main.alpha==B.db.cardOpacity and B.button.mouse)
 assert(B.button.attrs.spell==1243 and GetTime()<start+1.5)
 healthy()
+""")
+
+test('Fast next SENT shows main before confirmation without crediting a failed spell',MAGIC+"""
+cards(); run(1); local old=cast(); buffed(); run(.04)
+assert(B.button.attrs.spell==467 and bindings.MOUSEWHEELDOWN)
+local guid=sent(467)
+assert(live.main.alpha==B.db.cardOpacity and not old:IsShown() and not live.covered,'main still covered')
+assert(not live.main.castAt and B.button.attrs.spell==467 and B:CardMagicRunning(),'previous lights remain')
+run(.04); assert(live.main.alpha==B.db.cardOpacity,'faded again')
+B.cardEvents.scripts.OnEvent(nil,'UNIT_SPELLCAST_FAILED','player',guid,467)
+assert(not live.main.castAt); healthy()
+""")
+test('A late first success cannot cover a second spell already sent',MAGIC+"""
+cards(); run(1); local g=sent(5232); buffed(); run(.04)
+local nextGuid=sent(467); landed(g,5232); run(.02)
+assert(live.main.alpha==B.db.cardOpacity and not live.covered,'late replay')
+landed(nextGuid,467); assert(live.main.castAt); healthy()
+""")
+test('Outgoing painting cannot obscure the visible main at the end of the lift',MAGIC+"""
+cards(); run(1); local old=cast(); buffed(); run(.20)
+assert(live.main.alpha==B.db.cardOpacity and (not old:IsShown() or old.alpha==0),'painting covers new buff')
+healthy()
+""")
+
+test('Wheel spam during a GCD leaves the main visible and the next spell bound',MAGIC+PRIEST+CAST+"""
+cooldown()
+for i=1,18 do
+ B.button.scripts.PreClick(B.button,'LeftButton',true)
+ assert(B.button.attrs.spell==1243 and bindings.MOUSEWHEELDOWN)
+ local guid=sent(1243)
+ B.cardEvents.scripts.OnEvent(nil,'UNIT_SPELLCAST_FAILED','player',guid,1243)
+ run(.02)
+ assert(not live.covered and live.main.entry.cast==1243 and not live.main.castAt and live.main.alpha==B.db.cardOpacity)
+ assert(B:CardMagicRunning(),'do not cancel the previous cast effect on a failed press')
+end
+run(1.2); cast(); assert(live.main.castAt); healthy()
+""")
+test('Matching Nearby SENT never interrupts a covered main',MAGIC+PRIEST+CAST+"""
+cooldown();run(.04);assert(live.covered)
+B:NoteNearbyCardCast({key='fort',id=1243,target='nameplate1',targetGUID=UnitGUID('nameplate1'),nearby=true,source='spell'})
+landed(sent(1243),1243)
+assert(live.covered and not live.main.castAt and B:CardMagicRunning());run(1.6);healthy()
 """)

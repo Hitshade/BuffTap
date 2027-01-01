@@ -708,3 +708,13 @@ GameTooltip.IsOwned=function(_,frame) return frame==r end
 bags[6265]=7; fire('BAG_UPDATE_DELAYED'); BuffTap.OptionsTheme.Tooltip=original
 assert(body and body:find('Carried: 7',1,true),tostring(body))
 ''')
+
+test('Supply corner count resets and custom text colours survive',"""
+local B=BuffTap; B:NormalizeSupplyReminder(); B:CreateSupplyBadge(); local f=B.supplyBadge; B:StyleSupplyBadge(f)
+local w={{name='Food',count=0,settings={target=10}},{name='Water'}}
+B:PaintSupplyLabel(f,nil,w)
+assert(not f.helperRim and f.extraCount.shown and f.extraCount.text=='+1' and not f.time.text:find('+',1,true) and f.time.text:find('|cffff9975',1,true))
+table.remove(w); B.db.supplyIconStyle='modern'; B.db.supplyTextColor='cyan'; B:StyleSupplyBadge(f); B:PaintSupplyLabel(f,nil,w)
+assert(not f.extraPlate.shown and not f.helperRim and f.time.text:find('0 / 10',1,true))
+B.db.supplyShowName=false; B.db.supplyShowCount=false; B:PaintSupplyLabel(f,nil,w); assert(not f.helperShade.shown)
+""")

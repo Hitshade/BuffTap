@@ -1020,16 +1020,29 @@ local function gapText(entry)
   return table.concat(names,", ")
 end
 
+-- Reuse one wash per row or chip. A pooled slot may change category on refresh.
+local function checkWash(fill,column)
+  local category=column.consumable and "item" or "buff"
+  if fill.checkCategory==category then return end
+  fill.checkCategory=category
+  local r,g,b=.07,.14,.19
+  if column.consumable then r,g,b=.17,.13,.08 end
+  if type(CreateColor)=="function" and type(fill.SetGradient)=="function" then
+    fill:SetColorTexture(1,1,1,1)
+    fill:SetGradient("HORIZONTAL",CreateColor(r,g,b,1),CreateColor(.055,.075,.105,1))
+  else fill:SetColorTexture(r,g,b,.8) end
+end
+
 local function buildRaidRows(f,limit,sample)
-  -- Raid view, by buff: one row per check listing only who is missing it, then a strip of the eight groups.
+  -- Group filters stay above the table so filtering never moves them.
   f.buffRows={}
   for i=1,limit do
     local row=CreateFrame(sample and "Frame" or "Button",nil,f)
     row:SetSize(RAID_WIDTH-24,ROW_LINE_H+6)
     row.fill=row:CreateTexture(nil,"BACKGROUND"); row.fill:SetAllPoints()
-    row.icon=iconTexture(row,16); row.icon:SetPoint("TOPLEFT",4,-3)
+    row.icon=iconTexture(row,16); row.icon:SetPoint("LEFT",4,0)
     row.label=text(row,26,-4,BUFF_LABEL_W-30,"Small")
-    row.count=text(row,BUFF_LABEL_W,-4,COUNT_W,"Small"); row.count:SetJustifyH("CENTER"); row.count:SetTextColor(.94,.65,.55)
+    row.count=text(row,BUFF_LABEL_W,-4,COUNT_W,"Small"); row.count:SetJustifyH("CENTER"); row.count:SetTextColor(1,.78,.43)
     row.names=text(row,BUFF_LABEL_W+COUNT_W,-4,RAID_WIDTH-24-BUFF_LABEL_W-COUNT_W-6,"Small")
     row.names:SetWordWrap(true); row.names:SetJustifyV("TOP")
     if not sample then
@@ -1043,16 +1056,15 @@ local function buildRaidRows(f,limit,sample)
     row:Hide(); f.buffRows[i]=row
   end
   f.measure=f:CreateFontString(nil,"OVERLAY",T.fonts.Small); f.measure:Hide()
-  f.headBuff=text(f,16,0,160,"Small"); f.headBuff:SetText(L("Buff or consumable"))
   f.headCount=text(f,12+BUFF_LABEL_W,0,COUNT_W,"Small"); f.headCount:SetText(L("Missing")); f.headCount:SetJustifyH("CENTER")
   f.headWho=text(f,12+BUFF_LABEL_W+COUNT_W,0,240,"Small")
-  f.headRule=T.Rule(f,12,0,RAID_WIDTH-24)
   f.sectionBuffs=text(f,16,0,200,"Small"); f.sectionBuffs:SetText(L("CLASS BUFFS"))
   f.sectionConsumables=text(f,16,0,200,"Small"); f.sectionConsumables:SetText(L("CONSUMABLES"))
   f.everyone=text(f,16,0,RAID_WIDTH-32,"Small")
-  for _,item in ipairs({f.headBuff,f.headCount,f.headWho,f.sectionBuffs,f.sectionConsumables,f.everyone}) do item:SetTextColor(.6,.65,.74) end
-  f.sectionBuffs:SetTextColor(.44,.47,.53); f.sectionConsumables:SetTextColor(.44,.47,.53)
-  f.raidText={f.headBuff,f.headCount,f.headWho,f.headRule,f.sectionBuffs,f.sectionConsumables,f.everyone}
+  for _,item in ipairs({f.headCount,f.headWho,f.everyone}) do item:SetTextColor(.6,.65,.74) end
+  f.sectionBuffs:SetTextColor(.53,.83,.98); f.sectionConsumables:SetTextColor(.93,.74,.46)
+  f.sectionBuffs:SetWidth(BUFF_LABEL_W-8); f.sectionConsumables:SetWidth(BUFF_LABEL_W-8)
+  f.raidText={f.headCount,f.headWho,f.sectionBuffs,f.sectionConsumables,f.everyone}
   for _,item in ipairs(f.raidText) do item:Hide() end
 end
 
@@ -1075,7 +1087,7 @@ function B:BuildGroupCheck()
     end
   end
   bar:SetScript("OnDragStop",stopDrag)
-  f.title=text(bar,13,-9,110,"Heading"); f.title:SetText(L("Group check"))
+  f.title=text(bar,13,-9,110,"Heading"); f.title:SetText(L("Group check")); f.title:SetTextColor(1,.82,.49)
   f.subtitle=text(bar,124,-12,260,"Small"); f.subtitle:SetTextColor(.6,.65,.74)
   -- Same close control as the options window.
   f.close=CreateFrame("Button",nil,f,"BackdropTemplate")
@@ -1095,6 +1107,7 @@ function B:BuildGroupCheck()
     cell.title=text(cell,6,-5,58,"Small"); cell.title:SetText(L("Group %d"):format(g)); cell.title:SetTextColor(.9,.91,.94)
     cell.count=text(cell,CELL_W-78,-5,72,"Small"); cell.count:SetJustifyH("RIGHT")
     cell.strip=buildStrip(cell,6)
+    local hover=cell:CreateTexture(nil,"HIGHLIGHT"); hover:SetAllPoints(); hover:SetColorTexture(1,.82,.45,.08)
     cell.group=g
     cell:SetScript("OnClick",function(selfCell) f.groupFilter=f.groupFilter~=selfCell.group and selfCell.group or nil; B:DrawGroupCheck() end)
     cell:SetScript("OnEnter",function(selfCell) B:GroupCheckCellTooltip(selfCell) end)
@@ -1160,6 +1173,8 @@ function B:BuildGroupCheck()
     f.samples[key]=control
   end
   f.report=button(f,0,-341,150,"Report to party",function() B:ReportGroupCheck() end)
+  f.report:SetBackdropColor(.20,.15,.09,1)
+  f.report:SetBackdropBorderColor(.46,.33,.19,1)
   f:SetScript("OnHide",function()
     stopDrag(); f:UnregisterEvent("UNIT_AURA"); f:UnregisterEvent("UNIT_CONNECTION")
     B:CancelTimer("group-check"); B:CancelTimer("group-check-availability")
@@ -1238,12 +1253,16 @@ function B:DrawGroupCheckBuffRows(y,host)
   f.headCount:SetText(L(hasRankGaps and "Gaps" or "Missing"))
   f.headWho:SetText(L(hasRankGaps and "Players" or "Players missing it"))
   local width=RAID_WIDTH-24-BUFF_LABEL_W-COUNT_W-10
-  f.headBuff:ClearAllPoints(); f.headBuff:SetPoint("TOPLEFT",f,"TOPLEFT",16,y); f.headBuff:Show()
-  f.headCount:ClearAllPoints(); f.headCount:SetPoint("TOPLEFT",f,"TOPLEFT",12+BUFF_LABEL_W,y); f.headCount:Show()
-  f.headWho:ClearAllPoints(); f.headWho:SetPoint("TOPLEFT",f,"TOPLEFT",12+BUFF_LABEL_W+COUNT_W,y); f.headWho:Show()
-  y=y-16
-  f.headRule:ClearAllPoints(); f.headRule:SetPoint("TOPLEFT",f,"TOPLEFT",12,y); f.headRule:Show()
-  y=y-4
+  -- Share the first section's baseline with the column labels. Preserve
+  -- the compact sample and long-raid height budget.
+  local missingChecks=0
+  for _,item in ipairs(columnsInScope) do
+    if item.have<item.total then missingChecks=missingChecks+1 end
+  end
+  local roomy=not host and missingChecks<=5
+  local pad=roomy and 9 or 4
+  f.headCount:ClearAllPoints(); f.headCount:SetPoint("TOPLEFT",f,"TOPLEFT",12+BUFF_LABEL_W,y-3); f.headCount:SetShown(missingChecks>0)
+  f.headWho:ClearAllPoints(); f.headWho:SetPoint("TOPLEFT",f,"TOPLEFT",12+BUFF_LABEL_W+COUNT_W,y-3); f.headWho:SetShown(missingChecks>0)
   local rowIndex,complete=0,{}
   local sectionShown={}
   -- Each column is a name sub-column plus a group-tag sub-column, so names and tags both line up.
@@ -1282,13 +1301,18 @@ function B:DrawGroupCheckBuffRows(y,host)
       if not sectionShown[section] then
         sectionShown[section]=true
         section:ClearAllPoints(); section:SetPoint("TOPLEFT",f,"TOPLEFT",16,y-3); section:Show()
-        y=y-16
+        y=y-(roomy and 22 or 17)
       end
       rowIndex=rowIndex+1
       local row=f.buffRows[rowIndex]
       if not row then break end
       row.column=column
       row.icon:SetTexture(effectTexture(column))
+      row.icon:SetSize(roomy and 20 or 16,roomy and 20 or 16)
+      row.label:ClearAllPoints(); row.label:SetPoint("TOPLEFT",roomy and 30 or 26,-pad)
+      row.label:SetWidth(BUFF_LABEL_W-(roomy and 34 or 30))
+      row.count:ClearAllPoints(); row.count:SetPoint("TOPLEFT",BUFF_LABEL_W,-pad)
+      row.names:ClearAllPoints(); row.names:SetPoint("TOPLEFT",BUFF_LABEL_W+COUNT_W,-pad)
       row.label:SetText(column.name)
       row.count:SetText(#who)
       row.long=#who>COLLAPSE_AFTER and not f.groupFilter
@@ -1306,11 +1330,11 @@ function B:DrawGroupCheckBuffRows(y,host)
         for index,entry in ipairs(who) do
           local piece=row.pieces[index]
           if not piece then
-            piece=text(row,0,0,cellW,"Small"); piece.tag=text(row,0,0,tagW,"Small"); piece.tag:SetTextColor(.44,.47,.53)
+            piece=text(row,0,0,cellW,"Small"); piece.tag=text(row,0,0,tagW,"Small"); piece.tag:SetTextColor(.58,.62,.70)
             row.pieces[index]=piece
           end
           local col,line=(index-1)%columns,math.floor((index-1)/columns)
-          local x,yOffset=BUFF_LABEL_W+COUNT_W+col*cellW,-4-line*ROW_LINE_H
+          local x,yOffset=BUFF_LABEL_W+COUNT_W+col*cellW,-pad-line*ROW_LINE_H
           piece:ClearAllPoints(); piece:SetPoint("TOPLEFT",row,"TOPLEFT",x,yOffset); piece:SetWidth(nameW)
           local fraction=column.key=="blessing" and entry.blessings and entry.blessings.have<entry.blessings.need and blessingFraction(entry)
           local lowRank=lowRankText(entry,column.key)
@@ -1324,12 +1348,12 @@ function B:DrawGroupCheckBuffRows(y,host)
         for index=#who+1,#row.pieces do row.pieces[index]:Hide(); row.pieces[index].tag:Hide() end
       end
       row.listText=table.concat(plain,", ")
-      local h=lineCount*ROW_LINE_H+5
+      local h=lineCount*ROW_LINE_H+(roomy and 15 or 5)
       row:SetHeight(h)
-      row.fill:SetColorTexture(.18,.21,.27,rowIndex%2==0 and .16 or .06)
+      checkWash(row.fill,column)
       row:ClearAllPoints(); row:SetPoint("TOPLEFT",f,"TOPLEFT",12,y)
       row:Show()
-      y=y-h
+      y=y-h-2
     end
   end
   for i=rowIndex+1,#f.buffRows do f.buffRows[i]:Hide() end
@@ -1349,6 +1373,7 @@ function B:DrawGroupCheckBuffRows(y,host)
   f.everyoneItems=f.everyoneItems or {}
   for _,item in ipairs(f.everyoneItems) do item.icon:Hide(); item.name:Hide() end
   if #complete>0 then f.everyone:SetText(L("Everyone has: %s"):format("")) end
+  if #complete>0 then f.everyone:SetTextColor(.56,.82,.61) else f.everyone:SetTextColor(.6,.65,.74) end
   if rowIndex==0 or #complete>0 then
     f.everyone:ClearAllPoints(); f.everyone:SetPoint("TOPLEFT",f,"TOPLEFT",16,y-6); f.everyone:Show()
     local x=16+(f.everyone:GetStringWidth() or 80)+4
@@ -1357,7 +1382,7 @@ function B:DrawGroupCheckBuffRows(y,host)
       local item=f.everyoneItems[i]
       if not item then
         item={icon=iconTexture(f,14),name=f:CreateFontString(nil,"OVERLAY",T.fonts.Small)}
-        item.name:SetTextColor(.6,.65,.74); f.everyoneItems[i]=item
+        item.name:SetTextColor(.56,.82,.61); f.everyoneItems[i]=item
       end
       item.name:SetText(column.name)
       local w=14+4+(item.name:GetStringWidth() or #column.name*6)+14
@@ -1449,7 +1474,7 @@ function B:DrawGroupCheckCells(y,showParty)
     else
       cell.count:SetText(#members>0 and "—" or ""); cell.count:SetTextColor(.6,.65,.74)
     end
-    if f.groupFilter==g then cell.fill:SetColorTexture(.55,.42,.18,.45) else cell.fill:SetColorTexture(.11,.13,.17,.85) end
+    if f.groupFilter==g then cell.fill:SetColorTexture(.55,.42,.18,.45) else cell.fill:SetColorTexture(.075,.10,.135,.96) end
     if showParty and #members>0 then
       local effects,warnings=self:GroupCheckPartyStrip(members,f.context,"party")
       -- Group boxes show only the effects present (no missing-aura warnings since 1.34).
@@ -1519,6 +1544,7 @@ function B:DrawGroupCheck()
     for _,row in ipairs(f.rows) do row:Hide() end
     for _,h in ipairs({f.headPlayer,f.headMissing,f.headActive}) do h:Hide() end
     f.listLabel:Hide(); hideStrip(f.listStrip)
+    y=self:DrawGroupCheckCells(y,showParty)-6
     if #(f.visible or {})==0 and not f.groupFilter and not f.unavailable then
       hideTable()
       f.empty:ClearAllPoints(); f.empty:SetPoint("TOPLEFT",16,y-4); f.empty:SetWidth(width-32); f.empty:Show()
@@ -1534,7 +1560,6 @@ function B:DrawGroupCheck()
       drawStrip(f.raidStrip,f,lx,y-4,raidEffects,{},width-lx-14)
       y=y-24
     else f.raidLabel:Hide(); hideStrip(f.raidStrip) end
-    y=self:DrawGroupCheckCells(y-6,showParty)
   else
     -- Party: effects line, then one line per member (Player | Missing | Active).
     hideTable()
@@ -1613,6 +1638,9 @@ function B:RenderGroupCheck(mode,players,ctx)
     if samples and T.Navigation then T.Navigation(control,f.preview==key) end
   end
   local summary=gaps==0 and unknown==0 and L("Everyone is covered.") or L("%d with gaps"):format(gaps)
+  if mode=="raid" and gaps>0 and unknown==0 then
+    summary=L("%d of %d players with gaps"):format(gaps,count)
+  end
   f.statusKind,f.statusText=nil,nil
   if unknown>0 then
     local names,list,full=displayNames(players),{},{}
@@ -1631,7 +1659,9 @@ function B:RenderGroupCheck(mode,players,ctx)
     f.statusKind,f.statusText="covered",L("Everyone is covered.")
   end
   f.footer:SetText(summary)
-  if f.statusKind=="covered" then f.footer:SetTextColor(.53,.79,.59) else f.footer:SetTextColor(.66,.71,.79) end
+  if f.statusKind=="covered" then f.footer:SetTextColor(.53,.79,.59)
+  elseif mode=="raid" and gaps>0 and unknown==0 then f.footer:SetTextColor(1,.81,.48)
+  else f.footer:SetTextColor(.66,.71,.79) end
   self:DrawGroupCheck()
 end
 
@@ -1838,6 +1868,8 @@ function B:BuildGroupCheckStrip()
   for i=1,STRIP_CHIPS do
     local chip=CreateFrame("Button",nil,content,"BackdropTemplate")
     chip:SetHeight(22); T.Surface(chip,"card")
+    chip.wash=chip:CreateTexture(nil,"BACKGROUND",nil,2)
+    chip.wash:SetPoint("TOPLEFT",2,-2); chip.wash:SetPoint("BOTTOMRIGHT",-2,2)
     chip:RegisterForClicks("LeftButtonUp","RightButtonUp")
     chip.icon=iconTexture(chip,16); chip.icon:SetPoint("LEFT",4,0)
     chip.label=chip:CreateFontString(nil,"OVERLAY",T.fonts.Small); chip.label:SetPoint("LEFT",24,0); chip.label:SetWordWrap(false)
@@ -1943,11 +1975,13 @@ function B:DrawGroupCheckStrip(mode,players,ctx,gaps)
     local gap=gaps[i]
     chip.gap=gap
     if gap then
+      chip.wash:SetShown(not gap.unchecked)
+      if not gap.unchecked then checkWash(chip.wash,gap.column) end
       chip.icon:SetTexture(gap.column.icon or 134400)
       chip.label:SetText(gap.column.short or gap.column.name)
       chip.count:SetText(tostring(#gap.entries))
       if gap.unchecked then chip.count:SetTextColor(.94,.71,.35); chip.label:SetTextColor(.94,.71,.35)
-      else chip.count:SetTextColor(.94,.71,.35); chip.label:SetTextColor(.86,.88,.92) end
+      else chip.count:SetTextColor(1,.81,.48); chip.label:SetTextColor(.86,.88,.92) end
       chip.label:SetWidth(0)
       chip.labelWidth=chip.label:GetStringWidth() or 40
       chip.countWidth=chip.count:GetStringWidth() or 8

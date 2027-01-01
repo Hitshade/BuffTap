@@ -494,10 +494,12 @@ local function buildRow(self,f,index)
   local face=CreateFrame("Frame",nil,row); row.face=face; face:SetAllPoints(row)
   row.accent=wash(face,"BORDER",1,.82,0,1); row.accent:SetPoint("TOPLEFT"); row.accent:SetPoint("BOTTOMLEFT")
   row.accent:SetWidth(2)
+  local rim=wash(face,"BORDER",.84,.73,.53,.62)
+  rim:SetSize(22,22); rim:SetPoint("LEFT",4,0)
   row.icon=face:CreateTexture(nil,"ARTWORK"); row.icon:SetSize(20,20); row.icon:SetPoint("LEFT",5,0)
   row.icon:SetTexCoord(.08,.92,.08,.92)
-  row.name=label(face,30,-2); row.name:SetWidth(WIDTH-70)
-  row.why=label(face,30,-14,9); row.why:SetWidth(WIDTH-70); row.why:SetTextColor(.62,.72,.82)
+  row.name=label(face,31,-4); row.name:SetWidth(WIDTH-70)
+  row.why=label(face,31,-16,9); row.why:SetWidth(WIDTH-70); row.why:SetTextColor(.76,.77,.84)
   row.keycap=CreateFrame("Frame",nil,face); row.keycap:SetSize(36,14); row.keycap:SetPoint("RIGHT",-3,0)
   row.keycap.bg=wash(row.keycap,"BACKGROUND",.16,.17,.19,.95); row.keycap.bg:SetAllPoints()
   row.keycap.text=label(row.keycap,4,-2,9)
@@ -609,9 +611,13 @@ function B:CreatePlaceWindow()
   f:SetScript("OnMouseWheel",function(_,delta) self:ScrollPlaceWindow(delta) end)
   f:SetScript("OnLeave",function() refreshSoon(self) end)
 
+  -- One continuous panel behind the separate action rows and footer. Keep
+  -- the draggable header independent so hiding it leaves no empty band.
+  f.panel=wash(f,"BACKGROUND",.038,.05,.078,.5)
+  f.panel:SetPoint("TOPLEFT",0,-HEADER); f.panel:SetPoint("BOTTOMRIGHT")
   f.header=wash(f,"BACKGROUND",.055,.07,.09,.85); f.header:SetPoint("TOPLEFT"); f.header:SetSize(WIDTH,HEADER)
   f.line=wash(f,"BORDER",.72,.58,.25,.80); f.line:SetPoint("TOPLEFT",0,-HEADER); f.line:SetSize(WIDTH,1)
-  f.title=label(f,5,-5); f.title:SetWidth(WIDTH-100); f.title:SetTextColor(1,.82,0)
+  f.title=label(f,5,-5); f.title:SetWidth(WIDTH-100); f.title:SetTextColor(1,.84,.32)
   f.close=textButton(f,16,16); f.close:SetPoint("TOPLEFT",WIDTH-18,-2); f.close.text:SetText("x")
   f.close.bg:Hide(); f.close.text:SetTextColor(.78,.78,.75)
   f.close:SetScript("OnClick",function() self:SetPlaceWindowShown(false) end)
@@ -630,11 +636,11 @@ function B:CreatePlaceWindow()
   f.track=wash(f,"ARTWORK",.5,.51,.49,.20); f.track:SetWidth(3)
   f.thumb=wash(f,"OVERLAY",.75,.60,.25,.85); f.thumb:SetWidth(3)
 
-  f.equip=textButton(f,WIDTH/2-1,18)
+  f.equip=textButton(f,WIDTH/2-1,19)
   f.equip:SetScript("OnClick",function() self:StartPlaceEquip() end)
   f.equip:SetScript("OnEnter",function() equipTooltip(self,f.equip) end)
   f.equip:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end; refreshSoon(self) end)
-  f.restore=textButton(f,WIDTH/2-1,18)
+  f.restore=textButton(f,WIDTH/2-1,19)
   f.restore:SetScript("OnClick",function()
     if A.Combat() then return end
     if self.placeWindowSample then B.Print(L(SAMPLE_NOTE)); return end
@@ -708,14 +714,14 @@ local function layoutWindow(self,f)
   f.layoutKey=key; f.paintKey=nil; self.placeWindowShown=nil
   WIDTH,VISIBLE,SCALE,FONT,SIZE,FLAGS=width,rows,scale,font,size,flags
   local small=math.max(8,size-2)
-  ROW=math.max(27,size+small+7)
+  ROW=math.max(31,size+small+11)
   f:SetScale(scale); f:SetWidth(WIDTH)
   for i=#f.rows+1,VISIBLE do f.rows[i]=buildRow(self,f,i) end
   for i,row in ipairs(f.rows) do
     row:SetSize(WIDTH,ROW-1); row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-(HEADER+2)-(i-1)*ROW)
     row.name:SetWidth(WIDTH-70); setFont(row.name,size)
     row.why:SetWidth(WIDTH-70); setFont(row.why,small)
-    row.why:ClearAllPoints(); row.why:SetPoint("TOPLEFT",30,-(size+3))
+    row.why:ClearAllPoints(); row.why:SetPoint("TOPLEFT",31,-(size+5))
   end
   f.header:SetWidth(WIDTH); f.line:SetWidth(WIDTH)
   f.title:SetWidth(WIDTH-100); setFont(f.title,math.min(size,13))
@@ -758,9 +764,10 @@ function B:PaintPlaceWindow()
   local key=table.concat({opacity,r,g,b},":")
   if f.paintKey==key then return end
   f.paintKey=key
-  f.header:SetColorTexture(.055,.07,.09,opacity)
-  f.line:SetColorTexture(r,g,b,.80)
-  for _,row in ipairs(f.rows) do row.wash:SetColorTexture(.055,.075,.095,opacity*.68) end
+  f.panel:SetColorTexture(.038,.05,.078,opacity)
+  f.header:SetColorTexture(.038,.05,.078,opacity)
+  f.line:SetColorTexture(r,g,b,.58)
+  for _,row in ipairs(f.rows) do row.wash:SetColorTexture(.095,.093,.112,opacity*.68) end
   for _,line in ipairs(f.notices) do line.bg:SetColorTexture(.055,.075,.095,opacity*.68) end
   for _,line in ipairs(f.lines) do line.bg:SetColorTexture(.055,.075,.095,opacity*.68) end
   for _,button in ipairs({f.equip,f.restore,f.more}) do button.bg:SetColorTexture(.055,.07,.09,opacity) end
@@ -867,6 +874,17 @@ local function fillRow(self,row,entry,ctx,nextKey,cap)
   row:Show()
 end
 
+-- Dim the label alone so disabled buttons do not punch holes in the panel.
+local function gearButton(button,enabled,opacity)
+  button:SetEnabled(enabled)
+  if enabled then
+    button.bg:SetColorTexture(.23,.18,.105,opacity)
+    button.text:SetTextColor(1,.86,.53)
+  else
+    button.bg:SetColorTexture(.055,.07,.09,opacity)
+    button.text:SetTextColor(.62,.61,.68)
+  end
+end
 function B:UpdatePlaceWindow(combat)
   if not self:ModuleOn("situational") then return false end
   if A.Combat() or combat then return end
@@ -968,14 +986,14 @@ function B:UpdatePlaceWindow(combat)
   if footer then
     f.equip:ClearAllPoints(); f.equip:SetPoint("TOPLEFT",0,-(y+1))
     setButtonText(f.equip,self.placeBatch and L("Equipping...") or L("Equip ready gear (%d)",#plan))
-    f.equip:SetEnabled(plan[1]~=nil and not self.placeBatch); f.equip:SetAlpha(plan[1] and 1 or .45)
+    gearButton(f.equip,plan[1]~=nil and not self.placeBatch,db.nearbyOpacity or .5)
     f.equip:SetShown(not compact)
     f.restore:ClearAllPoints(); f.restore:SetPoint("TOPLEFT",compact and 0 or WIDTH/2+1,-(y+1))
     f.restore:SetWidth(compact and WIDTH or WIDTH/2-1); f.restore.text:SetWidth(f.restore:GetWidth()-8)
     if f.restore.compact~=compact then f.restore.compact=compact; f.restore.shownText=nil end
     setButtonText(f.restore,L("Restore usual gear"))
-    f.restore:SetEnabled(changed); f.restore:SetAlpha(changed and 1 or .45)
-    f.restore:Show(); y=y+20
+    gearButton(f.restore,changed,db.nearbyOpacity or .5)
+    f.restore:Show(); y=y+21
   else f.equip:Hide(); f.restore:Hide() end
 
   local waiting=compact and {} or self:PlaceWindowWaiting(ready)

@@ -205,9 +205,55 @@ function B:BuffQueueOffset()
   return self:BuffQueueIconSize()+GAP+2
 end
 
+-- A short-lived copy of the promoted texture, never a moving button.
+-- Only a confirmed main cast can promote a previously visible queued buff.
+local function lift(self,main,idx,count)
+  local frame=self.button
+  local fx=frame.queueLift
+  if not fx then
+    local tex=frame:CreateTexture(nil,"OVERLAY",nil,2); tex:Hide()
+    local group=tex:CreateAnimationGroup()
+    local move=group:CreateAnimation("Translation")
+    local grow=group:CreateAnimation("Scale")
+    local fade=group:CreateAnimation("Alpha")
+    for _,a in ipairs({move,grow,fade}) do a:SetDuration(.16) end
+    grow:SetOrigin("CENTER",0,0); fade:SetFromAlpha(.72); fade:SetToAlpha(0)
+    group:SetScript("OnFinished",function() tex:Hide() end)
+    group:SetScript("OnStop",function() tex:Hide() end)
+    frame:HookScript("OnHide",function() group:Stop(); tex:Hide() end)
+    fx={tex=tex,group=group,move=move,grow=grow}; frame.queueLift=fx
+  end
+  local size=self:BuffQueueIconSize()
+  local x=(idx-(count+1)*.5)*(size+GAP)
+  local y=-self.db.size/2-self:ReminderLabelsBelow()-GAP-2-size/2
+  fx.group:Stop(); fx.tex:ClearAllPoints(); fx.tex:SetPoint("CENTER",frame,"CENTER",x,y)
+  fx.tex:SetSize(size,size); fx.tex:SetTexture(main.icon)
+  local z=self.db.iconStyle=="modern" and .08 or 0
+  fx.tex:SetTexCoord(z,1-z,z,1-z)
+  fx.move:SetOffset(-x,-y); fx.grow:SetScale(self.db.size/size,self.db.size/size)
+  fx.group:Play(); fx.tex:Show()
+end
+local function promote(self,main,hidden)
+  local pending=self.iconLiftPending
+  if not pending then return end
+  self.iconLiftPending=nil
+  if hidden or not isBuffSpell(main) or not main.icon or self:CardsOn() or self.nearbyQuietAction
+    or not self:BuffQueueEnabled() or self.db.optionsReduceMotion or GetTime()-pending>.4 then return end
+  for i=1,self.buffQueueShown or 0 do
+    local b=self.queueButtons and self.queueButtons[i]
+    local a=b and b:IsShown() and b.action
+    if a and not a.nearby and not a.nearbyGroup and not main.nearbyGroup and a.key==main.key and a.id==main.id and a.targetGUID==main.targetGUID then
+      local ok,err=pcall(lift,self,main,i,self.buffQueueShown)
+      if not ok then self.iconLiftError=tostring(err) end
+      return
+    end
+  end
+end
+
 function B:UpdateBuffQueue(main)
   if A.Combat() then return end
   local hidden=not self:ReminderShown() or not (self.button and self.button:IsShown()) or (self.SpecUnresolved and self:SpecUnresolved())
+  promote(self,main,hidden)
   local entries=hidden and {} or self:CollectBuffQueue(main)
   self.buffQueue=entries; self.buffQueueShown=0; if hidden then self.buffQueueMore=nil end
   local size=self:BuffQueueIconSize()
@@ -230,6 +276,8 @@ function B:UpdateBuffQueue(main)
           b:SetAlpha(A.Number(self.db.opacity) and self.db.opacity or 1)
           b.icon:SetTexture(action.icon)
           self:ApplyIconStyle(b,b.icon,self.db.iconStyle)
+          local shade=(self:CardsOn() or self.db.iconStyle=="modern") and 1 or .86
+          b.icon:SetVertexColor(shade,shade,shade)
           b.count:SetText((entry.count>1 or entry.atLeast) and (tostring(entry.count)..(entry.atLeast and "+" or "")) or "")
           b:Show(); self.buffQueueShown=self.buffQueueShown+1
         else clear(b) end

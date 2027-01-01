@@ -72,3 +72,36 @@ for _,position in ipairs({'left','right'}) do
   assert(x==(width+5)/2*(left and 1 or -1))
 end
 """)
+
+DEMO="""
+local B=BuffTap; B:Options(); B.options.selectTab(8); B:SetAppearanceView('buff')
+local d=B.db; d.showReminder=true; d.showSwipe=true; d.showTimer=true
+d.effectStyle='pulse'; d.effectSpeed='normal'; d.effectOnce=true; d.effectUrgency=true
+local action=B.action; local key=B.button.buffTapEffectKey; local once=B.timers['effect-once']; local alert=B.timers['effect-urgency']
+B:UpdateOptionsPreviews(); local i=B.optionsPreviews.buff.icon; local tick=i.scripts.OnUpdate
+"""
+test('Preview loops swipe, urgency and settle without touching live timers',DEMO+"""
+assert(i.timer.text=='8s' and i.swipe.shown and not i.demoSettled)
+tick(i,3); assert(i.demoSettled and not i.demoUrgency and i.timer.text=='5s')
+tick(i,1); assert(i.demoUrgency=='amber' and i.buffTapEffectKey:find('amber'))
+tick(i,4); assert(i.demoUrgency=='red' and not i.swipe.shown)
+tick(i,2); assert(not i.demoSettled and not i.demoUrgency and i.swipe.shown and i.timer.text=='8s')
+assert(key==B.button.buffTapEffectKey and B.action==action and once==B.timers['effect-once'] and alert==B.timers['effect-urgency'])
+""")
+test('Preview restarts on effect edits and shuts down when hidden',DEMO+"""
+tick(i,6); B:UpdateOptionsPreviews(); assert(i.timer.text=='2s')
+d.showSwipe=false; d.effectStyle='shine'; d.effectSpeed='fast'; d.effectUrgency=false; B:UpdateOptionsPreviews()
+assert(i.timer.text=='8s' and not i.swipe.shown and i.buffTapEffectKey:find('shine'))
+tick(i,2); assert(i.demoSettled); tick(i,6); assert(not i.buffTapEffectKey:find('red'))
+d.optionsReduceMotion=true; B:UpdateOptionsPreviews(); assert(i.buffTapEffectKey:find('soft'))
+d.showReminder=false; B:UpdateOptionsPreviews(); assert(not i.scripts.OnUpdate and not i.glow.shown)
+""")
+test('Camping countdown and Supplies glow follow the selected pane only',DEMO+"""
+d.campTrackBenefits=true; d.campShowCountdown=true; d.campEffectStyle='pulse'; d.supplyEffectStyle='soft'
+B:SetAppearanceView('camp'); local c=B.optionsPreviews.camp.icon
+assert(not i.scripts.OnUpdate and not i.swipe.shown and c.time.text:find('45'))
+c.scripts.OnUpdate(c,1); assert(c.time.text:find('44') and c.buffTapEffectKey:find('pulse'))
+B:SetAppearanceView('supply'); local s=B.optionsPreviews.supply.icon
+assert(not c.scripts.OnUpdate and not c.glow.shown and s.buffTapEffectKey:find('soft'))
+B:StopOptionsPreviews(); assert(not s.glow.shown)
+""")

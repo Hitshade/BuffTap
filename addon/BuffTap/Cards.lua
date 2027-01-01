@@ -146,7 +146,7 @@ local function lineOf(kind,size) return size*(mini(kind) and 1.2 or 1.4) end
 local function write(kind,fs,text,size,room) setFont(kind,fs,size); fs:SetText(text or ""); fs:SetWidth(math.max(1,room)); fs:SetHeight(lineOf(kind,size)) end
 local function styleKey(kind)
   local d,plain=B.db,""; if mini(kind) then local r,g,b=B:CardAccent(kind); plain=table.concat({d.cardHeight,tostring(B:CardTint(kind)~=nil),r,g,b,B:CardColor(kind)},",") end
-  return table.concat({B:CardFrame(nil,kind)[1],era,fontKey(kind),plain,outline(kind),tostring(d.cardScenes),d.cardWidth,tostring(d.cardFont),d.cardTextScale,d.cardOutline,B.locale or ""},"|")
+  return table.concat({B:CardFrame(nil,kind)[1],era,fontKey(kind),plain,outline(kind),tostring(d.cardScenes),tostring(d.cardMinimalScenes),d.cardWidth,tostring(d.cardFont),d.cardTextScale,d.cardOutline,B.locale or ""},"|")
 end
 local function roomFor(kind)
   local f,k=B:CardFrame(nil,kind),KIND[kind]; local big=kind=="Main"
@@ -172,19 +172,41 @@ local function dressIcon(c,e)
   c.icon:SetTexture(e.icon or B.QuestionIcon); c.icon:SetTexCoord(.07,.93,.07,.93)
   local shade=e.dim and .6 or 1; c.icon:SetDesaturated(e.dim==true); c.icon:SetVertexColor(shade,shade,shade)
 end
+-- One persistent stencil per painted Minimal card. It clips only the
+-- painting and title shade. The icon and frame retain their own outlines.
+local function clipPanel(c,w,h,round)
+  local mask=c.panelMask
+  if not mask then
+    mask=smooth(c:CreateMaskTexture())
+    mask:SetAllPoints(c.scene); c.panelMask=mask
+  end
+  local ratio=w/h
+  local shape=ratio<4.8 and "Tall" or ratio<7.6 and "Normal" or ratio<11.8 and "Wide" or "Long"
+  local radius=round/h
+  local file="FxPanel"..shape..(radius>.205 and "Round" or "")
+  if mask:SetTexture(B.CardMedia..file..".tga","CLAMP","CLAMP","LINEAR")==false then return false end
+  c.scene:AddMaskTexture(mask); c.panelScene=true
+  c.fade:AddMaskTexture(mask); c.panelFade=true
+  return true
+end
+local function unclipPanel(c)
+  if c.panelScene then c.scene:RemoveMaskTexture(c.panelMask); c.panelScene=nil end
+  if c.panelFade then c.fade:RemoveMaskTexture(c.panelMask); c.panelFade=nil end
+end
 local function painted(c,on)
   for _,r in ipairs({c.shadow,c.glow,c.art,c.shine}) do for i=1,3 do r[i]:SetShown(on) end end
   c.scene:SetShown(on); c.fade:SetShown(on)
+  unclipPanel(c)
 end
 -- The panel, outline and accent bar of the settings window.
 local function dressMinimal(c,e,scale,style)
   local kind,k,f=c.kind,KIND[c.kind],B:CardFrame(nil,c.kind); local big=kind=="Main"
   local px=math.max(1,1/math.max(.05,density(kind,scale)))
-  local key=table.concat({style,px,tostring(e.icon),tostring(e.dim)},"~"); if c.artKey==key then return end
+  local key=table.concat({style,px,e.scene,tostring(e.primary),tostring(e.icon),tostring(e.dim)},"~"); if c.artKey==key then return end
   c.artKey=nil; local radius=big and 8 or 6
   -- The card only counts as Minimal once its panel is complete, so a failure here can be cleaned up.
   if not c.box then
-    local box=T.NewBox(c,"BACKGROUND",0,radius); local bar=c:CreateTexture(nil,"ARTWORK"); bar:SetTexture(WHITE); c.box,c.bar=box,bar
+    local box=T.NewBox(c,"BACKGROUND",-2,radius); local bar=c:CreateTexture(nil,"ARTWORK"); bar:SetTexture(WHITE); c.box,c.bar=box,bar
   end
   c.mini=true; painted(c,false); c:SetSize(k.w+extraOf(kind),k.h)
   local box=c.box; box:SetShown(true); box:Place(c); local r,g,b=B:CardColor(kind); if r then box:SetFill(r,g,b,1) else box:SetFill(unpack(T.window)) end; flash(c,0)
@@ -194,13 +216,30 @@ local function dressMinimal(c,e,scale,style)
   box.ring.top:SetHeight(px); box.ring.bottom:SetHeight(px); box.ring.left:SetWidth(px); box.ring.right:SetWidth(px)
   c.bar:SetShown(big or B:CardTint(kind)~=nil); c.bar:ClearAllPoints(); c.bar:SetPoint("LEFT",c,"LEFT",0,0); c.bar:SetSize(2*px,k.h*.5)
   r,g,b=B:CardAccent(kind); r,g,b=onCard(kind,r,g,b,3); c.bar:SetVertexColor(r,g,b,1)
+  if B.db.cardMinimalScenes then
+    local width=k.w+extraOf(kind)
+    local clipped=false
+    if type(c.CreateMaskTexture)=="function" and not c.noPanelMask then
+      local ok,ready=pcall(clipPanel,c,width-2*px,k.h-2*px,round-px)
+      clipped=ok and ready
+      if not clipped then unclipPanel(c); c.noPanelMask=true end
+    end
+    -- Paint under the icon, right up to the inside of the one-pixel ring.
+    -- Without mask support stay within the rounded corners.
+    local inset=clipped and px or round
+    putIn(c,c.scene,1,inset,px,width-inset,k.h-px)
+    load(c.scene,"Scene"..e.scene); c.scene:SetTexCoord(0,1,0,108/128)
+    c.scene:SetVertexColor(1,1,1,1); c.scene:SetAlpha((light(kind) and .27 or .80)*((big or e.primary) and 1 or .70))
+    c.scene:Show()
+    if not light(kind) then load(c.fade,"FxFade"); c.fade:SetAlpha(.75); c.fade:Show() end
+  end
   local o=big and f[2] or f[4]; putIn(c,c.icon,1,o[1],o[2],o[3],o[4]); dressIcon(c,e); c.artKey=key
 end
 local function dressArt(c,e,scale,style)
   if mini(c.kind) then dressMinimal(c,e,scale,style); return end
   local kind,k=c.kind,KIND[c.kind]; local u,big,f=k.unit,c.kind=="Main",B:CardFrame(nil,c.kind)
   local half=density(kind,scale)<.6
-  local key=table.concat({style,tostring(half),e.scene,tostring(e.icon),tostring(e.dim)},"~")
+  local key=table.concat({style,tostring(half),e.scene,tostring(e.primary),tostring(e.icon),tostring(e.dim)},"~")
   if c.artKey==key then return end
   c.artKey=nil; if c.mini then c.mini=nil; c.box:SetShown(false); c.bar:Hide(); flash(c,0) end; painted(c,true)
   local extra=extraOf(kind); c:SetSize((k.w+extra)*u,k.h*u)
@@ -208,14 +247,20 @@ local function dressArt(c,e,scale,style)
   local name=f[1]..kind..(half and "Half" or ""); slice(c,c.art,name); slice(c,c.shine,name)
   local function put(t,...) putIn(c,t,u,...) end
   local g=k.scene; local right=g[3]+extra; put(c.scene,g[1],g[2],right,g[4])
+  c.scene:SetAlpha(1)
   if B.db.cardScenes then
-    load(c.scene,"Scene"..e.scene); c.scene:SetVertexColor(1,1,1,1)
+    local spell=e.scene:sub(1,6)=="Spell-"
+    local level=spell and not big and not e.primary and .70 or 1
+    load(c.scene,"Scene"..e.scene); c.scene:SetVertexColor(level,level,level,1)
     -- The painted area is 512 x 108. Crop, never squash.
     local ratio,base=(right-g[1])/(g[4]-g[2]),512/108
-    if ratio<base then c.scene:SetTexCoord(1-ratio/base,1,0,108/128)
+    if spell then
+      -- The motif sits between the title and crest. Keep its full height on wide rows.
+      c.scene:SetTexCoord(0,1,0,108/128)
+    elseif ratio<base then c.scene:SetTexCoord(1-ratio/base,1,0,108/128)
     else local cut=(1-base/ratio)/2; c.scene:SetTexCoord(0,1,cut*108/128,(1-cut)*108/128) end
   else c.scene:SetTexture("Interface\\Buttons\\WHITE8X8"); c.scene:SetTexCoord(0,1,0,1); c.scene:SetVertexColor(.05,.06,.09,1) end
-  load(c.fade,"FxFade"); c.fade:SetAlpha(.6)
+  load(c.fade,"FxFade"); c.fade:SetVertexColor(1,1,1,1); c.fade:SetAlpha(.6)
   local o=big and f[2] or f[4]; put(c.icon,o[1]-2,o[2]-2,o[3]+2,o[4]+2)
   dressIcon(c,e); c.artKey=key
 end
@@ -629,7 +674,8 @@ local function step(_,dt)
     if t>=m.time then table.remove(moves,i); settle(m)
     elseif m.promote and t>=0 then
       local p=t/m.time; local e=p*p*(3-2*p)
-      local growth=math.max(0,(p-.22)/.78)
+      -- Ease the size change on the same clock as the icon's position.
+      local growth=e
       local s=m.s*(1+m.growth*growth)
       local icon=m.fx+m.offset*m.s
       place(c,icon+(m.x-icon)*e-m.offset*s,m.fy+(m.y-m.fy)*e,s,faded(m,p))
@@ -670,7 +716,7 @@ end
 -- ---------- The cast animation ----------
 -- Every picture the leaving card is made of. Its words cannot be cut, so they fade.
 local function pieces(c)
-  if c.mini then local list={c.icon,c.bar}; for _,t in ipairs(c.box.all) do list[#list+1]=t end; return list end
+  if c.mini then local list={c.icon,c.bar}; if c.scene:IsShown() then list[#list+1]=c.scene; if c.fade:IsShown() then list[#list+1]=c.fade end end; for _,t in ipairs(c.box.all) do list[#list+1]=t end; return list end
   local list={c.scene,c.fade,c.icon}; for _,r in ipairs({c.shadow,c.glow,c.art,c.shine}) do for i=1,3 do list[#list+1]=r[i] end end
   return list
 end
@@ -682,27 +728,34 @@ local function cooldownLeft(main)
   if type(cd)~="table" or not A.Number(cd.startTime) or not A.Number(cd.duration) then return end
   return cd.duration>0 and math.max(0,cd.startTime+cd.duration-GetTime()) or 0
 end
--- The used card dissolves in its own place while the next one is already there, underneath and clickable.
+-- The used card dissolves in its own place while the next one is already there, underneath with the key already armed.
 -- Returns false when it cannot be drawn, and the card then leaves with the plain fade.
-local function dissolve(self,c,main,x,y,scale,alpha)
-  if c.kind~="Main" then return false end
-  place(c,x,y,scale,alpha)
+local function effectGeometry(self,c)
   local f,k=self:CardFrame(nil,"Main"),KIND.Main; local w,h,pad,icon
   if c.mini then
     local bw,bh=bodySize("Main"); w,h=bw/.8125,bh/.71875; pad=(w-bw)/2; icon=pad+(f[2][1]+f[2][3])/2
   else w,h=(k.w+extraOf("Main"))*k.unit,k.h*k.unit; pad=(k.w-k.bodyW)/2*k.unit; icon=(f[2][1]+f[2][3])/2*k.unit end
   local accent; if c.mini then accent={self:CardAccent("Main")} end
+  return f,w,h,pad,icon,accent
+end
+local function dissolve(self,c,main,x,y,scale,alpha)
+  if c.kind~="Main" then return false end
+  place(c,x,y,scale,alpha)
+  local f,w,h,pad,icon,accent=effectGeometry(self,c)
   hideTimer(c); if c.gleam then c.gleam:Hide() end; c.moving=true; c:SetFrameLevel(40)
   local function done() pcall(c.SetFrameLevel,c,20); give(c) end
   -- Late confirmations can arrive with less than one normal dissolve left.
   -- Speed the artwork up, never move the binding or the spell's ready time.
-  local left=cooldownLeft(main)
+  local left=main and cooldownLeft(main) or nil
   local duration=self:CardMagicTime(left)
   local rate=1
   if left and left>0 and left<duration+.12 then
     rate=duration/math.max(.001,left-math.min(.12,math.max(.03,left*.4)))
   end
-  local ok=self:PlayCardMagic({card=c,textures=pieces(c),x=x,y=y,scale=scale,alpha=alpha,strata=self:GameplayStrata("buff"),width=w,height=h,pad=pad,iconX=icon,style=f[1],accent=accent,time=duration,rate=rate,
+  -- Only spend time we know the game has reserved. With no confirmed GCD,
+  -- keep the short handoff. Both the sweep and the lift use this clock.
+  local handoff=left and left>.25 and duration*.84 or .18
+  local ok=self:PlayCardMagic({card=c,textures=pieces(c),x=x,y=y,scale=scale,alpha=alpha,strata=self:GameplayStrata("buff"),width=w,height=h,pad=pad,iconX=icon,style=f[1],accent=accent,time=duration,rate=rate,handoff=main and handoff,
     words=function(a) words(c,a) end,light=function(a) flash(c,a) end,done=done,
     reveal=function(part)
       live.part=part; local n=live.magic; if n and n==live.main then n:SetAlpha(n.a*part) end
@@ -718,7 +771,7 @@ local function dissolve(self,c,main,x,y,scale,alpha)
       end
       if #moves==0 then live.magic=nil end; live.covered=nil; live.ghost=nil; clickable() end})
   -- Until the old words are gone and the next card is readable, the mouse waits. The key binding never does.
-  if ok then live.covered=true; live.ghost=c.key; live.liftTime=.18/rate else c:SetFrameLevel(20); c.moving=nil; words(c,1); flash(c,0); c:SetAlpha(c.a) end
+  if ok then live.covered=true; live.ghost=c.key; live.liftTime=handoff/rate else c:SetFrameLevel(20); c.moving=nil; words(c,1); flash(c,0); c:SetAlpha(c.a) end
   return ok
 end
 
@@ -826,12 +879,33 @@ local function started(self,target,guid,spell)
     if q.cast==spell and (same==true or same==nil and q.action.target=="player") then key=q.key end
   end
   noteCast(guid,key)
+  -- SENT may beat both the visual lift and the previous spell's success.
+  -- Only finish the matching presentation. SENT never counts as a success.
+  local c=live.main
+  if key and c and c.key==key and c.entry and c.entry.button==self.button then
+    if live.left and live.left.entry.key~=key then live.left.superseded=true end
+    if live.covered then
+      for i=#moves,1,-1 do
+        if moves[i].promote or moves[i].followLift then settle(table.remove(moves,i)) end
+      end
+      self:RevealCardNow()
+    end
+    if c.moving then
+      for i=#moves,1,-1 do
+        local m=moves[i]
+        if m.card==c or m.gone and (m.words or m.card.kind=="Main") then
+          m.gleam=nil; settle(table.remove(moves,i))
+        end
+      end
+      clickable()
+    end
+  end
 end
 local function credit(self,key)
   local c,left,now=live.lead,live.left,GetTime()
   if c and c.key==key then self:StopCardMagic(); c.castAt=now
   elseif key==live.ghost then return -- The same card was used twice before it left.
-  elseif left and left.entry.key==key then live.left=nil; if now-left.at<1 then replay(self,left) end
+  elseif left and left.entry.key==key then live.left=nil; if not left.superseded and now-left.at<1 then replay(self,left) end
   elseif big() and self:CardMotion()=="full" then self:StopCardMagic(); live.heard=live.heard or {}; for k,at in pairs(live.heard) do if now-at>=RECENT then live.heard[k]=nil end end; live.heard[key]=now end
 end
 local function failed(guid,spell)
@@ -893,6 +967,8 @@ local function draw(self,main,rows,more,ax,ay,open)
   -- Keep lettering at its native size throughout the handoff.
   local LIFT,OUT,NEXT=.32,.12,.015
   local old={}; for _,c in ipairs(live.rows) do old[c.key]=c end
+  -- A fresh reminder can arrive while the last card is still dissolving.
+  if main and not live.main and live.ghost then self:StopCardMagic() end
   local oldMain=live.main; local risen=main and old[main.key]; local magic=false
   -- Large card.
   if oldMain and (not main or oldMain.key~=main.key) then
@@ -931,9 +1007,11 @@ local function draw(self,main,rows,more,ax,ay,open)
       -- Finish within the existing reveal window. The next spell is
       -- already armed and its real card stays in the final click position.
       local x,w=iconOffset("Main"); local rx,rw=iconOffset("Row")
-      move(risen,ax+x*scale,ay,scale,0,live.liftTime or .18,0,true,nil,.27,1)
+      local span=live.liftTime or .18
+      local delay=span*(span>.2 and .40 or .20)
+      move(risen,ax+x*scale,ay,scale,0,span-delay,delay,true,nil,.40,1)
       local m=moves[#moves]; m.words=true; m.promote=true; m.offset=rx
-      m.growth=math.min(.45,math.max(0,w/rw-1))
+      m.growth=math.min(.78,math.max(0,w/rw-1))
     else
       -- Its words go first, so the same name is never readable twice; its panel stays until the large one covers it.
       move(risen,risen.x,ay,scale,0,LIFT,begin,true,nil,.35,.7); moves[#moves].words=true
@@ -949,7 +1027,12 @@ local function draw(self,main,rows,more,ax,ay,open)
     if c.fresh then
       c.fresh=nil
       if still or (not main and i==1 and live.alert==e.key) then place(c,x,y,scale,alpha) else place(c,x,y-(slide and 8*scale or 0),scale,0); move(c,x,y,scale,alpha,.2,begin+(begin>0 and .1 or 0)+i*NEXT) end
-    elseif slide and (math.abs(c.x-x)>.5 or math.abs(c.y-y)>.5) then move(c,x,y,scale,alpha,LIFT,begin+(risen and i*NEXT or 0))
+    elseif slide and (math.abs(c.x-x)>.5 or math.abs(c.y-y)>.5) then
+      -- Let the leading row leave its slot before the others follow it.
+      if magic and risen and live.liftTime and live.liftTime>.2 then
+        move(c,x,y,scale,alpha,live.liftTime*.48,live.liftTime*.52)
+        moves[#moves].followLift=true
+      else move(c,x,y,scale,alpha,LIFT,begin+(risen and i*NEXT or 0)) end
     else place(c,x,y,scale,alpha) end
     c:Show()
   end
@@ -1050,7 +1133,7 @@ local function sync(self)
     -- Small cards only: what the key does now leads the list. A small card has one line, so the name of
     -- somebody else, or the hand a weapon buff goes on, is shown on its right.
     if (first.who or "")~="" then first.count=(first.count or "")=="" and first.who or first.who.."  "..first.count end
-    main=nil; rows[1]=first; used=1; limit=math.max(1,limit)
+    first.primary=true; main=nil; rows[1]=first; used=1; limit=math.max(1,limit)
   end
   for pass=1,2 do for _,e in ipairs(all) do
     if used<limit and (e.button==nil)==(pass==2) and e.key~=skip then keep[e]=true; used=used+1 end
@@ -1151,7 +1234,7 @@ function B:UpdateCombatExpiryFrame()
   local scale=fitScale()
   if not live.expiry then self:HideCards() end
   local left=first.expiresAt-GetTime(); local n=#self.combatExpiryActive
-  local e={key="expiry",scene="Buff",icon=first.icon,title=first.name or "?",count=(left>0 and math.ceil(left).."s" or "?")..(n>1 and " +"..(n-1) or ""),dim=left<=0,
+  local e={key="expiry",primary=true,scene=self:CardScene(first),icon=first.icon,title=first.name or "?",count=(left>0 and math.ceil(left).."s" or "?")..(n>1 and " +"..(n-1) or ""),dim=left<=0,
     detail=left>0 and self:Text("Expires soon (estimate)") or self:Text("May have expired (estimate)")}
   -- A small card has no room to say that the time is an estimate, so it gets a sign for it.
   local kind=lead(); if kind=="Row" then e.count="~"..e.count end
@@ -1170,15 +1253,15 @@ end
 local function preview(self,parent,scale,rows)
   local p=parent.cardPreview
   if not p then p={rows={}}; parent.cardPreview=p; p.main=newCard("Main",parent) end
-  local d=self.db; local name,icon="Power Word: Fortitude",135987
+  local d=self.db; local name,icon,scene="Power Word: Fortitude",135987,"Spell-fort"
   local list=self:ClassList()
   for _,b in ipairs(type(list)=="table" and list or {}) do
     local id=b.ranks and b.ranks[1]; local spell=id and A.Call(C_Spell and C_Spell.GetSpellName,id)
-    if A.Text(spell) then name,icon=spell,self:IconFor(nil,id); break end
+    if A.Text(spell) then name,icon,scene=spell,self:IconFor(nil,id),self:CardScene(b); break end
   end
   local samples={{scene="Food",icon="Interface\\Icons\\INV_Misc_Food_15",title=self:Text("Food"),count="×20"},{scene="Flask",icon="Interface\\Icons\\INV_Potion_62",title=self:Text("Flask"),count="×3"}}
-  local first={scene="Buff",icon=icon,title=name,detail=A.Call(UnitName,"player") or "",count="45s"}
-  local shown={}; if not big() then shown[1]=first; rows=rows+1 end
+  local first={scene=scene,icon=icon,title=name,detail=A.Call(UnitName,"player") or "",count="45s"}
+  local shown={}; if not big() then first.primary=true; shown[1]=first; rows=rows+1 end
   for i=#shown+1,rows do shown[i]=samples[big() and i or i-1] end
   local y=0
   if rows>0 then
@@ -1206,6 +1289,175 @@ function B:CardPreview(parent,scale,frame,rows)
   local ok,err=pcall(preview,self,parent,scale,rows or 0)
   self.cardFrameOverride=before
   if not ok then error(err,0) end
+end
+
+-- Settings only. The intro and mover keep their static illustrations.
+do
+local function samples()
+  local list={}
+  for _,b in ipairs(B:ClassList()) do
+    if not b.singleKey then
+      local id=b.ranks and b.ranks[1]
+      local name=id and A.Call(C_Spell and C_Spell.GetSpellName,id)
+      list[#list+1]={title=A.Text(name) and name or b.name,icon=B:IconFor(nil,id,b.icon),
+        scene=b.kind=="weapon" and "Poison" or B:CardScene(b),key=b.key}
+    end
+  end
+  return list
+end
+
+-- Fit the entire texture, including the portions outside the text/body box.
+local function fit(parent,n)
+  local left,right,bottom,top=0,0,0,0
+  local function include(kind,x,y)
+    local k=KIND[kind]
+    local w,h=(k.w+extraOf(kind))*k.unit/2,k.h*k.unit/2
+    left=math.min(left,x-w); right=math.max(right,x+w)
+    bottom=math.min(bottom,y-h); top=math.max(top,y+h)
+  end
+  if big() then include("Main",0,0) end
+  for i=1,n do include("Row",rowOffset(i,1)) end
+  local limit=math.min((parent:GetWidth()-8)/(right-left),(parent:GetHeight()-12)/(top-bottom))
+  -- Keep typical sizes true to scale. Reserve a little headroom so the
+  -- upper half of the Size slider still visibly changes a tall stack.
+  local size=B.db.cardScale
+  local knee=limit*.8
+  local s=size
+  if limit<1.8 and size>knee then s=knee+(size-knee)*(limit-knee)/(1.8-knee) end
+  return s,-(left+right)*s/2,-(bottom+top)*s/2
+end
+
+local function render(parent,p)
+  local d=B.db
+  local n=math.min(2,d.cardRows,#p.list-1)+(big() and 0 or 1)
+  local s,x,y=fit(parent,n)
+  local e=p.list[p.index]
+  local first={scene=e.scene,title=e.title,icon=e.icon,detail=A.Call(UnitName,"player") or "",count="45s",primary=true}
+  local timer={start=GetTime()-15,duration=60,drain=true,loop=true}
+  if big() then
+    dress(p.main,first,s); place(p.main,x,y,s,d.cardOpacity,parent); setTimer(p.main,timer); p.main:Show()
+  else p.main:Hide() end
+  local shown={}
+  for i=1,n do
+    local offset=big() and i or i-1
+    shown[i]=offset==0 and first or p.list[(p.index-1+offset)%#p.list+1]
+  end
+  local size=rowSize(shown,s)
+  for i=1,3 do
+    local c=p.rows[i]
+    if i<=n then
+      if not c then c=newCard("Row",parent); p.rows[i]=c end
+      local dx,dy=rowOffset(i,s)
+      dress(c,shown[i],s,size); place(c,x+dx,y+dy,s,d.cardOpacity,parent)
+      if not big() and i==1 then setTimer(c,timer) else hideTimer(c) end
+      c:Show()
+    elseif c then c:Hide() end
+  end
+  p.n=n; p.front=big() and p.main or p.rows[1]
+end
+
+local function stop(parent)
+  local p=parent.cardPreview
+  if not p then return end
+  parent:SetScript("OnUpdate",nil)
+  if p.fx then p.fx:StopCardMagic() end
+  if p.old then p.old:Hide() end
+  for _,c in ipairs(p.waiting) do c:Hide() end
+  p.key=nil; p.elapsed=nil
+end
+
+local function advance(parent,p)
+  local front=p.front
+  local full=p.motion=="full" and front==p.main
+  if full then
+    if not p.old or p.old.spoiled then
+      p.old=newCard("Main",parent); p.old:SetFrameLevel(parent:GetFrameLevel()+4)
+    end
+    local c=p.old
+    dress(c,front.entry,front.s); place(c,front.x,front.y,front.s,front.a,parent)
+    words(c,1); flash(c,0); c:Show()
+  end
+  -- Keep the outgoing queue visible while the large card clears.
+  p.rows,p.waiting=p.waiting,p.rows
+  p.index=p.index%#p.list+1
+  render(parent,p)
+  p.elapsed=0; p.sweep=false
+  if full then
+    p.fx=p.fx or B:NewCardPreviewRenderer(parent)
+    local c=p.old
+    local f,w,h,pad,icon,accent=effectGeometry(B,c)
+    p.effect=p.effect%5+1
+    p.sweep=p.fx:PlayCardMagic({card=c,textures=pieces(c),x=c.x,y=c.y,scale=c.s,alpha=c.a,
+      width=w,height=h,pad=pad,iconX=icon,style=f[1],accent=accent,time=1.35,handoff=1.1,kind=p.effect,
+      words=function(a) words(c,a) end,light=function(a) flash(c,a) end,done=function() c:Hide() end,
+      reveal=function() end})
+    if not p.sweep then c:Hide() end
+  end
+end
+
+local function update(parent,dt)
+  local p=parent.cardPreview
+  p.clock=p.clock+dt
+  if p.clock>=3.6 then
+    -- This frame's elapsed time belonged to the previous sample.
+    p.clock=0; advance(parent,p); dt=0
+  end
+  if not p.elapsed then return end
+  p.elapsed=p.elapsed+dt
+  local full=p.motion=="full"
+  local t=math.min(1,math.max(0,(p.elapsed-(p.sweep and .53 or 0))/(full and .57 or .32)))
+  t=t*t*(3-2*t)
+  local function land(c,dx,dy)
+    c:SetAlpha(c.a*t)
+    if full then
+      c:ClearAllPoints(); c:SetPoint("CENTER",parent,"CENTER",(c.x+dx*(1-t))/c.s,(c.y+dy*(1-t))/c.s)
+    end
+  end
+  -- Move each old row toward its new slot. The next buff dissolves
+  -- into its full-size counterpart, with the same timing in both directions.
+  for i=1,p.n do
+    local old=p.waiting[i]
+    local target=big() and (i==1 and p.front or p.rows[i-1]) or p.rows[math.max(1,i-1)]
+    if full then
+      local x=old.x+(target.x-old.x)*t
+      local y=old.y+(target.y-old.y)*t
+      old:ClearAllPoints(); old:SetPoint("CENTER",parent,"CENTER",x/old.s,y/old.s)
+    end
+    old:SetAlpha(old.a*(1-t))
+    if t>=1 then old:Hide() end
+  end
+  local dx,dy=0,0
+  if big() and p.n>0 then dx,dy=rowOffset(1,p.front.s) end
+  land(p.front,dx*.25,dy*.5)
+  for i=1,p.n do
+    local c=p.rows[i]
+    if c~=p.front then
+      local _,nextY=rowOffset(i+1,c.s); local _,nowY=rowOffset(i,c.s)
+      land(c,0,nextY-nowY)
+    end
+  end
+  if t>=1 then p.elapsed=nil end
+end
+
+function B:ShowCardDemo(parent)
+  local p=parent.cardPreview
+  if not p then
+    p={main=newCard("Main",parent),rows={},waiting={},effect=0}; parent.cardPreview=p
+    if parent.SetClipsChildren then parent:SetClipsChildren(true) end
+    parent:HookScript("OnHide",stop)
+    parent:HookScript("OnShow",function(frame) if B:CardsOn() then B:ShowCardDemo(frame) end end)
+  end
+  local d=self.db
+  local key=table.concat({styleKey("Main"),styleKey("Row"),self:CardMotion(),d.cardOpacity,
+    d.cardScale,d.cardRows,d.cardTimer,d.cardGrow,d.cardAlign,tostring(big()),tostring(self.db),A.Class("player") or ""},";")
+  if p.key==key then return end
+  stop(parent)
+  p.list=samples()
+  if #p.list==0 then self:HideCardPreview(parent); return end
+  p.key=key; p.motion=self:CardMotion(); p.index=1; p.clock=1.8
+  render(parent,p)
+  if p.motion~="off" then parent:SetScript("OnUpdate",update) end
+end
 end
 
 -- ---------- The one switch ----------

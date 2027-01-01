@@ -45,7 +45,7 @@ B:SetNearbyBuffAllowed(motw,false)
 row.scripts.PreClick(row,'LeftButton',true); assert(not row.attrs.type1,'old prepared row must be blocked')
 refresh(); assert(B.action.nearby and B.action.key=='thorns')
 assert(B:TargetBuffEnabled(motw) and B:Enabled(motw) and not B:NearbyBuffAllowed(B:FindBuff('gotw')))
-B.db.friendlyTarget=true; refresh(); assert(B.action.quickTarget and not B.action.nearby and B.action.key=='motw')
+B.db.friendlyTarget=true; refresh(); assert(B.action.quickTarget and B.action.nearbyTarget and B.action.key=='motw')
 B:SetNearbyBuffAllowed(motw,true); assert(B.db.nearbyBuffs.motw==true)
 """)
 test('Nearby offers a spell that is off for Target',setup+"""
@@ -53,7 +53,7 @@ local B=BuffTap; local motw=B:FindBuff('motw'); B:SetNearbyBuffAllowed(motw,true
 B:SetNearbyBuffAllowed(B:FindBuff('thorns'),false); refresh()
 assert(B.action and B.action.nearby and B.action.key=='motw','offered nearby')
 local row=B.nearbyFrame.rows[1]; row.scripts.PreClick(row,'LeftButton',true); assert(row.attrs.type1=='macro' and row.attrs.macrotext:find('Mark of the Wild',1,true),'row click casts')
-B.db.friendlyTarget=true; refresh(); assert(B.action.quickTarget and not B.action.nearby and B.action.key=='thorns','target stays off')
+B.db.friendlyTarget=true; refresh(); assert(B.action.quickTarget and B.action.nearbyTarget and B.action.key=='thorns','target stays off')
 """)
 test('Clicking Target never moves the Nearby choice, either way',setup+"""
 local B=BuffTap; B:Options(); local function find(key) for _,r in ipairs(B.options.targetRows) do if r.shown and r.def.key==key then return r end end end
@@ -77,7 +77,8 @@ spells={}; book={}; spell(19740,'Blessing of Might',1); spell(20217,'Blessing of
 B.db.targetClassBlessings=true; B.db.targetBlessingClasses={WARRIOR='bom'}; B.db.targetBlessingFallback=false
 refresh(); assert(B:NearbyCandidates()[1].actions[1].key=='bom')
 B:SetNearbyBuffAllowed(B:FindBuff('bom'),false); refresh(); assert(#B:NearbyCandidates()==0,'a picked blessing left out of Nearby stays out')
-B.db.friendlyTarget=true; refresh(); assert(B.action and B.action.key=='bom' and not B.action.nearby)
+B.db.friendlyTarget=true; refresh(); assert(B.action.key=='bok' and B.action.target=='player','self stays on the main key')
+local picked=B:NearbyBindingRow().action; assert(picked.key=='bom' and picked.nearbyTarget and B:ValidateNearby(picked))
 B.db.friendlyTarget=false; B.db.targetClassBlessings=false; B.db.targetBuffs={bom=false,bok=false}; B.db.nearbyBuffs={bom=true,bok=false}
 refresh(); assert(B:NearbyCandidates()[1].actions[1].key=='bom','Nearby alone is enough')
 """)
@@ -105,7 +106,7 @@ test('Removing plate invalidates row and normal binding',setup+"BuffTap.nearbyEv
 test('Unit aura events refresh watched nearby players',setup+"aura('nameplate1',5232,'Mark of the Wild'); BuffTap.events.scripts.OnEvent(nil,'UNIT_AURA','nameplate1'); advance(.2); assert(BuffTap.action.key=='thorns')")
 test('Duplicate GUIDs yield one recipient',setup+"local old=UnitGUID; UnitGUID=function(u) return u=='nameplate2' and old('nameplate1') or old(u) end; BuffTap:TrackNearby('nameplate2'); refresh(); assert(#BuffTap:NearbyCandidates()==1)")
 test('Actual party members stay under group settings',setup+"UnitInParty=function(u) return u=='nameplate1' end; refresh(); assert(not BuffTap.action)")
-test('Explicit target does not also appear in nearby list',setup+"BuffTap.db.friendlyTarget=true; UnitIsUnit=function(a,b) return a==b or a=='nameplate1' and b=='target' end; refresh(); assert(#BuffTap:NearbyCandidates()==0)")
+test('Explicit target gets only one Nearby entry',setup+"BuffTap.db.friendlyTarget=true; UnitIsUnit=function(a,b) return a==b or a=='nameplate1' and b=='target' end; refresh(); assert(#BuffTap:NearbyCandidates()==1 and BuffTap.action.nearbyTarget)")
 test('Scrolling supports more than five stable rows',setup+"for i=2,12 do BuffTap:TrackNearby('nameplate'..i) end; refresh(); assert(#BuffTap:NearbyCandidates()==12 and #BuffTap.nearbyFrame.rows==40 and not BuffTap.nearbyFrame.rows[6].shown); local f=BuffTap.nearbyFrame; f.scroll:SetValue(1); assert(BuffTap.nearbyOffset==1 and f.rows[1].entry.unit=='nameplate2'); assert(f.count.text=='12/12' and f.scroll.shown)")
 test('Nearby tracking stays bounded',setup+"for i=2,100 do BuffTap:TrackNearby('nameplate'..i) end; local n=0; for _ in pairs(BuffTap.nearbyUnits) do n=n+1 end; assert(n==40)")
 test('Feature off clears scanning and action',setup+"BuffTap.db.nearbyEnabled=false; refresh(); assert(not next(BuffTap.nearbyUnits) and not BuffTap.action)")
@@ -251,12 +252,12 @@ BuffTap:NoteNearbyClick(nearby)
 test('Temporary nearby target selection does not produce a normal reminder ding',sound_switch+"current=nearby.targetGUID; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(not (BuffTap.action and BuffTap.action.target=='target') and sounds==0)")
 test('Restoring the previous target stays quiet through early target retries',sound_switch+"current=nearby.targetGUID; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); current='Player-original'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); advance(.8); assert(sounds==0 and BuffTap.lastSound==nil and BuffTap.lastAlertSound==nil)")
 test('Late target retries for the same nearby transaction remain quiet',sound_switch+"current='Player-original'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); advance(2); BuffTap:Commit(nil,'late target data'); refresh(); assert(sounds==0)")
-test('An unrelated manually selected player retains normal reminder sound',sound_switch+"current='Player-manual'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(sounds==1)")
+test('An unrelated manually selected player retains normal reminder sound',sound_switch+"BuffTap.db.nearbyBuffing=false; current='Player-manual'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(sounds==1)")
 test('Personal buff reminders are not muted by a nearby cast',sound_switch+"BuffTap.db.friendlyTarget=false; auras.player={}; refresh(); assert(BuffTap.action.target=='player' and sounds==1)")
 test('Sound preview remains available during nearby target settling',sound_switch+"assert(BuffTap:PlayAlert('reminder',true)); assert(sounds==1)")
 test('Supply alerts are not muted by nearby target settling',sound_switch+"BuffTap.db.suppliesSound=true; assert(BuffTap:PlayAlert('supply')); assert(sounds==1)")
-test('Scoped target silence expires without changing saved sound preferences',sound_switch+"advance(5.1); current='Player-original'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(sounds==1 and BuffTap.db.sound==true and BuffTap.nearbyQuietCast==nil)")
-test('Merely opening the nearby window does not mute a normal target reminder',setup+"local sounds=0; PlaySound=function() sounds=sounds+1; return true end; BuffTap.db.sound=true; BuffTap.db.friendlyTarget=true; BuffTap.lastSound=nil; BuffTap.lastAlertSound=nil; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(sounds==1)")
+test('Scoped target silence expires without changing saved sound preferences',sound_switch+"BuffTap.db.nearbyBuffing=false; advance(5.1); current='Player-original'; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(sounds==1 and BuffTap.db.sound==true and BuffTap.nearbyQuietCast==nil)")
+test('Invitation-only Nearby keeps normal Target reminders',setup+"BuffTap.db.nearbyBuffing=false; local sounds=0; PlaySound=function() sounds=sounds+1; return true end; BuffTap.db.sound=true; BuffTap.db.friendlyTarget=true; BuffTap.lastSound=nil; BuffTap.lastAlertSound=nil; BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); assert(sounds==1)")
 
 test('Cooldown keeps nearby rows visible but disarmed',setup+"local start=now; C_Spell.GetSpellCooldown=function() return {startTime=start,duration=1.5,isEnabled=true} end; BuffTap:Refresh(); advance(.9); local row=BuffTap.nearbyFrame.rows[1]; assert(row.shown and row.entry and row.action and row.action.ready==false); assert(not row.attrs.type1 and not BuffTap.action); advance(.8); assert(BuffTap.action and row.attrs.type1=='macro')")
 test('Nearby successful cast catches delayed aura without UNIT_AURA',setup+"local action=BuffTap.action; BuffTap:NoteNearbyClick(action); BuffTap:NearbyCastSucceeded('player',action.id); advance(.2); auras.nameplate1={{spellId=5232,name='Mark of the Wild',duration=1800,expirationTime=now+1800}}; advance(.4); assert(BuffTap.action and BuffTap.action.key=='thorns'); assert(#BuffTap:NearbyCandidates()[1].actions==1)")
@@ -357,4 +358,237 @@ current=nearby.targetGUID; auras.player={}; refresh(); assert(BuffTap.action.tar
 assert(BuffTap.lastAlertInfo.kind=='reminder' and BuffTap.lastAlertInfo.scope=='personal')
 now=now+7; BuffTap:NoteNearbyClick(nearby); BuffTap.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED')
 assert(BuffTap.action.target=='player' and sounds==1)
+""")
+
+# Mirror targetexact and restore while a real shared-key Nearby action is armed.
+card_switch=sound_switch+"""
+local B=BuffTap
+B.db.cardMotion='full'
+B:SetReminderStyle('cards')
+local live,moves=B:CardsState()
+local function target(guid)
+ current=guid
+ B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED')
+end
+local function quiet()
+ assert(not live.main and not B:CardMagicRunning(), 'Nearby showed '..tostring(live.main and live.main.title.text))
+end
+"""
+test('Nearby macro recipient cannot light the main card on a delayed target event',card_switch+"""
+advance(.62); target(nearby.targetGUID); quiet()
+target('Player-manual'); quiet(); assert(B.action.nearbyTarget and B.action.target=='target')
+""")
+test('Overlapping Nearby clicks cannot expose the first temporary recipient',card_switch+"""
+B:QuietNearbyTargets({target='nameplate2',targetGUID='Player-next',id=5232,nearby=true,macroText='/targetexact Next'})
+target(nearby.targetGUID); quiet()
+target('Player-next'); quiet()
+""")
+
+test('Nearby takes a retained late recipient without flashing a card',card_switch+"""
+advance(.65); target(nearby.targetGUID); quiet()
+advance(.2); target(nearby.targetGUID); quiet()
+advance(.4); quiet(); assert(B.action.nearbyTarget and B.action.target=='target')
+""")
+test('A same-target Nearby cast never suppresses a manual selection',card_switch+"""
+current=nearby.targetGUID; nearby.macroText='/cast [help,nodead] Mark of the Wild'
+B.nearbyQuietCast=nil; B:QuietNearbyTargets(nearby); target(current)
+quiet(); assert(B.action.nearbyTarget and B.action.target=='target')
+""")
+
+test('Nearby clear, select, cast and restore cycle never creates a main card',card_switch+"""
+local original=current
+aura('target',5232,'Mark of the Wild'); aura('target',467,'Thorns')
+target(original); quiet()
+for i=1,3 do
+ B:NoteNearbyClick(nearby)
+ current=nil; B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); quiet()
+ target(nearby.targetGUID); quiet()
+ local guid='nearby-'..i
+ B.cardEvents.scripts.OnEvent(nil,'UNIT_SPELLCAST_SENT','player','',guid,nearby.id)
+ B.cardEvents.scripts.OnEvent(nil,'UNIT_SPELLCAST_SUCCEEDED','player',guid,nearby.id)
+ quiet(); target(original); advance(.12); quiet()
+end
+""")
+
+# Start from the actual secure button, not NoteNearbyClick. A wheel or
+# action-bar release can arrive without its matching down event.
+for phase in ("true","false","nil"):
+ test("Nearby macro does not expose target cards or alerts, main phase "+phase,setup+"""
+local B=BuffTap
+B.db.cardMotion='full'; B.db.sound=true; B.db.friendlyTarget=true
+local original=UnitGUID; local current
+UnitGUID=function(u) if u=='target' then return current end return original(u) end
+local exists=UnitExists
+UnitExists=function(u) if u=='target' then return current~=nil end return exists(u) end
+UnitIsUnit=function(a,b) return a==b or UnitGUID(a)==UnitGUID(b) end
+B:SetReminderStyle('cards');refresh();local live=B:CardsState()
+local sounds=0; B.lastSound=nil; B.lastAlertSound=nil
+B.PlayMainReminder=function() sounds=sounds+1;return true end
+local b=B.button; local a=B.action; assert(a.nearby and not live.main)
+b.scripts.PreClick(b,'LeftButton',"""+phase+""")
+assert(b.attrs.type1=='macro' and b.attrs.macrotext:find('/targetexact ',1,true),'payload not armed')
+if """+phase+"""==false then assert(not B.nearbyCastAttempt and not B.nearbyResult,'phantom click') end
+current=a.targetGUID; B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED')
+assert(not live.main and sounds==0, 'target flashed '..tostring(live.main and live.main.title.text)..' chimes='..sounds)
+B.cardEvents.scripts.OnEvent(nil,'UNIT_SPELLCAST_SENT','player','','n1',a.id)
+B.cardEvents.scripts.OnEvent(nil,'UNIT_SPELLCAST_SUCCEEDED','player','n1',a.id)
+current=nil; B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED')
+assert(not live.main and not B:CardMagicRunning() and sounds==0)
+""")
+
+selected_player=setup+"""
+local B=BuffTap; local old=UnitGUID; local selected='nameplate2'
+UnitGUID=function(u) if u=='target' then return old(selected) end return old(u) end
+UnitIsUnit=function(a,b) return a==b or UnitGUID(a)==UnitGUID(b) end
+B:TrackNearby('nameplate2'); B.db.friendlyTarget=true
+B.db.sound=true; local sounds=0; PlaySound=function() sounds=sounds+1; return true end
+B:SetReminderStyle('cards'); refresh()
+local row=B.nearbyFrame.rows[1]
+"""
+test('Manual selection leads both Nearby views with one quiet direct spell',selected_player+"""
+for _,all in ipairs({false,true}) do
+ B.db.nearbyShowAll=all; refresh()
+ assert(#B:NearbyCandidates()==2 and row.entry.guid==UnitGUID('target') and row.action.nearbyTarget)
+ assert(B.action.nearbyTarget and B.button.attrs.type1=='spell' and B.button.attrs.unit=='target')
+ assert(not B:CardsState().main and sounds==0)
+end
+B.button.scripts.PreClick(B.button,'LeftButton',true)
+assert(B.button.attrs.type1=='spell' and B.nearbyCastAttempt.guid==UnitGUID('target'))
+""")
+test('Selected Nearby row casts directly without targetexact',selected_player+"""
+row.scripts.PreClick(row,'LeftButton',true)
+assert(row.attrs.unit=='target' and row.attrs.type1=='spell' and not row.attrs.macrotext)
+selected='nameplate1'; row.scripts.PreClick(row,'LeftButton',false); assert(not row.attrs.type1)
+""")
+test('Dedicated Nearby key and macro own manual selection even without plates',selected_player+"""
+platesEnabled=false; B.db.nearbyKeys={'F8'}; refresh()
+assert(not B.action and B:NearbyBindingRow().action.nearbyTarget and B:ValidateNearby(row.action))
+B.db.nearbyKeys={}; B.db.nearbySeparateMacro=true; refresh()
+assert(not B.action and B:NearbyBindingRow().action.nearbyTarget)
+""")
+test('Covered target stays for invites without blocking a queued passerby',selected_player+"""
+C_PartyInfo={InviteUnit=function() end}; GetDisplayedInviteType=function() return 'INVITE' end
+aura('target',5232,'Mark of the Wild'); aura('target',467,'Thorns')
+for _,all in ipairs({false,true}) do
+ B.db.nearbyShowAll=all; refresh()
+ assert(row.entry.selectedTarget and not row.action and row.invite.shown and not row.attrs.type1)
+ assert(B.action.target=='nameplate1' and B:NearbyBindingRow().action.target=='nameplate1')
+end
+""")
+test('Disabled or paused Nearby returns selected player to normal cards',selected_player+"""
+local old=row.action; B.db.nearbyEnabled=false; refresh()
+assert(not B:ValidateNearby(old) and not B.action.nearby and B:CardsState().main)
+B.db.nearbyEnabled=true; IsInInstance=function() return true,'party' end; refresh()
+assert(B.action.quickTarget and not B.action.nearby and B:CardsState().main)
+""")
+test('A changed manual recipient cannot receive the previously prepared spell',selected_player+"""
+selected='nameplate1'; B.button.scripts.PreClick(B.button,'LeftButton',true)
+assert(not B.button.attrs.type1 and not B:ValidateNearby(row.action))
+""")
+
+test('Selecting a different player in a crowd resets scroll and preserves invite identity',selected_player+"""
+for i=3,10 do B:TrackNearby('nameplate'..i) end
+refresh(); B.nearbyFrame.scroll:SetValue(3); assert(B.nearbyOffset==3)
+selected='nameplate8'; B.events.scripts.OnEvent(nil,'PLAYER_TARGET_CHANGED'); refresh()
+assert(B.nearbyOffset==0 and row.entry.guid==UnitGUID('target') and row.entry.unit=='nameplate8')
+local invited; C_PartyInfo={InviteUnit=function(name) invited=name end}
+GetDisplayedInviteType=function() return 'INVITE' end; refresh()
+row.invite.scripts.OnClick(); assert(invited=='Ally nameplate8')
+""")
+test('Nearby macro uses selected unit directly and disarms after the click',selected_player+"""
+B.db.nearbySeparateMacro=true; refresh(); local m=B:CreateNearbyMacroButton()
+m:SetAttribute('state-nearbysafety','ready'); m.scripts.PreClick(m,'LeftButton',true)
+assert(m.attrs.type1=='spell' and m.attrs.unit=='target' and not m.attrs.macrotext)
+m.scripts.PostClick(m,'LeftButton',true); assert(not m.attrs.type1)
+""")
+
+test('Nearby borderless fade follows the cast, not the pinned invite',selected_player+"""
+local f=B.nearbyFrame; local w,h=f.width,f.height
+assert(row.marker.shown and not row.rail.shown and not row.tint.shown and not f.rows[2].marker.shown)
+assert(not rawget(row,'topEdge') and not rawget(row,'bottomEdge') and not rawget(row,'endEdge'))
+local gradient,endpoint
+CreateColor=function(...) return {...} end
+row.marker.SetGradient=function(_,axis,left,right) gradient={axis,left,right} end
+row.marker.SetPoint=function(_,point,_,_,x) if point=='BOTTOMRIGHT' then endpoint=x end end
+B.db.nearbyOpacity=.4; refresh() -- below the cap, so the cached gradient must redraw
+assert(gradient[1]=='HORIZONTAL' and gradient[2][1]==101/255 and gradient[2][2]==207/255 and gradient[2][3]==1)
+assert(gradient[2][4]>0 and gradient[3][4]==0 and endpoint<=-12-18*#row.entry.actions)
+aura('target',5232,'Mark of the Wild'); aura('target',467,'Thorns'); refresh()
+assert(not row.marker.shown and row.rail.shown and f.rows[2].marker.shown and not f.rows[2].rail.shown)
+assert(f.width==w and f.height==h and B:NearbyBindingRow()==f.rows[2])
+B.db.nearbyOpacity=0; refresh()
+assert(not row.tint.shown and not f.rows[2].marker.shown and not row.rail.shown)
+assert(B:NearbyBindingRow()==f.rows[2])
+""")
+
+test('Nearby marks one ready player with a dedicated binding, a separate macro or a personal main action',selected_player+"""
+local f=B.nearbyFrame
+local function check()
+ refresh()
+ assert(B:NearbyBindingRow()==row and row.marker.shown and not row.rail.shown)
+ assert(math.abs(row.marker.fadeA-.45)<.00001)
+ assert(f.rows[2].action.ready and not f.rows[2].marker.shown)
+end
+B.db.nearbyKeys={'F8'}; check(); assert(not B.action)
+B.db.nearbyKeys={}; B.db.nearbySeparateMacro=true; check(); assert(not B.action)
+B.db.nearbySeparateMacro=false; auras.player={}; check(); assert(B.action.target=='player')
+B.db.nearbyOpacity=.2; refresh(); assert(math.abs(row.marker.fadeA-.18)<.00001)
+""")
+test('Nearby highlight follows the visible binding row after scrolling',setup+"""
+local B=BuffTap; B.db.nearbyKeys={'F8'}
+for i=2,8 do B:TrackNearby('nameplate'..i) end
+refresh(); local f=B.nearbyFrame; f.scroll:SetValue(2)
+assert(f.rows[1].entry.unit=='nameplate3' and B:NearbyBindingRow()==f.rows[1])
+assert(f.rows[1].marker.shown and not f.rows[2].marker.shown)
+""")
+
+test('Nearby highlight modes and independent class stripes preserve the binding',selected_player+"""
+local d=B.db; local other=B.nearbyFrame.rows[2]
+assert(d.nearbyClassStripes and d.nearbyHighlight and d.nearbyHighlightMode=='class' and d.nearbyHighlightStrength==.45)
+d.nearbyClassStripes=false; refresh()
+assert(row.marker.shown and not other.rail.shown and not other.tint.shown)
+d.nearbyHighlight=false; refresh()
+assert(not row.marker.shown and not row.rail.shown and B:NearbyBindingRow()==row)
+d.nearbyClassStripes=true; refresh(); assert(row.rail.shown and not row.marker.shown)
+d.nearbyHighlight=true; d.nearbyHighlightMode='custom'; d.nearbyHighlightColor='00ff33'; d.nearbyHighlightStrength=.75; refresh()
+assert(row.marker.fadeR==0 and row.marker.fadeG==1 and row.marker.fadeB==.2 and row.marker.fadeA==.75)
+RAID_CLASS_COLORS={[row.entry.class]={r=.3,g=.4,b=.5}}
+d.nearbyHighlightMode='blue'; B:InitDB(); refresh(); assert(B.db.nearbyHighlightMode=='blue')
+d.nearbyHighlightMode='class'; refresh(); assert(row.marker.fadeR==.3 and row.marker.fadeB==.5)
+d.nearbyHighlightMode='accent'; d.optionsAccentMode='gold'; refresh()
+assert(row.marker.fadeR==B:InterfaceAccent() and B:NearbyBindingRow()==row)
+""")
+test('Nearby appearance picker cancels and ignores a stale profile callback',selected_player+"""
+local info
+ColorPickerFrame={SetupColorPickerAndShow=function(_,i) info=i end,GetColorRGB=function() return 0,.5,1 end}
+B:Options(); B.options.selectTab(8); B:SetAppearanceView('nearby')
+assert(not B.options.nearbyPick:IsShown())
+B:VisualSetting('nearbyHighlightMode','custom'); B:UpdateRefinedOptions()
+assert(B.options.nearbyPick:IsShown())
+B:OpenNearbyPicker(); info.swatchFunc(); assert(B.db.nearbyHighlightColor=='0080ff')
+combat=true; info.cancelFunc(); combat=false; assert(B.db.nearbyHighlightColor=='65cfff')
+B:OpenNearbyPicker(); B:FinishProfileChange(); info.swatchFunc()
+assert(B.db.nearbyHighlightColor=='65cfff')
+""")
+test('Nearby highlight profile round trip and corrupt settings',selected_player+"""
+local d=B.db
+d.nearbyHighlightStrength=10; d.nearbyHighlightColor='wrong'; d.nearbyHighlightMode='?'
+B:NormalizeVisualOptions()
+assert(d.nearbyHighlightStrength==.75 and d.nearbyHighlightColor=='65cfff' and d.nearbyHighlightMode=='class')
+d.nearbyHighlight=false; d.nearbyClassStripes=false; d.nearbyHighlightMode='custom'; d.nearbyHighlightColor='102030'
+local data=B:ExportSettings()
+d.nearbyHighlight=true; d.nearbyClassStripes=true; d.nearbyHighlightMode='blue'; d.nearbyHighlightColor='65cfff'; d.nearbyHighlightStrength=.45
+assert(B:ImportSettings(data))
+d=B.db
+assert(d.nearbyHighlight==false and d.nearbyClassStripes==false and d.nearbyHighlightMode=='custom' and d.nearbyHighlightColor=='102030' and d.nearbyHighlightStrength==.75)
+""")
+
+test('Restore Nearby defaults resets both switches, strength, source and custom color',selected_player+"""
+B:Options(); B.options.selectTab(8); B:SetAppearanceView('nearby')
+local d=B.db
+d.nearbyHighlight=false; d.nearbyClassStripes=false; d.nearbyHighlightMode='custom'; d.nearbyHighlightColor='abcdef'; d.nearbyHighlightStrength=.1
+local reset=B.options.nearbyResetLook
+reset.scripts.OnClick(reset)
+if reset.confirmArmed then reset.scripts.OnClick(reset) end
+assert(d.nearbyHighlight and d.nearbyClassStripes and d.nearbyHighlightMode=='class' and d.nearbyHighlightColor=='65cfff' and d.nearbyHighlightStrength==.45)
 """)

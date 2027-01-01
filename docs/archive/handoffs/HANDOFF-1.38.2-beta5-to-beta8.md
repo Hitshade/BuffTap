@@ -1,0 +1,30 @@
+## 1.38.2-beta8 (Codex)
+
+Locale audit passed 2405 keys x 9 files and 81 Lua files compiled. Built _releases/betas/BuffTap-1.38.2-beta8.zip, 364 files, 23812061 bytes, SHA-256 a563644931e724d91fe914fa8857197642c474331f9909a06e7caeee427f7931. Installed 1.38.2-beta8 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, byte-verified 364/364. Reused verified _releases/betas/BuffTap-1.38.2-beta7.zip for recovery. WTF/SavedVariables untouched. Receipts _releases/betas/BuffTap-1.38.2-beta8-installed.json, _releases/betas/BuffTap-1.38.2-beta8-receipt.json.
+
+Owner approved Situational in beta7. Leave its appearance unchanged. Focused mocked Lua 5.1 checks 648 PASS / 0 FAIL. Log _releases/receipts/BuffTap-1.38.2-beta8-focused.log. Imported test_bufftap,test_nearby,test_nearby_invites,test_nearby_motion,test_nearby_cleanse,test_nearby_resting,test_nearby_instances_1340,test_nearby_retry_1315.
+
+Base 0e1ba75 plus local beta7. Owner requested a soft blue fade instead of the brown/gold Nearby highlight and outline. Uncommitted Nearby.lua, tests/test_nearby.py and test_nearby_cleanse.py plus five version/notes files. Retain class stripes on other players and dispel colors on cleanses. No other addon changes. No open GitHub issues or related recent reports. Await live visual check and full suite before promotion. Do not publish.
+
+## 1.38.2-beta7 (Codex)
+
+Locale audit passed 2405 keys x 9 files and 81 Lua files compiled. Built _releases/betas/BuffTap-1.38.2-beta7.zip, 364 files, 23811995 bytes, SHA-256 154a57e9a500cda963c1f7455a91d7413c7a94d919a95ea02ed12b9df0bd5bc9. Installed 1.38.2-beta7 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, byte-verified 364/364. Reused verified _releases/betas/BuffTap-1.38.2-beta6.zip for recovery. WTF/SavedVariables untouched. Receipts _releases/betas/BuffTap-1.38.2-beta7-installed.json, _releases/betas/BuffTap-1.38.2-beta7-receipt.json.
+
+Focused mocked Lua 5.1 checks 1815 PASS / 0 FAIL. Log _releases/receipts/BuffTap-1.38.2-beta7-focused.log. Imported test_bufftap,test_nearby,test_nearby_invites,test_nearby_motion,test_nearby_cleanse,test_nearby_resting,test_nearby_instances_1340,test_nearby_retry_1315,test_place_window,test_places_final,test_places_fishing,test_places_review19,test_visual_polish,test_visual_status.
+
+Base 0e1ba75 plus local beta6. Owner liked beta6 in game. Approved the light-touch Nearby and refined Situational mockups. Uncommitted Nearby.lua and PlaceWindow.lua plus five version/notes files and tests/test_nearby.py, test_nearby_cleanse.py, test_place_window.py. No open GitHub issues or relevant recent reports. Keep existing bindings, invite positions and Nearby dimensions. Check readability, recipient edges, hidden headers, gear button emphasis and opacity in game. No full suite or publication.
+
+## 1.38.2-beta6 (Codex)
+
+Locale audit passed 2405 keys x 9 files and 81 Lua files compiled. Built _releases/betas/BuffTap-1.38.2-beta6.zip, 364 files, 23810783 bytes, SHA-256 3734ef92cb32b179544d414812743b2a69d3ed85bd9ebcf418144022b80949d1. Installed 1.38.2-beta6 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, byte-verified 364/364. Reused verified _releases/betas/BuffTap-1.38.2-beta5.zip for recovery. WTF/SavedVariables untouched. Receipts _releases/betas/BuffTap-1.38.2-beta6-installed.json, _releases/betas/BuffTap-1.38.2-beta6-receipt.json.
+
+Base 0e1ba75 plus uncommitted beta5 work. Engine.lua, Nearby.lua and BuffTap.lua route selected friendly outsiders through Nearby while both buffing modes are active. Use Target preferences, the live target spell payload and GUID checks. Keep the tracked target for invitations even after coverage, skip idle rows for casting. Group handling, cleanse priority, hover/result holds and standalone Target remain. CardMagic.lua and Cards.lua match the dissolve to the effect and let the last card finish unless a new reminder arrives. Updated five version/notes files and tests/test_nearby.py, test_nearby_cleanse.py, test_card_magic_1372.py. No new settings. GitHub issues checked, none open.
+
+Initial mocked probes exposed ten former Target expectations, then three failures in the wider run (self Kings vs selected Might, inconsistent target and plate aura fixtures, mask inspection after retirement). Corrected expectations and fixtures, 638/638 targeted recheck. Logs under _releases/receipts/BuffTap-1.38.2-beta6-{probe,focused,recheck}.log. Six additional mock probes passed for personal queue, PvP, combat, range, changed recipient and disabled Target. Final focused run 1,793 PASS / 0 FAIL, _releases/receipts/BuffTap-1.38.2-beta6-verified.log. Await owner in-game check and full suite before stable release. No publication.
+
+## 1.38.2-beta5 (Codex)
+
+Locale audit passed 2405 keys x 9 files and 81 Lua files compiled. Built _releases/betas/BuffTap-1.38.2-beta5.zip, 364 files, 23808878 bytes, SHA-256 220ef278ab19154f85332bff54a717d716de8975b69f23eca7bdf5ff3f7435e4. Installed 1.38.2-beta5 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, byte-verified 364/364. Reused verified _releases/betas/BuffTap-1.38.2-beta4.zip for recovery. WTF/SavedVariables untouched. Receipts _releases/betas/BuffTap-1.38.2-beta5-installed.json, _releases/betas/BuffTap-1.38.2-beta5-receipt.json.
+
+Base 0e1ba75 plus beta4 changes. Owner's 23_00_03 clip shows brief Fortitude and Spirit stacks at 0.77 and 2.33s and a chime. Real input phase unknown. Mock reproduction via actual main PreClick release without a paired press showed a target card and one sound (255 PASS / 1 FAIL, _releases/receipts/BuffTap-1.38.2-beta5-probe.log). Uncommitted BuffTap.lua guards the macro even on uncounted validated phases without crediting a cast. Updated tests/test_nearby.py, test_nearby_cleanse.py and five version files. Mocked Lua 5.1 test_bufftap, test_nearby, test_nearby_cleanse, test_card_queue_1373, test_mouse_bindings, test_cast_result, test_sound_return_1374, test_gcd_queue 1561 PASS / 0 FAIL (_releases/receipts/BuffTap-1.38.2-beta5-focused.log). Local only, no publication. Await owner live wheel test and full suite before promotion.
+

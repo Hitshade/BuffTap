@@ -176,6 +176,7 @@ local function partyBuffRetry(self,action)
 end
 
 function B:BeginHelperAttempt(action)
+  self.iconLiftPending=nil
   if self.BeginGroupAttempt then self:BeginGroupAttempt(action) end
   if action and not action.manual and (not action.source or action.source=='spell') then self.buffQueueQuietUntil=GetTime()+4 end
   self:RememberSelfBuffAttempt(action)
@@ -184,7 +185,7 @@ function B:BeginHelperAttempt(action)
   self.castRetryAttempt=key and {key=key,action=action,at=GetTime(),spellID=action.id} or nil
   self.buffCastAttempt=nil
   if action and not action.manual and (not action.source or action.source=="spell") and A.Number(action.id) and A.Text(action.targetGUID) then
-    self.buffCastAttempt={id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime(),bgSelfKey=action.bgSelf and action.key or nil,nearbyBlessingKey=self:NearbyBlessingAttemptKey(action),db=self.db,playerGUID=A.Call(UnitGUID,"player")}
+    self.buffCastAttempt={mainIcon=action==self.action and not action.nearby and not action.nearbyGroup and self.db.buffQueue and not self:CardsOn(),id=action.id,unit=action.target,guid=action.targetGUID,at=GetTime(),bgSelfKey=action.bgSelf and action.key or nil,nearbyBlessingKey=self:NearbyBlessingAttemptKey(action),db=self.db,playerGUID=A.Call(UnitGUID,"player")}
     self.buffAuraFresh={unit=action.target,guid=action.targetGUID,untilTime=GetTime()+3}
   end
   self.helperAttempt=nil
@@ -881,6 +882,7 @@ function B:BuffCastSucceeded(unit,id,castGUID)
   local attempt=self.buffCastAttempt
   if not A.Text(unit) or unit~="player" or not A.Number(id) or not attempt or id~=attempt.id or GetTime()-attempt.at>3 then return end
   if A.Call(UnitGUID,attempt.unit)~=attempt.guid then return end
+  if attempt.mainIcon then self.iconLiftPending=GetTime() end
   self:RememberNearbyBlessing(attempt,castGUID)
   self.buffCastAttempt=nil
   -- SmartShift observes its own original cast confirmation in the dispatcher;

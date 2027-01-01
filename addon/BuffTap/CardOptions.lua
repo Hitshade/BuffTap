@@ -60,55 +60,58 @@ end
 function B:BuildCardOptions(parent,ui,section)
   local f=self.options; f.cards={sliders={}}
   local o=f.cards
-  local function row(text,y) return ui.label(parent,text,26,y-3,"GameFontHighlightSmall",122) end
+  local column=12
+  local function row(text,y) return ui.label(parent,text,column+14,y-3,"GameFontHighlightSmall",106) end
   local function slider(key,text,y,min,max,step,by,unit,name,shared)
     local label=not shared and row(text,y) or nil
-    local s=ui.slider(parent,min,max,step,228,function(v) return tostring(v) end,function(_,v) B:CardSetting(key,by and v/by or v) end)
-    s:SetPoint("TOPLEFT",152,y); s.cardKey=key; s.cardBy=by; if unit and s.SetUnit then s:SetUnit(unit) end
+    local s=ui.slider(parent,min,max,step,198,function(v) return tostring(v) end,function(_,v) B:CardSetting(key,by and v/by or v) end)
+    s:SetPoint("TOPLEFT",column+128,y); s.cardKey=key; s.cardBy=by; if unit and s.SetUnit then s:SetUnit(unit) end
     o.sliders[#o.sliders+1]=s; o[name or key]=s; s.cardLabel=label; return s
   end
   local function choose(key,text,y,choices,scroll)
-    row(text,y-5); o[key]=ui.selector(parent,"",152,y,228,choices,function(v) B:CardSetting(key,v) end,scroll); o[key].choices=choices
+    row(text,y-5); o[key]=ui.selector(parent,"",column+128,y,198,choices,function(v) B:CardSetting(key,v) end,scroll); o[key].choices=choices
   end
-  section(ui,parent,"Card",12,-12,416,196)
-  choose("cardFrame","Style",-44,frames,"scroll")
-  slider("cardScale","Size",-84,60,180,5,100,"%"); slider("cardWidth","Width",-114,100,180,5,100,"%")
+  section(ui,parent,"Preview",12,-12,692,212)
+  o.preview=CreateFrame("Frame",nil,parent); o.preview:SetPoint("TOPLEFT",20,-42); o.preview:SetSize(676,176)
+  section(ui,parent,"Card",12,-236,340,228)
+  choose("cardFrame","Style",-270,frames,"scroll")
+  slider("cardScale","Size",-311,60,180,5,100,"%"); slider("cardWidth","Width",-348,100,180,5,100,"%")
   -- Minimal can be made smaller, narrower and slimmer than the painted cards.
-  slider("cardScale","Size",-84,40,180,5,100,"%","miniScale",true); slider("cardWidth","Width",-114,50,180,5,100,"%","miniWidth",true); slider("cardHeight","Height",-172,70,140,5,100,"%")
-  slider("cardOpacity","Opacity",-144,20,100,5,100,"%")
-  o.cardScenes=ui.check(parent,"Painted backgrounds",458,-386,function(c) B:CardSetting("cardScenes",c:GetChecked()==true) end)
-  section(ui,parent,"Small cards",12,-220,416,142)
-  choose("cardRowFrame","Style",-252,rowFrames,"scroll")
-  slider("cardRows","Show up to",-291,0,5,1)
+  slider("cardScale","Size",-311,40,180,5,100,"%","miniScale",true); slider("cardWidth","Width",-348,50,180,5,100,"%","miniWidth",true); slider("cardHeight","Height",-422,70,140,5,100,"%")
+  slider("cardOpacity","Opacity",-385,20,100,5,100,"%")
+  o.cardScenes=ui.check(parent,"Painted backgrounds",378,-402,function(c) B:CardSetting("cardScenes",c:GetChecked()==true) end)
+  o.cardMinimalScenes=ui.check(parent,"Painted backgrounds",378,-402,function(c) B:CardSetting("cardMinimalScenes",c:GetChecked()==true) end)
+  section(ui,parent,"Small cards",12,-476,340,142)
+  choose("cardRowFrame","Style",-508,rowFrames,"scroll")
+  slider("cardRows","Show up to",-547,0,5,1)
   -- Side and place belong together, so they share a line.
-  row("Line up",-323)
+  row("Line up",-579)
   for i,spec in ipairs({{"cardAlign",ALIGN},{"cardGrow",GROW}}) do
     local key,list=spec[1],function() return spec[2] end
-    o[key]=ui.selector(parent,"",152+(i-1)*117,-318,111,list,function(v) B:CardSetting(key,v) end); o[key].choices=list
+    o[key]=ui.selector(parent,"",140+(i-1)*102,-574,96,list,function(v) B:CardSetting(key,v) end); o[key].choices=list
   end
-  section(ui,parent,"Text",12,-374,416,142)
-  choose("cardFont","Font",-406,fonts,true)
-  slider("cardTextScale","Text size",-446,80,130,5,100,"%"); choose("cardOutline","Outline",-474,function() return B:TextOutlineChoices() end)
-  section(ui,parent,"Preview",444,-12,260,196)
-  o.preview=CreateFrame("Frame",nil,parent); o.preview:SetPoint("TOPLEFT",452,-44); o.preview:SetSize(244,156)
-  section(ui,parent,"Behavior",444,-220,260,208)
-  ui.label(parent,"Animation",458,-259,"GameFontHighlightSmall",80)
-  o.cardMotion=ui.selector(parent,"",540,-252,150,function() return MOTION end,function(v) B:CardSetting("cardMotion",v) end); o.cardMotion.choices=function() return MOTION end
-  ui.label(parent,"Timer",458,-293,"GameFontHighlightSmall",80)
-  o.cardTimer=ui.selector(parent,"",540,-286,150,function() return TIMER end,function(v) B:CardSetting("cardTimer",v) end); o.cardTimer.choices=function() return TIMER end
-  o.cardOnTop=ui.check(parent,"Keep above other windows",458,-322,function(c) B:CardSetting("cardOnTop",c:GetChecked()==true) end)
-  o.cardLarge=ui.check(parent,"Show large card",458,-354,function(c) B:CardSetting("cardLarge",c:GetChecked()==true) end)
+  column=364
+  section(ui,parent,"Text",364,-476,340,142)
+  choose("cardFont","Font",-508,fonts,true)
+  slider("cardTextScale","Text size",-547,80,130,5,100,"%"); choose("cardOutline","Outline",-574,function() return B:TextOutlineChoices() end)
+  section(ui,parent,"Display & animation",364,-236,340,228)
+  ui.label(parent,"Animation",378,-277,"GameFontHighlightSmall",106)
+  o.cardMotion=ui.selector(parent,"",492,-270,198,function() return MOTION end,function(v) B:CardSetting("cardMotion",v) end); o.cardMotion.choices=function() return MOTION end
+  ui.label(parent,"Timer",378,-311,"GameFontHighlightSmall",106)
+  o.cardTimer=ui.selector(parent,"",492,-304,198,function() return TIMER end,function(v) B:CardSetting("cardTimer",v) end); o.cardTimer.choices=function() return TIMER end
+  o.cardOnTop=ui.check(parent,"Keep above other windows",378,-338,function(c) B:CardSetting("cardOnTop",c:GetChecked()==true) end)
+  o.cardLarge=ui.check(parent,"Show large card",378,-370,function(c) B:CardSetting("cardLarge",c:GetChecked()==true) end)
   o.cardLarge:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Show large card"),B:Text("Off: every reminder uses a small card, and the first one is what your BuffTap key does now.")) end)
   o.cardLarge:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  ui.label(parent,"Every reminder shares one place on screen. The large card is what your BuffTap key does now, and small cards show what else is waiting. Your icon settings are kept for when you switch back.",448,-442,"GameFontDisableSmall",252)
+  ui.help(o.cardOnTop,"Keep above other windows","Every reminder shares one place on screen. The large card is what your BuffTap key does now, and small cards show what else is waiting. Your icon settings are kept for when you switch back.")
   -- Only Minimal has a plain background to color: the large card's, or the small cards' beside a painted one.
-  o.colorLabel=ui.label(parent,"Background",448,-539,"GameFontHighlightSmall",88)
-  o.cardColor=ui.button(parent,"Choose",540,-532,80,function() B:OpenCardColor() end)
-  o.colorReset=ui.button(parent,"Reset",626,-532,74,function() if A.Combat() then return end; local key=B:CardColorKey(); B:EndCardColor(); if key then B:CardSetting(key,"") end end)
+  o.colorLabel=ui.label(parent,"Background",378,-637,"GameFontHighlightSmall",106)
+  o.cardColor=ui.button(parent,"Choose",492,-630,96,function() B:OpenCardColor() end)
+  o.colorReset=ui.button(parent,"Reset",594,-630,96,function() if A.Combat() then return end; local key=B:CardColorKey(); B:EndCardColor(); if key then B:CardSetting(key,"") end end)
   o.cardColor:HookScript("OnEnter",function(s) if B:CardColorKey()=="cardRowColor" then T.Tooltip(s,B:Text("Background"),B:Text("Small Minimal cards take their colors from the large card. Choose another background here, or Reset to match again.")) end end)
   o.cardColor:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  ui.button(parent,"Move cards",26,-532,184,function() B:MoveAllFrames("cards") end)
-  T.Confirm(ui.button(parent,"Reset look & position",230,-532,184,function()
+  ui.button(parent,"Move cards",12,-630,142,function() B:MoveAllFrames("cards") end)
+  T.Confirm(ui.button(parent,"Reset look & position",162,-630,190,function()
     if A.Combat() then return end
     B:EndCardColor()
     for key,value in pairs(B.CardDefaults) do B.db[key]=value end
@@ -181,12 +184,19 @@ function B:UpdateCardOptions(styleChanged)
   o.cardRowFrame:SetText(self:CardFrameName(d.cardRowFrame))
   local large,small,color=self:CardIsMinimal("Main"),self:CardIsMinimal("Row"),self:CardColorKey(); local plain,some=large and small,large or small
   o.cardScale:SetShown(not plain); o.cardWidth:SetShown(not plain); o.cardScenes:SetShown(not plain)
+  o.cardMinimalScenes:SetShown(some)
+  if some then
+    local check=o.cardMinimalScenes
+    check:ClearAllPoints(); check:SetPoint("TOPLEFT",378,plain and -402 or -434)
+    check.Text:SetText(plain and self:Text("Painted backgrounds") or self:CardFrameName("minimal").." · "..self:Text("Background"))
+    check:SetChecked(d.cardMinimalScenes)
+  end
   o.miniScale:SetShown(plain); o.miniWidth:SetShown(plain); o.cardHeight:SetShown(some); o.cardHeight.cardLabel:SetShown(some)
   o.colorLabel:SetShown(some); o.cardColor:SetShown(some); o.colorReset:SetShown(some); o.colorReset:SetEnabled(color~=nil and d[color]~="")
   o.cardColor:SetEnabled(ColorPickerFrame and type(ColorPickerFrame.SetupColorPickerAndShow)=="function" or false)
   o.cardScenes:SetChecked(d.cardScenes); o.cardOnTop:SetChecked(d.cardOnTop); o.cardLarge:SetChecked(d.cardLarge)
   if f.appearanceView=="cards" then
-    local w,_,scale=self:CardFootprint(); w=w/scale; self:CardPreview(o.preview,math.min(.9,232/w),nil,2)
+    self:ShowCardDemo(o.preview)
   end
 end
 local view=B.SetAppearanceView

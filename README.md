@@ -68,7 +68,11 @@ The personal combat option retains an invisible click area throughout combat, ev
 
 ## 👥 Nearby buffing & quick party invites
 
-Share buffs with nearby players from a **compact, movable window**, with class-coloured names and missing-buff icons. **Players needing an eligible buff appear first.** Click a player or use your normal mouse-wheel or key binding to apply the next buff.
+Share buffs with nearby players from a **compact, movable window**, with class-coloured names and missing-buff icons. Click a player or use your normal mouse-wheel or key binding to apply the next buff.
+
+With **Target** and **Nearby** buffing on, select a friendly player outside your group to pin them at the top. Look for the gold crosshair. Your Target spell choices still apply. Their row stays handy for an invite while the highlight moves to the next player who needs a buff. If Nearby buffing is off or paused, Target works as usual.
+
+The highlight uses class colours by default. Change its colour or strength under **Customization → Nearby window → Row highlights**.
 
 - **Configurable list** with 2–40 visible rows (five by default), a scrollbar and support for up to 40 detected players.
 - **Optional all-players view** keeps nearby strangers listed after buffing, with a small header icon to switch views.
@@ -106,7 +110,9 @@ Enable Hunter/Warlock pet readiness, personal Healthstone creation, Soulstone up
 
 ## 🎨 Make it your own
 
-Show your reminders as simple **icons** or as detailed **Cards**. The large card is what your BuffTap key does now, and small cards show what comes next. Choose a style for each size, such as WoW Classic, WoW Forever, your class or a slim Minimal look, under **Customization > Cards**. Using the large card plays a short animation, which you can reduce or turn off there.
+Show your reminders as simple **icons** or as detailed **Cards**. The large card is what your BuffTap key does now, and small cards show what comes next. Choose a style for each size, such as WoW Classic, WoW Forever, your class or a slim Minimal look, under **Customization > Cards**. You can reduce or turn off cast animations there.
+
+Preview your class buffs under **Customization → Cards**. Choose **Full** under **Display & animation** to see all five cast effects. The 52 paintings across the classes are softer on queued cards so your next cast stands out.
 
 Open **Customization** for live previews of your reminders, with separate Buff reminder, Camping, Supplies, Nearby window, Binding & sound and Interface sections. Use arrows to arrange buff priorities. Pick a Classic or Modern square icon, move and resize the reminder, and adjust opacity, label fonts and colors, timers, and glow. Place reminder text above, below, or beside the icon, and resize the Click-mode consumable icons independently. Choose a gold, class or custom interface accent and window scale. Blizzard Edit Mode can also move Nearby, Camp, Supplies and detached Manual consumables. Every page follows the same layout, with a switch per row and its current value on the right, and explanations in tooltips. Times read the way you say them: 5 min, or type `5m` or `90s`.
 

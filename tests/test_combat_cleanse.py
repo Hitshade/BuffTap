@@ -222,3 +222,10 @@ B.db.combatGrid={fresh=true}; B:SetReminderStyle('cards'); g=B:CombatGridSetting
 B.db.combatGrid={follow=true}; assert(B:CombatGridSettings().x==500-10)
 B:SetReminderStyle('icons'); UIParent.GetWidth=function() return 1920 end; B.db.combatGrid={fresh=true}; B.db.x=900; g=B:CombatGridSettings(); local l=B:CombatGridLayout(40,g); assert(g.x+l.minX+l.width<=900-30,'no room on the right, so on the left')
 """)
+
+test('Self cleanse backing follows compact and full captions',NATIVE+"""
+B.db.combatSelf={size=64}; prepare('PRIEST',{527,528}); local v=B.combatCleanseFrame.cleanseVisuals.Magic
+assert(v.kindShade.shown and v.caption.text=='Left click')
+B.db.combatSelf.size=32; B:SyncCombatCleanse()
+assert(not v.kindShade.shown and v.caption.text=='L')
+""")

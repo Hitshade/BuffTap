@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.38.1"
+B.version = "1.38.2"
 B.API = {}
 local A = B.API
 
@@ -647,7 +647,7 @@ function B:NearbyBlessingMemoryScope(entry)
 end
 function B:NearbyBlessingAttemptKey(action)
   local def=action and self:FindBuff(action.key)
-  if not def or def.kind~="blessing" or def.singleKey or action.groupCast or action.nearby~=true then return nil end
+  if not def or def.kind~="blessing" or def.singleKey or action.groupCast or action.nearby~=true or action.nearbyTarget then return nil end
   local guid=self:NearbyBlessingMemoryScope({unit=action.target,nearby=true})
   if guid and guid==action.targetGUID then return def.key end
 end
@@ -1612,7 +1612,7 @@ local function rankUpgrade(self,b,action,auras,ids,names)
   local external=b.kind=="single" or b.kind=="blessing"
   local personal=action.target=="player"
   -- Preserve the Nearby decision at the fresh click check.
-  local nearby=recipientRankAllowance[b.key]==true and (self.nearbyRankUpgradeScan or action.nearby) and self.db.nearbyRankUpgrades==true
+  local nearby=recipientRankAllowance[b.key]==true and (self.nearbyRankUpgradeScan or (action.nearby and not action.nearbyTarget)) and self.db.nearbyRankUpgrades==true
   local group=external and A.Text(action.target) and (action.target:match("^party%d+$") or action.target:match("^raid%d+$"))
     and self:InGroupInstance()
   if not (personal or nearby or group) then return false end
@@ -1750,7 +1750,7 @@ end
 
 function B:TargetEligible(action,checkRange)
   if not action then return false,"no action" end
-  if action.quickTarget and not action.nearby and not action.blessingAssigned then
+  if action.quickTarget and (not action.nearby or action.nearbyTarget) and not action.blessingAssigned then
     local entry,why=self:FriendlyTargetEntry(action.target,false,true)
     if not entry then return false,why end
   end
@@ -1776,6 +1776,7 @@ function B:TargetEligible(action,checkRange)
 end
 
 function B:AddRangeBlocked(action)
+  if action and action.nearbyTarget then return end
   -- Nearby players are probed with the same Validate as the reminder, but they are never the reminder's own target: an
   -- out-of-range stranger must not pause the reminder or show as a greyed notice. Nearby actions target a nameplate unit.
   if action and A.Text(action.target) and action.target:match("^nameplate%d+$") then return end
@@ -1873,7 +1874,7 @@ function B:Validate(action)
     return self:ValidateConsumable(action,false)
   end
   if not action then return false,"no action" end
-  if action.nearby or action.nearbyGroup then
+  if (action.nearby and not action.nearbyTarget) or action.nearbyGroup then
     local def=self:FindBuff(action.key)
     local offered
     if action.nearby then offered=self:NearbyBuffOffered(def,def and def.kind=="blessing")
@@ -1883,8 +1884,8 @@ function B:Validate(action)
   if not self:RighteousFuryAllowed(action.key) then return false,"requires an assigned dungeon tank role" end
   if action.quickTarget and not action.blessingAssigned then
     local def=self:FindBuff(action.key)
-    if def and def.kind~="blessing" and (not action.nearby and not self:TargetBuffEnabled(def)
-      or not self:TargetClassAllowed(def,A.Class(action.target),action.nearby)) then return false,"target buff settings changed" end
+    if def and def.kind~="blessing" and ((not action.nearby or action.nearbyTarget) and not self:TargetBuffEnabled(def)
+      or not self:TargetClassAllowed(def,A.Class(action.target),action.nearby and not action.nearbyTarget)) then return false,"target buff settings changed" end
   end
   if not self:BlessingActionAllowed(action) then return false,"blessing assignment changed" end
   if not A.Known(action.id) then return false,"spell no longer known" end
@@ -2396,13 +2397,13 @@ function B:BlessingActionAllowed(action)
   local def=action and self:FindBuff(action.key)
   if not def or def.kind~="blessing" then return true end
   if action.quickTarget and not action.blessingAssigned then
-    if not (action.nearby and self:ModuleOn("nearby") and self.db.nearbyEnabled or not action.nearby and self.db.friendlyTarget) then return false end
-    local entry=self:FriendlyTargetEntry(action.target,action.nearby)
+    if not (action.nearby and self:ModuleOn("nearby") and self.db.nearbyEnabled or (not action.nearby or action.nearbyTarget) and self.db.friendlyTarget) then return false end
+    local entry=self:FriendlyTargetEntry(action.target,action.nearby and not action.nearbyTarget)
     if not entry then return false end
     local selected=self.db.targetClassBlessings and self.db.targetBlessingClasses[entry.class]
     local explicit=selected and selected~="skip"
     local offered
-    if action.nearby then offered=self:NearbyBuffOffered(def,explicit) else offered=explicit or self:TargetBuffEnabled(def) end
+    if action.nearby and not action.nearbyTarget then offered=self:NearbyBuffOffered(def,explicit) else offered=explicit or self:TargetBuffEnabled(def) end
     if not offered then return false end
     -- If a group assignment became active after preparation, force a fresh scan.
     if self:BlessingAssignmentsActive() then
@@ -2783,6 +2784,73 @@ local function groupRecipientSafe(self,b,entry,scans,scanErrors)
   return true
 end
 
+function B:SelectFriendlyTarget(quick,list,roster,blessingPlan,scans,scanErrors,rows)
+  if quick and blessingPlan then
+    local guid=A.Call(UnitGUID,quick.unit)
+    for _,entry in ipairs(roster) do
+      if A.Text(guid) and A.Call(UnitGUID,entry.unit)==guid then
+        quick.group=entry.group; quick.blessingAssigned=true; break
+      end
+    end
+  end
+  if quick then
+    if not quick.blessingAssigned then
+      quick.targetBlessingChoice=self:TargetBlessingChoice(quick)
+      self:AddDiag("friendly target blessing choice: "..tostring(quick.targetBlessingChoice or "follow buff settings"))
+    else self:AddDiag("friendly target: group assignment overrides target priorities") end
+    local quickLevel=A.Call(UnitLevel,quick.unit)
+    if not A.Number(quickLevel) or quickLevel<1 then self.targetDataPending=true; self:AddDiag("friendly target: target level unavailable") end
+    local quickGUID=self.queuePass and A.Call(UnitGUID,quick.unit)
+    local blessingOwned=self.queuePass and A.Text(quickGUID) and self.queueBlessingGUIDs and self.queueBlessingGUIDs[quickGUID]==true or false
+    for _,b in ipairs(self:TargetOrder(list)) do
+      local supported,why=self:Supported(b)
+      if (self:TargetBuffEnabled(b) or (blessingPlan and quick.blessingAssigned and b.kind=="blessing")) and supported and not b.singleKey and (b.kind=="single" or b.kind=="blessing")
+        and not (b.kind=="blessing" and blessingOwned) and self:RecipientAllowed(b,quick) then
+        local targetThreshold=self:TargetRebuffSeconds(b)
+        local missing=self:ScanMissing(b,{quick},scans,scanErrors,targetThreshold)
+        if #missing>0 then
+          if b.kind=="blessing" then blessingOwned=true end
+          local need=missing[1]
+          local action=need.action
+          action.blessingAssigned=quick.blessingAssigned and b.kind=="blessing" or nil
+          action.reason="friendly target: "..tostring(need.reason)
+          action.threshold=need.threshold; action.needState=need.reason; action.remaining=need.remaining
+          action.quickTarget=true
+          -- A selected player keeps Target rules but uses Nearby presentation and input.
+          if rows then action.nearbyTarget=true; action.nearby=true end
+          local valid,fail,blocked=self:Validate(action)
+          if rows then
+            local range=self:SpellRange(action)
+            self.nearbyProbes["target:"..action.id]={action=action,range=range==nil and "unknown" or range}
+            if fail=="not enough mana" then self.nearbyManaBlocked=true end
+            action.ready=valid==true
+            action.waiting=not valid and fail=="cooldown / global cooldown"
+            if (valid or action.waiting) and not self:HelperSuppressed(action) then
+              action.selectedAt=GetTime(); rows[#rows+1]=action
+              if #rows>=4 then return end
+            end
+          else
+            if blocked and self.cardScan and not self.queuePass then self:NoteWaitingCard(action,blocked,b) end
+            if valid then action.selectedAt=GetTime(); return action,"ready" end
+            self:AddDiag(b.key .. " -> target: " .. (fail or "not valid"))
+          end
+        elseif b.kind=="blessing" then
+          -- Match the normal blessing pass: only a VERIFIED present higher-priority
+          -- blessing owns this caster's blessing slot. An unreadable aura/resolve
+          -- state must not silently suppress lower-priority choices.
+          local current=self:Resolve(b,quick.unit)
+          if current and scans[quick.unit] then
+            local isMissing=self:Missing(b,current,scans[quick.unit],self:TargetRebuffSeconds(b))
+            if not isMissing then blessingOwned=true end
+          end
+        end
+      elseif self:Enabled(b) and not supported and b.kind~="weapon" then
+        self:AddDiag(b.key .. ": " .. why)
+      end
+    end
+  end
+end
+
 function B:Select()
   if self.stats then self.stats.selects=(self.stats.selects or 0)+1 end
   self.nextWakeDelay=nil
@@ -2898,62 +2966,16 @@ function B:Select()
 
   -- Optional quick-target pass. This intentionally uses only single-target buff
   -- families: clicking a friendly passerby should never fire a party/raid-wide
-  -- spell or alter raid assignment behavior. The current target takes priority
-  -- while this option is enabled, then normal self/group selection resumes.
+  -- spell or alter raid assignment behavior. With Nearby active a passerby
+  -- leads that list instead of occupying the main reminder.
   local quick,quickWhy=self:FriendlyTargetEntry()
   if not quick and self.db.friendlyTarget then
     self:AddDiag("friendly target: "..tostring(quickWhy))
     if quickWhy=="target class unavailable" or quickWhy=="target dead or unreadable" then self.targetDataPending=true end
   end
-  if quick and blessingPlan then
-    local guid=A.Call(UnitGUID,quick.unit)
-    for _,entry in ipairs(roster) do
-      if A.Text(guid) and A.Call(UnitGUID,entry.unit)==guid then
-        quick.group=entry.group; quick.blessingAssigned=true; break
-      end
-    end
-  end
-  if quick then
-    if not quick.blessingAssigned then
-      quick.targetBlessingChoice=self:TargetBlessingChoice(quick)
-      self:AddDiag("friendly target blessing choice: "..tostring(quick.targetBlessingChoice or "follow buff settings"))
-    else self:AddDiag("friendly target: group assignment overrides target priorities") end
-    local quickLevel=A.Call(UnitLevel,quick.unit)
-    if not A.Number(quickLevel) or quickLevel<1 then self.targetDataPending=true; self:AddDiag("friendly target: target level unavailable") end
-    local quickGUID=self.queuePass and A.Call(UnitGUID,quick.unit)
-    local blessingOwned=self.queuePass and A.Text(quickGUID) and self.queueBlessingGUIDs and self.queueBlessingGUIDs[quickGUID]==true or false
-    for _,b in ipairs(self:TargetOrder(list)) do
-      local supported,why=self:Supported(b)
-      if (self:TargetBuffEnabled(b) or (blessingPlan and quick.blessingAssigned and b.kind=="blessing")) and supported and not b.singleKey and (b.kind=="single" or b.kind=="blessing")
-        and not (b.kind=="blessing" and blessingOwned) and self:RecipientAllowed(b,quick) then
-        local targetThreshold=self:TargetRebuffSeconds(b)
-        local missing=self:ScanMissing(b,{quick},scans,scanErrors,targetThreshold)
-        if #missing>0 then
-          if b.kind=="blessing" then blessingOwned=true end
-          local need=missing[1]
-          local action=need.action
-          action.blessingAssigned=quick.blessingAssigned and b.kind=="blessing" or nil
-          action.reason="friendly target: "..tostring(need.reason)
-          action.threshold=need.threshold; action.needState=need.reason; action.remaining=need.remaining
-          action.quickTarget=true
-          local valid,fail,blocked=self:Validate(action)
-          if blocked and self.cardScan and not self.queuePass then self:NoteWaitingCard(action,blocked,b) end
-          if valid then action.selectedAt=GetTime(); return action,"ready" end
-          self:AddDiag(b.key .. " -> target: " .. (fail or "not valid"))
-        elseif b.kind=="blessing" then
-          -- Match the normal blessing pass: only a VERIFIED present higher-priority
-          -- blessing owns this caster's blessing slot. An unreadable aura/resolve
-          -- state must not silently suppress lower-priority choices.
-          local current=self:Resolve(b,quick.unit)
-          if current and scans[quick.unit] then
-            local isMissing=self:Missing(b,current,scans[quick.unit],self:TargetRebuffSeconds(b))
-            if not isMissing then blessingOwned=true end
-          end
-        end
-      elseif self:Enabled(b) and not supported and b.kind~="weapon" then
-        self:AddDiag(b.key .. ": " .. why)
-      end
-    end
+  if quick and not (self.RouteTargetToNearby and self:RouteTargetToNearby()) then
+    local chosen,reason=self:SelectFriendlyTarget(quick,list,roster,blessingPlan,scans,scanErrors)
+    if chosen then return chosen,reason end
   end
 
   -- Single-target/self pass. Buff priority remains primary; within a buff a
