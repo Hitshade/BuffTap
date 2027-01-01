@@ -1,6 +1,6 @@
 # BuffTap contributor rules
 
-**Maintenance scope.** The owner considers BuffTap feature complete after the 1.37.2 cleanup. Limit work to bug fixes and required changes, including compatibility. Treat feature suggestions and older backlog ideas as discussion only unless the owner explicitly reopens them.
+**Maintenance scope.** BuffTap is feature complete. Bug fixes, compatibility work and refinements to existing features are in scope, including usability, visual polish and performance. Get explicit owner approval before adding any new capability, even within an existing feature. Community suggestions and backlog entries are discussion only. If the boundary is unclear, ask before implementing.
 
 ## Handoff between assistants (mandatory per-build & per-action gate)
 

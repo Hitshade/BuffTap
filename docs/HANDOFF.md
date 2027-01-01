@@ -1,21 +1,33 @@
 ## Active Baton
 - **Installation preference:** Reuse a verified matching local ZIP. Back up only if needed. Record receipt status and recovery path.
-- **Owner direction:** Feature complete after this cleanup. Bug fixes and required changes only. No new features or backlog expansion without explicit owner direction.
-- **Active owner:** Codex preparing 1.38.1 after owner approval.
+- **Owner direction:** Feature complete. Refine existing features and fix bugs. Any new capability requires explicit owner approval.
+- **Active owner:** 1.38.1 installed. CurseForge 10787139 approved and publicly listed.
 - **Next owner:** Codex after owner feedback.
 - **Nearby cleanse investigation:** Claude identified repeat audio beyond cleanses. Reproduced 14 additional cases. Match announced reminders across temporary interruptions without delaying casts. Known aura instances survive repeated presses, legacy fallback extends only with evidence. Live event order unverified.
 - **Demo:** f9c3868 README and approved docs/bufftap-showcase.gif (4416657 bytes), b5a7b88 synced CurseForge Markdown. Both public pages loaded the screenshot above the GIF. Desktop client unverified.
 - **Shadowform observation:** Original 11_20_13 GIF frames 21–40 blank (~1.4s) between Shadowform and Fortitude. Check cooldown classification and queue refresh timing on 15473. Cause unconfirmed. Demo begins at frame 41. No addon changes.
 - **Base / Target:** ebc7350 / 1.38.1.
 - **Standing popup design:** Owner clarified the first mockup (Crossroads) was intended. Keep the muted subtitle and gold benefit icons with Got it! for dismissal. See AGENTS.md and docs/UPDATE-POPUP.md. No new popup for patches.
-- **Current goal:** Owner requested class-aware Essentials and Everyday for new characters and explicit preset selection. Publish and install stable 1.38.1 only after the full suite passes.
+- **Current goal:** Owner requested class-aware Essentials and Everyday for new characters and explicit preset selection. Owner-approved release and install complete.
 - **Latest artifact:** _releases/BuffTap-1.38.1.zip (see below).
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
-- **Do NOT touch:** unrelated `CLAUDE.md` edit.
-- **CurseForge description:** the live and repository copies match after normalizing Markdown whitespace and bullet markers.
+- CLAUDE.md import pushed to main as 440166aaa12e86134c97f42ca9a4b9ed9d0f3cbe.
+- **Docs sync:** AGENTS.md pushed to main 0e8219a556b1bf749c3b20705eb3565439b564ca. Added mandatory stable release review of both pages in AGENTS.md, pushed a0c55936c23e946f5b8928f08b2f5838f0073d20 to main.
+
+## README (Codex)
+
+Pushed README.md alone to main 080f68613061bbc0c291db089b860ed923cd83d5. Aligned presets and setup with CurseForge, added Situational guidance, retained images, links and detailed sections.
+
+## CurseForge description (Codex)
+
+Updated modularity, class presets and setup paths on project 1710644. Verified public text and editor readback with all ten image references and links unchanged. Pushed matching docs/CURSEFORGE-DESCRIPTION.md only to main d94815709613c340499af8ac244a34757664b357 and verified GitHub.
 
 ## 1.38.1 (Codex)
+
+Pushed main c280bf95da1daf3deb8b0beafbfa7931211b28b5 and annotated tag v1.38.1. GitHub latest release 506057268, asset 981430635, public ZIP SHA-256 verified (_releases/receipts/BuffTap-1.38.1-github.json). CurseForge 1710644 file 10787139, Release for 1.60.1, automatic publication, Embedded LibDBIcon-1.0, observed Processing (_releases/receipts/BuffTap-1.38.1-curseforge.json). Previous 1.38.0 approved. No comments posted.
+
+Installed stable 1.38.1 over beta1 in C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, TOC confirmed and 298 files byte-verified. Reused _releases/betas/BuffTap-1.38.1-beta1.zip for recovery, no new backup. WTF and SavedVariables untouched. Receipt _releases/receipts/BuffTap-1.38.1-installed.json.
 
 Built _releases/BuffTap-1.38.1.zip (298 files, 17179796 bytes, SHA-256 0050bf21420836b2168fc077d324d73ef4bee6f5b0044ee57ff9c398fbc3e89e). Receipt _releases/receipts/BuffTap-1.38.1-build.json. 81 Lua files compiled and locale audit passed (2405 keys across nine translations).
 
