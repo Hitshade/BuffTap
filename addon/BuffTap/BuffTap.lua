@@ -1020,14 +1020,14 @@ local function runCoreRefresh(self,captureDiagnostics)
     local queueOK,queueErr=pcall(self.UpdateBuffQueue,self,self.action)
     if not queueOK then self.lastError="buff queue: "..publicError(queueErr); pcall(self.ClearBuffQueue,self) end
   end
-  if self.UpdateManualConsumables then
+  if self:ModuleOn("consumables") and self.UpdateManualConsumables then
     local manualOK,manualErr=pcall(self.UpdateManualConsumables,self)
     if not manualOK then
       self.lastError="manual consumables: "..publicError(manualErr)
       if self.DisarmManualConsumables then self:DisarmManualConsumables() end
     end
   end
-  if self.SyncSupplies then self:SyncSupplies() end
+  if self:ModuleOn("supplies") and self.SyncSupplies then self:SyncSupplies() end
 
   -- Exact wake-up for the next aura crossing a rebuff threshold or cooldown end.
   -- Long wakes live on their own timer channel so short event debounces do not churn them.
@@ -1072,6 +1072,7 @@ function B:WatchesMaintenanceTarget()
   local d=self.db
   if not d or not d.enabled then return false end
   if d.friendlyTarget==true then return true end
+  if not self:ModuleOn("cleanse") then return false end
   if d.cleanseEnabled==true and d.cleanseTarget~=false then return true end
   return d.reviveEnabled~=false and d.reviveTarget~=false and self.CanRevive~=nil and self:CanRevive()==true
 end
@@ -1079,6 +1080,7 @@ function B:WatchesMaintenanceGroup()
   local d=self.db
   if not d or not d.enabled then return false end
   if self:GroupPreference("group") or (self.ReadinessEnabled and self:ReadinessEnabled("soulstone")) then return true end
+  if not self:ModuleOn("cleanse") then return false end
   if d.cleanseEnabled==true and d.cleanseGroup~=false then return true end
   return d.reviveEnabled~=false and d.reviveGroup~=false and self.CanRevive~=nil and self:CanRevive()==true
 end
@@ -1133,12 +1135,13 @@ function B:DiagnosticsLines()
   out[#out+1]="Consumables: "..(self.db and self:Preference("consumablesEnabled") and "on" or "off").." | item count: "..tostring(C_Item and type(C_Item.GetItemCount)=="function").." | secure item provider: "..tostring(type(self.SelectConsumable)=="function")
   out[#out+1]="Item setups: Weapons="..self:ActiveItemScope("weapons").." | Consumables="..self:ActiveItemScope("consumables")
   if self.WeaponReminderClass then out[#out+1]="Weapon reminder: "..self:WeaponReminderSummary()..(self:Preference("weaponApply") and " | scroll application enabled" or " | manual alerts") end
-  if self.db and self.CampingState then
+  if self.db and self:ModuleOn("camping") and self.CampingState then
     local camp=self:CampingState()
     out[#out+1]="Camp setup: "..(self.db.campReminder and "reminder on" or "reminder off").." | near="..tostring(camp.near).." | unreadable="..tostring(camp.unknown).." | snoozed="..tostring(self.campSnoozeSession or (self.campSnoozeUntil and self.campSnoozeUntil>GetTime()) or false)
     if self.campTrayError then out[#out+1]=self.campTrayError end
   end
-  if self.db and self.CampState then
+  if self.db and not self:ModuleOn("camping") then out[#out+1]="Camping module off" end
+  if self.db and self:ModuleOn("camping") and self.CampState then
     local camp=self:CampState()
     out[#out+1]="Camp Benefits: "..(camp.active and (camp.remaining and ("active ("..shortTime(camp.remaining)..")") or "active") or (camp.unknown and "unreadable" or "not active"))
     if camp.benefits and #camp.benefits>0 then
@@ -1307,7 +1310,12 @@ local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   if not B.db then return end
   if event=="UNIT_SPELLCAST_SENT" then B:PlaceSent(spellID,extraSpellID)
   elseif event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then B.placeBorderAt=GetTime() end
-  B:BGSelfRecoveryEvent(event,arg,event=="UNIT_SPELLCAST_SENT" and spellID or castGUID,event=="UNIT_SPELLCAST_SENT" and extraSpellID or spellID)
+  if event=="UNIT_SPELLCAST_SENT" then
+    -- SENT includes the recipient before cast GUID and spell ID.
+    B:BGSelfRecoveryEvent(event,arg,spellID,extraSpellID,castGUID)
+  else
+    B:BGSelfRecoveryEvent(event,arg,castGUID,spellID)
+  end
   B:ObserveNearbyBlessingCast(event,arg,event=="UNIT_SPELLCAST_SENT" and spellID or castGUID,event=="UNIT_SPELLCAST_SENT" and extraSpellID or spellID)
   if event=="PLAYER_DEAD" or event=="PLAYER_ALIVE" or event=="PLAYER_UNGHOST" then
     -- PLAYER_ALIVE also fires on release; corpse recovery wakes through PLAYER_UNGHOST.
@@ -1327,7 +1335,7 @@ local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
   if event=="UNIT_AURA" and A.EmptyAuraUpdate(castGUID) then return end
   if event=="INCOMING_RESURRECT_CHANGED" then
     local d=B.db
-    if not A.Combat() and d.enabled and d.reviveEnabled==true and B.CanRevive and B:CanRevive() then B:RequestRefresh("incoming resurrection changed",.05) end
+    if B:ModuleOn("cleanse") and not A.Combat() and d.enabled and d.reviveEnabled==true and B.CanRevive and B:CanRevive() then B:RequestRefresh("incoming resurrection changed",.05) end
     return
   end
   if event=="UNIT_HEALTH" then
@@ -1335,7 +1343,7 @@ local function handleEvent(_,event,arg,castGUID,spellID,extraSpellID)
     -- Resurrection is offered out of combat only and combat end rescans everyone, so
     -- in-combat health storms do no work at all.
     local d=B.db
-    if A.Combat() or not d.enabled or d.reviveEnabled~=true then return end
+    if not B:ModuleOn("cleanse") or A.Combat() or not d.enabled or d.reviveEnabled~=true then return end
     if type(arg)~="string" or not A.Public(arg) then return end
     local groupUnit=arg:match("^party[1-4]$") or arg:match("^raid%d+$")
     if not groupUnit and arg~="target" then return end
@@ -1399,7 +1407,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   if event=="PLAYER_TARGET_CHANGED" then
     B:InvalidateAura("target")
     if not B:WatchesMaintenanceTarget() then return end
-    if not A.Combat() then B:RememberNearbyCleanseTarget() end
+    if B:ModuleOn("nearby") and not A.Combat() then B:RememberNearbyCleanseTarget() end
     -- Clear the old target's secure action first. Then do an immediate scan for
     -- responsiveness and two tiny one-shot settling retries for beta/server lag.
     if not A.Combat() then
@@ -1431,7 +1439,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     if B.InvalidateConsumables then B:InvalidateConsumables(arg) end
     if B.RefreshInventoryWindows then B:RefreshInventoryWindows() end
   elseif event=="UNIT_AURA" then
-    if A.Text(arg) and arg=="player" and B.ScanFavors then B:ScanFavors() end
+    if A.Text(arg) and arg=="player" and B:ModuleOn("nearby") and B.ScanFavors then B:ScanFavors() end
     if not B:IsWatchedUnit(arg) then return end
     B:InvalidateAura(arg)
   elseif event=="UNIT_CONNECTION" then
@@ -1456,7 +1464,7 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
   if event=="SPELL_DATA_LOAD_RESULT" and (not A.Number(arg) or not (B.requested and B.requested[arg])) then return end
   -- Mana reserve: crossing the floor in either direction re-checks Nearby straight away
   -- (otherwise the list kept offering buffs after mana dropped below the reserve).
-  if event=="UNIT_POWER_UPDATE" and A.Text(arg) and arg=="player" and B.ManaFloorReached and (tonumber(B.db.nearbyManaFloor) or 0)>0 then
+  if event=="UNIT_POWER_UPDATE" and A.Text(arg) and arg=="player" and B:ModuleOn("nearby") and B.ManaFloorReached and (tonumber(B.db.nearbyManaFloor) or 0)>0 then
     B.manaFloorAt=nil; local below=B:ManaFloorReached()
     if below~=B.manaFloorState then B.manaFloorState=below; B.nearbySnapshot=nil; B:RequestRefresh("mana reserve",.05); if B.nearbyFrame and B.UpdateNearbyWindow and not A.Combat() then B:UpdateNearbyWindow() end; return end
   end
@@ -1585,13 +1593,14 @@ SlashCmdList.BUFFTAP=function(text)
     return
   end
   if A.Combat() then say("Settings and refresh are available after combat."); return end
+  if cmd=="consumables" and not B:ModuleOn("consumables") then B:FeatureOffMessage(); return end
   if cmd=="" or cmd=="config" then B:Options(); return
   elseif cmd=="find" then B:OpenSettingsSearch(arg); return
   elseif cmd=="camp" then B:ToggleCampTray(); return
-  elseif cmd=="setup" then B:ShowOnboarding(true); return
+  elseif cmd=="setup" then B:RunInitialSetup(); return
   elseif cmd=="helpers" then B:HelperOptions(); return
   elseif cmd=="supplies" then B:ShowSuppliesOptions(); return
-  elseif cmd=="new" then B:ShowCardIntro(true); return
+  elseif cmd=="new" then B:ShowFeatureIntro(true); return
   elseif cmd=="situational" then B:ShowPlaceOptions(); return
   elseif cmd=="gear" then B:RestoreUsualGear(); return
   elseif cmd=="here" and arg:lower()=="test" then B:TogglePlaceWindowSample(); return -- test builds only
@@ -1600,6 +1609,7 @@ SlashCmdList.BUFFTAP=function(text)
   elseif cmd=="restore" then B:RestoreHelpers(); return
   elseif cmd=="checkup" then B:ShowReport("checkup"); return
   elseif cmd=="check" or cmd=="groupcheck" then
+    if not B:ModuleOn("groupcheck") then B:FeatureOffMessage(); return end
     -- Beta only: /bt check sample party|raid previews the quick strip without a group.
     local kind=arg:lower():match("^sample%s*(%a*)")
     if kind then B:PreviewGroupCheckStrip(kind) else B:ToggleGroupCheck() end
@@ -1738,7 +1748,15 @@ SlashCmdList.BUFFTAP=function(text)
     say(L("Language preference set to %s. Type /reload to apply.",resolved))
     return
   else
-    for _,line in ipairs(B.SlashHelp) do say(L("Commands: %s","/bt "..line)) end
+    for _,line in ipairs(B.SlashHelp) do
+      local visible=B:ModuleOn("camping") and line or line:gsub(" | camp | "," | ")
+      if not B:ModuleOn("nearby") then visible=visible:gsub(" | nearby | "," | ") end
+      if not B:ModuleOn("groupcheck") then visible=visible:gsub(" | check | "," | ") end
+      if not B:ModuleOn("supplies") then visible=visible:gsub(" | supplies | supplycheck | "," | ") end
+      if not B:ModuleOn("consumables") then visible=visible:gsub(" | consumables$","") end
+      if not B:ModuleOn("situational") then visible=visible:gsub(" | situational | here | "," | ") end
+      say(L("Commands: %s","/bt "..visible))
+    end
     return
   end
   B.appearance=nil

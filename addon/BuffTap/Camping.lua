@@ -319,6 +319,7 @@ function B:ScheduleCampLabel(state,preview)
   end)
 end
 function B:CreateCampReminder()
+  if not self:ModuleOn("camping") then return end
   if self.campReminderIcon or A.Combat() then return end
   local icon=CreateFrame("Button","BuffTapCampReminder",UIParent,"BackdropTemplate")
   self:SetGameplayLayer(icon,"camp")
@@ -376,6 +377,7 @@ function B:CreateCampReminder()
   icon:Hide()
 end
 function B:CreateCampTray()
+  if not self:ModuleOn("camping") then return end
   if self.campTray or A.Combat() then return end
   local frame=CreateFrame("Frame","BuffTapCampSetup",UIParent,"BackdropTemplate,SecureHandlerStateTemplate")
   self.campTray=frame; frame:SetSize(420,360); frame:SetPoint("CENTER",UIParent,"CENTER",0,0); frame:SetFrameStrata("FULLSCREEN_DIALOG"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true); frame:SetMovable(true)
@@ -484,6 +486,7 @@ function B:RenderCampTray(state)
   if A.Number(screen) and screen>100 then frame:SetScale(math.min(1,(screen-40)/height)) end
 end
 function B:ToggleCampTray()
+  if not self:ModuleOn("camping") then self:FeatureOffMessage(); return end
   if A.Combat() then self.Print(L("Camp setup is available out of combat.")); return end
   if not self.db then self:InitDB() end
   self:CreateCampTray()
@@ -497,15 +500,18 @@ function B:CampingOptionsShown()
   return self.options and self.options:IsShown() and self.options.campingPage and self.options.campingPage:IsShown()
 end
 function B:PreviewCampReminder()
+  if not self:ModuleOn("camping") then return end
   if A.Combat() then return end
   self.campPreviewUntil=GetTime()+12
   self:UpdateCamping()
 end
 function B:ShowCampingOptions()
+  if not self:ModuleOn("camping") then self:FeatureOffMessage(); return end
   if A.Combat() then return end
   self:Options(); self.options.selectTab(self.options.campingTab)
 end
 function B:UpdateCamping(enteringCombat)
+  if not self:ModuleOn("camping") then return end
   self:CancelTimer("camp"); self:CancelTimer("camp-text")
   if not self.db then return end
   if enteringCombat or A.Combat() or self.editModeActive then
@@ -557,24 +563,27 @@ function B:UpdateCamping(enteringCombat)
   end
   if delay then self:StartTimer("camp",math.max(.1,delay),function() self:UpdateCamping() end) end
 end
-local events=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","BAG_UPDATE_DELAYED","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","SKILL_LINES_CHANGED","SPELL_UPDATE_COOLDOWN","BAG_UPDATE_COOLDOWN","ITEM_DATA_LOAD_RESULT","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_MOUNT_DISPLAY_CHANGED","PLAYER_UPDATE_RESTING","UPDATE_STEALTH","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST"}) do events:RegisterEvent(event) end
-if events.RegisterUnitEvent then pcall(events.RegisterUnitEvent,events,"UNIT_AURA","player") else pcall(events.RegisterEvent,events,"UNIT_AURA") end
-events:SetScript("OnEvent",function(_,event,unit)
-  if not B.db or (event=="UNIT_AURA" and (not A.Text(unit) or unit~="player")) then return end
-  if event=="ITEM_DATA_LOAD_RESULT" and (not A.Number(unit) or not B.campRequestedItems or not B.campRequestedItems[unit]) then return end
-  if event=="BAG_UPDATE_DELAYED" or event=="TRADE_SKILL_LIST_UPDATE" or event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_CLOSE" or event=="SKILL_LINES_CHANGED" then B.campEntries=nil end
-  -- In combat the camp icon is hidden anyway; leaving combat triggers a fresh update.
-  if A.Combat() and event~="PLAYER_REGEN_DISABLED" then return end
-  if (not B.db.enabled or not B.db.campReminder) and not B.campTrayOpen and not B:CampingOptionsShown() and not (B.campPreviewUntil and B.campPreviewUntil>GetTime()) and not (B.campReminderIcon and B.campReminderIcon:IsShown()) and event~="PLAYER_REGEN_DISABLED" then return end
-  if event=="PLAYER_REGEN_DISABLED" then B:UpdateCamping(true); return end
-  B:StartTimer("camp",.1,function() B:UpdateCamping() end)
-end)
-B:RegisterRefreshHook("after",function(self)
-  if not A.Combat() and self.campReminderIcon and self.campReminderIcon:IsShown() and self.db and not self.db.enabled then
-    self:UpdateCamping()
-  end
-end)
-B.campingEvents=events
+function B:StartCampingEvents()
+  if self.campingEvents or not self:ModuleOn("camping") then return end
+  local events=CreateFrame("Frame")
+  for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","BAG_UPDATE_DELAYED","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","SKILL_LINES_CHANGED","SPELL_UPDATE_COOLDOWN","BAG_UPDATE_COOLDOWN","ITEM_DATA_LOAD_RESULT","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_MOUNT_DISPLAY_CHANGED","PLAYER_UPDATE_RESTING","UPDATE_STEALTH","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST"}) do events:RegisterEvent(event) end
+  if events.RegisterUnitEvent then pcall(events.RegisterUnitEvent,events,"UNIT_AURA","player") else pcall(events.RegisterEvent,events,"UNIT_AURA") end
+  events:SetScript("OnEvent",function(_,event,unit)
+    if not B.db or (event=="UNIT_AURA" and (not A.Text(unit) or unit~="player")) then return end
+    if event=="ITEM_DATA_LOAD_RESULT" and (not A.Number(unit) or not B.campRequestedItems or not B.campRequestedItems[unit]) then return end
+    if event=="BAG_UPDATE_DELAYED" or event=="TRADE_SKILL_LIST_UPDATE" or event=="TRADE_SKILL_SHOW" or event=="TRADE_SKILL_CLOSE" or event=="SKILL_LINES_CHANGED" then B.campEntries=nil end
+    -- In combat the camp icon is hidden anyway; leaving combat triggers a fresh update.
+    if A.Combat() and event~="PLAYER_REGEN_DISABLED" then return end
+    if (not B.db.enabled or not B.db.campReminder) and not B.campTrayOpen and not B:CampingOptionsShown() and not (B.campPreviewUntil and B.campPreviewUntil>GetTime()) and not (B.campReminderIcon and B.campReminderIcon:IsShown()) and event~="PLAYER_REGEN_DISABLED" then return end
+    if event=="PLAYER_REGEN_DISABLED" then B:UpdateCamping(true); return end
+    B:StartTimer("camp",.1,function() B:UpdateCamping() end)
+  end)
+  B:RegisterRefreshHook("after",function(self)
+    if not A.Combat() and self.campReminderIcon and self.campReminderIcon:IsShown() and self.db and not self.db.enabled then
+      self:UpdateCamping()
+    end
+  end)
+  B.campingEvents=events
+end
 SLASH_BUFFTAPCAMP1="/btcamp"
 SlashCmdList.BUFFTAPCAMP=function() B:ToggleCampTray() end

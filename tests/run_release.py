@@ -106,6 +106,8 @@ import test_performance_cleanup_13211
 import test_hardening_fixes_13211
 import test_corrections11611
 import test_camping
+import test_modules_1380
+import test_feature_intro_1380
 import test_options1170
 import test_situations
 import test_dualspec

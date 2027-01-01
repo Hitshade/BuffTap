@@ -26,6 +26,16 @@ test('Disconnected or dead members are not offered', SETUP + "UnitIsConnected=fu
 test('Raid roster excludes yourself', SETUP + "IsInRaid=function() return true end; GetNumGroupMembers=function() return 3 end; UnitClass=function(u) if u=='raid2' then return 'Mage','MAGE' end return 'Druid','DRUID' end; UnitIsUnit=function(a,b) return a==b or (a=='raid1' and b=='player') or (a=='player' and b=='raid1') end; UnitExists=function() return true end; for _,p in ipairs(B:GroupRequestProviders()) do assert(p.entry.unit~='raid1') end; local p=providerFor('raid2'); assert(p)")
 
 test('Tooltip lists group providers and never sends anything', SETUP + "local t=recorder(); assert(B:AddGroupProviderLines(t)); assert(hasLine(t,B:Text('Your group may be able to buff you:'))); assert(hasLine(t,'Ally: ')); assert(hasLine(t,'Arcane Intellect')); assert(#sent==0)")
+test('Group provider hints require Nearby module and enabled window',SETUP+"""
+for _,on in ipairs({true,false}) do
+ for _,window in ipairs({true,false}) do
+  B.sessionModules.nearby=on; B.db.nearbyEnabled=window
+  local t=recorder(); assert(B:AddGroupProviderLines(t))
+  assert(hasLine(t,'Arcane Intellect') and hasLine(t,'Learned spells cannot be checked.'))
+  assert(hasLine(t,'Ask them from the Nearby list.')==(on and window))
+ end
+end
+""")
 test('Tooltip adds nothing without providers', SETUP + "aura('player',aiSpell,'Arcane Intellect'); B.db.groupRequests=false; local t=recorder(); assert(not B:AddGroupProviderLines(t)); assert(#t.lines==0)")
 test('Main button tooltip shows group providers', SETUP + "refresh(); assert(B.action); local lines={}; GameTooltip.AddLine=function(_,text) lines[#lines+1]=text end; B.button.scripts.OnEnter(B.button); local ok=false; for _,l in ipairs(lines) do if l==B:Text('Your group may be able to buff you:') then ok=true end end; assert(ok)")
 test('Minimap tooltip shows group providers', SETUP + "assert(B.minimapObject and B.minimapObject.OnTooltipShow); local t=recorder(); B.minimapObject.OnTooltipShow(t); assert(hasLine(t,B:Text('Your group may be able to buff you:')))")

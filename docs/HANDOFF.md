@@ -1,59 +1,63 @@
 ## Active Baton
 - **Installation preference:** Reuse a verified matching local ZIP. Back up only if needed. Record receipt status and recovery path.
 - **Owner direction:** Feature complete after this cleanup. Bug fixes and required changes only. No new features or backlog expansion without explicit owner direction.
-- **Active owner:** Codex prepared source only. Stable 1.37.3 remains installed and public.
-- **Next owner:** Codex after owner direction. Claude review received in chat and addressed locally.
+- **Active owner:** Codex preparing 1.38.0.
+- **Next owner:** Codex after owner feedback.
 - **Nearby cleanse investigation:** Claude identified repeat audio beyond cleanses. Reproduced 14 additional cases. Match announced reminders across temporary interruptions without delaying casts. Known aura instances survive repeated presses, legacy fallback extends only with evidence. Live event order unverified.
 - **Demo:** f9c3868 README and approved docs/bufftap-showcase.gif (4416657 bytes), b5a7b88 synced CurseForge Markdown. Both public pages loaded the screenshot above the GIF. Desktop client unverified.
 - **Shadowform observation:** Original 11_20_13 GIF frames 21–40 blank (~1.4s) between Shadowform and Fortitude. Check cooldown classification and queue refresh timing on 15473. Cause unconfirmed. Demo begins at frame 41. No addon changes.
-- **Base / Target:** b5a7b88 / 1.37.4 stable candidate.
-- **Current goal:** Full suite passed. Publish approved 1.37.4 ZIP. No local install requested.
-- **Latest artifact:** _releases/BuffTap-1.37.4.zip (17147640 bytes, SHA-256 d31be49367cf412147c7a62c363f54a3b6a79aa59478c6def5e059dd90325bc1).
+- **Base / Target:** a488b21 / 1.38.0.
+- **Standing popup design:** Owner clarified the first mockup (Crossroads) was intended. Keep the muted subtitle and gold benefit icons with Got it! for dismissal. See AGENTS.md and docs/UPDATE-POPUP.md. No new popup for patches.
+- **Current goal:** Owner approved 1.38.0 release after full suite, reply to demongodlikee and local stable install.
+- **Latest artifact:** _releases/BuffTap-1.38.0.zip (see below).
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - **Do NOT touch:** unrelated `CLAUDE.md` edit.
 - **CurseForge description:** the live and repository copies match after normalizing Markdown whitespace and bullet markers.
 
-## 1.37.4 stable release (Codex)
+## 1.38.0 (Codex)
 
-Verified 297 files against source. 80 Lua files compiled, locale audit passed. Build receipt _releases/receipts/BuffTap-1.37.4-build.json.
+Built _releases/BuffTap-1.38.0.zip (298 files, 17178487 bytes, SHA-256 17bb2b79d6ea560814bcc0e2e0971f471720bd03c3eda8edcf5522548d7a1c83). Receipt _releases/receipts/BuffTap-1.38.0-build.json. 81 Lua files compiled and locale audit passed (2405 keys, 9 translations, 0 errors).
 
-Full tests/run_release.py passed 5,931/5,931 with 0 failures (mock Lua 5.1). Log docs/reviews/1.37.4-full-suite.txt. No open GitHub issues or related recent comments. No live test confirmed.
+Promoted beta14 with localized Got it! button. Base a488b21. No open issues, recent comments checked. BT_KEEP_GOING=1 python tests/run_release.py under mocked Lua 5.1, 6525 PASS / 0 FAIL (docs/reviews/1.38.0-full-suite.txt). Live battleground confirmation pending.
 
-## 1.37.4-beta1 source preparation (Codex)
+## 1.38.0-beta14 (Codex)
 
-After Claude review, addressed findings 1-7. Sound state follows confirmed playback rather than button lifetime. Covers target changes, Nearby displacement, repeated cleanse casts, cooldowns, Warlock movement, notes, log ownership and LibCustomGlow credits. Preserved secure target clearing. No package produced or installed.
-- Focused Lua 5.1 mocks 1649 PASS / 0 FAIL, _briefs/084-1.37.4-focused.txt. Imported test_sound_return_1374, test_tracking, test_nearby_cleanse, test_gcd_queue, test_gcd_display, test_revive_refresh_1313, test_card_magic_1372, test_cast_result, test_card_queue_1373, test_buff_alerts_1267, test_combat_cleanse, test_cleanse, test_nearby, test_nearby_retry_1315 and dependencies.
-- In game verify consecutive Nearby cleanses with a waiting Fortitude or own cleanse, shared and separate keys, food and weapon reminders across targets, Warlock movement, a genuinely new need sounding, and Shadowform continuity. No evidence yet of a new Shadowform regression.
+Built _releases/betas/BuffTap-1.38.0-beta14.zip (298 files, 17178738 bytes, SHA-256 92980a0b0624b638a9928e1d88736f2d6ebf02173131d099d41b0aab640f996a). Receipt _releases/betas/BuffTap-1.38.0-beta14-receipt.json. 81 Lua files compiled, nine locales x 2405 keys. Installed 1.38.0-beta14 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, 298 byte-verified files. Reused _releases/betas/BuffTap-1.38.0-beta13.zip for recovery. Receipt _releases/betas/BuffTap-1.38.0-beta14-installed.json. WTF/SavedVariables untouched. Test /reload then /bt new.
 
-## BuffTapDemo 1.2 private
+Only visual change is the shorter subtitle using the 11-point muted style. Updated all nine translations and the popup regression check. GitHub check on a488b21 working tree found no open issues or recent related reports. Mocked Lua 5.1 focused logs under _briefs/085-modular-bufftap/: beta14-popup.txt 110 PASS / 0 FAIL and beta14-onboarding.txt 161 PASS / 0 FAIL. Live layout and full release suite pending. No publication or replies.
 
-Forever install, 2 files verified. No WTF/SavedVariables or stable edits. _curseforge/assets/BuffTapDemo-1.2-installed.json and BuffTapDemo-1.1-local.zip there. Lua 5.1 mock 95+1 passed, 0 failed. Crossfades and icon effects await live check.
+## 1.38.0-beta13 (Codex)
 
-## BuffTapDemo 1.1 private recording companion
+Built _releases/betas/BuffTap-1.38.0-beta13.zip (298 files, 17179173 bytes, SHA-256 ad2e3c8becb1d4706cac2b5bc0985b690bffffe4f4f0e883d21e19dfc9176e39). Receipt _releases/betas/BuffTap-1.38.0-beta13-receipt.json. 81 Lua files compiled, nine locales x 2405 keys. Installed 1.38.0-beta13 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, 298 byte-verified files. Reused _releases/betas/BuffTap-1.38.0-beta12.zip for recovery. Receipt _releases/betas/BuffTap-1.38.0-beta13-installed.json. WTF/SavedVariables untouched. Test /reload then /bt new.
 
-Installed only the two demo files in Forever, both byte-verified. Receipt and recovery in _curseforge/assets/ as BuffTapDemo-1.1-installed.json and BuffTapDemo-1.0-local.zip. No WTF/SavedVariables or stable changes. Lua 5.1 mock 95 baseline + 1 two-loop test passed, zero failures. Forever Warlock opens, Priest icons close with four then three queued. Live review pending.
+Changed only the announcement body to three left-aligned benefit rows with small gold icons, with translations and focused regression coverage. GitHub issue check on a488b21 working tree found no open issues or recent related reports. Mocked Lua 5.1 focused logs under _briefs/085-modular-bufftap/: beta13-popup.txt 110 PASS / 0 FAIL and beta13-onboarding.txt 161 PASS / 0 FAIL. Live layout and full release suite pending. No publishing or replies.
 
-## BuffTapDemo 1.0 private recording companion
+## 1.38.0-beta12 (Codex)
 
-Fresh separate Forever AddOns/BuffTapDemo install from _curseforge/assets/BuffTapDemo. Both files byte-verified. No prior folder, backup or ZIP. Receipt _curseforge/assets/BuffTapDemo-1.0-installed.json. WTF and SavedVariables untouched. Stable BuffTap unchanged. Lua 5.1 mock 95 baseline + 1 playback test passed, 0 failed (two loops, interruption, combat). Live capture pending. /btdemo toggles, /btdemo 1.25 restarts scaled. Scripted examples only. Never package with BuffTap.
+Built _releases/betas/BuffTap-1.38.0-beta12.zip (298 files, 17178580 bytes, SHA-256 c65966c6a005bf60127802a2b401d5accedbfd6a812ea369c4dfbc989872e044). Receipt _releases/betas/BuffTap-1.38.0-beta12-receipt.json. 81 Lua files compiled, nine locales x 2404 keys. Installed 1.38.0-beta12 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, 298 byte-verified files. Reused _releases/betas/BuffTap-1.38.0-beta11.zip for recovery. Receipt _releases/betas/BuffTap-1.38.0-beta12-installed.json. WTF/SavedVariables untouched. Test /reload then /bt new.
 
-## 1.37.3 stable release (Codex)
+Single panoramic update announcement, centered gold rules and short copy, nine translations, revised checks and template guidance. First-run setup unchanged. GitHub check on a488b21 working tree found no open issues or recent related reports. Mocked Lua 5.1 focused logs under _briefs/085-modular-bufftap/: beta12-popup.txt 110 PASS / 0 FAIL and beta12-onboarding.txt 161 PASS / 0 FAIL. Live layout and full release suite pending. No publishing or replies.
 
-Stable ZIP above. 297 files verified, 80 Lua compiled, 9 locale files passed. Build receipt _releases/receipts/BuffTap-1.37.3-build.json.
+## 1.38.0-beta11 (Codex)
 
-Owner tested beta1 in game and approved publication. Matched all 297 beta files before promotion. Only version and release text changed for stable. Full tests/run_release.py (mock Lua 5.1) passed 5855/5855, 0 failures. Log docs/reviews/1.37.3-full-suite.txt. No related open issues.
+Owner selected this design as the permanent update announcement template. Recorded in AGENTS.md, CONTRIBUTING.md and docs/UPDATE-POPUP.md with a .gitignore exception for the new guide. Documentation only after the beta11 install. Keep the release hold.
 
-Pushed main d12e4e9a4bf952b43a0e2762a3cce3128f0a9522 and v1.37.3. GitHub release 505617196, asset 979173168 public download SHA verified. CurseForge 10776349 Processing, auto-publish, same ZIP. No comments. Installed stable 1.37.3 into WoW Forever. All 297 files byte-verified, WTF untouched, recovery reused _releases/betas/BuffTap-1.37.3-beta1.zip. Receipts _releases/receipts/BuffTap-1.37.3-{github,curseforge,installed}.json.
+Built _releases/betas/BuffTap-1.38.0-beta11.zip (298 files, 17180443 bytes, SHA-256 d9681e498254d4dd4318db0f73e1fabded7dcd3189b6d461ca764580a092b392). Receipt _releases/betas/BuffTap-1.38.0-beta11-receipt.json. 81 Lua files compiled, 9 locales x 2407 keys. Installed 1.38.0-beta11 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, 298 byte-verified files. Reused _releases/betas/BuffTap-1.38.0-beta10.zip for recovery. Receipt _releases/betas/BuffTap-1.38.0-beta11-installed.json. WTF/SavedVariables untouched. Test /reload then /bt new.
 
-## 1.37.3-beta1 local (Codex)
+Illustrated preset announcement and per-feature background check wording. Nine translations and release notes updated. No first-run behavior changes. GitHub issue check on a488b21 working tree found no open issues or recent related reports. Mocked Lua 5.1 checks in _briefs/085-modular-bufftap/: beta11-popup.txt 110 PASS / 0 FAIL and beta11-onboarding.txt 161 PASS / 0 FAIL. Full suite and in-game layout pending. No publication or replies.
 
-- Final package cdcfbe467fc2a104b3aba8c6baf965e6ba937a0c18782a99322af1fe74604715, 17145689 bytes. Installed from ZIP with 297 files byte-verified. Recovery reused _releases/BuffTap-1.37.2.zip. WTF untouched. Receipts _releases/betas/BuffTap-1.37.3-beta1-{receipt,installed}.json. 80 Lua and 9 locales passed. All nine short-window effect tests passed with 40ms to 1.5s remaining. Unknown timing still falls back to normal effect duration.
+## 1.38.0-beta10 (Codex)
 
-- Initial package (dc97e44ac0112b090af7eb619483c288f263785f6f97b12cb9fe8779f0bd9b81, 17145183 bytes) was not installed. Owner asked about fast casts, added short cooldown handling and nine timing checks before final local packaging.
+Built _releases/betas/BuffTap-1.38.0-beta10.zip (298 files, 17179993 bytes, SHA-256 5da9e0134966061fe2a333d5baff65e76fa2e34bb588b56b21266dc49f0ffc5a). Receipt _releases/betas/BuffTap-1.38.0-beta10-receipt.json. 81 Lua files compiled, 9 locales x 2406 keys. Installed 1.38.0-beta10 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, 298 byte-verified files. Reused _releases/betas/BuffTap-1.38.0-beta9.zip for recovery. Receipt _releases/betas/BuffTap-1.38.0-beta10-installed.json. WTF/SavedVariables untouched. Test /reload then /bt new.
 
-- No open issues. Recent #17, #16, #15, #13 and #9 unrelated. Reproduced a gap with uncertain short cooldowns in priest and druid simulations. Current scan supplies dim, inert cards only. Removed redundant wake margin, kept immediate validation on classified GCD. Full motion carries row into main icon. Personal spell audio checks visible lead. No new settings. User report had a Nearby candidate and a personal alert 12.1s earlier, no proof they were connected.
-- Focused modules including tests/test_card_queue_1373.py passed 1158/1158. Simulated binding timing vs v1.37.2 unchanged at 0.00s confirmed, 1.53 vs 1.56s uncertain. No full suite or publication.
+Returning-player update popup only. Crossroads art, preset comparison, existing settings reassurance, all nine translations, button name and notes. GitHub issue check on a488b21 working tree found no open issues or recent related reports. Mocked Lua 5.1 focused checks under _briefs/085-modular-bufftap/: beta10-popup.txt 110 PASS / 0 FAIL and beta10-onboarding.txt 161 PASS / 0 FAIL. Full suite not run. Live layout pending. No publishing or replies.
+
+## 1.38.0-beta9 (Codex)
+
+Built _releases/betas/BuffTap-1.38.0-beta9.zip (298 files, 17177787 bytes, SHA-256 4f2da8f5ab43168b817e4e15dff45fc5c1f65a7947926a9eb10ebfc99635dfe5). Receipt _releases/betas/BuffTap-1.38.0-beta9-receipt.json. Preflight passed, 81 Lua files and nine locales x 2399 keys. Installed 1.38.0-beta9 at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, 298 byte-verified files. Reused _releases/betas/BuffTap-1.38.0-beta8.zip for recovery. Receipt _releases/betas/BuffTap-1.38.0-beta9-installed.json. WTF/SavedVariables untouched.
+
+Illustrated setup, Everyday default, /bt setup replay and notes. Mocked Lua 5.1 under _briefs/085-modular-bufftap/: beta9-start.txt 148 PASS / 0 FAIL, beta9-onboarding.txt and beta9-final-onboarding.txt each 161 PASS / 0 FAIL. beta9-matrix.txt 652 PASS / 0 FAIL including all 512 masks before final Diagnostics routing, panel style and gear guard. beta9-smoke.txt 150 PASS / 0 FAIL after those refinements. Counts overlap. First-time illustrated picks and explicit replay confirmation via /bt setup or Diagnostics. Updated all nine locales, module defaults and release records. No live verification yet. GitHub issue check on a488b21 working tree found no open issues or recent onboarding reports. Prior pre-redesign suite 6509 PASS / 0 FAIL (_releases/receipts/BuffTap-1.38.0-final.log) after localization and popup fixture fixes. Rerun before shipping. No publication or replies.
 
 ## Standing reference: release & installation workflow
 
@@ -85,6 +89,8 @@ Pushed main d12e4e9a4bf952b43a0e2762a3cce3128f0a9522 and v1.37.3. GitHub release
 ## History & rolling window policy
 
 Keep `docs/HANDOFF.md` lean (`## Active Baton` + latest 3â€“5 entries + standing footer, target `< 20 KB`) so assistants load full current context without burning quota. Whenever `docs/HANDOFF.md` exceeds `25 KB` (`tools/build_and_install.py --status` / `--check` warns automatically), roll older entries verbatim into `docs/archive/handoffs/` (do not read archive files by default unless investigating an older release). Older entries are preserved in:
+- `docs/archive/handoffs/HANDOFF-1.38.0-beta3-through-beta8.md`
+- `docs/archive/handoffs/HANDOFF-1.37.3-beta1-through-1.38.0-beta2.md`
 - `docs/archive/handoffs/HANDOFF-1.37.2-beta9-through-stable.md`
 - `docs/archive/handoffs/HANDOFF-1.37.1-to-1.37.2-beta9-2026-12-31.md`
 - `docs/archive/handoffs/HANDOFF-1.37.0-beta8-2026-12-30.md`

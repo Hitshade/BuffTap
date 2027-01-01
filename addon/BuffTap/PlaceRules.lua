@@ -997,6 +997,7 @@ local EVENTS={"PLAYER_ENTERING_WORLD","PLAYER_UPDATE_RESTING","ZONE_CHANGED","ZO
 local CAST_EVENTS={"UNIT_SPELLCAST_START","UNIT_SPELLCAST_STOP","UNIT_SPELLCAST_CHANNEL_START","UNIT_SPELLCAST_CHANNEL_STOP"}
 local BAG_EVENTS={PLAYER_ENTERING_WORLD=true,BAG_UPDATE_DELAYED=true,PLAYER_EQUIPMENT_CHANGED=true,PLAYER_REGEN_ENABLED=true}
 function B:PlacesActive()
+  if not self:ModuleOn("situational") then return false end
   local db=self.db
   if not db or not db.enabled or db.placeEnabled~=true then return false end
   if next(store()) then return true end
@@ -1095,6 +1096,7 @@ function B:PlaceClash(a,b)
 end
 -- Whether a Situational rule speaks for this everyday consumable right now.
 function B:PlaceHolds(family)
+  if not self:ModuleOn("situational") then return false end
   if self:PlaceOwns(self:PlaceEffectKey(family)) then return true end
   local item=family and family.items and family.items[1]
   for id,effect in pairs(item and self.placeSpoken or {}) do if self:PlaceClash(item.id,id) and self:PlaceOwns(effect) then return true end end
@@ -1103,6 +1105,7 @@ end
 -- True means the effect is up or was just used. "window" and "queue" are offers, and an offer only counts while
 -- it can really be clicked. Both are looked at again on every click, so two reminders never use the same effect.
 function B:PlaceOwns(effect)
+  if not self:ModuleOn("situational") then return false end
   local owned=self.placeOwned and self.placeOwned[effect]
   if not owned then return false elseif owned==true then return true end
   if self:PlaceCasting() or self:ActionPauseReason({source="place"}) or A.Call(UnitIsDeadOrGhost,"player")~=false then return false end

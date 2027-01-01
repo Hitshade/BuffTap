@@ -385,13 +385,13 @@ end
 function B:ShowEditMovers()
   local d=self.db
   local cards=self:CardsOn()
-  if d.manualConsumablesDetached and not cards then
+  if self:ModuleOn("consumables") and d.manualConsumablesDetached and not cards then
     self.editManualConsumables=self.editManualConsumables or editMover("manual","Consumables: drag to move")
     local f=self.editManualConsumables; local x,y=self:ManualConsumableAnchor()
     local mcSize=self.ManualConsumableIconSize and self:ManualConsumableIconSize() or 22
     f:SetSize(math.max(100,4*mcSize+12),math.max(22,mcSize)); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",x,y); f:Show()
   elseif self.editManualConsumables then self.editManualConsumables:Hide() end
-  do -- Edit placeholders are configurable even while their feature is disabled.
+  if self:ModuleOn("nearby") then
     self.editNearby=self.editNearby or editMover("nearby","BuffTap Nearby: drag to move")
     local f=self.editNearby; local width,rows,scale=240,5,1
     if self.NearbyLayout then width,rows,scale=self:NearbyLayout() end
@@ -401,18 +401,18 @@ function B:ShowEditMovers()
   end
   if cards then
     if self.editCamp then self.editCamp:Hide() end; if self.editSupply then self.editSupply:Hide() end
-  else
+  elseif self:ModuleOn("camping") then
     self.editCamp=self.editCamp or editMover("camp","Camp reminder: drag to move",135805)
     local f=self.editCamp; local size=A.Number(d.campSize) and d.campSize or 40
     f:SetSize(size,size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",A.Number(d.campX) and d.campX or 100,A.Number(d.campY) and d.campY or 0); f:Show()
   end
-  if not cards then
+  if not cards and self:ModuleOn("supplies") then
     if self.NormalizeSupplyReminder then self:NormalizeSupplyReminder() end
     self.editSupply=self.editSupply or editMover("supply","Supplies reminder: drag to move",132912)
     local f=self.editSupply; local size=A.Number(d.supplySize) and d.supplySize or 40
     f:SetSize(size,size); f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",d.supplyX or 0,d.supplyY or 0); f:Show()
   end
-  do
+  if self:ModuleOn("situational") then
     self.editPlace=self.editPlace or editMover("place","Situational reminder: drag to move")
     self:PlaceWindowMover(self.editPlace)
   end

@@ -101,6 +101,24 @@ test('Click revalidates and drops a cleansed debuff',S+"debuff('player',3396,'Co
 test('Cleanse reminders play the cleanse sound and get a coloured border',S+"debuff('player',3396,'Corrosive Poison','Poison',20); refresh(); local played; PlaySoundFile=function(f) played=f; return true end; B.db.sound=true; B.db.cleanseSoundEnabled=true; B.lastAlertSound=nil; B:PlayAlert('reminder'); assert(played and played:find('BuffTapBell',1,true)); B:UpdateOverlay(); assert(B.button.cleanseEdge and B.button.cleanseEdge.shown)")
 test('Cleanse page sits after My buffs and lists the class spells',S+"B:Options(); local f=B.options; assert(f.pages[14] and f.cleanseEnable.headerSwitch); assert(not f.tabs[14].navHidden); B:UpdateCleansePage(); assert(f.cleanseRows[1].kind=='Poison' and f.cleanseRows[1].spell.text:find('Abolish Poison',1,true)); assert(not f.cleanseRows[4].shown and f.cleanseUnavailable.shown and f.cleanseUnavailable.text:find(\"can't\",1,true))")
 test('Classes without cleanses do not see the page',"playerClass='WARRIOR'; local B=BuffTap; assert(not B:CanCleanseAnything()); B:Options(); assert(B.options.tabs[14].navHidden)")
+test('Cleanse status follows resurrection and combat switches immediately', '''
+playerClass="PRIEST"
+local B=BuffTap
+B.db.cleanseEnabled=false
+B.db.reviveEnabled=false
+B:Options()
+local f=B.options
+B:UpdateNavStatus()
+assert(f.tabs[14].statusOn==false)
+for _,c in ipairs({f.reviveEnable,f.combatCleanse,f.combatGridUI.enabled}) do
+  c:SetChecked(true)
+  c.scripts.OnClick(c)
+  assert(f.tabs[14].statusOn==true)
+  c:SetChecked(false)
+  c.scripts.OnClick(c)
+  assert(f.tabs[14].statusOn==false)
+end
+''')
 test('Sidebar status lights show which features are on',"local B=BuffTap; B.db.cleanseEnabled=false; B.db.nearbyEnabled=true; B:Options(); local f=B.options; B:UpdateNavStatus(); assert(f.tabs[14].statusLight.shown and f.tabs[14].statusOn==false and f.tabs[14].statusLight.texture:find('UIStatusOff',1,true)); assert(f.tabs[4].statusOn==true and f.tabs[4].statusLight.texture:find('UIStatusOn',1,true)); assert(f.tabs[13].statusLight==nil and f.tabs[8].statusLight==nil); f.cleanseEnable:SetChecked(true); f.cleanseEnable.scripts.OnClick(f.cleanseEnable); assert(B.db.cleanseEnabled and f.tabs[14].statusOn==true)")
 test('Old cleanse sounds move to Warm bell once and later choices stay',"local B=BuffTap; for _,old in ipairs({'harp','cleanse','glass'}) do B.db.cleanseSound=old; B.db.alertSoundVersion=3; B:NormalizeAlerts(); assert(B.db.cleanseSound=='bell' and B.db.alertSoundVersion==4) end; B.db.cleanseSound='harp'; B:NormalizeAlerts(); assert(B.db.cleanseSound=='harp')")
 test('Cleanse sound is chosen under Binding & sound, reached from the Cleanse page',"local B=BuffTap; playerClass='DRUID'; spell(8946,'Cure Poison'); B:Options(); local f=B.options; assert(f.cleanseSoundButton,'a'); assert(f.cleanseSoundButton:GetText()=='Warm bell',tostring(f.cleanseSoundButton:GetText())); assert(f.cleanseSoundShortcut and f.cleanseBorder,'c'); f.cleanseSoundShortcut.scripts.OnClick(f.cleanseSoundShortcut); assert(f.appearancePanes.binding.shown,'d')")

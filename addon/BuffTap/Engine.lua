@@ -4,7 +4,7 @@
 
 local _, B = ...
 _G.BuffTap = B
-B.version = "1.37.4"
+B.version = "1.38.0"
 B.API = {}
 local A = B.API
 
@@ -161,7 +161,8 @@ function B:ApplyGameplayLayers()
 end
 
 function B:InitDB()
-  if type(BuffTapDB) ~= "table" then BuffTapDB = {} end
+  if type(BuffTapDB) ~= "table" then BuffTapDB = {modulesOff=self:PresetDisabled(2)} end
+  self:InitModules(BuffTapDB)
   self.db = self:ProfileSettings(BuffTapDB)
   if self.SyncLanguagePreference then self:SyncLanguagePreference() end
   -- Only genuinely unpositioned new characters get the starter layout. Saved
@@ -391,7 +392,7 @@ function B:InitDB()
   self.auraCache=self.auraCache or {}
   if self.InitSupplies then self:InitSupplies() end
   if self.InitPlaces then self:InitPlaces() end
-  if self.NormalizeCamping then self:NormalizeCamping() end
+  if self:ModuleOn('camping') then self:NormalizeCamping(); self:StartCampingEvents() end
   if self.NormalizeVisualOptions then self:NormalizeVisualOptions() end
   self:NormalizeSituations(); self:NormalizeItemSetups(); self:NormalizeGroupContexts(); self:SyncSituation()
 end
@@ -495,6 +496,7 @@ end
 -- Optional per-category pause in cities and inns. Buff reminders are unaffected.
 -- A dedicated Nearby key or macro keeps Nearby actions out of the main queue.
 function B:NearbyOnMainKey()
+  if not self:ModuleOn("nearby") then return false end
   return not self.db or (self.db.nearbySeparateMacro~=true and #(self.db.nearbyKeys or {})==0)
 end
 function B:InGroupInstance()
@@ -650,6 +652,7 @@ function B:NearbyBlessingAttemptKey(action)
   if guid and guid==action.targetGUID then return def.key end
 end
 function B:ObserveNearbyBlessingCast(event,unit,castGUID,id)
+  if not self:ModuleOn("nearby") then return end
   if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then self.nearbyBlessings=nil; return end
   local attempt=self.buffCastAttempt
   if unit~="player" or not attempt or not attempt.nearbyBlessingKey or not A.Number(id) or id~=attempt.id then return end
@@ -1333,19 +1336,52 @@ end
 local function bgFamily(b)
   return b.kind=="blessing" and "blessing" or b.coverageFamily or b.key
 end
-function B:BGSelfRecoveryEvent(event,unit,castGUID,id)
+-- Only a prepared player cast has independent evidence of the recipient.
+-- A short name alone must never confirm an unrelated manual cast.
+local function bgPreparedSelfName(recipient,full)
+  if recipient=="player" then return true end
+  if not A.Text(full) then return false end
+  local realm=A.Call(GetNormalizedRealmName) or A.Call(GetRealmName)
+  local function normalize(name)
+    if A.Text(realm) then
+      local base,suffix=name:match("^(.-)%-(.+)$")
+      if suffix and suffix:gsub("%s",""):lower()==realm:gsub("%s",""):lower() then name=base end
+    end
+    return name:gsub("[%s%-]+"," "):lower()
+  end
+  local have,want=normalize(recipient),normalize(full)
+  return have==want or have==want:match("^%S+")
+end
+function B:BGSelfRecoveryEvent(event,unit,castGUID,id,recipient)
   if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then self.bgSelfRecovery=nil
   elseif event=="PLAYER_DEAD" then
     self.bgSelfRecovery=nil
     local guid=A.Call(UnitGUID,"player")
+    if self.buffCastAttempt then self.buffCastAttempt.bgSelfKey=nil end
     if self.db.bgSelfRecovery==true and self:BGSelfMode() and A.Text(guid) then
       self.bgSelfRecovery={guid=guid,db=self.db,covered={},at=GetTime()}
     end
-  elseif unit=="player" then
-    local attempt=self.buffCastAttempt
-    if attempt and attempt.bgSelfKey then
-      if event=="UNIT_SPELLCAST_SENT" and A.Number(id) and id==attempt.id and A.Text(castGUID) then attempt.bgCastGUID=castGUID
-      elseif event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED" then attempt.bgSelfKey=nil end
+  elseif unit=="player" and self.bgSelfRecovery then
+    local state,attempt=self.bgSelfRecovery,self.buffCastAttempt
+    if event=="UNIT_SPELLCAST_SENT" then
+      state.sent=nil
+      if not self.db.bgSelfRecovery or state.db~=self.db or not A.Number(id) then return end
+      -- The target may have changed by SUCCEEDED. Use only the exact public
+      -- recipient supplied at send time, never a first-name or target guess.
+      local named=A.Text(recipient)
+      local full=named and self:UnitFullName("player")
+      local own=named and recipient==full
+      if own and A.Text(castGUID) then
+        state.sent={id=id,cast=castGUID,at=GetTime()}
+      end
+      if attempt and attempt.bgSelfKey and id==attempt.id then
+        if (named and not own and not bgPreparedSelfName(recipient,full)) or (attempt.bgCastGUID and A.Text(castGUID) and attempt.bgCastGUID~=castGUID) then
+          attempt.bgSelfKey=nil
+        elseif A.Text(castGUID) then attempt.bgCastGUID=castGUID end
+      end
+    elseif event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_INTERRUPTED" then
+      if state.sent and (not A.Text(castGUID) or state.sent.cast==castGUID) then state.sent=nil end
+      if attempt then attempt.bgSelfKey=nil end
     end
   end
 end
@@ -1358,10 +1394,22 @@ function B:ConfirmBGSelfCast(unit,id,castGUID)
   local state,attempt=self.bgSelfRecovery,self.buffCastAttempt
   if unit~="player" or not state or state.db~=self.db or self.db.bgSelfRecovery~=true or not self:BGSelfMode()
     or state.guid~=A.Call(UnitGUID,"player") or not A.Number(id) then return end
-  -- Untargetable personal spells also confirm self use from ordinary action bars.
+  local sent=state.sent
+  local own=sent and A.Text(castGUID) and sent.cast==castGUID and sent.id==id and GetTime()-sent.at<=8
+  if sent and (own or GetTime()-sent.at>8) then state.sent=nil end
+  -- Untargetable personal spells already prove self use. For targeted spells
+  -- the matched SENT/SUCCEEDED pair also covers manual and group variants.
+  local class=A.Class("player")
   for _,b in ipairs(self.Buffs) do
-    if b.class==A.Class("player") and (b.kind=="self" or b.kind=="aura" or b.kind=="aspect" or b.kind=="seal" or b.key=="battle-shout") then
-      for _,spell in ipairs(b.ranks or {}) do if spell==id then state.covered[bgFamily(b)]=true; return end end
+    local personal=b.kind=="self" or b.kind=="aura" or b.kind=="aspect" or b.kind=="seal" or b.key=="battle-shout"
+    if b.class==class and (personal or (own and (b.kind=="single" or b.kind=="blessing" or b.kind=="group"))) then
+      for _,spell in ipairs(b.ranks or {}) do
+        if spell==id then
+          state.covered[bgFamily(b)]=true
+          if attempt and attempt.id==id then attempt.bgSelfKey=nil end
+          return
+        end
+      end
     end
   end
   if not attempt or not attempt.bgSelfKey or attempt.unit~="player" or not A.Number(id) or id~=attempt.id
@@ -1377,7 +1425,8 @@ local function bgRead(fn,...)
   local function result(...) return select("#",...),... end
   local function invoke(...) return result(fn(...)) end
   local ok,count,value=pcall(invoke,...)
-  if not ok or count==0 or not A.Public(value) then return nil,false end
+  if not ok or count==0 then return nil,false end
+  if not A.Public(value) then return nil,false,true end
   return value,true
 end
 function B:BGSelfAuras(b)
@@ -1401,7 +1450,16 @@ function B:BGSelfAuras(b)
     if err or secret~=false then unknown=true
     else
       local aura,readable
-      if type(lookup)=="function" then aura,readable=bgRead(lookup,id) else aura,readable=bgRead(unitLookup,"player",id) end
+      if type(lookup)=="function" then aura,readable=bgRead(lookup,id) end
+      -- A public player nil with a clear secrecy predicate is evidence of
+      -- absence. An unavailable optional lookup adds no evidence either way.
+      -- A protected or malformed result still makes absence unsafe.
+      if type(unitLookup)=="function" and type(aura)~="table" then
+        local other,ok,protected=bgRead(unitLookup,"player",id)
+        if type(other)=="table" or type(lookup)~="function" then
+          aura,readable=other,ok
+        elseif protected or other~=nil then readable=false end
+      end
       if not readable then unknown=true
       elseif type(aura)=="table" then
         local state=self.bgSelfRecovery
@@ -1954,7 +2012,7 @@ end
 function B:FriendlyTargetEntry(unit,nearby,checkOnly)
   unit=unit or "target"
   if unit=="target" and self.NearbyTemporaryTarget and self:NearbyTemporaryTarget() then return nil,"temporary Nearby target" end
-  if not (self.db and (nearby and self.db.nearbyEnabled or not nearby and self.db.friendlyTarget)) then return nil,"disabled" end
+  if not (self.db and (nearby and self:ModuleOn("nearby") and self.db.nearbyEnabled or not nearby and self.db.friendlyTarget)) then return nil,"disabled" end
   if A.Call(UnitExists,unit) ~= true then return nil,"no target" end
   if A.Call(UnitIsUnit,unit,"player") == true then return nil,"self target" end
   if A.Call(UnitCanAssist,"player",unit) ~= true then return nil,"target not friendly" end
@@ -2338,7 +2396,7 @@ function B:BlessingActionAllowed(action)
   local def=action and self:FindBuff(action.key)
   if not def or def.kind~="blessing" then return true end
   if action.quickTarget and not action.blessingAssigned then
-    if not (action.nearby and self.db.nearbyEnabled or not action.nearby and self.db.friendlyTarget) then return false end
+    if not (action.nearby and self:ModuleOn("nearby") and self.db.nearbyEnabled or not action.nearby and self.db.friendlyTarget) then return false end
     local entry=self:FriendlyTargetEntry(action.target,action.nearby)
     if not entry then return false end
     local selected=self.db.targetClassBlessings and self.db.targetBlessingClasses[entry.class]

@@ -96,12 +96,15 @@ nativeDisplay(nil); assert(not a.shown and nativeWrites==writes)
 assert(B.combatCleanseFrame.mouse and B.combatCleanseFrame.attrs.unit=='player')
 ''')
 
-test('Combat cleanse respects type filters and master/self switches',NATIVE+'''
+test('Combat self cleanse respects its own switch, types and addon master independently',NATIVE+'''
 B.db.cleanseTypes.Curse=false; prepare('DRUID',{2782,2893})
 assert(not nativeSlots.BUFFTAP_SELF_Curse and nativeSlots.BUFFTAP_SELF_Poison)
-local old=B.combatCleanseFrame; B.db.cleanseSelf=false; B:SyncCombatCleanse()
+local old=B.combatCleanseFrame; B.db.cleanseSelf=false; B.db.cleanseEnabled=false; B:SyncCombatCleanse()
+assert(B.combatCleanseFrame==old and old.container.enabled)
+B.sessionModules.cleanse=false; B:SyncCombatCleanse(); assert(B.combatCleanseFrame==old)
+B.db.combatCleanse=false; B:SyncCombatCleanse()
 assert(not B.combatCleanseFrame and not old.shown and not old.container.enabled)
-B.db.cleanseSelf=true; B:SyncCombatCleanse(); assert(B.combatCleanseFrame)
+B.db.combatCleanse=true; B:SyncCombatCleanse(); assert(B.combatCleanseFrame)
 old=B.combatCleanseFrame; B.db.enabled=false; B:SyncCombatCleanse(); assert(not B.combatCleanseFrame and not old.shown)
 ''')
 

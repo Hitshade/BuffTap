@@ -329,6 +329,7 @@ local function tryUnit(self,unit,abilities,nearby,scope)
 end
 
 function B:SelectCleanse()
+  if not self:ModuleOn("cleanse") then return nil end
   local d=self.db
   if not d or not d.enabled or d.cleanseEnabled~=true or A.Combat() then return nil,"cleanse off" end
   if A.Call(UnitIsDeadOrGhost,"player")~=false then return nil,"dead" end
@@ -364,6 +365,7 @@ end
 
 -- A Nearby player may be cleansed: still the same tracked player, friendly, not grouped, safe.
 function B:NearbyCleanseAllowed(unit,checkedEntry)
+  if not self:ModuleOn("cleanse") then return false end
   -- Match the row's eligibility even when the shared key scans for cleanses first.
   -- In particular, Target mode owns a selected nameplate and hidden plates cannot cast.
   -- NearbyActions already has a fresh entry for each row. The shared key and
@@ -374,8 +376,9 @@ end
 -- The cleanse a Nearby player needs, if any. Shown first in their Nearby row, so a cleanse the
 -- keybind would cast is always visible in the window (Nearby casts never show the main icon).
 function B:NearbyCleanseAction(unit,checkedEntry)
+  if not self:ModuleOn("cleanse") then return nil end
   local d=self.db
-  if not d or not d.enabled or d.cleanseEnabled~=true or d.cleanseNearby~=true or not d.nearbyEnabled or A.Combat() then return nil end
+  if not self:ModuleOn("nearby") or not d or not d.enabled or d.cleanseEnabled~=true or d.cleanseNearby~=true or not d.nearbyEnabled or A.Combat() then return nil end
   if A.Call(UnitIsDeadOrGhost,"player")~=false or self:NearbyPauseReason() then return nil end
   if not self:NearbyCleanseAllowed(unit,checkedEntry) then return nil end
   local abilities=self:CleanseAbilities()
@@ -406,7 +409,7 @@ function B:CleanseScopeAllowed(action)
       and not pvpUnsafe(self,unit)
       and not (self.BlockReason and d.blacklistTargets~=false and self:BlockReason(unit))
   elseif scope=="nearby" then
-    return d.cleanseNearby==true and d.nearbyEnabled==true and action.nearby==true
+    return self:ModuleOn("nearby") and d.cleanseNearby==true and d.nearbyEnabled==true and action.nearby==true
       and self:NearbyCleanseAllowed(unit) and not self:NearbyPauseReason()
   end
   return false
@@ -420,6 +423,7 @@ end
 -- Click-time check: same player, still in scope, the same debuff is still what would be offered
 -- (type and Never-cleanse settings included), spell usable and not out of range.
 function B:ValidateCleanse(action)
+  if not self:ModuleOn("cleanse") then return false end
   local d=self.db
   if not action or not d or not d.enabled or A.Combat() or d.cleanseEnabled~=true or self:ActionPauseReason(action) then return false end
   if not A.Text(action.targetGUID) or A.Call(UnitGUID,action.target)~=action.targetGUID then return false end
@@ -452,6 +456,7 @@ end
 local baseNearbyActions=B.NearbyActions
 function B:NearbyActions(entry)
   local actions=baseNearbyActions(self,entry)
+  if not self:ModuleOn("cleanse") then return actions end
   local ok,cleanse=pcall(self.NearbyCleanseAction,self,entry and entry.unit,entry)
   if ok and cleanse and not (self.HelperSuppressed and self:HelperSuppressed(cleanse)) then
     table.insert(actions,1,cleanse); actions[5]=nil
@@ -495,6 +500,7 @@ end
 -- Only remember an already announced self/group need across a Nearby press.
 -- The normal cooldown and eligibility checks still run, including for the same spell.
 function B:RememberCleanseBeforeNearby()
+  if not self:ModuleOn("cleanse") then return nil end
   local current=self.action
   local prior=self.nearbyCleanseResume
   if current and current.cleanse and (current.scope=="self" or current.scope=="group") then
@@ -511,6 +517,7 @@ end
 -- Target may take over a visible Nearby row before the user clicks. Remember
 -- that exact offer before the target change clears the action and rebuilds rows.
 function B:RememberNearbyCleanseTarget()
+  if not self:ModuleOn("cleanse") then return nil end
   self.nearbyCleanseTarget=nil
   local d=self.db
   if not d or not d.cleanseEnabled or not d.cleanseTarget or not d.cleanseNearby or not d.nearbyEnabled then return end
@@ -666,6 +673,7 @@ local function tryRevive(self,unit,id,scope)
   return action
 end
 function B:SelectRevive()
+  if not self:ModuleOn("cleanse") then return nil end
   local d=self.db
   if not d or not d.enabled or d.reviveEnabled~=true or A.Combat() then return nil end
   if A.Call(UnitIsDeadOrGhost,"player")~=false or self:ReminderPauseReason() then return nil end
@@ -687,6 +695,7 @@ function B:SelectRevive()
   end
 end
 function B:ValidateRevive(action)
+  if not self:ModuleOn("cleanse") then return false end
   local d=self.db
   if not action or not d or not d.enabled or A.Combat() or d.reviveEnabled~=true or self:ReminderPauseReason() then return false end
   if self.HelperSuppressed and self:HelperSuppressed(action) then return false end
@@ -706,6 +715,7 @@ end
 -- Revive first by default; "Cleanse before resurrection" swaps the two. Both come before ordinary buffs.
 function B:Select()
   self.reviveRangeBlocked=nil; self.cleanseRangeBlocked=nil
+  if not self:ModuleOn("cleanse") then return baseSelect(self) end
   self.nextWakeDelay=nil; self.cooldownBlocked=false
   local cleanseFirst=self.db and self.db.cleanseFirst==true
   local firstSelector,firstSource,secondSelector,secondSource
@@ -735,22 +745,27 @@ local TYPE_ORDER={"Poison","Curse","Disease","Magic"}
 function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   local f=self.options; local T=B.OptionsTheme; local p=f.pages[tabs.Cleanse]
   if not p then return end
-  f.cleanseEnable=ui.check(p,"Enable cleansing",0,0,function(c)
-    if A.Combat() then return end
-    B.db.cleanseEnabled=c:GetChecked()==true; B:RequestRefresh("cleanse toggled",0); B:UpdateCleansePage(); B:UpdateNavStatus()
-  end)
-  headerSwitch(f.cleanseEnable,p)
+  if self:ModuleOn("cleanse") then
+    f.cleanseEnable=ui.check(p,"Out-of-combat cleanse",0,0,function(c)
+      if A.Combat() then return end
+      B.db.cleanseEnabled=c:GetChecked()==true; B:RequestRefresh("cleanse toggled",0); B:UpdateCleansePage(); B:UpdateNavStatus()
+    end)
+    headerSwitch(f.cleanseEnable,p)
+  end
   local page=p
   f.cleansePanes={}; f.cleanseViewButtons={}
-  for i,spec in ipairs({{"cleansing","Cleansing"},{"combat","Combat cleansing"}}) do
+  local views={{"cleansing",self:ModuleOn("cleanse") and "Cleansing" or "What to remove"}}
+  if self:ModuleOn("combatcleanse") then views[2]={"combat","Combat cleansing"} end
+  for i,spec in ipairs(views) do
     local key=spec[1]
-    local pane=CreateFrame("Frame",nil,page); pane:SetPoint("TOPLEFT",0,key=="cleansing" and -32 or -4); pane:SetSize(712,740); pane:Hide()
+    local pane=CreateFrame("Frame",nil,page); pane:SetPoint("TOPLEFT",0,key=="cleansing" and views[2] and -32 or -4); pane:SetSize(712,740); pane:Hide()
     f.cleansePanes[key]=pane
     -- Outlined segments, the same look as Party / Raid on Groups.
-    local b=ui.flatButton(page,spec[2],i==1 and 12 or 120,-72,i==1 and 98 or 148,function() B:SetCleanseView(key) end); b:SetHeight(26)
-    b.navStyle="segment"; f.cleanseViewButtons[key]=b
+    local b=ui.flatButton(page,spec[2],i==1 and 12 or (self:ModuleOn("cleanse") and 120 or 222),-72,i==1 and (self:ModuleOn("cleanse") and 98 or 200) or 148,function() B:SetCleanseView(key) end); b:SetHeight(26)
+    b.navStyle="segment"; f.cleanseViewButtons[key]=b; if not views[2] then b:Hide() end
   end
   p=f.cleansePanes.cleansing
+  local regular=self:ModuleOn("cleanse")
   f.cleanseWhatCard=ui.card(p,12,-76,692,202)
   f.cleanseWhatTitle=ui.label(p,"What to remove",252,-90,T.fonts.Section,430); T.SectionTitle(f.cleanseWhatTitle)
   f.cleanseScene=p:CreateTexture(nil,"ARTWORK")
@@ -789,46 +804,48 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseBorderGlow=p:CreateTexture(nil,"OVERLAY"); f.cleanseBorderGlow:SetSize(20,20)
   f.cleanseBorderGlow:SetPoint("CENTER",f.cleanseBorderSwatch,"CENTER")
   f.cleanseBorderGlow:SetTexture(T.media.."ModernSquareGlowSoft")
-  f.cleanseWhoCard=section(ui,p,"On who",12,-294,692,94)
-  local who={{"cleanseSelf","You",30,190},{"cleanseGroup","Your group",228,140},{"cleanseTarget","Your target",376,140},{"cleanseNearby","Nearby players",524,178}}
-  f.cleanseWho={}
-  for _,entry in ipairs(who) do
-    local key=entry[1]
-    noTile(p,entry[3]-8,-319,entry[4],32)
-    f.cleanseWho[key]=ui.check(p,entry[2],entry[3],-330,function(c)
+  if self:ModuleOn("cleanse") then
+    f.cleanseWhoCard=section(ui,p,"On who",12,-294,692,94)
+    local who={{"cleanseSelf","You",30,190},{"cleanseGroup","Your group",228,140},{"cleanseTarget","Your target",376,140},{"cleanseNearby","Nearby players",524,178}}
+    f.cleanseWho={}
+    for _,entry in ipairs(who) do
+      local key=entry[1]
+      noTile(p,entry[3]-8,-319,entry[4],32)
+      f.cleanseWho[key]=ui.check(p,entry[2],entry[3],-330,function(c)
+        if A.Combat() then return end
+        B.db[key]=c:GetChecked()==true; B:RequestRefresh("cleanse who",0)
+      end)
+    end
+    f.cleanseWho.cleanseNearby:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Nearby players"),B:Text("Also offer to cleanse players in the Nearby list. Uses the same safety rules as Nearby buffing.")) end)
+    f.cleanseWho.cleanseNearby:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    -- The cleanse sound lives with the other sounds under Customization > Binding & sound.
+    f.cleanseSoundShortcut=ui.button(page,"Sound settings",566,-37,138,function() B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end) end); f.cleanseSoundShortcut:SetHeight(20)
+    p=f.cleansePanes.cleansing
+    -- Class applicability is separate from whether the spell has been learned.
+    local class=A.Class("player"); local resurrectionApplies=class=="DRUID" or REVIVE[class or ""]~=nil
+    f.cleanseRevivePane=CreateFrame("Frame",nil,p); f.cleanseRevivePane:SetPoint("TOPLEFT",0,0); f.cleanseRevivePane:SetSize(712,740)
+    f.cleanseRevivePane:SetShown(resurrectionApplies); p=f.cleanseRevivePane
+    -- Primary recipients first, secondary choices on their own row.
+    f.reviveCard=section(ui,p,"Resurrection",12,-400,692,132)
+    for _,col in ipairs({{22,190},{220,140},{368,140},{516,178}}) do noTile(p,col[1],-410,col[2],32) end
+    noTile(p,22,-436,330,32)
+    f.reviveEnable=ui.check(p,"Offer resurrection",30,-409,function(c)
       if A.Combat() then return end
-      B.db[key]=c:GetChecked()==true; B:RequestRefresh("cleanse who",0)
+      B.db.reviveEnabled=c:GetChecked()==true; B:RequestRefresh("revive toggled",0); B:UpdateCleansePage(); B:UpdateNavStatus()
     end)
+    f.reviveEnable:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Offer resurrection"),B:Text("Out of combat, puts your resurrection spell on the reminder for a dead group member, or a dead player you target. Never for someone who has released their spirit or already has a resurrection coming. Dead players have no nameplate, so Nearby can't offer it: target their corpse instead.")) end)
+    f.reviveEnable:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    f.reviveGroup=ui.check(p,"Your group",228,-409,function(c) if A.Combat() then return end; B.db.reviveGroup=c:GetChecked()==true; B:RequestRefresh("revive who",0) end)
+    f.reviveTarget=ui.check(p,"Your target",376,-409,function(c) if A.Combat() then return end; B.db.reviveTarget=c:GetChecked()==true; B:RequestRefresh("revive who",0) end)
+    f.reviveRebirth=ui.check(p,"Also use Rebirth",376,-441,function(c) if A.Combat() then return end; B.db.reviveRebirth=c:GetChecked()==true; B:RequestRefresh("revive rebirth",0) end)
+    f.reviveRebirth:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Also use Rebirth"),B:Text("Rebirth has a long cooldown, so it is off unless you turn it on. When on, it is offered out of combat like any resurrection.")) end)
+    f.reviveRebirth:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    f.reviveNote=ui.label(p,"",524,-416,"GameFontDisableSmall",160)
+    f.cleanseFirst=ui.check(p,"Cleanse before resurrection",30,-441,function(c) if A.Combat() then return end; B.db.cleanseFirst=c:GetChecked()==true; B:RequestRefresh("cleanse/revive order",0) end)
+    f.cleanseFirst:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Cleanse before resurrection"),B:Text("When both are needed after a fight, offer a cleanse first. Leave off to offer resurrection first.")) end)
+    f.cleanseFirst:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    p=f.cleansePanes.cleansing
   end
-  f.cleanseWho.cleanseNearby:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Nearby players"),B:Text("Also offer to cleanse players in the Nearby list. Uses the same safety rules as Nearby buffing.")) end)
-  f.cleanseWho.cleanseNearby:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  -- The cleanse sound lives with the other sounds under Customization > Binding & sound.
-  f.cleanseSoundShortcut=ui.button(page,"Sound settings",566,-37,138,function() B:LinkNavigate(function() f.selectTab(tabs.Appearance); B:SetAppearanceView("binding") end) end); f.cleanseSoundShortcut:SetHeight(20)
-  p=f.cleansePanes.cleansing
-  -- Class applicability is separate from whether the spell has been learned.
-  local class=A.Class("player"); local resurrectionApplies=class=="DRUID" or REVIVE[class or ""]~=nil
-  f.cleanseRevivePane=CreateFrame("Frame",nil,p); f.cleanseRevivePane:SetPoint("TOPLEFT",0,0); f.cleanseRevivePane:SetSize(712,740)
-  f.cleanseRevivePane:SetShown(resurrectionApplies); p=f.cleanseRevivePane
-  -- Primary recipients first, secondary choices on their own row.
-  f.reviveCard=section(ui,p,"Resurrection",12,-400,692,132)
-  for _,col in ipairs({{22,190},{220,140},{368,140},{516,178}}) do noTile(p,col[1],-410,col[2],32) end
-  noTile(p,22,-436,330,32)
-  f.reviveEnable=ui.check(p,"Offer resurrection",30,-409,function(c)
-    if A.Combat() then return end
-    B.db.reviveEnabled=c:GetChecked()==true; B:RequestRefresh("revive toggled",0); B:UpdateCleansePage()
-  end)
-  f.reviveEnable:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Offer resurrection"),B:Text("Out of combat, puts your resurrection spell on the reminder for a dead group member, or a dead player you target. Never for someone who has released their spirit or already has a resurrection coming. Dead players have no nameplate, so Nearby can't offer it: target their corpse instead.")) end)
-  f.reviveEnable:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.reviveGroup=ui.check(p,"Your group",228,-409,function(c) if A.Combat() then return end; B.db.reviveGroup=c:GetChecked()==true; B:RequestRefresh("revive who",0) end)
-  f.reviveTarget=ui.check(p,"Your target",376,-409,function(c) if A.Combat() then return end; B.db.reviveTarget=c:GetChecked()==true; B:RequestRefresh("revive who",0) end)
-  f.reviveRebirth=ui.check(p,"Also use Rebirth",376,-441,function(c) if A.Combat() then return end; B.db.reviveRebirth=c:GetChecked()==true; B:RequestRefresh("revive rebirth",0) end)
-  f.reviveRebirth:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Also use Rebirth"),B:Text("Rebirth has a long cooldown, so it is off unless you turn it on. When on, it is offered out of combat like any resurrection.")) end)
-  f.reviveRebirth:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.reviveNote=ui.label(p,"",524,-416,"GameFontDisableSmall",160)
-  f.cleanseFirst=ui.check(p,"Cleanse before resurrection",30,-441,function(c) if A.Combat() then return end; B.db.cleanseFirst=c:GetChecked()==true; B:RequestRefresh("cleanse/revive order",0) end)
-  f.cleanseFirst:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Cleanse before resurrection"),B:Text("When both are needed after a fight, offer a cleanse first. Leave off to offer resurrection first.")) end)
-  f.cleanseFirst:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  p=f.cleansePanes.cleansing
   -- 1.32: the never-cleanse list lives in its own floating window, with room for a proper list.
   local pop=CreateFrame("Frame","BuffTapCleanseNever",f,"BackdropTemplate"); f.cleanseNeverPane=pop
   pop:SetSize(560,470); pop:SetPoint("CENTER"); pop:SetFrameStrata("DIALOG"); pop:SetFrameLevel(f:GetFrameLevel()+80); pop:SetClampedToScreen(true); pop:EnableMouse(true)
@@ -899,7 +916,9 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
   f.cleanseScene:SetTexCoord(0,1,0,175/256)
   if f.cleanseSceneEdge then f.cleanseSceneEdge:Hide() end
   T.CardShown(f.cleanseWhatCard,true)
-  f.reviveValue=ui.label(f.cleanseRevivePane,"",430,0,"GameFontDisableSmall",260); f.reviveValue:SetJustifyH("RIGHT"); f.reviveValue:SetWordWrap(false)
+  if f.cleanseRevivePane then
+    f.reviveValue=ui.label(f.cleanseRevivePane,"",430,0,"GameFontDisableSmall",260); f.reviveValue:SetJustifyH("RIGHT"); f.reviveValue:SetWordWrap(false)
+  end
   f.cleanseRules={}
   -- The revive and never panes sit at the cleansing pane's top-left, so parent-relative points line up.
   local function at(o,x,y) if o then o:ClearAllPoints(); o:SetPoint("TOPLEFT",x,y) end end
@@ -930,7 +949,9 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
       if row.classCan then items[#items+1]={ctrl=row.check,swatch=row.swatch,title=textOf(row.check)} else tileHide(row.check); row.swatch:Hide() end
       row.spell:Hide()
     end
-    items[#items+1]={ctrl=f.cleanseBorder,swatch=f.cleanseBorderSwatch,title=textOf(f.cleanseBorder)}
+    if self:ModuleOn("cleanse") then
+      items[#items+1]={ctrl=f.cleanseBorder,swatch=f.cleanseBorderSwatch,title=textOf(f.cleanseBorder)}
+    end
     items[#items+1]={never=true}
     for i,item in ipairs(items) do
       local ix,iy=28+((i-1)%2)*334,top-40-math.floor((i-1)/2)*46
@@ -950,14 +971,24 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
     f.cleanseTypesAnchor:ClearAllPoints(); f.cleanseTypesAnchor:SetPoint("TOPLEFT",12,top)
     f.cleanseTypesAnchor:SetSize(692,top-y+4)
     f.cleanseWhatCard:SetHeight(top-y+4); y=y-4-10
-    -- On who.
-    top=y; at2(f.cleanseWhoCard,f.cleanseWhoCard.sectionTitle,top)
-    for i,key in ipairs({"cleanseSelf","cleanseGroup","cleanseTarget","cleanseNearby"}) do
-      local c=f.cleanseWho[key]; tileFor(c,f.cleansePanes.cleansing,28+((i-1)%2)*334,top-40-math.floor((i-1)/2)*46,326,textOf(c))
+    if not regular then
+      f.cleanseBorder:Hide(); f.cleanseBorderSwatch:Hide(); f.cleanseBorderGlow:Hide()
     end
-    f.cleanseWhoCard:SetHeight(40+2*46+0); y=top-(40+2*46)-10
+    -- On who.
+    if f.cleanseWhoCard then
+      top=y; at2(f.cleanseWhoCard,f.cleanseWhoCard.sectionTitle,top)
+      for i,key in ipairs({"cleanseSelf","cleanseGroup","cleanseTarget","cleanseNearby"}) do
+        local c=f.cleanseWho[key]
+        if key=="cleanseNearby" and not self:ModuleOn("nearby") then c:Hide()
+        else
+          local wide=key=="cleanseTarget" and not self:ModuleOn("nearby")
+          tileFor(c,f.cleansePanes.cleansing,28+((i-1)%2)*334,top-40-math.floor((i-1)/2)*46,wide and 660 or 326,textOf(c))
+        end
+      end
+      f.cleanseWhoCard:SetHeight(40+2*46+0); y=top-(40+2*46)-10
+    end
     -- Resurrection.
-    if f.cleanseRevivePane:IsShown() then
+    if f.cleanseRevivePane and f.cleanseRevivePane:IsShown() then
       local rp=f.cleanseRevivePane
       top=y; at(f.reviveCard,12,top); at(f.reviveCard.sectionTitle,50,top-16); f.reviveCard.sectionTitle:SetWidth(640)
       local first=f.cleanseFirst.allowed
@@ -976,7 +1007,7 @@ function B:BuildCleansePage(ui,tabs,headerSwitch,section)
     if T.LayoutSectionRules then T.LayoutSectionRules() end
   end
   f.layoutCleanse(true)
-  self:SetCleanseView(self.cleanseView or "cleansing")
+  self:SetCleanseView(self.cleanseView or (self:ModuleOn("cleanse") and "cleansing" or "combat"))
 end
 
 function B:SetCleanseView(key)
@@ -1001,9 +1032,9 @@ local function knownNames(self,kind)
 end
 function B:UpdateCleansePage()
   local f=self.options
-  if not f or not f.cleanseEnable then return end
+  if not f or not f.cleansePanes then return end
   local d=self.db
-  f.cleanseEnable:SetChecked(d.cleanseEnabled==true)
+  if f.cleanseEnable then f.cleanseEnable:SetChecked(d.cleanseEnabled==true) end
   if f.reviveEnable then
     local class=A.Class("player")
     local can=self:CanRevive(); local druid=class=="DRUID"
@@ -1052,9 +1083,9 @@ function B:UpdateCleansePage()
     local color=self.CleanseColors.Magic
     for _,kind in ipairs(TYPE_ORDER) do if self:CleanseClassSpells(kind) then color=self.CleanseColors[kind]; break end end
     f.cleanseBorderGlow:SetVertexColor(color[1],color[2],color[3],1)
-    f.cleanseBorderGlow:SetShown(d.cleanseBorder==true)
+    f.cleanseBorderGlow:SetShown(self:ModuleOn("cleanse") and d.cleanseBorder==true)
   end
-  for key,check in pairs(f.cleanseWho) do check:SetChecked(key=="cleanseNearby" and d[key]==true or key~="cleanseNearby" and d[key]~=false) end
+  for key,check in pairs(f.cleanseWho or {}) do check:SetChecked(key=="cleanseNearby" and d[key]==true or key~="cleanseNearby" and d[key]~=false) end
   f.cleanseBorder:SetChecked(d.cleanseBorder~=false)
   -- Never list: built-in entries first (locked), then the shared list, by name.
   local entries={}; local allowed=self:CleanseBuiltInAllowed(); local icons,ids=self:CleanseNeverIcons(),self:CleanseNeverIDs(); local mine=false

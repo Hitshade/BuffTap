@@ -313,6 +313,12 @@ t('the first beta position moves clear of the main icon once','''
 local d=B.db; d.placeWindowX='x'; d.placeWindowY=9999; B:InitPlaces(); assert(d.placeWindowX==-380 and d.placeWindowY==4000); d.placeWindowX=12; d.placeWindowY=34; B:InitPlaces(); assert(d.placeWindowX==12 and d.placeWindowY==34)
 ''')
 POTION="B.db.placeEnabled=true; COUNT[13457]=2; local r=B:AddPlaceItem(13457); r.places={'map:409'}; B:PlaceRulesChanged(r.id); advance(4);\n"
+t('a potion remains usable when everyday item features are off', '''
+B.sessionModules={weapons=false,consumables=false,supplies=false}
+''' + POTION + '''
+go('Molten Core','raid',409); advance(3)
+assert(icon() and click()=='item:13457')
+''')
 t('a potion waits for its place, one click uses it, and it goes once the buff is on',POTION+'''
 assert(r.kind=='use' and r.how=='icon'); advance(5); assert(not icon()); go('Molten Core','raid',409); advance(3); local a=icon(); assert(a and a.kind=='use' and use().protected)
 assert(use().attrs.unit=='player' and click()=='item:13457' and not icon()); COUNT[13457]=1; buff(17543,3600); advance(3); assert(not icon() and B.placeStatus[r.id]=='active')
@@ -743,7 +749,7 @@ local rings=0; local now=B.PlayAlert; B.PlayAlert=function(self,kind,...) if kin
 rules('queue','remind'); go('Eastern Plaguelands'); advance(5); assert(rings==1 and main()); for i=1,4 do assert(main(),i); press(); advance(6) end; all(NEW); assert(rings==1 and not main())
 go('Stormwind City'); advance(13); assert(rings==2); for i=1,4 do press(); advance(6) end; all(OLD); assert(rings==2 and not next(B:PlaceGearMemory()))
 ''')
-INTRO="""B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=true; local g=B.profileDB.global; g.cardIntroSeen=true; g.placeIntroSeen=nil; IsInInstance=function() return inside or false,inside and 'party' or 'none' end
+INTRO="""B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=true; local g=B.profileDB.global; g.featureIntroSeen=true; g.cardIntroSeen=true; g.placeIntroSeen=nil; IsInInstance=function() return inside or false,inside and 'party' or 'none' end
 local function up() return B.placeIntro~=nil and B.placeIntro.shown==true end
 """
 t('pop-up: existing players see it once and Not now keeps it closed',INTRO+'''

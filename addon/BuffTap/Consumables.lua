@@ -823,6 +823,7 @@ local function upcomingInner(self)
   return out
 end
 function B:ConsumablesUpcoming()
+  if not self:ModuleOn("consumables") then return {} end
   if self.BeginItemSetupPass then self:BeginItemSetupPass() end
   local ok,out=pcall(upcomingInner,self)
   if self.EndItemSetupPass then self:EndItemSetupPass() end
@@ -831,6 +832,7 @@ function B:ConsumablesUpcoming()
 end
 
 function B:SelectConsumable()
+  if not self:ModuleOn("consumables") then return nil,"consumables disabled" end
   self:PruneConfirmedConsumables()
   if self.BeginItemSetupPass then self:BeginItemSetupPass() end
   local ok,action,reason=pcall(selectConsumableInner,self)

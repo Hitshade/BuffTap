@@ -2,6 +2,14 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.38.0",title="BuffTap, your way",items={
+  "We recommend Everyday for most players. Alongside your own buffs, group buffs and friendly targets, you get Nearby, Consumables, Weapons and Cleanse & resurrection. It is the starting point for new characters.",
+  "Already playing? Your setup stays yours. Type /bt setup to try the new welcome screen, or open /bt and choose Features to pick exactly what you want on this character.",
+  "Prefer just the core buffs? Choose Essentials. Want to check the raid before a pull or swap gear for a fishing trip? Full toolkit adds Group check, Situational, Supplies, Camping and Combat cleansing.",
+  "Mix and match even on characters that share a profile. Click Apply and reload to tuck unused features out of your menus and skip their background checks. Bring them back anytime with your settings intact.",
+  "Happy with your setup? No preset required. Look under Tools for Situational, Conveniences and the new Group check page. Try a sample raid there, even while solo.",
+  "Combat cleansing now works independently. If you enabled its buttons before, they may reappear even with regular cleansing off. Review them under Cleanse > Combat cleansing.",
+  "Thanks to demongodlikee for reporting repeat blessing reminders after a battleground resurrection. BuffTap now recognizes more self-buffs across classes, including action bar casts when the game confirms your full name."}},
  {version="1.37.4",title="Fewer repeat alerts",items={
   "Cleansing several nearby players in a row could make the same buff or cleanse reminder chime again. BuffTap now remembers which alerts you already heard.",
   "Changing targets, waiting out a cooldown or stopping to summon a demon or create a Healthstone should be quieter, too."}},
@@ -65,10 +73,6 @@ B.PatchNotes={
   "Warlocks can turn on Track Soul Shards on the Supplies page. It also starts off and needs supply warnings.",
   "Tick Everywhere beside an item on the Supplies page to be reminded about it outside cities and inns. Ammo, pet food and Soul Shards start ticked.",
   "Search for lock or unlock to find Move reminders. Thanks, tovrin, for both suggestions!"}},
- {version="1.34.15",title="General upkeep and fixes",items={
-  "Group check updates coverage more reliably, and group spell reminders account for the ranks they can refresh.",
-  "Cleanse and resurrection reminders return after cooldowns. Supplies can still warn you while you rest in cities and inns.",
-  "Fixed several class reminders, settings layouts and search results, and reduced repeated aura checks."}},
 
 }
 function B:PatchNotesUnread()

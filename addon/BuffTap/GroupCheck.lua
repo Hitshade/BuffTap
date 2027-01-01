@@ -74,6 +74,7 @@ function B:SetGroupCheckCheck(key,value)
   if CHECK_DEFAULTS[key]==nil or not self.db then return end
   if type(self.db.groupCheckChecks)~="table" then self.db.groupCheckChecks={} end
   self.db.groupCheckChecks[key]=value==true
+  if self.options and self.options.checkPage then self:UpdateCheckSettings() end
   if self.coverageFrame and self.coverageFrame:IsShown() then self:RefreshGroupCheck() end
   if self.groupCheckStrip and self.groupCheckStrip:IsShown() then self:UpdateGroupCheckStrip() end
 end
@@ -830,6 +831,7 @@ local function destination(mode)
 end
 
 function B:ReportGroupCheck(source)
+  if not self:ModuleOn("groupcheck") then return false end
   local f,strip=self.coverageFrame,self.groupCheckStrip
   local fromStrip=source=="strip"
   local host=fromStrip and strip or f
@@ -1018,6 +1020,42 @@ local function gapText(entry)
   return table.concat(names,", ")
 end
 
+local function buildRaidRows(f,limit,sample)
+  -- Raid view, by buff: one row per check listing only who is missing it, then a strip of the eight groups.
+  f.buffRows={}
+  for i=1,limit do
+    local row=CreateFrame(sample and "Frame" or "Button",nil,f)
+    row:SetSize(RAID_WIDTH-24,ROW_LINE_H+6)
+    row.fill=row:CreateTexture(nil,"BACKGROUND"); row.fill:SetAllPoints()
+    row.icon=iconTexture(row,16); row.icon:SetPoint("TOPLEFT",4,-3)
+    row.label=text(row,26,-4,BUFF_LABEL_W-30,"Small")
+    row.count=text(row,BUFF_LABEL_W,-4,COUNT_W,"Small"); row.count:SetJustifyH("CENTER"); row.count:SetTextColor(.94,.65,.55)
+    row.names=text(row,BUFF_LABEL_W+COUNT_W,-4,RAID_WIDTH-24-BUFF_LABEL_W-COUNT_W-6,"Small")
+    row.names:SetWordWrap(true); row.names:SetJustifyV("TOP")
+    if not sample then
+      -- Long lists start collapsed; click toggles them.
+      row:SetScript("OnClick",function(selfRow)
+        local key=selfRow.column and selfRow.column.key; if not key or not selfRow.long then return end
+        f.expanded=f.expanded or {}; f.expanded[key]=not f.expanded[key]
+        B:DrawGroupCheck()
+      end)
+    end
+    row:Hide(); f.buffRows[i]=row
+  end
+  f.measure=f:CreateFontString(nil,"OVERLAY",T.fonts.Small); f.measure:Hide()
+  f.headBuff=text(f,16,0,160,"Small"); f.headBuff:SetText(L("Buff or consumable"))
+  f.headCount=text(f,12+BUFF_LABEL_W,0,COUNT_W,"Small"); f.headCount:SetText(L("Missing")); f.headCount:SetJustifyH("CENTER")
+  f.headWho=text(f,12+BUFF_LABEL_W+COUNT_W,0,240,"Small")
+  f.headRule=T.Rule(f,12,0,RAID_WIDTH-24)
+  f.sectionBuffs=text(f,16,0,200,"Small"); f.sectionBuffs:SetText(L("CLASS BUFFS"))
+  f.sectionConsumables=text(f,16,0,200,"Small"); f.sectionConsumables:SetText(L("CONSUMABLES"))
+  f.everyone=text(f,16,0,RAID_WIDTH-32,"Small")
+  for _,item in ipairs({f.headBuff,f.headCount,f.headWho,f.sectionBuffs,f.sectionConsumables,f.everyone}) do item:SetTextColor(.6,.65,.74) end
+  f.sectionBuffs:SetTextColor(.44,.47,.53); f.sectionConsumables:SetTextColor(.44,.47,.53)
+  f.raidText={f.headBuff,f.headCount,f.headWho,f.headRule,f.sectionBuffs,f.sectionConsumables,f.everyone}
+  for _,item in ipairs(f.raidText) do item:Hide() end
+end
+
 function B:BuildGroupCheck()
   local f=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
   self.coverageFrame=f
@@ -1048,37 +1086,7 @@ function B:BuildGroupCheck()
   f.close:SetScript("OnEnter",function(control) if GameTooltip then GameTooltip:SetOwner(control,"ANCHOR_TOP"); GameTooltip:SetText(L("Close")); GameTooltip:Show() end end)
   f.close:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   f.topRule=T.Rule(f,12,-35,RAID_WIDTH-24)
-  -- Raid view, by buff: one row per check listing only who is missing it, then a strip of the eight groups.
-  f.buffRows={}
-  for i=1,BUFF_ROWS do
-    local row=CreateFrame("Button",nil,f)
-    row:SetSize(RAID_WIDTH-24,ROW_LINE_H+6)
-    row.fill=row:CreateTexture(nil,"BACKGROUND"); row.fill:SetAllPoints()
-    row.icon=iconTexture(row,16); row.icon:SetPoint("TOPLEFT",4,-3)
-    row.label=text(row,26,-4,BUFF_LABEL_W-30,"Small")
-    row.count=text(row,BUFF_LABEL_W,-4,COUNT_W,"Small"); row.count:SetJustifyH("CENTER"); row.count:SetTextColor(.94,.65,.55)
-    row.names=text(row,BUFF_LABEL_W+COUNT_W,-4,RAID_WIDTH-24-BUFF_LABEL_W-COUNT_W-6,"Small")
-    row.names:SetWordWrap(true); row.names:SetJustifyV("TOP")
-    -- Long lists start collapsed; click toggles them.
-    row:SetScript("OnClick",function(selfRow)
-      local key=selfRow.column and selfRow.column.key; if not key or not selfRow.long then return end
-      f.expanded=f.expanded or {}; f.expanded[key]=not f.expanded[key]
-      B:DrawGroupCheck()
-    end)
-    row:Hide(); f.buffRows[i]=row
-  end
-  f.measure=f:CreateFontString(nil,"OVERLAY",T.fonts.Small); f.measure:Hide()
-  f.headBuff=text(f,16,0,160,"Small"); f.headBuff:SetText(L("Buff or consumable"))
-  f.headCount=text(f,12+BUFF_LABEL_W,0,COUNT_W,"Small"); f.headCount:SetText(L("Missing")); f.headCount:SetJustifyH("CENTER")
-  f.headWho=text(f,12+BUFF_LABEL_W+COUNT_W,0,240,"Small")
-  f.headRule=T.Rule(f,12,0,RAID_WIDTH-24)
-  f.sectionBuffs=text(f,16,0,200,"Small"); f.sectionBuffs:SetText(L("CLASS BUFFS"))
-  f.sectionConsumables=text(f,16,0,200,"Small"); f.sectionConsumables:SetText(L("CONSUMABLES"))
-  f.everyone=text(f,16,0,RAID_WIDTH-32,"Small")
-  for _,item in ipairs({f.headBuff,f.headCount,f.headWho,f.sectionBuffs,f.sectionConsumables,f.everyone}) do item:SetTextColor(.6,.65,.74) end
-  f.sectionBuffs:SetTextColor(.44,.47,.53); f.sectionConsumables:SetTextColor(.44,.47,.53)
-  f.raidText={f.headBuff,f.headCount,f.headWho,f.headRule,f.sectionBuffs,f.sectionConsumables,f.everyone}
-  for _,item in ipairs(f.raidText) do item:Hide() end
+  buildRaidRows(f,BUFF_ROWS)
   f.cells={}
   for g=1,8 do
     local cell=CreateFrame("Button",nil,f)
@@ -1131,7 +1139,6 @@ function B:BuildGroupCheck()
     control:SetScript("OnClick",function(selfCheck)
       if A.Combat() then selfCheck:SetChecked(B:GroupCheckChecks()[key]==true); return end
       B:SetGroupCheckCheck(key,selfCheck:GetChecked()==true)
-      if B.options and B.options:IsShown() and B.helperWindow and B.helperWindow:IsShown() then B:Options() end
     end)
     if T.Check then T.Check(control) end
     local w=control.Text:GetStringWidth() or (#toggleNames[key]*6)
@@ -1215,8 +1222,8 @@ end
 
 -- Raid view: header, then CLASS BUFFS and CONSUMABLES with one row per check someone is missing
 -- (icon, name, count, who), then one "Everyone has" line for complete checks.
-function B:DrawGroupCheckBuffRows(y)
-  local f=self.coverageFrame
+function B:DrawGroupCheckBuffRows(y,host)
+  local f=host or self.coverageFrame
   local names=displayNames(f.players)
   local scope,unavailable={},0
   for _,entry in ipairs(f.players) do
@@ -1362,6 +1369,51 @@ function B:DrawGroupCheckBuffRows(y)
     y=lineY-16
   else f.everyone:Hide() end
   return y
+end
+
+-- The settings sample shares only the raid table with the real window. It has no
+-- roster events, report action, saved position or connection to coverageFrame.
+function B:BuildCheckSample(page)
+  local sample=CreateFrame("Frame",nil,page)
+  sample:SetSize(RAID_WIDTH,192)
+  sample:SetPoint("TOPLEFT",62,-552)
+  sample:Hide()
+  sample.mode="raid"
+  sample.players={
+    {name="Kest",class="WARRIOR",group=1},
+    {name="Mira",class="DRUID",group=1},
+    {name="Lyra",class="MAGE",group=2},
+    {name="Finn",class="HUNTER",group=2},
+  }
+  sample.context={columns={}}
+  sample.defs={
+    {key="fort",short=L("Fort"),name=spellName(1243,"Power Word: Fortitude"),icon=135987,who={1,2,3}},
+    {key="motw",short=L("Mark"),name=spellName(1126,"Mark of the Wild"),icon=136078,who={2}},
+  }
+  local missing={food={1,3,4},flask={2,4},elixirs={3}}
+  for _,c in ipairs(consumableColumns) do
+    table.insert(sample.defs,{key=c.key,check=c.check,consumable=true,short=L(c.short),name=L(c.label),icon=c.icon,who=missing[c.check]})
+  end
+  return sample
+end
+
+function B:DrawCheckSample(sample,checks)
+  if not sample.buffRows then buildRaidRows(sample,#sample.defs,true) end
+  local columns={}
+  sample.context.columns=columns
+  for _,member in ipairs(sample.players) do member.eligible={}; member.missing={} end
+  for _,c in ipairs(sample.defs) do
+    if not c.check or checks[c.check] then
+      columns[#columns+1]=c
+      for _,member in ipairs(sample.players) do member.eligible[c.key]=true end
+      for _,i in ipairs(c.who) do table.insert(sample.players[i].missing,c) end
+    end
+  end
+  local h=-self:DrawGroupCheckBuffRows(0,sample)
+  sample:ClearAllPoints()
+  sample:SetPoint("TOPLEFT",62,-552-math.max(0,math.floor((192-h)/2)))
+  sample:SetHeight(h)
+  sample:Show()
 end
 
 -- Eight group cells: gaps, party effects and warnings; hover for members, click to narrow the rows.
@@ -1584,6 +1636,7 @@ function B:RenderGroupCheck(mode,players,ctx)
 end
 
 function B:RefreshGroupCheck()
+  if not self:ModuleOn("groupcheck") then return false end
   local f=self.coverageFrame
   if not f or not f:IsShown() then return end
   if A.Combat() then f:Hide(); return end
@@ -1672,6 +1725,7 @@ function B:ResetGroupCheckPosition()
 end
 
 function B:OpenGroupCheck(preview,returnToStrip)
+  if not self:ModuleOn("groupcheck") then return false end
   if not self.db or A.Combat() then return end
   local mode=self:GroupCheckRosterMode()
   if mode and not self.db.enabled then return end
@@ -1796,7 +1850,6 @@ function B:BuildGroupCheckStrip()
         if GameTooltip then GameTooltip:Hide() end
         B:SetGroupCheckCheck(control.gap.column.check,false)
         localPrint(L("Group check: stopped checking %s. Tick it again in the Group check window."):format(name))
-        if B.options and B.options:IsShown() and B.helperWindow and B.helperWindow:IsShown() then B:Options() end
       end
     end)
     chip:Hide(); s.chips[i]=chip
@@ -1939,6 +1992,7 @@ end
 -- Show or update the strip from a fresh read. force: a ready check by a leader, past the automatic settings.
 -- Returns true when gaps are shown, false when everyone readable is covered, nil when nothing was checked.
 function B:UpdateGroupCheckStrip(force,confirmedOnly)
+  if not self:ModuleOn("groupcheck") then return false end
   local s=self.groupCheckStrip
   if s and s.preview then return end
   if A.Combat() or not self.db or not self.db.enabled then if s then s:Hide() end; return end
@@ -2000,6 +2054,7 @@ function B:RefreshGroupCheckStripDirty()
 end
 
 function B:ScheduleGroupCheckStrip(delay)
+  if not self:ModuleOn("groupcheck") then return false end
   self:StartTimer("group-check-strip",delay or STRIP_SETTLE,function() B:UpdateGroupCheckStrip() end)
   self:EnsureGroupCheckIdle()
 end
@@ -2008,12 +2063,14 @@ end
 -- returns as soon as a buff drops, even with no roster, zone or combat change. Stops itself when not needed.
 local STRIP_IDLE=10
 function B:GroupCheckIdleWanted()
+  if not self:ModuleOn("groupcheck") then return false end
   if not self.db or not self.db.enabled then return false end
   local mode=self:GroupCheckRosterMode()
   return mode and self:GroupCheckWantsAuto(mode) and true or false
 end
 
 function B:EnsureGroupCheckIdle()
+  if not self:ModuleOn("groupcheck") then return false end
   if self.timers and self.timers["group-check-idle"] then return end
   if not self:GroupCheckIdleWanted() then return end
   self:StartTimer("group-check-idle",STRIP_IDLE,function() B:GroupCheckIdleTick() end)
@@ -2031,6 +2088,7 @@ end
 
 -- Beta only: the strip with sample data, for checking its look without a group.
 function B:PreviewGroupCheckStrip(kind)
+  if not self:ModuleOn("groupcheck") then return false end
   if not self:GroupCheckSamplesAllowed() then self.Print(self:Text("Samples are only available in test builds.")); return end
   if A.Combat() then return end
   kind=kind=="party" and "party" or "raid"
@@ -2045,6 +2103,7 @@ function B:PreviewGroupCheckStrip(kind)
 end
 
 function B:UpdateCoverageDisplay(rosterChanged)
+  if not self:ModuleOn("groupcheck") then return false end
   local f,s=self.coverageFrame,self.groupCheckStrip
   if A.Combat() or not self.db.enabled then return end
   -- The ordinary refresh pass only closes stale windows; with nothing open it costs no API calls.
@@ -2070,6 +2129,7 @@ function B:UpdateCoverageDisplay(rosterChanged)
 end
 
 function B:GroupCheckRosterChanged()
+  if not self:ModuleOn("groupcheck") then return false end
   if self.coverageFrame and self.coverageFrame:IsShown() then self:RefreshGroupCheck() end
   self:UpdateCoverageDisplay(true)
 end
@@ -2081,6 +2141,7 @@ function B:GroupCheckCanLead(mode)
 end
 
 function B:GroupCheckReadyCheck()
+  if not self:ModuleOn("groupcheck") then return false end
   if not self.db or not self.db.enabled or self.db.groupCheckReadyCheck~=true or A.Combat() then return end
   local mode=self:GroupCheckRosterMode()
   if not mode or not self:GroupCheckCanLead(mode) then return end
@@ -2097,6 +2158,7 @@ end
 
 -- Quick toggle for /bt check and Ctrl-click on the minimap button: always the full window.
 function B:ToggleGroupCheck()
+  if not self:ModuleOn("groupcheck") then return false end
   if not self.db then return end
   if A.Combat() then self.Print(self:Text("Group check is available after combat.")); return end
   local f=self.coverageFrame
@@ -2106,20 +2168,23 @@ function B:ToggleGroupCheck()
   return self:OpenGroupCheck()
 end
 
-local events=CreateFrame("Frame")
-B.groupCheckEvents=events
-for _,event in ipairs({"READY_CHECK","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD"}) do pcall(events.RegisterEvent,events,event) end
-events:SetScript("OnEvent",function(_,event)
-  if event=="READY_CHECK" then B:GroupCheckReadyCheck()
-  elseif event=="PLAYER_REGEN_DISABLED" then
-    B:CancelTimer("group-check-strip")
-    if B.groupCheckStrip then B.groupCheckStrip:Hide() end
-  elseif B.db and B.db.enabled and not A.Combat() then
-    -- After combat or a loading screen, check again once auras have settled.
-    if B.groupCheckDismissed and B.groupCheckDismissedRoster~=B:GroupCheckRosterSignature() then
-      B.groupCheckDismissed=nil; B.groupCheckDismissedRoster=nil
+function B:StartGroupCheckEvents()
+  if self.groupCheckEvents or not self:ModuleOn("groupcheck") then return end
+  local events=CreateFrame("Frame")
+  B.groupCheckEvents=events
+  for _,event in ipairs({"READY_CHECK","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD"}) do pcall(events.RegisterEvent,events,event) end
+  events:SetScript("OnEvent",function(_,event)
+    if event=="READY_CHECK" then B:GroupCheckReadyCheck()
+    elseif event=="PLAYER_REGEN_DISABLED" then
+      B:CancelTimer("group-check-strip")
+      if B.groupCheckStrip then B.groupCheckStrip:Hide() end
+    elseif B.db and B.db.enabled and not A.Combat() then
+      -- After combat or a loading screen, check again once auras have settled.
+      if B.groupCheckDismissed and B.groupCheckDismissedRoster~=B:GroupCheckRosterSignature() then
+        B.groupCheckDismissed=nil; B.groupCheckDismissedRoster=nil
+      end
+      local mode=B:GroupCheckRosterMode()
+      if mode and B:GroupCheckWantsAuto(mode) and not B.groupCheckDismissed then B:ScheduleGroupCheckStrip() end
     end
-    local mode=B:GroupCheckRosterMode()
-    if mode and B:GroupCheckWantsAuto(mode) and not B.groupCheckDismissed then B:ScheduleGroupCheckStrip() end
-  end
-end)
+  end)
+end

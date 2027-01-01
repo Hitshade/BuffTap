@@ -74,7 +74,11 @@ function B:AddGroupProviderLines(tooltip)
     if color then r,g,b=color.r,color.g,color.b end
     tooltip:AddLine(provider.entry.name..": "..table.concat(names,", "),r,g,b,true)
   end
-  tooltip:AddLine(self:Text("Ask them from the Nearby list. Learned spells cannot be checked."),.65,.65,.65,true)
+  if self:ModuleOn("nearby") and self.db.nearbyEnabled then
+    tooltip:AddLine(self:Text("Ask them from the Nearby list. Learned spells cannot be checked."),.65,.65,.65,true)
+  else
+    tooltip:AddLine(self:Text("Learned spells cannot be checked."),.65,.65,.65,true)
+  end
   return true
 end
 
@@ -82,7 +86,7 @@ end
 local nearbyPlayers=B.NearbyPlayers
 function B:NearbyPlayers()
   local out=nearbyPlayers(self)
-  if not self.db.enabled or not self.db.nearbyEnabled or A.Combat() then return out end
+  if not self:ModuleOn("nearby") or not self.db.enabled or not self.db.nearbyEnabled or A.Combat() then return out end
   if not self.db.nearbyShowAll and self.NearbyPauseReason and self:NearbyPauseReason() then return out end
   local seen={}
   for _,entry in ipairs(out) do seen[entry.guid]=true end

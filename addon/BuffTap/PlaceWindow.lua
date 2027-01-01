@@ -90,6 +90,7 @@ function B:StopPlaceWindowSample()
   return true
 end
 function B:TogglePlaceWindowSample()
+  if not self:ModuleOn("situational") then self:FeatureOffMessage(); return end
   if A.Combat() then B.Print(L("The Situational window can be changed after combat.")); return end
   if self:StopPlaceWindowSample() then self:UpdatePlaceWindow(); return end
   if not self:GroupCheckSamplesAllowed() then B.Print(L("Samples are only available in test builds.")); return end
@@ -766,6 +767,7 @@ function B:PaintPlaceWindow()
 end
 
 function B:PlaceWindowWanted()
+  if not self:ModuleOn("situational") then return false end
   local db=self.db
   if db and self.placeWindowSample then return not self.editModeActive end
   return db and db.enabled and db.placeEnabled==true and db.placeWindow==true and not self.editModeActive or false
@@ -866,6 +868,7 @@ local function fillRow(self,row,entry,ctx,nextKey,cap)
 end
 
 function B:UpdatePlaceWindow(combat)
+  if not self:ModuleOn("situational") then return false end
   if A.Combat() or combat then return end
   local f=self.placeWindow
   if not self:PlaceWindowWanted() then
@@ -1040,6 +1043,7 @@ function B:ScrollPlaceWindow(delta)
 end
 
 function B:SetPlaceWindowShown(shown)
+  if not self:ModuleOn("situational") then self:FeatureOffMessage(); return end
   if A.Combat() then B.Print(L("The Situational window can be changed after combat.")); return end
   -- Closing a sample list goes back to your own, without touching the setting.
   if self:StopPlaceWindowSample() and not shown then self:UpdatePlaceWindow(); return end

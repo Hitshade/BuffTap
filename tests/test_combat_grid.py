@@ -149,7 +149,10 @@ assert(f.shown and f.buttons[1].container.enabled)
 
 test('Grid master switch and missing learned spell retire prepared buttons',GRID+'''
 setup(); local f=B.combatGridFrame
-B.db.cleanseEnabled=false; B:SyncCombatGrid(); assert(not B.combatGridFrame and not f.shown)
+B.db.cleanseEnabled=false; B.db.cleanseGroup=false; B:SyncCombatGrid(); assert(B.combatGridFrame==f)
+B.sessionModules.cleanse=false; B:SyncCombatGrid(); assert(B.combatGridFrame==f)
+B.db.combatCleanseGroup=false; B:SyncCombatGrid(); assert(not B.combatGridFrame and not f.shown)
+B.db.combatCleanseGroup=true
 B.db.cleanseEnabled=true; B.db.cleanseTypes.Magic=false; B.db.cleanseTypes.Disease=false
 B:SyncCombatGrid(); assert(not B.combatGridFrame and B.combatGridError)
 ''')

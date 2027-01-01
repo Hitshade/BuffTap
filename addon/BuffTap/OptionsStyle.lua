@@ -1084,7 +1084,7 @@ end
 function B:PolishOptionsSurfaces()
   local f=self.options
   if not f then return end
-  for _,control in ipairs({f.reminderSoundButton,f.supplySoundButton,f.channelButton,f.fontButton,f.colorButton,f.effectButton,f.effectColorButton,f.effectSpeedButton,f.labelSizeButton,f.labelOutlineButton,f.campingWarning,f.campingEffect,f.campingColor,f.campingSpeed,f.campingTextFont,f.campingTextSize,f.campingTextColor,f.campingTextOutline,f.supplyTextFont,f.supplyTextColor,f.supplyTextOutline,f.supplyEffect,f.supplyColor,f.supplySpeed}) do T.Selector(control) end
+  for _,control in pairs({f.reminderSoundButton,f.supplySoundButton,f.channelButton,f.fontButton,f.colorButton,f.effectButton,f.effectColorButton,f.effectSpeedButton,f.labelSizeButton,f.labelOutlineButton,f.campingWarning,f.campingEffect,f.campingColor,f.campingSpeed,f.campingTextFont,f.campingTextSize,f.campingTextColor,f.campingTextOutline,f.supplyTextFont,f.supplyTextColor,f.supplyTextOutline,f.supplyEffect,f.supplyColor,f.supplySpeed}) do T.Selector(control) end
   for _,control in pairs(f.weaponPickers or {}) do T.Selector(control) end
   for _,control in pairs(f.coatingPickers or {}) do T.Selector(control) end
   for _,row in ipairs(f.blessingRows or {}) do T.Selector(row.pick) end

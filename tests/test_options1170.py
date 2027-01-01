@@ -32,13 +32,13 @@ end
 for cls in ['DRUID','PALADIN','MAGE','PRIEST','HUNTER','WARLOCK','SHAMAN','ROGUE','WARRIOR']:
  test('Sidebar and weapon layout stay aligned for '+cls,probe+"playerClass='"+cls+"'; "+'''
  BuffTap:Options(); local f=BuffTap.options
- -- 1.32 window: 900 tall with the slimmer 86 px banner; sidebar items are 177 wide on a 36 px rhythm in three labelled groups.
- assert(f.w==932 and f.h==936 and #f.tabs==16 and #f.navSections==3)
+ -- Four sidebar groups with a fixed Settings anchor and room for Back.
+ assert(f.w==932 and f.h==936 and #f.tabs==18 and #f.navSections==4)
  assert(f.pages[1].position[2]==208 and f.pages[1].position[3]==-98)
- local groups={{1,2,3,4,14,16},{5,7,15,6},{9,8,13,10,11,12}}; local expected={}; local y=-134
- for _,group in ipairs(groups) do y=y-24; for _,i in ipairs(group) do if not f.tabs[i].navHidden then expected[i]=y; y=y-36 end end; y=y-4 end
+ local groups={{1,2,3,4,14},{5,7,15,6},{16,18,9},{17,8,13,10,11,12}}; local expected={}; local y=-134
+ for i,group in ipairs(groups) do if i==4 then y=-599 end; y=y-23; for _,i in ipairs(group) do if not f.tabs[i].navHidden then expected[i]=y; y=y-32 end end; y=y-4 end
  assert((f.tabs[14].navHidden==true)==(not BuffTap:CanCleanseAnything()))
- for i,t in ipairs(f.tabs) do if expected[i] then assert(t.w==177 and t.h==32 and t.position[2]==10 and t.position[3]==expected[i]) end; f.selectTab(i); assert(f.pages[i].shown) end
+ for i,t in ipairs(f.tabs) do if expected[i] then assert(t.w==177 and t.h==28 and t.position[2]==10 and t.position[3]==expected[i]) end; f.selectTab(i); assert(f.pages[i].shown) end
  local imbue=BuffTap:WeaponReminderClass()~=nil
  assert(f.weaponClassCard.shown==imbue and f.weaponSectionHeading.shown==imbue)
  for _,edge in ipairs(f.weaponClassCard.edges) do assert(edge.shown==imbue) end

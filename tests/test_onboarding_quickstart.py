@@ -102,3 +102,63 @@ assert(f.choices[1].check==check)
 B:OnboardingCopyPage()
 assert(f.onboardingPools.copyScroll[1]==scroll and #f.onboardingPools.copyScroll==1)
 ''')
+
+
+REPLAY="""
+local B=BuffTap
+B.db.welcomeSeen=true; B.db.onboardingVersion=1; B.db.sound=false
+BuffTapDB.modulesOff={camping=true,unknown=true}
+local before=BuffTapDB.modulesOff
+local function setup()
+ SlashCmdList.BUFFTAP('setup')
+ assert(B.onboarding.previewOnly and B.onboarding.setupPreset==2)
+end
+setup()
+local f=B.onboarding
+local function click(label)
+ for _,r in ipairs(f.pageRegions) do
+  if r.text==B:Text(label) and r.scripts and r.scripts.OnClick then r.scripts.OnClick(r); return end
+ end
+ error(label)
+end
+local function preset(i)
+ local card=f.cards[i]; card.scripts.OnClick(card)
+ assert(card.navSelected and f.setupPreset==i)
+end
+"""
+test('First-run replay dismissal and Done never write settings',REPLAY+"""
+preset(1); assert(not f.quickSelection.nearby and f.quickSelection.weapons==nil)
+click('Finish setup'); assert(f.stage=='tiles')
+click('Back'); assert(f.stage=='switches' and f.setupPreset==1)
+preset(3); click('Finish setup'); click('Done')
+assert(not f.shown and not B.db.sound and BuffTapDB.modulesOff==before)
+setup(); preset(1); B:DismissOnboarding()
+assert(not f.shown and not B.db.sound and BuffTapDB.modulesOff==before)
+""")
+test('Replayed setup requires confirmation and preserves unknown modules',REPLAY+"""
+preset(1); click('Finish setup')
+assert(BuffTapDB.modulesOff==before and not B.db.sound)
+click('Apply & finish')
+assert(B.db.sound and not f.shown and f.reloadNeeded and BuffTapDB.modulesOff.unknown)
+for k in pairs(B.sessionModules) do assert(BuffTapDB.modulesOff[k],k) end
+""")
+test('Preset round trip restores edits but excludes hidden choices',REPLAY+"""
+for _,row in ipairs(f.choices) do if row.spec.key=='weapons' then row.check:SetChecked(false) end end
+preset(1); assert(f.quickSelection.weapons==nil)
+preset(3); assert(f.quickSelection.weapons==false)
+preset(2); assert(f.quickSelection.weapons==false)
+click('Finish setup'); combat=true; click('Apply & finish')
+assert(not B.db.sound and BuffTapDB.modulesOff==before)
+""")
+test('Fresh Essentials skips optional choices and leaves module change for reload',FRESH+"""
+local f=B.onboarding; f.cards[1].scripts.OnClick(f.cards[1])
+assert(B:ApplyOnboarding() and f.reloadNeeded)
+assert(not B.db.nearbyEnabled and not B.db.weaponApply and not B.db.cleanseEnabled)
+assert(BuffTapDB.modulesOff.nearby and BuffTapDB.modulesOff.camping and B:ModuleOn('nearby'))
+""")
+for language in ('deDE','frFR','esES','itIT','ptBR','koKR','ruRU','zhCN','zhTW'):
+ test('Welcome cards and preview translated '+language,REPLAY+"""
+assert(f.cards[2].tag.text~='Recommended')
+preset(1); preset(3); click('Finish setup'); click('Done')
+assert(not f.shown and not B.db.sound and BuffTapDB.modulesOff==before)
+""",locale=language)

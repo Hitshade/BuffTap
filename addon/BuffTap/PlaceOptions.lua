@@ -78,6 +78,7 @@ function B:PlaceSummary(rule)
   return text.." \194\183 "..nameOf(HOWS,rule.how)
 end
 function B:ShowPlaceOptions()
+  if not self:ModuleOn("situational") then self:FeatureOffMessage(); return end
   if A.Combat() then return end
   self:Options(); self.options.selectTab(16)
 end

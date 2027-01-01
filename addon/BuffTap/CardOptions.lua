@@ -7,6 +7,9 @@ local WIDTH=692
 
 -- One style is shown at a time, so only that style's tabs are too.
 function B:AppearanceViewShown(key)
+  if key=="supply" and not self:ModuleOn("supplies") then return false end
+  if key=="nearby" and not self:ModuleOn("nearby") then return false end
+  if key=="camp" and not self:ModuleOn("camping") then return false end
   if self:CardsOn() then return not ICON_VIEWS[key] end
   return key~="cards"
 end

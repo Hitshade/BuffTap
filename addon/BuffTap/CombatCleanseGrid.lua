@@ -113,14 +113,16 @@ local function signature(g,plan)
 end
 
 function B:ScheduleCombatGridSync()
+  if not self:ModuleOn("combatcleanse") then return end
   self.combatGridSyncPending=true
   self:StartTimer("combat-grid-setup",.15,function() B.combatGridSyncPending=nil; B:SyncCombatGrid(); B:SyncCombatCleanse() end)
 end
 
 function B:SyncCombatGrid()
+  if not self:ModuleOn("combatcleanse") then return end
   if not self.db or A.Combat() then return end
   local d=self.db
-  if not d.enabled or not d.cleanseEnabled or d.combatCleanseGroup~=true then retire(self); self.combatGridError=nil; return end
+  if not d.enabled or d.combatCleanseGroup~=true then retire(self); self.combatGridError=nil; return end
   if self.combatGridSyncPending then return end
   local g=self:CombatGridSettings(); local plan=self:CombatCleansePlan()
   if #plan==0 then retire(self); self.combatGridError=L("No learned cleanse spell for the selected types."); return end
@@ -247,6 +249,7 @@ function B:RenderCombatGridPreview(f,g,layout)
 end
 
 function B:ShowCombatGridEditPreview()
+  if not self:ModuleOn("combatcleanse") then return end
   if A.Combat() or not self.db then return end
   local f=self.editCombatGrid
   if not f then
@@ -285,23 +288,24 @@ local showMovers=B.ShowEditMovers
 function B:ShowEditMovers(...) showMovers(self,...); if self:CanCleanseAnything() then self:ShowCombatGridEditPreview() end end
 local hideMovers=B.HideEditMovers
 function B:HideEditMovers(enteringCombat,...) self:HideCombatGridEditPreview(enteringCombat); hideMovers(self,enteringCombat,...) end
-B:RegisterRefreshHook("after",function(self)
-  if not A.Combat() then self:SyncCombatGrid() end
-end)
-local function isGroupUnit(unit)
-  return A.Text(unit) and (unit=="player" or unit:match("^party%d+$")~=nil or unit:match("^raid%d+$")~=nil)
+function B:StartCombatGridEvents()
+  B:RegisterRefreshHook("after",function(self)
+    if not A.Combat() then self:SyncCombatGrid() end
+  end)
+  local function isGroupUnit(unit)
+    return A.Text(unit) and (unit=="player" or unit:match("^party%d+$")~=nil or unit:match("^raid%d+$")~=nil)
+  end
+  local events=CreateFrame("Frame")
+  for _,event in ipairs({"GROUP_ROSTER_UPDATE","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","UNIT_NAME_UPDATE","UNIT_CONNECTION","UNIT_FACTION"}) do events:RegisterEvent(event) end
+  events:SetScript("OnEvent",function(_,event,unit)
+    if event=="PLAYER_REGEN_DISABLED" then B:HideCombatGridEditPreview(); return end
+    if (event=="UNIT_NAME_UPDATE" or event=="UNIT_CONNECTION" or event=="UNIT_FACTION") and not isGroupUnit(unit) then return end
+    if not (B.db and B.db.enabled and B.db.combatCleanseGroup==true) and not B.combatGridFrame then return end
+    B.combatGridRosterRevision=(B.combatGridRosterRevision or 0)+1
+    if not A.Combat() then B:ScheduleCombatGridSync() end
+  end)
+  B.combatGridEvents=events
 end
-local events=CreateFrame("Frame")
-for _,event in ipairs({"GROUP_ROSTER_UPDATE","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","UNIT_NAME_UPDATE","UNIT_CONNECTION","UNIT_FACTION"}) do events:RegisterEvent(event) end
-events:SetScript("OnEvent",function(_,event,unit)
-  if event=="PLAYER_REGEN_DISABLED" then B:HideCombatGridEditPreview(); return end
-  if (event=="UNIT_NAME_UPDATE" or event=="UNIT_CONNECTION" or event=="UNIT_FACTION") and not isGroupUnit(unit) then return end
-  if not (B.db and B.db.enabled and B.db.cleanseEnabled and B.db.combatCleanseGroup==true) and not B.combatGridFrame then return end
-  B.combatGridRosterRevision=(B.combatGridRosterRevision or 0)+1
-  if not A.Combat() then B:ScheduleCombatGridSync() end
-end)
-B.combatGridEvents=events
-
 function B:OpenCombatGridColor(kind)
   if A.Combat() or not ColorPickerFrame or type(ColorPickerFrame.SetupColorPickerAndShow)~="function" then return end
   local g=self:CombatGridSettings(); local original=kind=="idle" and g.idleColor or g.colors[kind]
@@ -332,7 +336,7 @@ function B:BuildCleansePage(ui,...)
   section(ui,p,"Combat cleansing",12,-108,692,82)
   controls.enabled=ui.check(p,"Party and raid",250,-137,function(c)
     if A.Combat() then return end
-    B:SetCombatGroupCleanse(c:GetChecked()==true); B:SyncCombatGrid(); B:UpdateCombatGridOptions()
+    B:SetCombatGroupCleanse(c:GetChecked()==true); B:SyncCombatGrid(); B:UpdateCombatGridOptions(); B:UpdateNavStatus()
   end)
   ui.help(controls.enabled,"Party and raid",L("Prepared click-to-cleanse frames for current party or raid members, including you. Frames remain visible while grouped. No automatic casts or normal binding changes.").."\n\n"..L(B.CombatCleanseSafetyText))
   ui.label(p,"Your own and group warnings are independent. L = left click; R = right click.",28,-165,"GameFontDisableSmall",650)
@@ -419,6 +423,7 @@ function B:UpdateCleansePage(...) update(self,...); self:UpdateCombatGridOptions
 
 local probe=B.CombatCleanseProbeLines
 function B:CombatCleanseProbeLines()
+  if not self:ModuleOn("combatcleanse") then return {"Combat cleansing module off"} end
   local lines=probe(self)
   lines[#lines+1]="Group cleanse: enabled="..tostring(self.db and self.db.combatCleanseGroup==true).." | prepared slots="..tostring(self.combatGridFrame and #self.combatGridFrame.buttons or 0).." | layout changes after combat"
   lines[#lines+1]="Group cleanse setup: "..(self.combatGridError or "no setup error recorded")

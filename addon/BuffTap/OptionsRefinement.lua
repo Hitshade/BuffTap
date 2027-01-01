@@ -88,15 +88,17 @@ function B:CreateOptionsPreview(parent,kind,ui)
   holder.hint:SetJustifyH("CENTER")
   if not campLike then
     holder.hint:Hide()
-    holder.manualCaption=ui.label(holder,"Consumables",14,-164,"GameFontDisableSmall",232)
-    holder.manualCaption:SetJustifyH("CENTER")
-    holder.manualSamples={}
-    for i,spec in ipairs({{"INV_Misc_Food_33",20},{"INV_Potion_65",3},{"INV_Potion_93",0}}) do
-      local sample=CreateFrame("Frame",nil,holder); sample:SetSize(22,22); sample:SetPoint("TOPLEFT",93+(i-1)*26,-182); sample:EnableMouse(false)
-      sample.icon=sample:CreateTexture(nil,"ARTWORK"); sample.icon:SetAllPoints(); sample.icon:SetTexture("Interface\\Icons\\"..spec[1]); sample.icon:SetDesaturated(spec[2]==0)
-      sample.count=sample:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); sample.count:SetPoint("BOTTOMRIGHT",1,-1); sample.count:SetText(tostring(spec[2]))
-      sample.count:SetTextColor(1,spec[2]==0 and .3 or spec[2]<=3 and .7 or 1,spec[2]==0 and .3 or spec[2]<=3 and .1 or 1)
-      holder.manualSamples[i]=sample
+    if self:ModuleOn("consumables") then
+      holder.manualCaption=ui.label(holder,"Consumables",14,-164,"GameFontDisableSmall",232)
+      holder.manualCaption:SetJustifyH("CENTER")
+      holder.manualSamples={}
+      for i,spec in ipairs({{"INV_Misc_Food_33",20},{"INV_Potion_65",3},{"INV_Potion_93",0}}) do
+        local sample=CreateFrame("Frame",nil,holder); sample:SetSize(22,22); sample:SetPoint("TOPLEFT",93+(i-1)*26,-182); sample:EnableMouse(false)
+        sample.icon=sample:CreateTexture(nil,"ARTWORK"); sample.icon:SetAllPoints(); sample.icon:SetTexture("Interface\\Icons\\"..spec[1]); sample.icon:SetDesaturated(spec[2]==0)
+        sample.count=sample:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); sample.count:SetPoint("BOTTOMRIGHT",1,-1); sample.count:SetText(tostring(spec[2]))
+        sample.count:SetTextColor(1,spec[2]==0 and .3 or spec[2]<=3 and .7 or 1,spec[2]==0 and .3 or spec[2]<=3 and .1 or 1)
+        holder.manualSamples[i]=sample
+      end
     end
   end
   holder.icon=icon; holder.kind=kind
@@ -141,7 +143,7 @@ function B:UpdateOptionsPreviews()
         local rawSampleSize=self:ManualConsumableIconSize()
         local available=preview:GetHeight()-54
         local sampleSize=math.min(rawSampleSize,math.max(16,available-top-bottom-52))
-        local strip=28+sampleSize
+        local strip=self:ModuleOn("consumables") and 28+sampleSize or 0
         shown=math.min(shown,math.max(24,available-strip-top-bottom)); icon:SetSize(shown,shown)
         local block=top+shown+bottom
         local start=42+math.max(0,(available-block-strip)/2)
@@ -243,7 +245,9 @@ function B:BuildReminderEditor(parent,kind,ui)
   local opacity=slider(camp and K("campOpacity") or "opacity","Opacity (%)",26,camp and -84 or -68,camp and 25 or 0,100,1,228,100)
   if not camp then
     f.sizeEdit=size.valueEdit; f.opacityEdit=opacity.valueEdit
-    slider("manualConsumableSize","Click icon size (px)",26,-96,16,44,1,228)
+    if self:ModuleOn("consumables") then
+      slider("manualConsumableSize","Click icon size (px)",26,-96,16,44,1,228)
+    end
   end
   local font=sup and f.supplyTextFont or camp and f.campingTextFont or f.fontButton
   ui.label(parent,"Font",26,-171-textShift,"GameFontHighlightSmall",110); place(font,parent,152,-164-textShift,228,26)
@@ -283,12 +287,12 @@ function B:BuildReminderEditor(parent,kind,ui)
   end)) end
   local layerKey=sup and "supplyOnTop" or camp and "campOnTop" or "reminderOnTop"
   f.overlayLayers=f.overlayLayers or {}
-  local layerSwitch=ui.check(parent,"Keep above other windows",camp and 458 or 230,camp and -497 or -554,function(c) B:VisualSetting(layerKey,c:GetChecked()==true) end)
+  local layerSwitch=ui.check(parent,"Keep above other windows",camp and 458 or (self:ModuleOn("consumables") and 230 or 26),camp and -497 or -554,function(c) B:VisualSetting(layerKey,c:GetChecked()==true) end)
   f.overlayLayers[layerKey]=layerSwitch
   layerSwitch:HookScript("OnEnter",function(control)
     T.Tooltip(control,B:Text("Keep above other windows"),B:Text(camp and "Off: normal game windows open above this reminder. On: this reminder uses a higher layer. Changes are applied outside combat." or "Off: normal game windows open above the reminder. On: it uses a higher layer. Also applies to buff queue icons, consumable icons (including detached icons) and combat expiry warnings. Changes are applied outside combat."))
   end)
-  if not camp then
+  if not camp and self:ModuleOn("consumables") then
     f.detachConsumables=ui.check(parent,"Detach consumables",26,-554,function(c)
       if B:SetManualConsumablesDetached(c:GetChecked()==true) then B:UpdateRefinedOptions() end
     end)
@@ -369,6 +373,9 @@ function B:BuildRefinedOptions(ui,tabs)
   f.appearancePanes={}; f.appearanceTabs={}; f.appearanceView="buff"
   -- Sub-tabs are sized to their labels with equal padding and centred on the page rule, so the gaps look even.
   local tabList={{"buff","Buff reminder"},{"camp","Camping"},{"supply","Supplies"},{"cards","Cards"},{"nearby","Nearby window"},{"binding","Binding & sound"},{"interface","Interface"}}
+  if not self:ModuleOn("nearby") then table.remove(tabList,5) end
+  if not self:ModuleOn("supplies") then table.remove(tabList,3) end
+  if not self:ModuleOn("camping") then table.remove(tabList,2) end
   local probe=app:CreateFontString(nil,"OVERLAY",T.fonts.Tab); local textWidths={}
   for i,entry in ipairs(tabList) do
     probe:SetText(self:Text(entry[2])); local w=probe:GetStringWidth(); textWidths[i]=type(w)=="number" and w or 80
@@ -383,22 +390,31 @@ function B:BuildRefinedOptions(ui,tabs)
     f.appearanceTabs[key].navStyle="underline"
   end
   T.Rule(app,12,-95,692)
-  self:BuildReminderEditor(f.appearancePanes.buff,"buff",ui); self:BuildReminderEditor(f.appearancePanes.camp,"camp",ui)
-  self:BuildSupplyAppearance(f.appearancePanes.supply,ui)
+  self:BuildReminderEditor(f.appearancePanes.buff,"buff",ui)
+  if f.appearancePanes.camp then self:BuildReminderEditor(f.appearancePanes.camp,"camp",ui) end
+  if f.appearancePanes.supply then self:BuildSupplyAppearance(f.appearancePanes.supply,ui) end
   self:BuildCardOptions(f.appearancePanes.cards,ui,section); self:BuildStyleSwitch(app,ui); self:LayoutAppearanceTabs()
   local binding=f.appearancePanes.binding
   section(ui,binding,"Binding",12,-12,692,140); place(f.bindingText,binding,26,-52,340)
   T.Variant(ui.button(binding,"Set binding",398,-46,134,function() B:CaptureBinding() end),"primary")
   T.Confirm(ui.button(binding,"Clear",546,-46,142,function() if A.Combat() then return end; B.db.keys={}; B.appearance=nil; B:RequestRefresh("clear binding",0); B:Options() end))
   -- Optional second key for Nearby: when set, the main key only covers you and your group.
-  f.nearbyBindingText=ui.label(binding,"",26,-88,"GameFontHighlight",360)
-  ui.button(binding,"Set Nearby key",398,-82,134,function() B:CaptureBinding("nearby") end)
-  T.Confirm(ui.button(binding,"Clear",546,-82,142,function() if A.Combat() then return end; B.db.nearbyKeys={}; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:RequestRefresh("clear nearby binding",0); B:Options() end))
-  ui.label(binding,"Keys work only when a buff is ready. With a Nearby key set, your main key covers only you and your group.",26,-124,"GameFontDisableSmall",650)
+  if self:ModuleOn("nearby") then
+    f.nearbyBindingText=ui.label(binding,"",26,-88,"GameFontHighlight",360)
+    ui.button(binding,"Set Nearby key",398,-82,134,function() B:CaptureBinding("nearby") end)
+    T.Confirm(ui.button(binding,"Clear",546,-82,142,function() if A.Combat() then return end; B.db.nearbyKeys={}; if B.nearbyFrame then B:UpdateNearbyWindow() end; B:RequestRefresh("clear nearby binding",0); B:Options() end))
+    ui.label(binding,"Keys work only when a buff is ready. With a Nearby key set, your main key covers only you and your group.",26,-124,"GameFontDisableSmall",650)
+  end
   section(ui,binding,"Default sounds",12,-168,692,320)
   f.categorySounds={}
-  for i,entry in ipairs({{f.reminderSoundButton,"Reminder sound","reminder"},{f.supplySoundButton,"Supply sound","supply"},{f.campSoundButton,"Camp sound","camp"},{f.cleanseSoundButton,"Cleanse sound","cleanse"},{f.socialSoundButton,"Friend sound","social"}}) do
-    local y=-204-(i-1)*36; ui.label(binding,entry[2],26,y-5,"GameFontHighlightSmall",130); place(entry[1],binding,166,y,330,26)
+  local sounds={{f.reminderSoundButton,"Reminder sound","reminder"},{f.supplySoundButton,"Supply sound","supply"},{f.campSoundButton,"Camp sound","camp"},{f.cleanseSoundButton,"Cleanse sound","cleanse"},{f.socialSoundButton,"Friend sound","social"}}
+  if not f.socialSoundButton then table.remove(sounds,5) end
+  if not f.cleanseSoundButton then table.remove(sounds,4) end
+  if not f.campSoundButton then table.remove(sounds,3) end
+  if not f.supplySoundButton then table.remove(sounds,2) end
+  local soundStep=math.min(46,144/math.max(1,#sounds-1))
+  for i,entry in ipairs(sounds) do
+    local y=-204-(i-1)*soundStep; ui.label(binding,entry[2],26,y-5,"GameFontHighlightSmall",130); place(entry[1],binding,166,y,330,26)
     local kind=entry[3]
     local field=({reminder="reminderSound",supply="supplySound",camp="campAlertSound",cleanse="cleanseSound",social="socialSound"})[kind]
     entry[1].getSelection=function() return B.db[field] end
@@ -410,41 +426,47 @@ function B:BuildRefinedOptions(ui,tabs)
     toggle:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     f.categorySounds[kind]=toggle
   end
-  -- Friend sound: when a friend or guild member first shows up in Nearby (off by default).
-  f.socialAlert=ui.check(binding,"Alert me when a friend or guildmate appears in Nearby",26,-386,function(c)
-    if A.Combat() then c:SetChecked(B.db.nearbySocialAlert==true); return end
-    B.db.nearbySocialAlert=c:GetChecked()==true; if B.db.nearbySocialAlert then B:SettleSocialAlerts(3) end; B:Options()
-  end)
-  f.socialAlert:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Friend and guildmate alert"),B:Text("Plays the friend sound and briefly highlights their row the first time a friend or guild member shows up in the Nearby list. At most once per player an hour, never in combat or instances, and not for people in your group.")) end)
-  f.socialAlert:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-  f.socialFriends=ui.check(binding,"Friends",510,-386,function(c) if A.Combat() then c:SetChecked(B.db.nearbySocialFriends~=false); return end; B.db.nearbySocialFriends=c:GetChecked()==true end)
-  f.socialGuild=ui.check(binding,"Guild",604,-386,function(c) if A.Combat() then c:SetChecked(B.db.nearbySocialGuild~=false); return end; B.db.nearbySocialGuild=c:GetChecked()==true end)
+  if self:ModuleOn("nearby") then
+    -- Friend sound: when a friend or guild member first shows up in Nearby (off by default).
+    f.socialAlert=ui.check(binding,"Alert me when a friend or guildmate appears in Nearby",26,-386,function(c)
+      if A.Combat() then c:SetChecked(B.db.nearbySocialAlert==true); return end
+      B.db.nearbySocialAlert=c:GetChecked()==true; if B.db.nearbySocialAlert then B:SettleSocialAlerts(3) end; B:Options()
+    end)
+    f.socialAlert:HookScript("OnEnter",function(s) T.Tooltip(s,B:Text("Friend and guildmate alert"),B:Text("Plays the friend sound and briefly highlights their row the first time a friend or guild member shows up in the Nearby list. At most once per player an hour, never in combat or instances, and not for people in your group.")) end)
+    f.socialAlert:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    f.socialFriends=ui.check(binding,"Friends",510,-386,function(c) if A.Combat() then c:SetChecked(B.db.nearbySocialFriends~=false); return end; B.db.nearbySocialFriends=c:GetChecked()==true end)
+    f.socialGuild=ui.check(binding,"Guild",604,-386,function(c) if A.Combat() then c:SetChecked(B.db.nearbySocialGuild~=false); return end; B.db.nearbySocialGuild=c:GetChecked()==true end)
+  end
   ui.label(binding,"Audio channel",26,-426,"GameFontHighlightSmall",130); place(f.channelButton,binding,166,-420,196,26)
   ui.label(binding,"Minimum interval",380,-426,"GameFontHighlightSmall",130); place(f.soundInterval,binding,510,-420,178,24)
   f.soundCheck:Hide()
   ui.label(binding,"Default sounds for each category. Per-buff switches control whether they play.",26,-460,"GameFontDisableSmall",650)
   -- Quick access and the buff reminder position share one card: icons and reset on the first row, coordinates on the second.
   section(ui,binding,"Quick access",12,-504,692,151); place(f.minimapCheck,binding,26,-544); place(f.brokerCheck,binding,200,-544)
-  f.nearbySeparateSlot=ui.check(binding,"Separate Nearby slot",26,-615,function(c)
-    if A.Combat() then c:SetChecked(B.db.nearbySeparateMacro==true); return end
-    B.db.nearbySeparateMacro=c:GetChecked()==true
-    B:RequestRefresh("Nearby action-bar slot",0); B:Options()
-  end)
-  if f.nearbySeparateSlot.Text then f.nearbySeparateSlot.Text:SetWidth(206) end
-  ui.help(f.nearbySeparateSlot,"Separate Nearby slot","Use a second action-bar slot for Nearby. Turn this off to use your main binding for Nearby again if you have no Nearby key.")
-  f.actionBarMacroButton=ui.button(binding,"Create action-bar macro",278,-614,200,function() createActionBarMacro(MAIN_MACRO) end)
-  f.nearbyMacroButton=ui.button(binding,"Create Nearby macro",488,-614,200,function()
-    if A.Combat() then B.Print(B:Text("Settings are available after combat.")); return end
-    if not B:CreateNearbyMacroButton() then B.Print(B:Text("Could not create the action-bar macro.")); return end
-    if createActionBarMacro(NEARBY_MACRO) then
-      B.db.nearbySeparateMacro=true
+  if self:ModuleOn("nearby") then
+    f.nearbySeparateSlot=ui.check(binding,"Separate Nearby slot",26,-615,function(c)
+      if A.Combat() then c:SetChecked(B.db.nearbySeparateMacro==true); return end
+      B.db.nearbySeparateMacro=c:GetChecked()==true
       B:RequestRefresh("Nearby action-bar slot",0); B:Options()
-    end
-  end)
+    end)
+    if f.nearbySeparateSlot.Text then f.nearbySeparateSlot.Text:SetWidth(206) end
+    ui.help(f.nearbySeparateSlot,"Separate Nearby slot","Use a second action-bar slot for Nearby. Turn this off to use your main binding for Nearby again if you have no Nearby key.")
+  end
+  f.actionBarMacroButton=ui.button(binding,"Create action-bar macro",278,-614,200,function() createActionBarMacro(MAIN_MACRO) end)
+  if self:ModuleOn("nearby") then
+    f.nearbyMacroButton=ui.button(binding,"Create Nearby macro",488,-614,200,function()
+      if A.Combat() then B.Print(B:Text("Settings are available after combat.")); return end
+      if not B:CreateNearbyMacroButton() then B.Print(B:Text("Could not create the action-bar macro.")); return end
+      if createActionBarMacro(NEARBY_MACRO) then
+        B.db.nearbySeparateMacro=true
+        B:RequestRefresh("Nearby action-bar slot",0); B:Options()
+      end
+    end)
+  end
   T.PlaceCentered(f.actionBarMacroButton,278,-627)
-  T.PlaceCentered(f.nearbyMacroButton,488,-627)
+  if f.nearbyMacroButton then T.PlaceCentered(f.nearbyMacroButton,488,-627) end
   ui.help(f.actionBarMacroButton,"Create action-bar macro","Adds your main BuffTap action to General Macros (/macro).")
-  ui.help(f.nearbyMacroButton,"Create Nearby macro","Only needed if you want a second button for Nearby on your action bar. This turns on Separate Nearby slot.")
+  if f.nearbyMacroButton then ui.help(f.nearbyMacroButton,"Create Nearby macro","Only needed if you want a second button for Nearby on your action bar. This turns on Separate Nearby slot.") end
   local interface=f.appearancePanes.interface
   section(ui,interface,"Interface",12,-12,692,516)
   ui.label(interface,"Accent colour",26,-62,"GameFontHighlightSmall",180)
@@ -467,7 +489,7 @@ function B:BuildRefinedOptions(ui,tabs)
   f.languageChoice=ui.selector(interface,"",226,-286,462,function() return B:LanguageChoices() end,function(v) if B:SetLanguagePreference(v) then B:Options() end end,"scroll")
   f.languageChoice:SetText(B:LanguageLabel(B:LanguagePreference()))
   ui.label(interface,"All characters. Reload to apply. Spell and item names keep the game's language.",26,-330,"GameFontDisableSmall",458)
-  f.languageReload=ui.button(interface,"Reload UI",510,-328,178,function() if not B.API.Combat() and ReloadUI then ReloadUI() end end)
+  f.languageReload=ui.button(interface,"Reload UI",510,-328,178,function() B:ReloadInterface() end)
   ui.label(interface,"Outgoing message language",26,-390,"GameFontHighlightSmall",186)
   f.chatLanguageChoice=ui.selector(interface,"",226,-384,462,function()
     return {{key="enUS",name="English"},{key="addon",name="Follow addon language"}}
@@ -487,15 +509,22 @@ function B:BuildRefinedOptions(ui,tabs)
   T.Variant(restoreInterface,"danger")
   f.restoreInterface=restoreInterface -- anchor for SettingsFinder "interface.reset" (P2-12)
   -- Keep the sidebar status lights in step with each page switch.
-  for _,control in ipairs({f.friendlyTarget,f.weaponEnable,f.consumablesEnable,f.supplyEnable,f.placeEnable,f.campingEnable,f.nearbyEnable,f.groupEnable,f.blessingGroupEnable}) do
+  for _,control in pairs({f.friendlyTarget,f.weaponEnable,f.consumablesEnable,f.supplyEnable,f.placeEnable,f.campingEnable,f.nearbyEnable,f.groupEnable,f.blessingGroupEnable}) do
     if control then control:HookScript("OnClick",function() B:UpdateNavStatus() end) end
   end
-  self:RefineCampingPage(ui,tabs); self:RefineNearbyPage(ui,tabs); self:BuildPatchNotesPage(ui,tabs); self:BuildCleansePage(ui,tabs,headerSwitch,section); self:BuildPlacePage(ui,tabs,headerSwitch); self:StandardizeOptionsPages(ui,tabs)
+  if f.campingPage then self:RefineCampingPage(ui,tabs) end
+  if self:ModuleOn("nearby") then self:RefineNearbyPage(ui,tabs) end
+  self:BuildPatchNotesPage(ui,tabs)
+  if self:ModulePageOn(tabs.Cleanse) then self:BuildCleansePage(ui,tabs,headerSwitch,section) end
+  if self:ModuleOn("situational") then self:BuildPlacePage(ui,tabs,headerSwitch) end
+  self:BuildFeaturesPage(f.pages[tabs.Features],ui)
+  self:StandardizeOptionsPages(ui,tabs)
   f:HookScript("OnShow",function() B:UpdateOptionsPreviews() end); f:HookScript("OnHide",function() B:StopOptionsPreviews() end)
   self:SetAppearanceView("buff")
 end
 function B:SetAppearanceView(view)
   if A.Combat() then return end
+  if view=="camp" and not self:ModuleOn("camping") or view=="nearby" and not self:ModuleOn("nearby") then view="interface" end
   local f=self.options; if f.activeSelector then f.activeSelector:Hide() end
   self:StopOptionsPreviews(); f.appearanceView=view
   for key,pane in pairs(f.appearancePanes) do pane:SetShown(key==view); T.Navigation(f.appearanceTabs[key],key==view) end
@@ -855,8 +884,18 @@ function B:StandardizeOptionsPages(ui,tabs)
   local f=self.options; f.pageHeaders={}
   local titles={"My buffs","Party & raid buffing","Friendly target buffing","Nearby buffing & players","Consumables","Camping & sleeping bag","Weapon buffs","Customization","Conveniences","Profiles","Diagnostics & performance","Patch notes","Blacklist","Cleanse & revive","Supplies","Situational reminders"}
   local descriptions={"Your class buffs: what to cast, when to refresh, and in what order.","Independent preferences for your five-player party and raid.","Offer selected single-target buffs to the friendly player you target.","Buff players around you, invite someone new, or browse the list.","Maintain your chosen food, flask, elixirs and special buffs.","Separate camp and sleeping-bag reminders, without blocking buffing.","Maintain your preferred weapon buffs with your normal binding.","Make your reminders and interface feel right for you.","Small extras that make playing smoother. Turn on only what you like.","Save, switch and copy named profiles between your characters.","Check what BuffTap is doing and collect information for a report.","A short, plain-language history of recent changes.","Players and guilds that BuffTap never offers buffs or invites to.","Out-of-combat reminders, prepared combat clicks, and resurrection settings.","Track anything you carry and get a warning when you run low.","The right gear or potion for a place, riding or swimming, and your usual gear back afterward."}
+  titles[tabs.GroupCheck]="Group check"
+  descriptions[tabs.GroupCheck]="Missing buffs, food and flask checks, and group reports."
+  titles[tabs.Features]="Manage features"
+  descriptions[tabs.Features]="Keep it simple or use the full toolkit. You can change your mind anytime."
+  if not self:ModuleOn("cleanse") then
+    titles[14]="Combat cleansing"
+    descriptions[14]="Click to cleanse yourself or your group in combat."
+  end
+  if not self:ModuleOn("combatcleanse") then descriptions[14]="Cleanse yourself and allies or offer resurrection." end
   local contextPages={[1]=true,[2]=true,[5]=true,[7]=true}
   for index,page in ipairs(f.pages) do
+    if self:ModulePageOn(index) then
     local function hideHead(container)
       for _,region in ipairs({container:GetRegions()}) do
         if region.optionsLabel then
@@ -899,7 +938,9 @@ function B:StandardizeOptionsPages(ui,tabs)
         -- 1.24.4: the Buff items / Supplies tabs are gone, so the content moves up into their row.
         f.consumableBody:ClearAllPoints(); f.consumableBody:SetPoint("TOPLEFT",0,4); f.consumableBody:SetPoint("BOTTOMRIGHT",0,0)
         for _,child in ipairs({f.consumableBody:GetChildren()}) do child:ClearAllPoints(); child:SetPoint("TOPLEFT",0,0); child:SetPoint("BOTTOMRIGHT",0,0); hideHead(child) end
-        f.supplyBody:ClearAllPoints(); f.supplyBody:SetPoint("TOPLEFT",0,-72); f.supplyBody:SetPoint("BOTTOMRIGHT",0,0); hideHead(f.supplyBody)
+        if f.supplyBody then
+          f.supplyBody:ClearAllPoints(); f.supplyBody:SetPoint("TOPLEFT",0,-72); f.supplyBody:SetPoint("BOTTOMRIGHT",0,0); hideHead(f.supplyBody)
+        end
         for _,child in ipairs(children) do if child~=f.consumableBody and child~=f.supplyBody and child:GetObjectType()=="Button" then local _,_,_,x=child:GetPoint(); place(child,canvas,x or 18,-68,104,26) end end
       end
     end
@@ -910,11 +951,11 @@ function B:StandardizeOptionsPages(ui,tabs)
     local accentLine=page:CreateTexture(nil,"ARTWORK"); accentLine:SetTexture("Interface\\Buttons\\WHITE8X8"); accentLine:SetSize(96,2); accentLine:SetPoint("TOPLEFT",12,-63)
     T.Track(accentLine,"accentIcon"); accentLine.optionsDecoration=true; page.headerKeep[accentLine]=true
     local icon=page:CreateTexture(nil,"ARTWORK"); icon:SetSize(34,34); icon:SetPoint("TOPLEFT",9,-12)
-    icon:SetTexture(T.media.."Nav"..(f.navIcons and f.navIcons[index] or "Buffs")); T.Track(icon,"accentIcon"); page.headerIcon=icon
+    if index==tabs.Features then self:FeatureGlyph(page,icon,30) else icon:SetTexture(T.media.."Nav"..(f.navIcons and f.navIcons[index] or "Buffs")) end; T.Track(icon,"accentIcon"); page.headerIcon=icon
     -- Header right column, same on every page: the page switch on top (x 480, y -14),
     -- shortcuts such as Customize look below it, right-aligned (y -38). Text stays left of it.
     local title=ui.label(page,titles[index],58,-8,T.fonts.PageTitle,420); title.optionsTitle=true
-    local description=ui.label(page,descriptions[index],58,-35,"GameFontDisableSmall",(index==tabs.PatchNotes or index==tabs.Profiles) and 630 or 420)
+    local description=ui.label(page,descriptions[index],58,-35,"GameFontDisableSmall",(index==tabs.Features or index==tabs.PatchNotes or index==tabs.Profiles) and 630 or 420)
     -- Shortcut to the reminder's look from pages whose reminders use it (Camping has its own).
     if index==tabs.Helpers then description:SetWidth(600) end
         if index==1 or index==5 or index==6 or index==7 or index==15 then
@@ -928,16 +969,24 @@ function B:StandardizeOptionsPages(ui,tabs)
       description:SetWidth(500)
     end
     f.pageHeaders[index]={title=title,description=description}
+    end
   end
-  for _,category in ipairs({"buffs","weapons"}) do
+  for _,category in ipairs({"buffs",self:ModuleOn("weapons") and "weapons" or nil}) do
     local group=self.contextControls[category]; local page=f.pages[category=="buffs" and 1 or 7]
     for _,control in pairs(group.buttons) do reparent(control,page.refinedCanvas) end
     reparent(group.active,page.refinedCanvas); reparent(group.reset,page.refinedCanvas); reparent(group.status,page.refinedCanvas)
     if group.helpers then reparent(group.helpers,page.refinedCanvas) end
     for _,control in ipairs({group.specCheck,group.specLabel,group.specButtons and group.specButtons[1],group.specButtons and group.specButtons[2],group.setupRow}) do if control then reparent(control,page.refinedCanvas) end end
   end
-  f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-37,138,function() B:LinkNavigate(function() f.selectTab(tabs.Nearby) end) end)
-  f.pages[2].requestsShortcut:SetHeight(20)
+  if self:ModuleOn("nearby") then
+    f.pages[2].requestsShortcut=ui.button(f.pages[2],"Buff requests",566,-37,138,function() B:LinkNavigate(function() f.selectTab(tabs.Nearby) end) end)
+    f.pages[2].requestsShortcut:SetHeight(20)
+  else
+    self.helperWindow.requests:Hide()
+    f.providerHints=ui.check(f.pages[2],"Show buff providers",536,-34,function(c) B.db.groupRequests=c:GetChecked()==true end)
+    f.providerHints.Text:SetWidth(136)
+    ui.help(f.providerHints,"Show buff providers","Show who can give you a missing buff in the main button and minimap tooltips.")
+  end
   local groupPage=f.pages[2]; local party=f.partyView or f.groupParty; local raid=f.raidView or f.groupRaid
   -- Party and Raid are one segmented control: same size, same height, one shared rhythm with By class / Tanks / Healers.
   party.navStyle="segment"; raid.navStyle="segment"
@@ -947,16 +996,20 @@ function B:StandardizeOptionsPages(ui,tabs)
   local master=f.blessingGroupEnable or f.groupEnable
   if master then headerSwitch(master,groupPage) end
   headerSwitch(f.friendlyTarget,f.pages[3])
-  headerSwitch(f.weaponEnable,f.pages[7])
-  f.weaponRetryHome=f.weaponApply:GetParent()
-  -- The mode sits in the resting band, as Hover choices does on Consumables, so a full page keeps its room.
-  place(f.weaponApply,f.weaponApply:GetParent(),400,-57,292,26)
-  f.weaponApplyLabel=ui.label(f.weaponApply:GetParent(),"Application mode",290,-65,"GameFontDisableSmall",104); f.weaponApplyLabel:SetJustifyH("RIGHT")
-  headerSwitch(f.consumablesEnable,f.pages[5])
-  headerSwitch(f.supplyEnable,f.pages[15])
-  -- Supplies has no Solo / Party / Raid row, so its body starts right under the page header.
-  T.Banner(f.pages[15],"BannerSupplies")
-  f.supplyBody:ClearAllPoints(); f.supplyBody:SetPoint("TOPLEFT",0,-140); f.supplyBody:SetPoint("BOTTOMRIGHT",0,0)
+  if f.weaponEnable then
+    headerSwitch(f.weaponEnable,f.pages[7])
+    f.weaponRetryHome=f.weaponApply:GetParent()
+    -- The mode sits in the resting band, as Hover choices does on Consumables, so a full page keeps its room.
+    place(f.weaponApply,f.weaponApply:GetParent(),400,-57,292,26)
+    f.weaponApplyLabel=ui.label(f.weaponApply:GetParent(),"Application mode",290,-65,"GameFontDisableSmall",104); f.weaponApplyLabel:SetJustifyH("RIGHT")
+  end
+  if f.consumablesEnable then headerSwitch(f.consumablesEnable,f.pages[5]) end
+  if f.supplyEnable then
+    headerSwitch(f.supplyEnable,f.pages[15])
+    -- Supplies has no Solo / Party / Raid row, so its body starts right under the page header.
+    T.Banner(f.pages[15],"BannerSupplies")
+    f.supplyBody:ClearAllPoints(); f.supplyBody:SetPoint("TOPLEFT",0,-140); f.supplyBody:SetPoint("BOTTOMRIGHT",0,0)
+  end
   -- Keep exact coordinates available without crowding the appearance editors.
   local binding=f.appearancePanes.binding
   ui.label(binding,"Buff reminder position",26,-586,"GameFontHighlightSmall",150)
@@ -990,7 +1043,7 @@ function B:StandardizeOptionsPages(ui,tabs)
     f.classSetup:SetScript("OnEnter",function(c) T.Tooltip(c,B:Text("Run initial setup"),B:Text("Walks you through choosing your class buffs again, like the first time you installed BuffTap. Your current settings stay until you change them.")) end)
     f.classSetup:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   end
-  f.weaponHint:Hide()
+  if f.weaponHint then f.weaponHint:Hide() end
   -- Class helpers: the pet, Healthstone, Soulstone, Oath and tracking controls are built with the Helpers page but
   -- shown here, in the area the buff list uses, when the Class helpers tab is selected.
   local hp=self.helperWindow
@@ -1016,14 +1069,17 @@ function B:NavStatus(index)
     if d.enabled~=true then return false end
     for _,buff in ipairs(self:ClassList()) do if not buff.singleKey and self:Supported(buff) and self:Enabled(buff) then return true end end
     return false
-  elseif index==14 then return d.cleanseEnabled==true
+  elseif index==14 then
+    return (self:ModuleOn("cleanse") and (d.cleanseEnabled==true or d.reviveEnabled==true))
+      or (self:ModuleOn("combatcleanse") and (d.combatCleanse==true or d.combatCleanseGroup==true))
   elseif index==2 then if not self:HasTargetedGroupBuffs() then return nil end; local c=f.blessingGroupEnable or f.groupEnable; if c then return c:GetChecked()==true end; return d.group==true
   elseif index==3 then if not self:HasTargetedGroupBuffs() then return nil end; return d.friendlyTarget==true
-  elseif index==4 then return d.nearbyEnabled==true
+  elseif index==4 and self:ModuleOn("nearby") then return d.nearbyEnabled==true
   elseif index==5 then return self:Preference("consumablesEnabled")==true
   elseif index==15 then return d.suppliesEnabled==true
-  elseif index==16 then return d.placeEnabled==true
-  elseif index==6 then return d.campReminder==true
+  elseif index==18 and self:ModuleOn("groupcheck") then return d.helperCoverage==true or d.groupCheckReadyCheck==true
+  elseif index==16 and self:ModuleOn("situational") then return d.placeEnabled==true
+  elseif index==6 and self:ModuleOn("camping") then return d.campReminder==true
   elseif index==7 then return self:Preference("weaponReminder")==true end
 end
 function B:UpdateNavStatus()
@@ -1069,7 +1125,8 @@ function B:UpdateRefinedOptions()
   self:UpdateNavStatus()
   local f=self.options; if not f or not f.appearancePanes then return end
   self:NormalizeVisualOptions()
-  f.nearbySeparateSlot:SetChecked(self.db.nearbySeparateMacro==true)
+  if f.providerHints then f.providerHints:SetChecked(self.db.groupRequests==true) end
+  if f.nearbySeparateSlot then f.nearbySeparateSlot:SetChecked(self.db.nearbySeparateMacro==true) end
   local width,height=A.Call(UIParent.GetWidth,UIParent),A.Call(UIParent.GetHeight,UIParent)
   if A.Number(width) and A.Number(height) then f:SetScale(math.min(self.db.optionsScale,(width-32)/932,(height-32)/936)) end
   for _,s in ipairs(f.refinedSliders) do
@@ -1111,8 +1168,8 @@ function B:UpdateRefinedOptions()
   for kind,control in pairs(f.categorySounds or {}) do T.SoundSpeaker(control,self:AlertCategoryEnabled(kind)) end
   if f.queueCheck then f.queueCheck:SetChecked(self.db.buffQueue==true) end
   for key,control in pairs(f.overlayLayers or {}) do control:SetChecked(self.db[key]==true) end
-  f.quietStatus:SetChecked(self.db.quietStatusText==true)
-  f.reduceMotion:SetChecked(self.db.optionsReduceMotion); f.nearbyLock:SetChecked(self.db.nearbyLocked==true); if f.nearbyAnimate then f.nearbyAnimate:SetChecked(self.db.nearbyAnimate==true) end; if f.nearbyInInstances then f.nearbyInInstances:SetChecked(self.db.nearbyInInstances==true) end; if f.nearbyFavor then f.nearbyFavor:SetChecked(self.db.nearbyReturnFavor~=false) end; if f.nearbyPvp then f.nearbyPvp:SetChecked(self.db.pvpProtection==true) end; if f.nearbyOnTop then f.nearbyOnTop:SetChecked(self.db.nearbyOnTop==true) end; if f.nearbyInCombat then f.nearbyInCombat:SetChecked(self.db.nearbyInCombat==true) end; if f.nearbyShowLevel then f.nearbyShowLevel:SetChecked(self.db.nearbyShowLevel==true) end; if f.nearbyMarkSocial then f.nearbyMarkSocial:SetChecked(self.db.nearbyMarkSocial~=false) end; if f.nearbyWhileResting then f.nearbyWhileResting:SetChecked(self.db.nearbyWhileResting==true) end; if f.nearbyCastResult then f.nearbyCastResult:SetChecked(self.db.nearbyCastResult~=false) end; if f.socialAlert then f.socialAlert:SetChecked(self.db.nearbySocialAlert==true); f.socialFriends:SetChecked(self.db.nearbySocialFriends~=false); f.socialGuild:SetChecked(self.db.nearbySocialGuild~=false); f.socialFriends:SetEnabled(self.db.nearbySocialAlert==true); f.socialGuild:SetEnabled(self.db.nearbySocialAlert==true) end; if f.nearbyHoldShort then f.nearbyHoldShort:SetChecked(self.db.nearbyHoldShort==true); f.nearbyHoldShort:SetEnabled(not (self.db.pauseResting and self.db.nearbyWhileResting~=true)) end; if f.nearbyHideHeader then f.nearbyHideHeader:SetChecked(self.db.nearbyHideHeader==true); f.nearbyKeepLine:SetChecked(self.db.nearbyKeepLine~=false); f.nearbyKeepLine:SetEnabled(self.db.nearbyHideHeader==true) end; if f.nearbyFullNames then f.nearbyFullNames:SetChecked(self.db.nearbyFullNames~=false) end
+  if f.quietStatus then f.quietStatus:SetChecked(self.db.quietStatusText==true) end
+  f.reduceMotion:SetChecked(self.db.optionsReduceMotion); if f.nearbyLock then f.nearbyLock:SetChecked(self.db.nearbyLocked==true) end; if f.nearbyAnimate then f.nearbyAnimate:SetChecked(self.db.nearbyAnimate==true) end; if f.nearbyInInstances then f.nearbyInInstances:SetChecked(self.db.nearbyInInstances==true) end; if f.nearbyFavor then f.nearbyFavor:SetChecked(self.db.nearbyReturnFavor~=false) end; if f.nearbyPvp then f.nearbyPvp:SetChecked(self.db.pvpProtection==true) end; if f.nearbyOnTop then f.nearbyOnTop:SetChecked(self.db.nearbyOnTop==true) end; if f.nearbyInCombat then f.nearbyInCombat:SetChecked(self.db.nearbyInCombat==true) end; if f.nearbyShowLevel then f.nearbyShowLevel:SetChecked(self.db.nearbyShowLevel==true) end; if f.nearbyMarkSocial then f.nearbyMarkSocial:SetChecked(self.db.nearbyMarkSocial~=false) end; if f.nearbyWhileResting then f.nearbyWhileResting:SetChecked(self.db.nearbyWhileResting==true) end; if f.nearbyCastResult then f.nearbyCastResult:SetChecked(self.db.nearbyCastResult~=false) end; if f.socialAlert then f.socialAlert:SetChecked(self.db.nearbySocialAlert==true); f.socialFriends:SetChecked(self.db.nearbySocialFriends~=false); f.socialGuild:SetChecked(self.db.nearbySocialGuild~=false); f.socialFriends:SetEnabled(self.db.nearbySocialAlert==true); f.socialGuild:SetEnabled(self.db.nearbySocialAlert==true) end; if f.nearbyHoldShort then f.nearbyHoldShort:SetChecked(self.db.nearbyHoldShort==true); f.nearbyHoldShort:SetEnabled(not (self.db.pauseResting and self.db.nearbyWhileResting~=true)) end; if f.nearbyHideHeader then f.nearbyHideHeader:SetChecked(self.db.nearbyHideHeader==true); f.nearbyKeepLine:SetChecked(self.db.nearbyKeepLine~=false); f.nearbyKeepLine:SetEnabled(self.db.nearbyHideHeader==true) end; if f.nearbyFullNames then f.nearbyFullNames:SetChecked(self.db.nearbyFullNames~=false) end
   if f.nearbyFontButton then
     for _,v in ipairs(self:NearbyFonts()) do if v.key==self.db.nearbyFont then f.nearbyFontButton:SetText(self:Text(v.name)) end end
     for _,v in ipairs(self:NearbyTextSizes()) do if v.key==self.db.nearbyFontSize then f.nearbyFontSizeButton:SetText(v.name) end end

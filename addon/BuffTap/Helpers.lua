@@ -5,7 +5,11 @@ local _, B = ...
 local A = B.API
 
 -- Optional conveniences and verified cast-failure tracking.
-function B:HelperEnabled(key) return self.db and self.db[key]==true end
+function B:HelperEnabled(key)
+  if key=="helperCoverage" and not self:ModuleOn("groupcheck") then return false end
+  if (key=="helperQuick" or key=="helperDiscovery") and not self:ModuleOn("consumables") then return false end
+  return self.db and self.db[key]==true
+end
 function B:HelperKey(action)
   if not action then return nil end
   local def=action.key and self:FindBuff(action.key)
@@ -864,7 +868,7 @@ B:RegisterRefreshHook("pass",function(self)
   end
   if self:HelperEnabled("helperDiscovery") and self.helperDiscoverDirty then self:DiscoverConsumables() end
   if self:HelperEnabled("helperThanks") and not self.helperThankSeen then self:ObserveSoloThanks() end
-  if self.UpdateCoverageDisplay then self:UpdateCoverageDisplay() end
+  if self:ModuleOn("groupcheck") and self.UpdateCoverageDisplay then self:UpdateCoverageDisplay() end
 end)
 
 function B:RefreshBuffCastAuras(attempt)

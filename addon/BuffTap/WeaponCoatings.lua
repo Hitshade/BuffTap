@@ -640,6 +640,7 @@ local function selectWeaponReminderInner(self)
   return fallback,why or "weapon coatings present"
 end
 function B:SelectWeaponReminder()
+  if not self:ModuleOn("weapons") then return nil,"weapon reminders disabled" end
   if self.BeginItemSetupPass then self:BeginItemSetupPass() end
   local ok,action,reason=pcall(selectWeaponReminderInner,self)
   if self.EndItemSetupPass then self:EndItemSetupPass() end
@@ -668,6 +669,7 @@ local function upcomingInner(self)
   return out
 end
 function B:WeaponsUpcoming()
+  if not self:ModuleOn("weapons") then return {} end
   if self.BeginItemSetupPass then self:BeginItemSetupPass() end
   local ok,out=pcall(upcomingInner,self)
   if self.EndItemSetupPass then self:EndItemSetupPass() end

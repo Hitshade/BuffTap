@@ -6,7 +6,7 @@ local _,B=...
 local A=B.API
 local T=B.OptionsTheme
 local ONBOARDING_VERSION=1
-local WIDTH,HEIGHT=560,650
+local WIDTH,HEIGHT=768,714
 local GIVERS={MAGE=true,PRIEST=true,DRUID=true,PALADIN=true}
 local function freshSetup(self)
   return self.db.welcomeSeen~=true and self.db.onboardingVersion~=ONBOARDING_VERSION
@@ -107,6 +107,7 @@ function B:DismissOnboarding()
   local f=self.onboarding
   if not f then return end
   if A.Combat() then f:Hide(); return end
+  if f.previewOnly then f:Hide(); return end
   if f.stage=="copy" then self:OnboardingWelcomePage(); return end
   if f.stage=="switches" and not f.reviewMode then
     for _,choice in ipairs(f.choices or {}) do f.quickSelection[choice.spec.key]=choice.check:GetChecked()==true end
@@ -116,6 +117,7 @@ function B:DismissOnboarding()
   self:FinishOnboarding()
 end
 function B:FinishOnboarding()
+  if self.onboarding and self.onboarding.previewOnly then self.onboarding:Hide(); return end
   self.db.onboardingVersion=ONBOARDING_VERSION
   -- Explicit dismissal also suppresses the legacy welcome card.
   self.db.welcomeSeen=true
@@ -123,6 +125,7 @@ function B:FinishOnboarding()
 end
 
 local function clearPage(f)
+  if f.setupPanel then f.setupPanel:Hide() end
   for _,region in ipairs(f.pageRegions or {}) do region:Hide() end
   f.pageRegions={}
   for _,parent in ipairs(f.pagePoolOwners) do
@@ -159,7 +162,9 @@ local QUICK_FIELDS={nearby="nearbyEnabled",sounds="sound",resting="pauseResting"
 local READINESS={HUNTER={"helperPet"},WARLOCK={"helperPet","helperHealthstone","helperSoulstone"},PALADIN={"helperOath"}}
 local READINESS_LABEL={HUNTER="Keep my pet ready",WARLOCK="Keep my pet, Healthstone and Soulstone ready",PALADIN="Maintain my assigned Oath"}
 function B:FirstRunChoices()
-  local fresh=freshSetup(self); local d=self.db; local class=A.Class("player")
+  local f=self.onboarding
+  local preset=f and f.setupPreset
+  local fresh=(f and (f.previewOnly or f.confirmedReplay)) or freshSetup(self); local d=self.db; local class=A.Class("player")
   local list={}
   local function add(key,label,recommended)
     local selected
@@ -170,14 +175,16 @@ function B:FirstRunChoices()
     else selected=d[QUICK_FIELDS[key]]==true end
     list[#list+1]={key=key,label=label,selected=selected}
   end
-  add("nearby",GIVERS[class] and "Nearby player buffing" or "Nearby players and party assistance",true)
+  if self:PresetIncludes(preset,"nearby") then add("nearby",GIVERS[class] and "Nearby player buffing" or "Nearby players and party assistance",true) end
   add("sounds","Reminder sounds",true)
   add("resting","Pause reminders while resting",true)
-  add("weapons","Weapon buffs: remind and apply",true)
+  if self:PresetIncludes(preset,"weapons") then add("weapons","Weapon buffs: remind and apply",true) end
   if READINESS[class] then add("readiness",READINESS_LABEL[class],true) end
   add("bounce","Stronger-buff error protection",true)
-  if self:CanCleanseAnything() then add("cleanseEnabled","Cleanse reminders",true) end
-  if self:CanConfigureRevive() then add("reviveEnabled","Resurrection reminders",true) end
+  if self:PresetIncludes(preset,"cleanse") then
+    if self:CanCleanseAnything() then add("cleanseEnabled","Cleanse reminders",true) end
+    if self:CanConfigureRevive() then add("reviveEnabled","Resurrection reminders",true) end
+  end
   if class=="DRUID" or class=="SHAMAN" then add("smartShift","SmartShift: offer my previous form",true) end
   add("thanks","Automatically thank players who buff me",true)
   add("target","Buff friendly players I target",false)
@@ -194,7 +201,11 @@ end
 function B:ApplyFirstRunSetup(selections)
   local f=self.onboarding
   if A.Combat() or not f or not f:IsShown() or not self.db or type(selections)~="table" then return false end
-  if self.db.welcomeSeen and not f.reviewMode then return false end
+  if f.previewOnly then return false end
+  if f.setupPreset and (self.placeRestoring or self.placeBatch or self.placeHandsGo or (self.placePending and next(self.placePending))) then
+    self.Print(self:Text("Finish the gear swap before reloading.")); return false
+  end
+  if self.db.welcomeSeen and not f.reviewMode and not f.confirmedReplay then return false end
   local staged={}; local allowed={}
   for _,spec in ipairs(self:FirstRunChoices()) do allowed[spec.key]=true end
   for key in pairs(allowed) do if type(selections[key])~="boolean" then return false end end
@@ -210,7 +221,7 @@ function B:ApplyFirstRunSetup(selections)
   local fresh=freshSetup(self)
   -- Review switches can represent several independent choices. Leave those
   -- settings intact unless the player explicitly changes the switch.
-  if not fresh and f.originalSelection then
+  if not fresh and f.reviewMode and f.originalSelection then
     for key,value in pairs(f.originalSelection) do
       if staged[key]==value then staged[key]=nil end
     end
@@ -232,7 +243,7 @@ function B:ApplyFirstRunSetup(selections)
     end
     if fresh then
       if staged.weapons==false then d.weaponReminder=false end
-      if staged.weapons~=false then d.weaponSkipEmpty=true end
+      if staged.weapons==true then d.weaponSkipEmpty=true end
       -- Friend/guildmate Nearby alert remains opt-in (off by default) as documented.
       if d.optionsAccentMode=="gold" then d.optionsAccentMode="class" end
     end
@@ -258,6 +269,11 @@ function B:ApplyFirstRunSetup(selections)
     pcall(function() self:SyncNearby(); self:UpdateNearbyWindow(); self:RequestRefresh("setup cancelled",0) end)
     self.Print(self:Text("Setup could not be applied. Your settings were restored. Please try again."))
     return false
+  end
+  if (fresh or f.confirmedReplay) and f.setupPreset then
+    local prior=type(BuffTapDB.modulesOff)=="table" and BuffTapDB.modulesOff or nil
+    BuffTapDB.modulesOff,f.reloadNeeded=self:PresetDisabled(f.setupPreset,prior)
+    if f.reloadNeeded then self.Print(self:Text("Type /reload to apply your changes.")) end
   end
   self:FinishOnboarding(); return true
 end
@@ -307,6 +323,7 @@ function B:OnboardingPlateRow(y)
   end
   if not note then return end
   track(f,text(f,T.fonts.Muted,24,y,WIDTH-48,note))
+  if f.previewOnly then return end
   if self:CanEnableFriendlyNamesOnly() then
     track(f,button(f,"Enable friendly names only",24,y-42,WIDTH-48,nil,function()
       if not B:EnableFriendlyNamesOnly() then
@@ -318,49 +335,124 @@ function B:OnboardingPlateRow(y)
     track(f,text(f,T.fonts.Muted,24,y-42,WIDTH-48,"Names-only support could not be confirmed. Choose your preferred friendly nameplate appearance in the game settings."))
   end
 end
--- Step 1: every recommended switch, preselected, on one page.
+local artwork="Interface\\AddOns\\BuffTap\\Media\\Banner"
+local cards={
+  {"Essentials","Buffs",{"My buffs","Groups","Target","Class helpers"}},
+  {"Everyday","Nearby",{"Nearby","Consumables","Weapons","Cleanse & resurrection"}},
+  {"Full toolkit","Situational",{"Group check","Combat cleansing","Supplies","Camping","Situational"}},
+}
+local function saveChecks(f)
+  for _,row in ipairs(f.choices) do f.quickSelection[row.spec.key]=row.check:GetChecked()==true end
+end
+local function drawPresets(f)
+  f.cards=f.cards or {}
+  for i,info in ipairs(cards) do
+    local card=f.cards[i]
+    if not card then
+      card=CreateFrame("Button",nil,f,"BackdropTemplate")
+      f.cards[i]=card
+      card:SetSize(232,164); card:SetPoint("TOPLEFT",24+(i-1)*244,-147)
+      card.navStyle="list"
+      local art=card:CreateTexture(nil,"ARTWORK")
+      art:SetSize(228,74); art:SetPoint("TOP",0,-2)
+      art:SetTexture(artwork..info[2]); art:SetTexCoord(.23,.77,0,.7)
+      card.title=text(card,T.fonts.Sub,12,-84,208)
+      card.note=text(card,T.fonts.Small,12,-107,208)
+      card:SetScript("OnClick",function()
+        if A.Combat() or f.stage~="switches" or f.setupPreset==i then return end
+        saveChecks(f)
+        for key,value in pairs(f.quickSelection) do f.savedSwitches[key]=value end
+        f.setupPreset=i; f.quickSelection=nil
+        B:OnboardingWelcomePage()
+      end)
+      card:SetScript("OnEnter",function(s) if not s.navSelected then s:SetBackdropBorderColor(unpack(T.accent)) end end)
+      card:SetScript("OnLeave",function(s) T.Navigation(s,f.setupPreset==i) end)
+    end
+    local active=f.setupPreset==i
+    T.Navigation(card,active)
+    card.title:SetText(B:Text(info[1]))
+    if i==2 then
+      if not card.tag then
+        card.tag=text(card,T.fonts.Small,12,-8,208,"Recommended")
+        card.tag:SetJustifyH("CENTER")
+        local band=card:CreateTexture(nil,"ARTWORK",nil,1)
+        band:SetPoint("TOP",0,-2); band:SetSize(228,24); band:SetColorTexture(.02,.02,.03,.84)
+      end
+      card.tag:SetText(B:Text("Recommended"))
+      card.tag:SetTextColor(1,.79,.36)
+    end
+    card.title:SetTextColor(unpack(active and T.accent or T.text))
+    local names={}
+    for _,key in ipairs(info[3]) do names[#names+1]=B:Text(key) end
+    card.note:SetText((i>1 and "+ " or "")..table.concat(names," · "))
+    card:Show(); track(f,card)
+  end
+end
+
 function B:OnboardingWelcomePage()
   local f=self.onboarding; clearPage(f); f.quickCustomize=true; f.stage="switches"; f.choices={}
-  f:SetHeight(HEIGHT)
+  local review=f.reviewMode
+  f:SetHeight(review and 510 or HEIGHT)
+  local specs=self:FirstRunChoices()
   if not f.quickSelection then
-    f.quickSelection={}; for _,spec in ipairs(self:FirstRunChoices()) do f.quickSelection[spec.key]=spec.selected end
+    f.quickSelection={}
+    for _,spec in ipairs(specs) do
+      local value=f.savedSwitches[spec.key]
+      if value==nil then value=spec.selected end
+      f.quickSelection[spec.key]=value
+    end
     f.originalSelection=copy(f.quickSelection)
   end
-  track(f,text(f,T.fonts.Title,24,-112,WIDTH-48,f.reviewMode and "Review recommended settings" or "Welcome to BuffTap"))
-  track(f,text(f,T.fonts.Muted,24,-146,WIDTH-48,f.reviewMode
-    and "Review your choices before applying changes."
-    or "Your class buffs are ready. These extras are recommended; switch off anything you do not want."))
-  local y=-180
-  for _,spec in ipairs(self:FirstRunChoices()) do
-    local c=pageRegion(f,"check",function()
-      local check=CreateFrame("CheckButton",nil,f,"UICheckButtonTemplate")
-      return check
-    end)
-    c:SetSize(24,24); c:SetPoint("TOPLEFT",22,y)
-    c.Text:SetFontObject(T.fonts.Body); c.Text:SetText(self:Text(spec.label)); c.Text:SetWidth(WIDTH-96); c.Text:SetJustifyH("LEFT")
+  track(f,text(f,T.fonts.PageTitle,24,-84,WIDTH-48,review and "Review recommended settings" or "How do you like to play?"))
+  track(f,text(f,T.fonts.Small,24,-114,WIDTH-48,review and "Review your choices before applying changes." or "Start with one key for buffs or bring the whole toolkit. Change your choices anytime under Features."))
+  if not review then drawPresets(f) end
+  local top=review and 150 or 326
+  if not f.setupPanel then
+    f.setupPanel=CreateFrame("Frame",nil,f,"BackdropTemplate")
+    T.Surface(f.setupPanel,"card")
+    f.setupPanel.onboardingPools={}; table.insert(f.pagePoolOwners,f.setupPanel)
+  end
+  local panel=f.setupPanel
+  panel:ClearAllPoints(); panel:SetPoint("TOPLEFT",22,-top); panel:Show()
+  local className
+  if UnitClass then className=UnitClass("player") end
+  local heading=self:Text("Settings").."  ·  "..(className or A.Class("player") or "")
+  local label=text(panel,T.fonts.Section,14,-12,WIDTH-80,heading)
+  label:SetTextColor(unpack(T.accent)); track(f,label)
+  local y=-37
+  for i,spec in ipairs(specs) do
+    local c=pageRegion(f,"check",function() return CreateFrame("CheckButton",nil,panel,"UICheckButtonTemplate") end)
+    c:SetSize(24,24); c:SetPoint("TOPLEFT",18+((i-1)%2)*350,y)
+    c.Text:SetFontObject(T.fonts.Body); c.Text:SetText(self:Text(spec.label))
     c:SetChecked(f.quickSelection[spec.key]==true); T.Check(c)
+    c.Text:SetWidth(296); c.Text:SetJustifyH("LEFT"); c.Text:SetWordWrap(true)
+    c:SetHitRectInsets(-5,-310,-3,-3)
     c:SetScript("OnClick",function(check)
       f.quickSelection[spec.key]=check:GetChecked()==true
-      if spec.key=="nearby" or spec.key=="thanks" then
-        for _,choice in ipairs(f.choices or {}) do f.quickSelection[choice.spec.key]=choice.check:GetChecked()==true end
-        B:OnboardingWelcomePage()
-      end
+      if spec.key=="nearby" or spec.key=="thanks" then saveChecks(f); B:OnboardingWelcomePage() end
     end)
-    f.choices[#f.choices+1]={spec=spec,check=c}; track(f,c); y=y-28
+    f.choices[#f.choices+1]={spec=spec,check=c}; track(f,c)
+    if i%2==0 or i==#specs then y=y-36 end
   end
-  self:OnboardingPlateRow(y-2)
-  if f.reviewMode then
-    track(f,button(f,"Apply & finish",24,-572,250,"primary",function() B:ApplyOnboarding() end))
-    track(f,button(f,"Cancel",286,-572,250,nil,function() B:FinishOnboarding() end))
+  panel:SetSize(WIDTH-44,6-y)
+  self:OnboardingPlateRow(-top+y-18)
+  if review then
+    track(f,button(f,"Apply & finish",24,-461,350,"primary",function() B:ApplyOnboarding() end))
+    track(f,button(f,"Cancel",394,-461,350,nil,function() B:FinishOnboarding() end))
   else
-    track(f,button(f,"Finish setup",24,-572,WIDTH-48,"primary",function() B:ApplyOnboarding() end))
-    local hasCopy=#self:OnboardingCopySources()>0
-    track(f,button(f,"Open all settings",24,-610,hasCopy and 250 or WIDTH-48,nil,function()
-      if B:ApplyOnboarding(true) then B:Options() end
-    end))
-    if hasCopy then
-      track(f,button(f,"Copy settings from another character",286,-610,250,nil,function() B:OnboardingCopyPage() end))
+    if f.previewOnly then
+      track(f,text(f,T.fonts.Note,24,-640,WIDTH-48,"Preview only. Nothing changes until you choose Apply & finish."))
+      track(f,button(f,"Cancel",24,-668,213,nil,function() B:DismissOnboarding() end))
+    else
+      local hasCopy=#self:OnboardingCopySources()>0
+      track(f,button(f,"Open all settings",24,-668,hasCopy and 192 or 464,nil,function()
+        if B:ApplyOnboarding(true) then B:Options() end
+      end))
+      if hasCopy then
+        track(f,button(f,"Copy settings from another character",226,-668,262,nil,function() B:OnboardingCopyPage() end))
+      end
     end
+    track(f,button(f,"Finish setup",500,-668,244,"primary",function() B:ApplyOnboarding() end))
   end
 end
 function B:OnboardingCopySources()
@@ -388,8 +480,12 @@ function B:OnboardingCopyPage()
 end
 function B:OnboardingSettingsPage() return self:OnboardingWelcomePage() end
 function B:ApplyOnboarding(skipOptional)
-  if A.Combat() or not self.onboarding then return false end
+  if A.Combat() or not self.onboarding or self.onboarding.stage~="switches" then return false end
   local f=self.onboarding
+  if f.previewOnly then
+    for _,choice in ipairs(f.choices) do f.quickSelection[choice.spec.key]=choice.check:GetChecked()==true end
+    self:OnboardingTilesPage(); return true
+  end
   local review=f.reviewMode
   for _,choice in ipairs(f.choices or {}) do f.quickSelection[choice.spec.key]=choice.check:GetChecked()==true end
   local ok=self:ApplyFirstRunSetup(f.quickSelection)
@@ -397,12 +493,39 @@ function B:ApplyOnboarding(skipOptional)
   if ok and not review and not skipOptional then f:Show(); f:Raise(); self:OnboardingTilesPage() end
   return ok
 end
--- Step 2: nothing here is required; setup is already applied and saved.
+-- First-run choices are saved here. A returning player can still go back or exit without saving.
 function B:OnboardingTilesPage()
   local f=self.onboarding; clearPage(f); f.stage="tiles"; f.choices={}
   f:SetHeight(HEIGHT)
-  track(f,text(f,T.fonts.Title,24,-112,WIDTH-48,"You are set up"))
-  track(f,text(f,T.fonts.Muted,24,-146,WIDTH-48,"Optional: open the pages people change most. Everything can be changed later in Settings."))
+  local art=pageRegion(f,"finishArt",function() return f:CreateTexture(nil,"ARTWORK") end)
+  art:SetTexture(artwork.."Groups"); art:SetTexCoord(0,1,0,.68)
+  art:SetSize(WIDTH-48,122); art:SetPoint("TOPLEFT",24,-90); track(f,art)
+  track(f,text(f,T.fonts.PageTitle,24,-232,WIDTH-48,f.previewOnly and "Preview" or "You are set up"))
+  track(f,text(f,T.fonts.Body,24,-268,WIDTH-48,"Use your binding: scroll or click when a reminder appears."))
+  track(f,text(f,T.fonts.Body,24,-298,WIDTH-48,"Keep adventuring: BuffTap prepares your next action."))
+  local keys=B.db.keys or {}
+  local key=#keys>0 and table.concat(keys,", ") or self:Text("none: click the reminder")
+  track(f,text(f,T.fonts.Sub,24,-339,WIDTH-48,self:Text("Your current binding").."  ·  "..key))
+  if f.previewOnly then
+    track(f,text(f,T.fonts.Title,24,-409,WIDTH-48,self:Text("Features").."  ·  "..self:Text(cards[f.setupPreset][1])))
+    local selected={}
+    for _,spec in ipairs(self:FirstRunChoices()) do
+      if f.quickSelection[spec.key] then selected[#selected+1]=self:Text(spec.label) end
+    end
+    track(f,text(f,T.fonts.Small,24,-446,WIDTH-48,table.concat(selected,"  ·  ")))
+    track(f,text(f,T.fonts.Body,24,-565,WIDTH-48,"Preview only. Nothing changes until you choose Apply & finish."))
+    local _,reload=self:PresetDisabled(f.setupPreset)
+    if reload then track(f,text(f,T.fonts.Note,24,-607,WIDTH-48,"Type /reload to apply your changes.")) end
+    track(f,button(f,"Back",24,-662,180,nil,function() B:OnboardingWelcomePage() end))
+    track(f,button(f,"Done",216,-662,180,nil,function() B:DismissOnboarding() end))
+    track(f,button(f,"Apply & finish",458,-662,286,"primary",function()
+      if not f.previewOnly or f.stage~="tiles" then return end
+      f.confirmedReplay=true; f.previewOnly=false
+      local ok=B:ApplyFirstRunSetup(f.quickSelection)
+      f.confirmedReplay=nil; f.previewOnly=not ok
+    end))
+    return
+  end
   local function page(view)
     B:FinishOnboarding(); B:Options()
     if B.options and B.options.selectTab then B.options.selectTab(8) end
@@ -412,16 +535,28 @@ function B:OnboardingTilesPage()
     {"Change binding","The key or mouse action that casts the reminder.",function() B:CaptureBinding() end},
     {"Icons or cards","Keep reminders as simple icons, or show them on detailed cards.",function() page("buff") end},
     {"Sounds","Choose or mute the sound for each kind of alert.",function() page("binding") end},
-    {"Set up supplies","Track reagents, ammo or any item and get low-stock warnings.",function() B:FinishOnboarding(); B:ShowSuppliesOptions() end},
+    {"Choose features","Open Features in the BuffTap sidebar.",function()
+      B:FinishOnboarding(); B:Options()
+      if B.options and B.options.selectTab then B.options.selectTab(17) end
+    end},
     {"How BuffTap works","A short guide to Nearby, groups and shortcuts.",function() B:OnboardingFeaturesPage() end},
     {"Open all settings","Browse every page, or use the sidebar search.",function() B:FinishOnboarding(); B:Options() end},
   }
   for i,tile in ipairs(tiles) do
-    local x=24+((i-1)%2)*262; local y=-190-math.floor((i-1)/2)*92
-    track(f,button(f,tile[1],x,y,250,nil,tile[3]))
-    track(f,text(f,T.fonts.Muted,x+4,y-36,242,tile[2]))
+    local x=24+((i-1)%2)*366; local y=-390-math.floor((i-1)/2)*81
+    track(f,button(f,tile[1],x,y,354,nil,tile[3]))
+    track(f,text(f,T.fonts.Muted,x+4,y-36,346,tile[2]))
   end
-  track(f,button(f,"Done",24,-572,WIDTH-48,"primary",function() B:FinishOnboarding() end))
+  if f.reloadNeeded then
+    track(f,text(f,T.fonts.Note,24,-635,WIDTH-48,"Type /reload to apply your changes."))
+    track(f,button(f,"Reload UI",396,-664,348,"primary",function()
+      if B.placeRestoring or B.placeBatch or B.placeHandsGo or (B.placePending and next(B.placePending)) then
+        B.Print(B:Text("Finish the gear swap before reloading.")); return
+      end
+      B:ReloadInterface()
+    end))
+  end
+  track(f,button(f,"Done",24,-664,f.reloadNeeded and 352 or WIDTH-48,not f.reloadNeeded and "primary" or nil,function() B:FinishOnboarding() end))
 end
 
 function B:OnboardingSupplyHint(class)
@@ -433,6 +568,7 @@ end
 
 function B:OnboardingFeaturesPage()
   local f=self.onboarding; f.stage="features"; clearPage(f)
+  f:SetHeight(HEIGHT)
   track(f,text(f,T.fonts.Title,24,-120,WIDTH-48,"Worth knowing"))
   -- The binding is the heart of BuffTap, so it can be changed right here.
   track(f,button(f,"Change binding",24,-156,160,nil,function() B:CaptureBinding() end))
@@ -441,9 +577,11 @@ function B:OnboardingFeaturesPage()
     B:FinishOnboarding(); B:Options(); if B.options and B.options.selectTab then B.options.selectTab(8) end
     if B.SetAppearanceView then B:SetAppearanceView("buff") end
   end))
-  track(f,button(f,"Set up supplies",376,-156,160,nil,function()
-    B:FinishOnboarding(); B:ShowSuppliesOptions()
-  end))
+  if self:ModuleOn("supplies") then
+    track(f,button(f,"Set up supplies",376,-156,160,nil,function()
+      B:FinishOnboarding(); B:ShowSuppliesOptions()
+    end))
+  end
   -- Keep the final guide within its pane as class-specific tips are added.
   local scroll,body=pageScroll(f,"featureScroll",258)
   body:SetSize(WIDTH-88,258); f.featureScroll=scroll
@@ -456,10 +594,11 @@ function B:OnboardingFeaturesPage()
     "Nearby: buff players passing by, invite them, or whisper for a buff you are missing. Right-click a name to blacklist a player or guild. A separate Nearby key and a Mana reserve are optional.",
     "Groups: buffs top up at ready checks, and roles can send a buff to tanks or healers only, like Thorns on the tank.",
     "Right-click a reminder to dismiss it for a while. Right-click the minimap icon for quick controls and pause.",
-    "Camp tray sets up a campfire and sleeping bag. Customize look changes the icon, labels and countdown.",
     "Profiles: export your settings and import them on another character or account.",
-    self:OnboardingSupplyHint(class),
+    self:ModuleOn("supplies") and self:OnboardingSupplyHint(class) or nil,
   }
+  if self:ModuleOn("camping") then table.insert(lines,6,"Camp tray sets up a campfire and sleeping bag. Customize look changes the icon, labels and countdown.") end
+  if not self:ModuleOn("nearby") then table.remove(lines,3) end
   if class=="WARLOCK" or class=="SHAMAN" or class=="DRUID" then
     table.insert(lines,#lines,"Underwater buffs are smart: Unending Breath, Water Breathing and Aquatic Form only remind while you are underwater. A player you target can still get a breathing buff any time.")
   end
@@ -472,7 +611,7 @@ function B:OnboardingFeaturesPage()
     y=y-(fs:GetStringHeight() or 16)-9
   end
   body:SetHeight(math.max(258,-y))
-  if not self.db.nearbyEnabled then
+  if self:ModuleOn("nearby") and not self.db.nearbyEnabled then
     track(f,text(f,T.fonts.Note,24,-480,WIDTH-48,B:NearbyPitch(class)))
     track(f,button(f,"See how Nearby works",24,-540,250,"primary",function()
       B:FinishOnboarding(); B:ShowNearbyIntro(true)
@@ -483,7 +622,14 @@ function B:OnboardingFeaturesPage()
   end
 end
 
-function B:ShowOnboarding(force)
+-- The slash command and Diagnostics reopen the real setup. On a configured
+-- character stage the choices through the last screen before accepting changes.
+function B:RunInitialSetup()
+  local replay=not self:OnboardingPending()
+  self:ShowOnboarding(replay,replay)
+end
+
+function B:ShowOnboarding(force,preview)
   if A.Combat() or not self.db or (not force and not self:OnboardingPending()) then return end
   -- Wait out loading screens and the new-character cinematic (UIParent is hidden then).
   if not force and UIParent and UIParent.IsVisible and UIParent:IsVisible()==false then
@@ -494,12 +640,12 @@ function B:ShowOnboarding(force)
     f:SetSize(WIDTH,HEIGHT); f:SetFrameStrata("DIALOG"); f:SetToplevel(true); f:EnableMouse(true); f:SetMovable(true)
     f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart",f.StartMoving); f:SetScript("OnDragStop",f.StopMovingOrSizing)
     T.Surface(f,"window"); T.Shadow(f,18,.55)
-    if self.AddMiniBanner then self:AddMiniBanner(f,WIDTH) end
+    if self.AddMiniBanner then self:AddMiniBanner(f,360) end
     -- Only an explicit choice finishes the setup. Hiding alone does not: a new character's intro
     -- cinematic hides the whole UI, and that must not count as "Leave me alone".
     local close=CreateFrame("Button",nil,f,"BackdropTemplate"); close:SetSize(26,26); close:SetPoint("TOPRIGHT",-10,-10)
     T.Variant(close,"danger"); close.glyph=close:CreateTexture(nil,"ARTWORK"); close.glyph:SetPoint("CENTER"); T.Glyph(close.glyph,"close",14,.80,.82,.86); close:SetScript("OnClick",function() B:DismissOnboarding() end)
-    close:SetScript("OnEnter",function(s) T.Tooltip(s,B:Text("Finish setup"),B:Text("Closing keeps the switches as they stand. Change anything later in Settings.")) end)
+    close:SetScript("OnEnter",function(s) if f.previewOnly or f.reviewMode then T.Tooltip(s,B:Text("Cancel")) else T.Tooltip(s,B:Text("Finish setup"),B:Text("Closing keeps the switches as they stand. Change anything later in Settings.")) end end)
     close:SetScript("OnLeave",function() GameTooltip:Hide() end)
     f:EnableKeyboard(true)
     f:SetPropagateKeyboardInput(true)
@@ -512,13 +658,18 @@ function B:ShowOnboarding(force)
     f:SetScript("OnEvent",function(frame) frame:StopMovingOrSizing(); frame:Hide() end)
     self.onboarding=f; f.pageRegions={}; f.onboardingPools={}; f.pagePoolOwners={f}
   end
-  self.onboarding.reviewMode=force==true
+  local f=self.onboarding
+  f.previewOnly=preview==true
+  f.reviewMode=force==true and not f.previewOnly
+  f.setupPreset=not f.reviewMode and 2 or nil
+  f.savedSwitches={}; f.reloadNeeded=false; f.confirmedReplay=nil
   self.onboarding.quickSelection=nil
   self.onboarding.selection={}; self.onboarding.choices={}; self.onboarding.recommendations=nil; self.onboarding.backup=false
   if self.HideOptionsPopups then self:HideOptionsPopups() end
   local width,height=UIParent:GetSize()
   if A.Number(width) and A.Number(height) then self.onboarding:SetScale(math.min(1,(width-32)/WIDTH,(height-32)/HEIGHT)) end
-  self.onboarding:ClearAllPoints(); self.onboarding:SetPoint("CENTER",UIParent,"CENTER",0,40)
+  self.onboarding:ClearAllPoints(); self.onboarding:SetPoint("CENTER",UIParent,"CENTER",0,0)
+  T.Refresh()
   self:OnboardingWelcomePage(); self.onboarding:Show(); self.onboarding:Raise()
 end
 
@@ -668,6 +819,7 @@ function B:NearbyPitch(class)
   return self:Text("Even without a buff for others, Nearby helps: invite nearby players to your party in one click, ask to join their group, and politely ask a nearby Mage, Priest, Druid or Paladin for the buff you are missing. Every action needs your click.")
 end
 function B:ShowNearbyIntro(enableOnApply)
+  if not self:ModuleOn("nearby") then return end
   if A.Combat() then self.Print(self:Text("Nearby mode can be changed after combat.")); return end
   if not self.nearbyIntro then
     local f=CreateFrame("Frame","BuffTapNearbyIntro",UIParent,"BackdropTemplate")

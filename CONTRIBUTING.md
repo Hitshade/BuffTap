@@ -1,5 +1,7 @@
 # Contributing to BuffTap
 
+For full feature releases that need an in-game announcement, use the [update popup template](docs/UPDATE-POPUP.md). Patch releases keep the existing announcement and its account-wide seen flag.
+
 BuffTap is maintained by a solo developer, so small, focused changes are easiest to review.
 
 ## Reporting a problem

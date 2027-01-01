@@ -256,15 +256,38 @@ local _,players=B:ReadGroupCheck()
 local k=gapKeys(players[1]); assert(not k.food and not k.flask and k.elixir)
 """)
 
-test('Solo Conveniences command refuses to open Group check', """
+test('Solo Group check page opens only the embedded sample', """
 local B=BuffTap
 B.version='1.34.0' -- stable builds; betas open the sample party instead
 GetNumSubgroupMembers=function() return 0 end
 prints={}
 B:Options()
-B.helperWindow.groupCheckOpen.scripts.OnClick()
-assert(not B.coverageFrame)
-assert(prints[#prints]:find(B:Text('Group check needs a party or raid.'),1,true))
+local p=B.options.checkPage
+B.options.selectTab(18)
+B.ReportGroupCheck=function() error('sample sent a report') end
+p.groupCheckOpen.scripts.OnClick()
+assert(not B.coverageFrame and not B.groupCheckStrip and p.detail and p.sample.shown)
+local s=p.sample
+assert(s~=B.coverageFrame and s.mode=='raid' and s.sectionBuffs.shown)
+assert(s.buffRows[1].column.key=='fort' and s.buffRows[1].listText=='Kest G1, Mira G1, Lyra G2')
+assert(not s.buffRows[1].scripts.OnClick and not s.report and not p.examples[1].shown)
+p.quick.scripts.OnClick()
+assert(not p.detail and not p.sample.shown and p.examples[1].shown and p.missing.shown)
+p.details.scripts.OnClick()
+assert(p.detail and not p.missing.shown and not B.coverageFrame)
+for i,key in ipairs({'food','flask','elixirs'}) do
+ for _,on in ipairs({true,false}) do
+  p[key]:SetChecked(on); p[key].scripts.OnClick(p[key])
+  local found=false
+  for _,row in ipairs(s.buffRows) do if row.shown and row.column.check==key then found=true end end
+  assert(B:GroupCheckChecks()[key]==on and found==on)
+  p.quick.scripts.OnClick()
+  assert(p.examples[i+2].shown==on and not s.shown)
+  p.details.scripts.OnClick()
+ end
+end
+assert(s.buffRows[1].shown and s.buffRows[2].shown and not s.sectionConsumables.shown and not B.coverageFrame)
+assert(not p.classes:IsEnabled() and p.classes:GetChecked())
 """)
 
 test('Party view shows one row per member with observed aura icons', PARTY + """
@@ -537,20 +560,19 @@ B.minimapObject.OnClick(nil,'LeftButton'); assert(not B.coverageFrame:IsShown())
 combat=true; prints={}; assert(not B:ToggleGroupCheck() and not B.coverageFrame:IsShown())
 """)
 
-test('Group check card fits below Everyday helpers and drives the settings', RECORD+"""
+test('Group check page fits the options panel and drives the settings', RECORD+"""
 local B=BuffTap
-B:Options(); local f=B.helperWindow
+B:Options(); local f=B.options.checkPage
+assert(f==B.options.pages[18] and not B.helperWindow.groupCheckOpen)
 local function y(o) local p=o.__draw.points[#o.__draw.points]; return p[3] end
 local function bottom(c) return y(c)-c.__draw.h end
-assert(y(f.groupCheckCard)==bottom(f.conveniencesCard)-10)
--- The page area is 798 units tall (936 window, 98 header offset, 40 footer offset); keep at least eight clear.
-assert(bottom(f.groupCheckCard)>=-790)
-assert(f.groupCheckCard.__draw.w==692 and f.groupCheckPills==nil)
-for _,c in ipairs({f.groupCheckOpen,f.groupCheckReset,f.checks.helperCoverage,f.groupCheckAuto,f.groupCheckReady}) do
-  assert(y(c)<=y(f.groupCheckCard) and y(c)-24>=bottom(f.groupCheckCard),'control inside card')
+assert(y(f.stripCard)==bottom(f.filters)-12 and y(f.preview)==bottom(f.autoCard)-12)
+assert(bottom(f.preview)>=-790 and f.preview.__draw.w==692)
+for _,c in ipairs({f.stripEnabled,f.groupCheckAuto,f.groupCheckReady,B.options.groupCheckEverywhere}) do
+  assert(y(c)<=y(f.stripCard) and y(c)-24>=bottom(f.stripCard))
 end
 assert(not f.groupCheckAuto:IsEnabled())
-f.checks.helperCoverage:SetChecked(true); f.checks.helperCoverage.scripts.OnClick(f.checks.helperCoverage)
+f.stripEnabled:SetChecked(true); f.stripEnabled.scripts.OnClick(f.stripEnabled)
 assert(B.db.helperCoverage and f.groupCheckAuto:IsEnabled())
 f.groupCheckReady:SetChecked(true); f.groupCheckReady.scripts.OnClick(f.groupCheckReady); assert(B.db.groupCheckReadyCheck==true)
 -- Checks are toggled in the window; the rows and report follow at once.

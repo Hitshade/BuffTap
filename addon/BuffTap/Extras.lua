@@ -602,6 +602,7 @@ local NEARBY_BIND_DRIVER="[combat][@player,dead][mounted][vehicleui][petbattle] 
 
 -- Optional Nearby key: bound to the row holding the first ready buff, so it uses the row's own checks.
 function B:ApplyNearbyBinding()
+  if not self:ModuleOn("nearby") then return end
   if A.Combat() or type(ClearOverrideBindings)~="function" then return end
   local owner=self.nearbyBindingOwner
   if not owner then
@@ -637,6 +638,7 @@ function B:ApplyNearbyBinding()
 end
 local updateNearby=B.UpdateNearbyWindow
 function B:UpdateNearbyWindow(...)
+  if not self:ModuleOn("nearby") then return end
   local a,b,c=updateNearby(self,...)
   if self.db.nearbySeparateMacro==true and not self.nearbyMacroButton then self:CreateNearbyMacroButton() end
   self:ApplyNearbyBinding()

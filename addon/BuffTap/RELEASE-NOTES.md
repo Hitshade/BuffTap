@@ -1,3 +1,47 @@
+# BuffTap 1.38.0
+
+## BuffTap, your way
+
+**We recommend Everyday for most players.** Buff yourself and your group, lend a hand to someone passing by and keep track of food, weapon buffs and cleanses between pulls. New characters start here. You can pick a different setup for each character, from one-key buffing to the full raid toolkit.
+
+**BuffTap is now modular.** Nine features can be switched on or off individually, even on characters that share a profile. Switch one off and its controls disappear from your menus. BuffTap skips its dedicated background checks and remembers your settings for the day you want it back.
+
+**Already happy with BuffTap?** Updating keeps your existing setup. Type **/bt setup** to preview the new welcome screen without creating another character. Only **Apply & finish** saves changes when you revisit setup.
+
+Existing players get a one-time update with **Explore features** and **Got it!**. Neither button changes your settings. Type **/bt new** to see it again.
+
+### Pick a starting point
+
+Type **/bt** and open **Features** at the top of **Settings**.
+
+- **Everyday** includes core buffing plus Nearby, Consumables, Weapons and Cleanse & resurrection. Buff someone on the road, keep your poisons up or get a reminder to eat before a dungeon.
+- **Essentials** keeps your own buffs, group buffing and friendly targets front and center. All nine optional features are tucked away.
+- **Full toolkit** adds Group check, Combat cleansing, Supplies, Camping and Situational. Check the raid before a pull, keep track of supplies and set up gear swaps for the places you visit.
+
+### Make it yours
+
+Love buffing strangers but want the shortest possible menu? Choose **Essentials** and switch on **Nearby**. Already have combat dispels covered by another addon? Keep **Cleanse & resurrection** for between fights and leave **Combat cleansing** off.
+
+Choose **Apply and reload** outside combat once any gear swap is finished. **Cancel** discards pending changes. You can come back to Features any time. Making a feature available still leaves you in charge of which reminders it shows.
+
+If you turn off **Situational** while wearing gear from a rule, you can still type **/bt gear** to restore your previous equipment.
+
+## See who's missing what
+
+**Tools** is the new home for **Situational**, **Group check** and **Conveniences**. Open **Group check** to choose when the quick strip appears, whether to open the window on a ready check and where to check consumables.
+
+Try **Details** while solo. The sample raid shows missing buffs, class-colored names and group numbers just like the live raid window. Switching views is private. Changing the food, flask or elixir switches also changes what you check in a real group. To open the live window while grouped, type **/bt check** or Ctrl-click the minimap button.
+
+## A note for healers
+
+**Cleanse & resurrection** handles reminders between fights. **Combat cleansing** controls the buttons you use during a fight. If you previously enabled those buttons, they can now appear even when ordinary cleansing is off. Review them under **Cleanse → Combat cleansing**.
+
+## Battleground rebuffs
+
+Thanks to **demongodlikee** for the report about Blessing of Kings repeating after resurrection. BuffTap now checks a second source of buff information when the first lookup comes up empty. This applies to other classes too.
+
+If you use rebuff reminders after death, BuffTap can now recognize its own successful self-buffs even when the game shortens your name. A buff you cast from your action bar also counts when the game confirms the cast and gives your full name. If the game hides the buff and BuffTap can't confirm who received it, you may still see a reminder.
+
 # BuffTap 1.37.4
 
 ## Fewer repeat alerts

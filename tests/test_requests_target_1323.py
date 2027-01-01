@@ -29,6 +29,16 @@ assert(f.restoreButton:GetParent()==f.dismissMinutes:GetParent(), 'both dismiss 
 assert(centre(f.restoreButton)==centre(f.dismissMinutes) and centre(f.restoreButton)==centre(f.checks.helperDismiss))
 local x=xy(f.restoreButton); local dx=xy(f.dismissMinutes)
 assert(dx-(x+f.restoreButton:GetWidth())>=12)
+for _,enabled in ipairs({true,false}) do
+ B.sessionModules.consumables=enabled
+ f.layoutConveniences(true)
+ local last=enabled and f.checks.helperDiscovery or f.checks.helperBounce
+ assert(centre(f.checks.helperBounce)<centre(B.options.pvpProtection))
+ assert(centre(last)-centre(f.checks.helperDismiss)>=29)
+ assert(centre(f.restoreButton)==centre(f.dismissMinutes) and centre(f.restoreButton)==centre(f.checks.helperDismiss))
+ local _,top=xy(f.conveniencesCard)
+ assert(centre(f.restoreButton)-13>=top-f.conveniencesCard.__draw.h+6)
+end
 """)
 
 test('Long outgoing request truncates at a UTF-8 character boundary', '''

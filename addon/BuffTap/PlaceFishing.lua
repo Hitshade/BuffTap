@@ -116,7 +116,7 @@ end
 -- An off-hand still to come is kept.
 function B:PlaceFishingRules()
   local saved=type(BuffTapDB)=="table" and BuffTapDB.placeHands
-  if self.db and type(saved)=="table" and not (self.db.enabled and self.db.placeEnabled==true and rules(self)[1]) then saved.fished=nil end
+  if self.db and type(saved)=="table" and not (self:ModuleOn("situational") and self.db.enabled and self.db.placeEnabled==true and rules(self)[1]) then saved.fished=nil end
   -- A swap goes on by itself only under the rule it began with. Once that rule changed, by hand or through an imported or
   -- copied setup, changing it back does not bring the permission back. The off-hand itself is still remembered.
   local go,back=self.placeHandsGo,type(saved)=="table" and type(saved.back)=="table" and saved.back or nil

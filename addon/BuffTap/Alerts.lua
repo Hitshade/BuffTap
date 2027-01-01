@@ -315,11 +315,11 @@ function B:FriendlyStatus()
   if self.reason=="resting" then
     local extraActive=(self:Preference("weaponReminder") and not self:Preference("weaponsPauseResting"))
       or (self:Preference("consumablesEnabled") and not self:Preference("consumablesPauseResting"))
-      or (self.db.nearbyEnabled==true and self.db.nearbyWhileResting==true)
+      or (self:ModuleOn("nearby") and self.db.nearbyEnabled==true and self.db.nearbyWhileResting==true)
     if extraActive then return self:Text("Class buffs pause in cities and inns.") end
     return self:Text("Reminders pause in cities and inns.")
   end
-  if self.reason=="mounted" and self.db.placeEnabled then return self:Text("Regular reminders pause while mounted. Situational rules keep working.") end
+  if self.reason=="mounted" and self:ModuleOn("situational") and self.db.placeEnabled then return self:Text("Regular reminders pause while mounted. Situational rules keep working.") end
   if self.reason=="mounted" then return self:Text("Reminders pause while mounted.") end
   if self.reason=="dead / ghost / player unavailable" then return self:Text("Player is dead, a ghost, or unavailable.") end
   if self.reason=="not enough mana" then

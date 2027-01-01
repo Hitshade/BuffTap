@@ -260,6 +260,10 @@ end
 local preference=B.Preference
 local PRIORITY={'raids','instances','groups'}
 function B:Preference(key)
+  -- Mask only runtime switches, including spec and group overrides. Editors and
+  -- shared item lookups must still see the original settings and item data.
+  if key=="consumablesEnabled" and not self:ModuleOn("consumables") then return false end
+  if key=="weaponReminder" and not self:ModuleOn("weapons") then return false end
  local category=categoryFor[key]; if not category then return preference(self,key) end
  -- The setup in effect is looked up once per refresh. Every edit clears the pass.
  local pass=self.itemSetupPass; local found=pass and pass.found and pass.found[category]

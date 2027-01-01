@@ -1,3 +1,30 @@
+# BuffTap 1.38.0
+
+## Added
+
+- New characters start with Everyday. The illustrated welcome screen stages class-specific switches with the selected preset. Reopening /bt setup on an existing character requires explicit confirmation to save changes.
+- Existing accounts get a one-time Features update with one crossroads scene, a centered release heading, three left-aligned benefits with gold icons and a reminder that existing choices are preserved. It appears outside combat and instances. The account flag featureIntroSeen is independent of Cards and Situational. Use /bt new to reopen it.
+- Modular setup per character. A leveling alt can keep core self, group and target buffs while a raid main uses the complete toolkit on the same profile. Feature availability is independent of the individual reminder preferences.
+- Essentials, Everyday and Full toolkit stage zero, four or nine optional features. A preset is selected only while its switches match. Custom edits, Cancel and Apply use the same pending state. No preset identifier is persisted.
+- Features controls nine optional systems per character. Disabled modules skip their dedicated UI and reminder work. Nearby, Group check, Combat cleansing, Camping and Situational skip their dedicated event registrations when disabled. Shared Lua and item metadata remain loaded for other consumers.
+- Tools groups Situational, Group check and Conveniences. Group check consolidates controls from Conveniences and Consumables. The private raid sample uses the live raid row renderer with its own frame and synthetic roster. Consumable switches still apply to live checks.
+
+## Fixed
+
+- Battleground self checks accept positive evidence from either permitted spell-specific aura query. A public player lookup returning explicit nil survives a failed or zero-return secondary lookup when the secrecy predicate permits the check. Protected results and unreadable primary data cannot prove absence. After a witnessed death, opt-in recovery matches a public self recipient with the spell ID, cast GUID and success within eight seconds. Manual casts require the exact full name. A prepared self action also accepts the player token, abbreviated names and equivalent surname separators or a matching realm suffix. This covers targeted ranks and paired group spells. Confirmed absence can still prompt a new cast. Thanks to demongodlikee for the Kings report.
+- Combat self and grid buttons previously inherited ordinary cleanse switches. Existing combat opt-ins now work independently. Shared debuff filters and exclusions remain accessible with only combat cleansing enabled.
+- Group provider tooltips omit the Nearby instruction when the module or window is disabled.
+- Pin Settings across feature combinations and route search around hidden pages. Keep the dismissal switch, restore action and duration together at the bottom of Everyday helpers.
+- Separate automatic stock entries from manual tracking. Retain Situational item access when everyday reminders are disabled and gear recovery when Situational is off.
+
+## Compatibility
+
+The character's modulesOff table requires no migration. Missing entries default to available. Apply uses C_UI.Reload with ReloadUI fallback and refuses changes during combat or a pending swap. Combat buttons still require a player click.
+
+## Verification
+
+Focused Lua 5.1 checks covered all 512 feature combinations, translated onboarding and popup behavior, and battleground self-buff detection. Live battleground confirmation remains pending. Full release suite under mocked Lua 5.1 APIs, 6525 PASS / 0 FAIL (docs/reviews/1.38.0-full-suite.txt).
+
 # BuffTap 1.37.4
 
 ## Fixed

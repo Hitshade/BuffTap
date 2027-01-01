@@ -21,6 +21,7 @@ local function usedElsewhere()
   return false
 end
 function B:PlaceIntroPending()
+  if not self:ModuleOn("situational") then return false end
   local g=global(); if not g or g.placeIntroSeen or not self.db then return false end
   if self:OnboardingPending() then
     -- A first character on this account is a new install. A new character on an old account is not, and neither is
@@ -35,6 +36,7 @@ function B:PlaceIntroPending()
   return self.db.enabled==true
 end
 function B:ShowPlaceIntro(force)
+  if not self:ModuleOn("situational") then return false end
   if not self.db then return end
   if A.Combat() then
     if not force and self:PlaceIntroPending() then self:StartTimer("place-intro",15,function() B:ShowPlaceIntro() end) end

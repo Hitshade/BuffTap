@@ -1113,6 +1113,7 @@ end
 for _,name in ipairs({"Commit","ShowManaWait","ApplyReminderVisibility","UpdateBuffQueue","UpdateManualConsumables","UpdateManualThanks","HideManualThanks","UpdateCamping","UpdateCampLabel","UpdateSupplyBadge"}) do
   local original=B[name]
   B[name]=function(self,...)
+    if (name=="UpdateCamping" or name=="UpdateCampLabel") and not self:ModuleOn("camping") then return end
     local result=original(self,...)
     if self.db and self:CardsOn() and not A.Combat() then watch(self); self:StaleCards() end
     return result

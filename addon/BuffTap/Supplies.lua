@@ -7,7 +7,7 @@ local function L(key,...) return B:Text(key,...) end
 -- Informational only. This module never prepares casts, changes bindings,
 -- buys items, or reads bank/alt stock. Counts are refreshed on inventory events.
 local function enabled(B)
-  return B.db and B.db.enabled and B.db.suppliesEnabled
+  return B:ModuleOn("supplies") and B.db and B.db.enabled and B.db.suppliesEnabled
 end
 
 local function updateSupplyView(self)
@@ -65,6 +65,7 @@ function B:InitSupplies()
 end
 
 function B:InvalidateSupplies(inventory)
+  if not self:ModuleOn("supplies") then return end
   self.supplyDirty=true
   if inventory then self.supplyCounts={} end
 end
@@ -281,6 +282,7 @@ function B:PetSupplyChanged()
 end
 
 function B:SupplyDefinitions()
+  if not self:ModuleOn("supplies") then return {} end
   local entries,seen={},{}
   if self.BeginItemSetupPass then self:BeginItemSetupPass() end
   local ok,err=pcall(function()
@@ -454,6 +456,7 @@ end
 
 -- The Supplies list is always shown, even with warnings off, so tracked items can be seen and removed.
 function B:SupplyDisplayEntries()
+  if not self:ModuleOn("supplies") then return {} end
   if enabled(self) then return self:SyncSupplies() end
   if not (self.db and self.db.enabled) then return {} end
   local slots=A.Call(C_Container and C_Container.GetContainerNumSlots,0)
@@ -639,6 +642,7 @@ function B:SupplyPreviewing()
 end
 
 function B:UpdateSupplyBadge()
+  if not self:ModuleOn("supplies") then return end
   if not self.db then return end
   self:NormalizeSupplyReminder()
   local d=self.db
@@ -685,6 +689,7 @@ function B:RestoreSupplies()
 end
 
 function B:ReportSupplies()
+  if not self:ModuleOn("supplies") then return self:FeatureOffMessage() end
   if not enabled(self) then self.Print(self:Text("Enable supply warnings on the Supplies page first.")); return end
   if A.Combat() then self.supplyReadyCheckAt=GetTime(); return end
   if not self.supplyInventoryReady and not self.supplySettling then self:SettleSupplyInventory() end
@@ -705,6 +710,7 @@ end
 
 local reagentEvents={PLAYER_TALENT_UPDATE=true,TRAIT_CONFIG_UPDATED=true,ACTIVE_TALENT_GROUP_CHANGED=true,PLAYER_SPECIALIZATION_CHANGED=true}
 function B:SuppliesEvent(event,itemID)
+  if not self:ModuleOn("supplies") then return false end
   if event=="READY_CHECK" then
     local supplyPause=self.ReminderPauseReason and self:ReminderPauseReason()
     if supplyPause=="resting" then supplyPause=nil end

@@ -203,7 +203,7 @@ B.profileDB.sv.profileKeys=B.profileDB.sv.profileKeys or {}; B.profileDB.sv.prof
 """)
 # Introduction
 GUIDE="""
-local g=B.profileDB.global; g.cardIntroSeen=true; B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=nil; B.db.onboardingVersion=nil; g.placeIntroSeen=nil; g.characterSetups=nil; IsInInstance=function() return false,'none' end
+local g=B.profileDB.global; g.featureIntroSeen=true; g.cardIntroSeen=true; B.db.placeEnabled=false; B.db.placeRules={}; B.db.welcomeSeen=nil; B.db.onboardingVersion=nil; g.placeIntroSeen=nil; g.characterSetups=nil; IsInInstance=function() return false,'none' end
 local function up() return B.placeIntro~=nil and B.placeIntro.shown==true end
 """
 t('the introduction follows the end of the setup guide',GUIDE+"""

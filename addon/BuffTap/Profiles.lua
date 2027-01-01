@@ -253,7 +253,9 @@ function B:ResetCharacterSettings()
   -- What BuffTap still has to put back on is not a setting, so a reset keeps it.
   local gear=type(BuffTapDB)=="table" and BuffTapDB.placeGear or nil
   local hands=type(BuffTapDB)=="table" and BuffTapDB.placeHands or nil
+  local modules=BuffTapDB.modulesOff
   BuffTapDB=own and {profilesMigrated=1} or {}
+  BuffTapDB.modulesOff=modules
   BuffTapDB.placeGear=gear; BuffTapDB.placeHands=hands
   self.blessingPlayers=nil
   if own then db:ResetProfile() end

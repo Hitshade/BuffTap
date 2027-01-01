@@ -741,6 +741,7 @@ function B:NoteFavor(guid)
 end
 -- Watches your own buffs (out of combat) for new or refreshed ones cast by another player.
 function B:ScanFavors()
+  if not self:ModuleOn("nearby") then return nil end
   if not self.db or not self.db.nearbyEnabled or self.db.nearbyReturnFavor==false or A.Combat() or not self:NearbyCapabilities().buffs then return end
   if C_Secrets and type(C_Secrets.ShouldAurasBeSecret)=="function" and A.Call(C_Secrets.ShouldAurasBeSecret)~=false then return end
   if not (C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex)=="function") then return end
@@ -1084,6 +1085,7 @@ function B:InviteNearby(entry)
   return true
 end
 function B:SelectNearby()
+  if not self:ModuleOn("nearby") then return nil end
   for _,entry in ipairs(self:NearbyCandidates()) do
     local action=nextAction(entry,true); if action then return action end
   end
@@ -1119,9 +1121,11 @@ function B:NearbyPausedHere()
   return inside==true and (kind=="party" or kind=="raid")
 end
 function B:NearbyRunning()
+  if not self:ModuleOn("nearby") then return false end
   return self.db and self.db.nearbyEnabled==true and not self:NearbyPausedHere() or false
 end
 function B:SyncNearby()
+  if not self:ModuleOn("nearby") then return nil end
   local enabled=self:NearbyRunning()
   if enabled==self.nearbyRegistered then return end
   self.nearbyRegistered=enabled
@@ -1360,6 +1364,7 @@ function B:NearbyBindingRow()
 end
 
 function B:CreateNearbyMacroButton()
+  if not self:ModuleOn("nearby") then return false end
   if A.Combat() then return end
   if self.nearbyMacroButton then return self.nearbyMacroButton end
   local button=_G.BuffTapNearbyActionButton
@@ -1409,6 +1414,7 @@ function B:PlaceNearbyFrame(f,x,y)
   f:ClearAllPoints(); f:SetPoint("CENTER",UIParent,"CENTER",x/r,y/r)
 end
 function B:CreateNearbyWindow()
+  if not self:ModuleOn("nearby") then return nil end
   if self.nearbyFrame or A.Combat() then return end
   if type(RegisterStateDriver)~="function" then self.nearbySetupError="Secure combat visibility is unavailable"; return end
   local f=CreateFrame("Frame","BuffTapNearbyWindow",UIParent,"SecureHandlerStateTemplate")
@@ -1827,6 +1833,7 @@ function B:AnimateNearbyRows(f,shown)
   self.nearbyMotion={moved=moved,added=added}
 end
 function B:UpdateNearbyWindow()
+  if not self:ModuleOn("nearby") then return nil end
   if A.Combat() or self.nearbyDragging then return end
   if not self.db.nearbyEnabled and not self.nearbyUserOpened then
     if self.nearbyFrame then self.nearbyFrame:Hide() end; return
@@ -2035,6 +2042,7 @@ function B:UpdateNearbyWindow()
 end
 
 function B:ToggleNearby()
+  if not self:ModuleOn("nearby") then self:FeatureOffMessage(); return end
   if A.Combat() then self.Print(self:Text("Nearby mode can be changed after combat.")); return end
   -- The first time Nearby is turned on, explain it and offer invites and requests first.
   if not self.db.nearbyEnabled and not self.db.nearbyIntroSeen and self.ShowNearbyIntro then self:ShowNearbyIntro(true); return end
@@ -2045,83 +2053,87 @@ function B:ToggleNearby()
   self:UpdateNearbyWindow()
 end
 function B:ShowNearbySetup()
+  if not self:ModuleOn("nearby") then self:FeatureOffMessage(); return end
   if A.Combat() then return end
   if self:NearbyPausedHere() then self.nearbyInstanceOverride=true end
   self.nearbyUserOpened=true; self:SyncNearby(); self.nearbySnapshot=nil; self:UpdateNearbyWindow()
 end
 
-local frame=CreateFrame("Frame")
-B.nearbyEvents=frame
-for _,event in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED"}) do frame:RegisterEvent(event) end
-frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
-  if not B.db then return end
-  if event=="PLAYER_REGEN_DISABLED" then
-    if B.nearbyDragging then B.nearbyDragging=false; B.nearbyDragInterrupted=true end
-    B.nearbyCastAttempt=nil; B.nearbyCastUntil=nil; B:CancelTimer('nearby-cast-ready')
-    B.nearbySnapshot=nil
-    for _,slot in ipairs({"nearby-range","nearby-settle","nearby-late","nearby-display","buff-aura-early","buff-aura-settle","buff-aura-late"}) do B:CancelTimer(slot) end
-    if B:NearbyKeepsCombat() then
-      B:UpdateNearbyCombatList()
-      -- Once more after lockdown begins, in case another handler redrew the list first.
-      B:StartTimer("nearby-combat",.2,function() if A.Combat() then B:UpdateNearbyCombatList() end end)
+function B:StartNearbyEvents()
+  local frame=CreateFrame("Frame")
+  B.nearbyEvents=frame
+  for _,event in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED"}) do frame:RegisterEvent(event) end
+  frame:SetScript("OnEvent",function(_,event,unit,message,spellID)
+    if not B.db then return end
+    if event=="PLAYER_REGEN_DISABLED" then
+      if B.nearbyDragging then B.nearbyDragging=false; B.nearbyDragInterrupted=true end
+      B.nearbyCastAttempt=nil; B.nearbyCastUntil=nil; B:CancelTimer('nearby-cast-ready')
+      B.nearbySnapshot=nil
+      for _,slot in ipairs({"nearby-range","nearby-settle","nearby-late","nearby-display","buff-aura-early","buff-aura-settle","buff-aura-late"}) do B:CancelTimer(slot) end
+      if B:NearbyKeepsCombat() then
+        B:UpdateNearbyCombatList()
+        -- Once more after lockdown begins, in case another handler redrew the list first.
+        B:StartTimer("nearby-combat",.2,function() if A.Combat() then B:UpdateNearbyCombatList() end end)
+      end
+      return
     end
-    return
-  end
-  if event=="PLAYER_ENTERING_WORLD" then B.nearbyInstanceOverride=nil end
-  if event=="PLAYER_REGEN_ENABLED" and B.nearbyDragInterrupted and B.nearbyFrame then
-    B.nearbyDragInterrupted=nil; B.nearbyFrame:StopMovingOrSizing()
-  end
-  B:SyncNearby()
-  if not B:NearbyRunning() then
-    if B.db.nearbyEnabled and B.nearbyFrame and not A.Combat() then B.nearbyFrame:Hide() end
-    return
-  end
-  if event=="UNIT_SPELLCAST_SUCCEEDED" then
-    if A.Text(unit) and unit=="player" and B:NearbyResultSpell(spellID,true) then B:CancelTimer('nearby-result-fail'); B:SetNearbyResult("ok") end
-    B:NearbyCastSucceeded(unit,spellID,message); return
-  elseif event=="UNIT_SPELLCAST_FAILED" then
-    if A.Text(unit) and unit=='player' and B.nearbyCastAttempt and A.Number(spellID) and B.nearbyCastAttempt.id==spellID then B.nearbyCastAttempt=nil end
-    -- The game's reason usually arrives as a UI error just before or after; wait a moment for it.
-    if A.Text(unit) and unit=="player" and B:NearbyResultSpell(spellID) then
-      local failed=B.nearbyResult; failed.failed=true
-      B:StartTimer("nearby-result-fail",.1,function()
-        if B.nearbyResult==failed and failed.failed then B:SetNearbyResult("fail",B.nearbyClickError) end
-      end)
-    end
-    return
-  elseif event=="UI_ERROR_MESSAGE" then
-    if B.nearbyClickAt and GetTime()-B.nearbyClickAt<1 and A.Text(message) then
-      -- The game's distance errors are long ("You must be closer...") and get cut off in the row.
-      local far={ERR_OUT_OF_RANGE,ERR_SPELL_OUT_OF_RANGE,SPELL_FAILED_OUT_OF_RANGE,ERR_USE_TOO_FAR,ERR_TOO_FAR_TO_INTERACT,ERR_BADATTACKPOS,ERR_UNIT_TOO_FAR}
-      for _,text in pairs(far) do if A.Text(text) and message==text then message=B:Text("Out of range"); break end end
-      if B.clientLocale=="enUS" and message:lower():find("closer",1,true) then message=B:Text("Out of range") end
-      B.nearbyClickError=message
-      -- A global UI error has no spell or recipient identity. Keep its reason,
-      -- but do not label this row failed without its matching spell failure.
-      if B.nearbyResult and B.nearbyResult.state=="pending" and B.nearbyResult.failed then B:SetNearbyResult("fail",message) end
-    end
-    return
-  elseif event=="NAME_PLATE_UNIT_ADDED" then B:TrackNearby(unit); B:ScheduleNearbySettle()
-    if A.Combat() then B:UpdateNearbyCombatList() end
-  elseif event=="NAME_PLATE_UNIT_REMOVED" and A.Text(unit) then
-    B.nearbyUnits[unit]=nil; B:InvalidateAura(unit)
-    if not A.Combat() then B:SeedNearby(unit) else B:UpdateNearbyCombatList() end
-    -- Preserve arrival order through short nameplate hide/show cycles.
-  elseif event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then
+    if event=="PLAYER_ENTERING_WORLD" then B.nearbyInstanceOverride=nil end
     if event=="PLAYER_REGEN_ENABLED" and B.nearbyDragInterrupted and B.nearbyFrame then
       B.nearbyDragInterrupted=nil; B.nearbyFrame:StopMovingOrSizing()
     end
-    if event=="PLAYER_ENTERING_WORLD" then B:SettleSocialAlerts(); if B.ScanFavors and not A.Combat() then B:ScanFavors() end end
-    B.nearbyNeedCache={}; B.nearbyUnits={}; B.nearbyOrder={}; if not A.Combat() then B:SeedNearby() end
-    B:ScheduleNearbySettle()
-  elseif event=="CVAR_UPDATE" then
-    if not A.Text(unit) or (unit:lower()~="nameplateshowfriends" and unit:lower()~="nameplateshowfriendlyplayers") then return end
-    if not A.Combat() then B:SeedNearby(); B:ScheduleNearbySettle() end
-    if B.options and B.UpdateNavStatus then B:UpdateNavStatus() end
-  end
-  B.nearbySnapshot=nil; B:RequestRefresh("nearby players changed",.12)
-end)
+    B:SyncNearby()
+    if not B:NearbyRunning() then
+      if B.db.nearbyEnabled and B.nearbyFrame and not A.Combat() then B.nearbyFrame:Hide() end
+      return
+    end
+    if event=="UNIT_SPELLCAST_SUCCEEDED" then
+      if A.Text(unit) and unit=="player" and B:NearbyResultSpell(spellID,true) then B:CancelTimer('nearby-result-fail'); B:SetNearbyResult("ok") end
+      B:NearbyCastSucceeded(unit,spellID,message); return
+    elseif event=="UNIT_SPELLCAST_FAILED" then
+      if A.Text(unit) and unit=='player' and B.nearbyCastAttempt and A.Number(spellID) and B.nearbyCastAttempt.id==spellID then B.nearbyCastAttempt=nil end
+      -- The game's reason usually arrives as a UI error just before or after; wait a moment for it.
+      if A.Text(unit) and unit=="player" and B:NearbyResultSpell(spellID) then
+        local failed=B.nearbyResult; failed.failed=true
+        B:StartTimer("nearby-result-fail",.1,function()
+          if B.nearbyResult==failed and failed.failed then B:SetNearbyResult("fail",B.nearbyClickError) end
+        end)
+      end
+      return
+    elseif event=="UI_ERROR_MESSAGE" then
+      if B.nearbyClickAt and GetTime()-B.nearbyClickAt<1 and A.Text(message) then
+        -- The game's distance errors are long ("You must be closer...") and get cut off in the row.
+        local far={ERR_OUT_OF_RANGE,ERR_SPELL_OUT_OF_RANGE,SPELL_FAILED_OUT_OF_RANGE,ERR_USE_TOO_FAR,ERR_TOO_FAR_TO_INTERACT,ERR_BADATTACKPOS,ERR_UNIT_TOO_FAR}
+        for _,text in pairs(far) do if A.Text(text) and message==text then message=B:Text("Out of range"); break end end
+        if B.clientLocale=="enUS" and message:lower():find("closer",1,true) then message=B:Text("Out of range") end
+        B.nearbyClickError=message
+        -- A global UI error has no spell or recipient identity. Keep its reason,
+        -- but do not label this row failed without its matching spell failure.
+        if B.nearbyResult and B.nearbyResult.state=="pending" and B.nearbyResult.failed then B:SetNearbyResult("fail",message) end
+      end
+      return
+    elseif event=="NAME_PLATE_UNIT_ADDED" then B:TrackNearby(unit); B:ScheduleNearbySettle()
+      if A.Combat() then B:UpdateNearbyCombatList() end
+    elseif event=="NAME_PLATE_UNIT_REMOVED" and A.Text(unit) then
+      B.nearbyUnits[unit]=nil; B:InvalidateAura(unit)
+      if not A.Combat() then B:SeedNearby(unit) else B:UpdateNearbyCombatList() end
+      -- Preserve arrival order through short nameplate hide/show cycles.
+    elseif event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then
+      if event=="PLAYER_REGEN_ENABLED" and B.nearbyDragInterrupted and B.nearbyFrame then
+        B.nearbyDragInterrupted=nil; B.nearbyFrame:StopMovingOrSizing()
+      end
+      if event=="PLAYER_ENTERING_WORLD" then B:SettleSocialAlerts(); if B.ScanFavors and not A.Combat() then B:ScanFavors() end end
+      B.nearbyNeedCache={}; B.nearbyUnits={}; B.nearbyOrder={}; if not A.Combat() then B:SeedNearby() end
+      B:ScheduleNearbySettle()
+    elseif event=="CVAR_UPDATE" then
+      if not A.Text(unit) or (unit:lower()~="nameplateshowfriends" and unit:lower()~="nameplateshowfriendlyplayers") then return end
+      if not A.Combat() then B:SeedNearby(); B:ScheduleNearbySettle() end
+      if B.options and B.UpdateNavStatus then B:UpdateNavStatus() end
+    end
+    B.nearbySnapshot=nil; B:RequestRefresh("nearby players changed",.12)
+  end)
+end
 function B:WatchNearbyRange()
+  if not self:ModuleOn("nearby") then return nil end
   self:CancelTimer("nearby-range")
   if not self.db.nearbyEnabled or not self.db.enabled or not platesOn() or A.Combat()
     or self:NearbyPauseReason() or not next(self.nearbyUnits or {}) then return end
@@ -2148,12 +2160,12 @@ function B:WatchNearbyRange()
   end)
 end
 B:RegisterRefreshHook("before",function(self)
-  if self.db then self:SyncNearby() end
+  if self.db and self:ModuleOn("nearby") then self:SyncNearby() end
   self.classListPassActive=true; self.refreshClassList=nil; self.nearbyNeedSettingsChecked=nil
   self.nearbySnapshot=nil
 end)
 B:RegisterRefreshHook("after",function(self)
-  if self.db and not A.Combat() then
+  if self.db and self:ModuleOn("nearby") and not A.Combat() then
     -- One class list and one set of abilities serve the whole redraw.
     self.classListPassActive=true; self.refreshClassList=nil
     local ok,err=pcall(self.UpdateNearbyWindow,self)
@@ -2174,6 +2186,7 @@ SlashCmdList.BUFFTAP=function(text)
   return slash(text)
 end
 function B:NearbyDiagnosticsLines()
+  if not self:ModuleOn("nearby") then return {"Nearby module off"} end
   local tracked=0; local plates,setting=plateSetting()
   for _ in pairs(self.nearbyUnits or {}) do tracked=tracked+1 end
   local counts=self.nearbyCounts or {need=0,total=0}

@@ -3,7 +3,7 @@
 local _,B=...
 local A,T=B.API,B.OptionsTheme
 local function L(s,...) return B:Text(s,...) end
-local pages={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies","Situational"}
+local pages={"My buffs","Groups","Target","Nearby","Consumables","Camping","Weapons","Customization","Conveniences","Profiles","Diagnostics","Patch notes","Blacklist","Cleanse","Supplies","Situational","Features","Group check"}
 local views={buff="Buff reminder",camp="Camping",supply="Supplies",nearby="Nearby window",binding="Binding & sound",interface="Interface",cards="Cards",cleansing="Cleansing",combat="Combat cleansing",helpers="Class helpers"}
 local registry={}
 local helpGroups,helpExclusions
@@ -27,7 +27,7 @@ add("helpers.manaGem",1,"helpers","Conjure a mana gem","helpers.manaGemCheck","m
 add("helpers.healthstone",1,"helpers","Prepare a personal Healthstone","helpers.stoneCheck","warlock healthstone class readiness",nil,"WARLOCK")
 add("helpers.soulstone",1,"helpers","Keep a Soulstone up","helpers.soulCheck","warlock soulstone healer assigned target class readiness",nil,"WARLOCK")
 add("helpers.oath",1,"helpers","Maintain assigned Oath","helpers.oathCheck","paladin oath class readiness",nil,"PALADIN")
-add("cleanse.enable",14,"cleansing","Enable cleansing","cleanseEnable","cleanse dispel decurse debuff",nil,nil)
+add("cleanse.enable",14,"cleansing","Out-of-combat cleanse","cleanseEnable","cleanse dispel decurse debuff",nil,nil)
 add("cleanse.types",14,"cleansing","What to remove","cleanseTypesAnchor","magic poison disease curse removal",nil,nil)
 add("cleanse.border",14,"cleansing","Border colour by type","cleanseBorder","border outline glow color",nil,nil)
 add("cleanse.who",14,"cleansing","Who","cleanseWho.cleanseSelf","self group target nearby",nil,nil)
@@ -170,6 +170,7 @@ add("interface.scale",8,"interface","Window scale","optionsScaleSlider","interfa
 add("interface.motion",8,"interface","Reduce animation","reduceMotion","motion animation",nil,nil)
 add("interface.chatlanguage",8,"interface","Outgoing message language","chatLanguageChoice","english pm whisper chat output request thank",nil,nil)
 add("interface.language",8,"interface","Language","languageChoice","english translation locale","All characters. Reload to apply. Spell and item names keep the game's language.",nil)
+add("interface.features",17,nil,"Manage features",nil,"features modules presets essentials everyday full toolkit enable disable camping sleeping bag situational nearby combat cleansing consumables supplies weapons group check resurrection",nil,nil)
 add("interface.reset",8,"interface","Restore interface defaults","restoreInterface","interface theme reset defaults",nil,nil)
 add("thanks.enable",9,nil,"Thank players who buff me solo","helpers.checks.helperThanks","thank emote solo",nil,nil)
 add("thanks.outside",9,nil,"Thank players outside my group","helpers.thanksOutsiders","thank outsider group",nil,nil)
@@ -188,11 +189,15 @@ add("helpers.duration",9,nil,"Dismiss lasts","helpers.dismissMinutes","dismiss s
 add("helpers.restore",9,nil,"Restore reminders","helpers.restoreButton","restore dismissed buff stronger suppression","Camp snooze and stock alerts have separate restore controls.",nil)
 add("helpers.bounce",9,nil,"Stop repeated stronger-buff errors","helpers.checks.helperBounce","stronger rank error suppress",nil,nil)
 add("helpers.quick",9,nil,"Choose consumables from the icon","helpers.checks.helperQuick","food hover consumable choose",nil,nil)
-add("helpers.coverage",9,nil,"Show missing buffs in","helpers.checks.helperCoverage","group check automatic open raid party missing buffs coverage",nil,nil)
-add("helpers.coverageOpen",9,nil,"Open Group check","helpers.groupCheckOpen","open group check raid party preview sample missing buffs report",nil,nil)
-add("helpers.coverageReset",9,nil,"Reset position","helpers.groupCheckReset","group check window position reset move drag",nil,nil)
-add("cons.groupcheck",5,nil,"Group check everywhere","groupCheckEverywhere","group check consumables food flask elixir outside instances open world everywhere","Off (default): Group check only checks consumables in dungeons and raids.",nil)
-add("helpers.coverageReady",9,nil,"Open on ready check","helpers.groupCheckReady","group check ready check raid leader assist",nil,nil)
+add("check.food",18,nil,"Food","checkPage.food","group check food well fed",nil,nil)
+add("check.flask",18,nil,"Flask","checkPage.flask","group check flasks",nil,nil)
+add("check.elixirs",18,nil,"Elixirs","checkPage.elixirs","group check elixirs",nil,nil)
+add("check.preview",18,nil,"Sample raid","checkPage.details","group check quick strip preview sample details",nil,nil)
+add("helpers.coverage",18,nil,"Show missing buffs in","checkPage.stripEnabled","group check automatic open raid party missing buffs coverage",nil,nil)
+add("helpers.coverageOpen",18,nil,"Open Group check","checkPage.groupCheckOpen","open group check raid party preview sample missing buffs report",nil,nil)
+add("helpers.coverageReset",18,nil,"Reset position","checkPage.groupCheckReset","group check window position reset move drag",nil,nil)
+add("helpers.groupcheck",18,nil,"Group check everywhere","groupCheckEverywhere","group check consumables food flask elixir outside instances open world everywhere","Off (default): Group check only checks consumables in dungeons and raids.",nil)
+add("helpers.coverageReady",18,nil,"Open on ready check","checkPage.groupCheckReady","group check ready check raid leader assist",nil,nil)
 add("helpers.discovery",9,nil,"Find unrecognized consumables","helpers.checks.helperDiscovery","unsupported discover consumable",nil,nil)
 add("helpers.rest",9,nil,"Pause reminders while resting","pauseResting","town inn resting personal","Ordinary buffs and automatic stock alerts. Other features have their own resting choices.",nil)
 add("helpers.pvp",9,nil,"Prevent accidental PvP flagging","pvpProtection","pvp protection flag",nil,nil)
@@ -410,6 +415,13 @@ local nearbyRequirements={["nearby.buff"]="buffs",["nearby.rest"]="actions",["ne
 local groupCapRequirements={["groups.smart"]="pairs",["groups.threshold"]="pairs",["groups.pets"]="pets",["groups.ready"]="maintenance",["groups.role"]="roles",["groups.self"]="roles"}
 local legacyContextCategory={["buffs.context"]="buffs",["buffs.solo"]="buffs",["consumables.context"]="consumables",["consumables.solo"]="consumables",["weapons.context"]="weapons",["weapons.solo"]="weapons",["buffs.reset"]="buffs",["consumables.reset"]="consumables",["weapons.reset"]="weapons"}
 local function applicable(e)
+ if not B:ModulePageOn(e.tab) then return false end
+ if not B:ModuleOn("cleanse") and (e.id=="sound.cleanse" or e.id=="cleanse.enable" or e.id=="cleanse.who" or e.id=="cleanse.border" or e.id=="cleanse.revive" or e.id=="cleanse.order" or e.id=="cleanse.rebirth") then return false end
+ if e.id=="sound.supply" and not B:ModuleOn("supplies") then return false end
+ if not B:ModuleOn("consumables") and (e.id=="look.buff.clickIconSize" or e.id=="helpers.quick" or e.id=="helpers.discovery") then return false end
+ if e.id=="sound.camp" and not B:ModuleOn("camping") then return false end
+ if e.view=="combat" and not B:ModuleOn("combatcleanse") then return false end
+ if not B:ModuleOn("nearby") and (e.id=="target.nearby" or e.id=="sound.friend" or e.id=="sound.social" or e.id:match("^binding%.nearby")) then return false end
  if e.tab==8 and e.view and not B:AppearanceViewShown(e.view) then return false end
  local class=A.Class("player")
  if e.tab==14 and not B:CanCleanseAnything() and not B:CanConfigureRevive() then return false end
@@ -455,6 +467,7 @@ local function resolve(path)
  return node
 end
 local function resultNote(e)
+ if e.id=="helpers.restore" and not B:ModuleOn("camping") then return L("Restores dismissed reminders and stronger-buff alerts. Use Consumables to retry items and Supplies to restore stock alerts.") end
  local note=e.note and L(e.note) or L("Opens settings. Your choices stay unchanged.")
  local control=resolve(e.anchor)
  if control and control.IsEnabled and not control:IsEnabled() then note=L("Currently unavailable. Check the feature switch and requirements on this page.").." "..note end

@@ -191,13 +191,14 @@ function B:ConfigureCombatCleanseButton(root,unit,plan,size,options)
 end
 
 function B:SyncCombatCleanse()
+  if not self:ModuleOn("combatcleanse") then return end
   if not self.db or A.Combat() then return end
   local d=self.db
   local preview=self.combatCleansePreview
   if preview and preview:IsShown() then
     self:PlaceCombatCleansePreview()
   end
-  if not d.enabled or d.combatCleanse~=true or d.cleanseEnabled~=true or d.cleanseSelf==false then
+  if not d.enabled or d.combatCleanse~=true then
     retire(self); self.combatCleanseSignature=nil; self.combatCleanseError=nil; self.combatCleanseErrorDetail=nil; return
   end
   local plan=self:CombatCleansePlan()
@@ -241,6 +242,7 @@ function B:SyncCombatCleanse()
 end
 
 function B:PreviewCombatCleanse()
+  if not self:ModuleOn("combatcleanse") then return end
   if A.Combat() then return end
   self:SyncCombatCleanse()
   local f=self.combatCleansePreview
@@ -283,6 +285,7 @@ end
 -- Move reminders. The icon gets its own handle once it has its own place, or when you ask to move it;
 -- until then it sits exactly on the main icon and moves with it.
 function B:ShowCombatSelfMover()
+  if not self:ModuleOn("combatcleanse") then return end
   if A.Combat() or not self.db then return end
   local f=self.editCombatSelf
   if not f then
@@ -319,14 +322,15 @@ end
 local build=B.BuildCleansePage
 function B:BuildCleansePage(ui,...)
   build(self,ui,...)
+  if not self:ModuleOn("combatcleanse") then return end
   local f=self.options; if not f or not f.cleanseBorder then return end
   local p=f.cleansePanes and f.cleansePanes.combat or f.cleanseBorder:GetParent()
   f.combatCleanse=ui.check(p,"Yourself",28,-137,function(c)
     if A.Combat() then return end
-    B.db.combatCleanse=c:GetChecked()==true; B:SyncCombatCleanse(); B:UpdateCleansePage()
+    B.db.combatCleanse=c:GetChecked()==true; B:SyncCombatCleanse(); B:UpdateCleansePage(); B:UpdateNavStatus()
   end)
   f.combatCleanse:HookScript("OnEnter",function(s)
-    B.OptionsTheme.Tooltip(s,text("Combat cleansing: yourself"),text("Self-targeted combat cleansing, including while grouped. Enable cleansing and You. Follow the Left click or Right click label. The invisible click area stays active throughout combat, even without a warning. Change its look and place with Icon settings; your normal binding is unchanged.").."\n\n"..text(B.CombatCleanseSafetyText),B.combatCleanseError or nil)
+    B.OptionsTheme.Tooltip(s,text("Combat cleansing: yourself"),text("Self-targeted combat cleansing, including while grouped. Follow the Left click or Right click label. The invisible click area stays active throughout combat, even without a warning. Change its look and place with Icon settings; your normal binding is unchanged.").."\n\n"..text(B.CombatCleanseSafetyText),B.combatCleanseError or nil)
   end)
   f.combatCleanse:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
   -- One set of options at a time below the two switches, each with its own preview.
@@ -421,30 +425,31 @@ function B:UpdateCleansePage(...)
   end
 end
 
-B:RegisterRefreshHook("after",function(self)
-  if self.db and not A.Combat() then self:SyncCombatCleanse() end
-end)
-local events=CreateFrame("Frame")
-for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","GROUP_ROSTER_UPDATE","UI_ERROR_MESSAGE"}) do events:RegisterEvent(event) end
-for _,event in ipairs({"UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_SENT","UNIT_SPELLCAST_FAILED"}) do if events.RegisterUnitEvent then events:RegisterUnitEvent(event,"player") else events:RegisterEvent(event) end end
-  events:SetScript("OnEvent",function(_,event,unit,message,spell,sent)
-  -- A cast that worked was not the wrong button, and a later error belongs to something else.
-  if event=="UNIT_SPELLCAST_SUCCEEDED" then if A.Text(unit) and unit=="player" then B.combatCleanseClick=nil end; return end
-  -- So does a try with any other spell.
-  if event=="UNIT_SPELLCAST_SENT" or event=="UNIT_SPELLCAST_FAILED" then
-    local c,id=B.combatCleanseClick,event=="UNIT_SPELLCAST_SENT" and sent or spell
-    if c and A.Text(unit) and unit=="player" and A.Number(id) and A.Number(c.spell) and id~=c.spell then B.combatCleanseClick=nil end; return
-  end
-  if event=="UI_ERROR_MESSAGE" then B:CombatCleanseError(message); return end
-  if event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED" then B.combatCleanseClick=nil end
-  if event=="PLAYER_REGEN_DISABLED" then
-    if B.combatCleansePreview then B.combatCleansePreview:StopMovingOrSizing(); B.combatCleansePreview:Hide() end
-    return
-  end
-  if not A.Combat() then B:SyncCombatCleanse() end
-end)
-B.combatCleanseEvents=events
-
+function B:StartCombatCleanseEvents()
+  B:RegisterRefreshHook("after",function(self)
+    if self.db and not A.Combat() then self:SyncCombatCleanse() end
+  end)
+  local events=CreateFrame("Frame")
+  for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","GROUP_ROSTER_UPDATE","UI_ERROR_MESSAGE"}) do events:RegisterEvent(event) end
+  for _,event in ipairs({"UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_SENT","UNIT_SPELLCAST_FAILED"}) do if events.RegisterUnitEvent then events:RegisterUnitEvent(event,"player") else events:RegisterEvent(event) end end
+    events:SetScript("OnEvent",function(_,event,unit,message,spell,sent)
+    -- A cast that worked was not the wrong button, and a later error belongs to something else.
+    if event=="UNIT_SPELLCAST_SUCCEEDED" then if A.Text(unit) and unit=="player" then B.combatCleanseClick=nil end; return end
+    -- So does a try with any other spell.
+    if event=="UNIT_SPELLCAST_SENT" or event=="UNIT_SPELLCAST_FAILED" then
+      local c,id=B.combatCleanseClick,event=="UNIT_SPELLCAST_SENT" and sent or spell
+      if c and A.Text(unit) and unit=="player" and A.Number(id) and A.Number(c.spell) and id~=c.spell then B.combatCleanseClick=nil end; return
+    end
+    if event=="UI_ERROR_MESSAGE" then B:CombatCleanseError(message); return end
+    if event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED" then B.combatCleanseClick=nil end
+    if event=="PLAYER_REGEN_DISABLED" then
+      if B.combatCleansePreview then B.combatCleansePreview:StopMovingOrSizing(); B.combatCleansePreview:Hide() end
+      return
+    end
+    if not A.Combat() then B:SyncCombatCleanse() end
+  end)
+  B.combatCleanseEvents=events
+end
 -- No aura lookup, slot access or protected writes: safe to include in Full check-up.
 function B:CombatCleanseProbeLines()
   return {"Combat self-cleanse: enabled="..tostring(self.db and self.db.combatCleanse==true)..
