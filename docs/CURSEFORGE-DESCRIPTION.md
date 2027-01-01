@@ -6,6 +6,18 @@
 
 BuffTap watches your buffs, your group's buffs, weapon enhancements and consumables, then lines up the exact spell or item you need. Roll the mouse wheel, press your keybind or click the reminder. Every cast and consumable still needs your input.
 
+## Your BuffTap. Your way.
+
+**BuffTap is modular.** Keep one-key buffing simple on your alt and bring the full raid toolkit on your main. Each character can mix and match **nine optional features**, even when they share a profile.
+
+- **Essentials** keeps the basics close at hand. Rogues get poisons, Shamans get weapon buffs, and Druids, Paladins, Priests and Shamans get cleansing and resurrection reminders between fights.
+- **Everyday** is our pick for most players. Every class gets Nearby, Consumables and Weapons. Mages also get curse removal, and Hunters, Rogues and Warlocks get Supplies.
+- **Full toolkit** gives you all nine features, including Group check, Combat cleansing, Camping and Situational gear swaps.
+
+Want just the basics and a way to buff people you pass? Start with **Essentials** and add **Nearby**. Switch a feature off and its menus and reminders disappear. BuffTap skips its background checks and remembers your settings for when you want it back.
+
+## What BuffTap can do
+
 - **One input to rebuff:** yourself, your target, your party or the whole raid, in your priority order.
 - **Buff your way.** Use the mouse wheel, a keybind, a controller button, or an action-bar macro. Find the binding and macro options under **Customization → Binding & sound**.
 - **Situational reminders you build yourself.** Pick when BuffTap should offer a buff, a potion, or a gear swap, with the freedom of an old-school WeakAura trigger.
@@ -19,7 +31,13 @@ BuffTap watches your buffs, your group's buffs, weapon enhancements and consumab
 - **Healers and buffers:** group buffs, blessings, cleanses and resurrections without frame-hunting.
 - **Raid leaders:** a readiness bar that only speaks up when someone's missing something.
 
-Install BuffTap, finish the short first-run setup, and choose what you want to maintain. Open `/bt` whenever you want to adjust it.
+## Getting started
+
+1. Choose a preset on the welcome screen. New characters start with **Everyday**. Review the switches, select **Finish setup** and choose **Reload UI** if prompted.
+2. Open `/bt` and choose **Settings → Features** to mix and match. Select **Apply and reload** outside combat, then open each feature’s page to choose your reminders.
+3. Set your key or mouse wheel under **Customization → Binding & sound**.
+
+Already using BuffTap? Your setup stays as it is. Type `/bt setup` to preview your class presets. Only **Apply & finish** saves changes when you revisit setup.
 
 ![BuffTap settings beside the buff reminder and Nearby window, with a choice of simple icons or detailed cards.](https://media.forgecdn.net/attachments/description/1710644/description_f5100463-27b9-4f05-9bb4-1d62ded6b915.png)
 
@@ -43,7 +61,7 @@ _Set shared party preferences, then refine who receives each buff._
 
 Miss making a WeakAura for that one trinket you always forgot? **Situational** lets you combine places and conditions to make a reminder for the way you play. Ask for Fire Protection in Onyxia's Lair, give Fear Ward a reminder of its own there, make a rule for swim gear when you go underwater, or have BuffTap remind you to swap your fishing pole for your weapons.
 
-Open **Situational**, switch it on, and use **Choose a rule to add** or drag an item from your bags. Combine zones, specific spots, dungeons or entire biomes with conditions such as riding, swimming or being in a group. **Add my location** starts where you stand, and **Add an exception** lets you leave a place out.
+Enable **Situational** in **Features** if needed. Open **Tools → Situational**, switch it on, and use **Choose a rule to add** or drag an item from your bags. Combine zones, specific spots, dungeons or entire biomes with conditions such as riding, swimming or being in a group. **Add my location** starts where you stand, and **Add an exception** lets you leave a place out.
 
 For each rule, choose **Click it in the window**, use your regular binding with **Use my BuffTap reminder**, or keep it as a simple nudge. The small **Situational window** lists what your rules can offer where you stand and appears when something is ready. **Equip ready gear** puts on the pieces in its preview, and **Restore usual gear** brings your own back. Type `/bt here` to turn the window off or on. Gear rules can swap equipment out of combat and put your usual piece back afterward. Buffs and consumables wait for your input. The whole feature is opt-in. Keep your regular reminders for everyday buffs, and turn on Situational for the exceptions you want to fine-tune.
 
@@ -63,7 +81,7 @@ _The bar shows what's missing; Details shows who._
 - **Practice pulls:** class buffs and blessings are always checked. Food, flasks and elixirs are optional; right-click one on the bar to stop checking it.
 - **Report to party or raid** posts a short "who's missing what" list.
 
-Turn the bar on under **Conveniences > Group check**. Open the full view any time with `/bt check` or **Ctrl-click** on the minimap button, and as a leader or assist you can have it check on every ready check. It never shows in combat: this is a pre-fight check.
+Enable **Group check** in **Features**, then choose when to show the quick strip under **Tools → Group check**. Open the full view any time with `/bt check` or **Ctrl-click** on the minimap button, and as a leader or assist you can have it check on every ready check. It never shows in combat: this is a pre-fight check.
 
 ## 👥 Nearby buffs, requests and quick invites
 
@@ -81,7 +99,7 @@ Enable friendly player names in WoW, normally with **Shift+V**, so Nearby can se
 
 Offer the cures your class can cast for yourself, your group, your target or nearby players. A shared **Never cleanse** list helps avoid dangerous removals outside combat. Resurrection reminders are included for supported classes.
 
-**Combat cleansing is optional:** enable it under **Cleanse > Combat cleansing** for your main icon, a party/raid grid, or both. Left- or right-click the indicated frame directly; combat displays stay silent. Resize and position the grid, with a full 40-player preview available before combat.
+**Combat cleansing** works independently of reminders between fights. Enable it in **Features**, then open **Cleanse → Combat cleansing** to choose your main icon, a party or raid grid, or both. Left- or right-click the indicated frame directly. Combat displays stay silent. Resize and position the grid, with a full 40-player preview available before combat.
 
 Combat clicks skip your Never cleanse list and PvP checks, so make sure a removal is safe.
 
@@ -111,7 +129,7 @@ Customize reminder size, position, labels, colors, effects and sounds. Set separ
 - WoW Forever hides buff information from addons during combat, which is why BuffTap does most of its work between fights.
 - **Combat cleansing:** BuffTap can't check your Never cleanse list or PvP status during combat, so make sure a removal is safe before you click.
 - Nearby needs friendly player names enabled in WoW, normally with **Shift+V**.
-- **Can't find a setting?** Use the sidebar search or type `/bt find` followed by a few words. **Diagnostics > Why nothing shows** explains common reasons a reminder is absent without changing your settings.
+- **Can't find a setting?** If a page is missing, check **Settings → Features** first. Use the sidebar search or type `/bt find` followed by a few words. **Diagnostics > Why nothing shows** explains common reasons a reminder is absent without changing your settings.
 
 ## 🌐 Languages and community translations
 
