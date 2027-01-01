@@ -222,7 +222,7 @@ import test_stealth_poisons_13215
 import test_sound_return_1374
 import test_maintenance_1383
 _review=__import__("test_bufftap")
-if not _expected.issubset(sys.modules) or len(_review.tests)<6597:
+if not _expected.issubset(sys.modules) or len(_review.tests)<6612:
     raise SystemExit(f"Incomplete release run: {_expected-set(sys.modules)}, {len(_review.tests)} passed")
 print("RELEASE_FINAL",len(_review.tests),"PASS",len(_review.failures),"FAIL")
 if _review.failures: raise SystemExit(1)

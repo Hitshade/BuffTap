@@ -2,6 +2,10 @@
 local _,B=...
 -- Keep the ten most recent releases within a 24 KiB content ceiling.
 B.PatchNotes={
+ {version="1.38.4",title="Buff alerts after combat",items={
+  "If you still need a buff when combat ends, its card or icon can sound again.",
+  "If another alert just played, the reminder appears right away. You’ll hear it once the sound interval ends if you still need it.",
+ }},
  {version="1.38.3",title="Smoother reminders and everyday fixes",items={
   "Click the next card while the previous cast’s animation finishes. Your keybind works as usual.",
   "Reminders return when you finish fishing, and casting an unrelated spell no longer repeats an alert you’ve already heard.",
@@ -62,13 +66,6 @@ B.PatchNotes={
   "Pick a look: BuffTap, WoW Classic, WoW Forever, or a style for any class. My class follows the character you play. Want it plain? Minimal matches the BuffTap settings window, can be made much smaller and slimmer, and takes any background color.",
   "All cards share one place, so there is only one thing to move. Set the size, width, opacity, font and animation, and choose where the small cards line up. Prefer to keep it small? Turn off Show large card and every reminder uses a small one.",
   "Switch back to Icons whenever you like. Your icon sizes, places and effects come back just as you left them."}},
- {version="1.36.1",title="A window for what helps right now",items={
-  "New Situational window: a small list of the gear, items and spells your rules can offer where you stand. Click a row to use it, or let your BuffTap key take the marked one. Rows set to Remind only just remind you. By default it appears when something is ready. It replaces the separate Situational icon, and your rules carry over. Drag it where you like, or type /bt here to turn it off or on. With it off, rules on your BuffTap key and automatic rules carry on without it.",
-  "Equip ready gear puts on the gear it can safely change in one click. Hover it first to see what goes on, what is left out and why. Gear that may bind to you keeps its own click. After you put gear on from the window, Restore usual gear stays there while your own pieces are in your bags to put back.",
-  "When a rule changes gear for you, the window shows a short line about it. It hides in combat, and if a fight starts while you are changing gear, BuffTap stops and tells you what is left.",
-  "Useful here, under Your rules on the Situational page, suggests gear and consumables you already carry that fit your location or current enemy. It tells you when nothing fits. Pick an item to start a rule.",
-  "The ready-made list has over fifty more pieces, with gear for swimming, travel, certain biomes and fighting Undead or Beasts, plus Stratholme Holy Water. You can also make rules that apply during the day or at night.",
-  "On the Target page, each buff now has separate Target and Nearby choices. Offer it when you target someone, in the Nearby window, in both or in neither. Paladins using class-aware blessings can open Include in Nearby. The Nearby window is now titled Nearby, and the Situational window shares its look settings. Thanks to drewwww7460, whose comment inspired the Nearby choices."}},
 
 }
 function B:PatchNotesUnread()

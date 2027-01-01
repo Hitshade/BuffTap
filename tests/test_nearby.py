@@ -31,6 +31,19 @@ end)
 aura('player',5232,'Mark of the Wild'); aura('player',467,'Thorns')
 BuffTap.db.nearbyEnabled=true; refresh()
 """
+for mode in ('cards','icons'):
+    test('Nearby cannot inherit a delayed buff chime '+mode,setup+"""
+local B=BuffTap
+B:SetReminderStyle('"""+mode+"""')
+B.db.sound=true; B.db.soundInterval=5; B.lastSound=GetTime()
+local heard=0
+B.PlayAlert=function(_,kind) if kind=='reminder' then heard=heard+1; return true end end
+auras.player={}; refresh(); advance(.7)
+assert(B.action.target=='player' and B.pendingBuffChime)
+aura('player',5232,'Mark of the Wild'); aura('player',467,'Thorns'); refresh()
+assert(B.action.nearby and not B.pendingBuffChime)
+advance(8); refresh(); assert(heard==0)
+""")
 test('Nearby is default off and adds no idle timer',"assert(BuffTap.db.nearbyEnabled==false and not BuffTap.nearbyRegistered); assert(not BuffTap.timerHandles or not BuffTap.timerHandles['nearby-range'])")
 test('Friendly nameplates are mandatory without changing CVar',setup+"platesEnabled=false; refresh(); assert(not BuffTap.action and #BuffTap:NearbyCandidates()==0); assert(BuffTap.nearbyFrame.status.text:find('Shift+V',1,true))")
 test('Unreadable nameplate setting cannot arm nearby casts',setup+"C_CVar.GetCVarBool=function() return {secret=true} end; refresh(); assert(not BuffTap.action)")

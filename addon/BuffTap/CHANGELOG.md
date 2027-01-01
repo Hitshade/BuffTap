@@ -1,3 +1,11 @@
+# BuffTap 1.38.4
+
+## Reminder audio
+
+- Reset the heard state for ordinary class buffs on combat entry. Keep other reminder histories intact. Cards and Icons retry an eligible buff sound after both alert intervals clear, with a fresh identity and visibility check.
+- Cancel pending audio on replacement, a buff press or renewed combat. Nearby stays silent. No change to protected actions, bindings or saved settings. No migration required.
+- Full suite passed 6,630 checks with zero failures under Lua 5.1 with mocked APIs, including delayed audio and Nearby handoffs. The 120-step gameplay comparison matched 1.38.3. Simulated checks cannot verify audible output in the live client.
+
 # BuffTap 1.38.3
 
 ## Runtime fixes

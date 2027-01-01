@@ -1,21 +1,39 @@
 ## Active Baton
 - **Installation preference:** Reuse a verified matching local ZIP. Back up only if needed. Record receipt status and recovery path.
 - **Owner direction:** Feature complete. Refine existing features and fix bugs. Any new capability requires explicit owner approval.
-- **Active owner:** Codex, local maintenance beta.
+- **Active owner:** Codex, stable 1.38.4.
 - **Next owner:** Codex after owner feedback.
 - **Nearby cleanse investigation:** Claude identified repeat audio beyond cleanses. Reproduced 14 additional cases. Match announced reminders across temporary interruptions without delaying casts. Known aura instances survive repeated presses, legacy fallback extends only with evidence. Live event order unverified.
 - **Demo:** f9c3868 README and approved docs/bufftap-showcase.gif (4416657 bytes), b5a7b88 synced CurseForge Markdown. Both public pages loaded the screenshot above the GIF. Desktop client unverified.
 - **Shadowform observation:** Original 11_20_13 GIF frames 21–40 blank (~1.4s) between Shadowform and Fortitude. Check cooldown classification and queue refresh timing on 15473. Cause unconfirmed. Demo begins at frame 41. No addon changes.
-- **Base / Target:** 3aedc93 / 1.38.3.
+- **Base / Target:** 80402c9 / 1.38.4.
 - **Standing popup design:** Owner clarified the first mockup (Crossroads) was intended. Keep the muted subtitle and gold benefit icons with Got it! for dismissal. See AGENTS.md and docs/UPDATE-POPUP.md. No new popup for patches.
-- **Current goal:** Publish 1.38.3 and install stable only after a successful full suite. No replies requested.
-- **Latest artifact:** _releases/BuffTap-1.38.3.zip.
+- **Current goal:** Owner approved 1.38.4 publication and installation after full suite passes.
+- **Latest artifact:** _releases/BuffTap-1.38.4.zip.
 - **Out of scope (owner decision, 2026-12-30):** no Plan view, packing list, dungeon/raid prep or bank tracking, even where older notes recommend it.
 - **Ask the owner first:** explicit per-boss picks, usual set per spec, protected rings/trinkets, swap-category priorities. Inferred bosses may inform advice but must never trigger a gear swap.
 - CLAUDE.md import pushed to main as 440166aaa12e86134c97f42ca9a4b9ed9d0f3cbe.
 - **Docs sync:** AGENTS.md pushed to main 0e8219a556b1bf749c3b20705eb3565439b564ca. Added mandatory stable release review of both pages in AGENTS.md, pushed a0c55936c23e946f5b8928f08b2f5838f0073d20 to main.
 
+## 1.38.4 (Codex)
+
+Built _releases/BuffTap-1.38.4.zip (23820276 bytes, 363 files), SHA-256 ba8c650a68f97f76fc4194c2d3f9f85045922512f54762e6941ac0b32851a51f. Receipt _releases/receipts/BuffTap-1.38.4-build.json. All 81 Lua files compiled, nine locale files x 2414 keys passed.
+
+Promoting beta1 with unchanged runtime behavior. Owner confirmed the remaining silent Touch of Weakness was muted individually. No settings changes. Full tests/run_release.py passed 6630 / 0 failed with mocked Lua 5.1. Logs _releases/receipts/BuffTap-1.38.4-full.log and docs/reviews/1.38.4-full-suite.txt. Runtime and tests unchanged after the run. Updated the Markdown result only. Live timing and playback across all characters remain unverified.
+
+Reviewed v1.38.3 to 1.38.4 against README.md and docs/CURSEFORGE-DESCRIPTION.md. Both GitHub blobs verified. Live CurseForge author Markdown matched after list and whitespace normalization. No page edits needed. Existing setup, presets, menus, sounds and controls are unchanged. Included a per-buff speaker tip in the CurseForge file notes. No open issues. Checked recent closed issues and comments #17, #16, #15, #13 and #9. No release blocker.
+
+## 1.38.4-beta1 (Codex)
+
+Built _releases/betas/BuffTap-1.38.4-beta1.zip (23820251 bytes, SHA-256 9b4830964b203ae27fc6cf36d5cdc19717ba71093f52cd7f6d0ac69750d0c06c). 81 Lua files compiled, nine locale files x 2414 keys passed. Installed to C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, 363/363 files byte verified, TOC 1.38.4-beta1. Reused _releases/BuffTap-1.38.3.zip for recovery. WTF untouched. Receipts _releases/betas/BuffTap-1.38.4-beta1-{receipt,installed}.json.
+
+Reproduced two silent paths in Cards and Icons. Combat retained heard class buffs. A reminder presented during the minimum alert interval also missed its only chance to play. Clear only ordinary class buff history at combat start and retry audio alone after both sound clocks allow it. Recheck the current recipient, visible card and permissions. Drop pending audio on action change, class buff press or combat. Nearby never receives a retry. Corrected the old test double to report successful playback, exposing the pre-fix failure. Added simulated playback and Nearby replacement coverage.
+
+1,655 focused checks passed under Lua 5.1 (mock game API). Log _releases/receipts/BuffTap-1.38.4-beta1-focused.log. Gameplay seed 1383, 120 steps against v1.38.3, unchanged actions, 5 casts and 56 refreshes each. Live checks still needed for long and short fights, acting before a delayed alert and Nearby silence. Full release suite and publishing held.
+
 ## 1.38.3 (Codex)
+
+Pushed main and v1.38.3 at 80402c9d1368846a101dad745ee6a182ef5c798c. Published GitHub release 506780068, asset 985272403, verified server SHA-256. CurseForge 1710644 file 10804902 Processing, Release for 1.60.1, Embedded LibDBIcon, automatic publication. No comments posted. Installed from the published ZIP at C:/World of Warcraft/_forever_/Interface/AddOns/BuffTap, 363/363 files compared successfully, TOC 1.38.3. Reused _releases/betas/BuffTap-1.38.3-beta1.zip for recovery. WTF untouched. Receipts _releases/receipts/BuffTap-1.38.3-{github,curseforge,installed}.json.
 
 Built _releases/BuffTap-1.38.3.zip (23820025 bytes, 363 files). SHA-256 2838099451e1968c5d5308c4d5c1f3cdd84d2e0fe4dc0343ae6b052aaa419fc0. Receipt _releases/receipts/BuffTap-1.38.3-build.json. 81 Lua files compiled, nine locale files x 2414 keys passed.
 

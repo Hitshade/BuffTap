@@ -1,3 +1,11 @@
+# BuffTap 1.38.4
+
+If you went into a fight with a buff missing, you could see the reminder come back afterward and never hear it. Cards and Icons now give you another heads-up when combat ends.
+
+Your sound interval still applies. If you just heard another alert, you can buff immediately. BuffTap skips the waiting sound if you act on the reminder or it goes away. Nearby buffs stay quiet.
+
+If just one buff stays silent, check its speaker under **My buffs → Buffs**. Left-click to turn its sound on or off.
+
 # BuffTap 1.38.3
 
 This maintenance update fixes reminders that came back too often, a few that didn’t come back when they should, and several rough edges when changing gear or settings.

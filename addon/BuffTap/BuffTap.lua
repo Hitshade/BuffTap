@@ -603,6 +603,39 @@ function B:PlayMainReminder()
   return true
 end
 
+function B:CancelBuffChime()
+  if not self.pendingBuffChime then return end
+  self.pendingBuffChime=nil
+  self:CancelTimer("buff-chime")
+end
+
+-- Only audio waits for the shared sound interval. Never refresh the queue or
+-- change the prepared action from a sound callback.
+function B:TryBuffChime()
+  local a=self.action
+  if not a or a.nearby or self.nearbyQuietAction or a.manual or (a.source and a.source~="spell")
+    or A.Combat() or not self.db.enabled or not self.button:IsShown()
+    or not self:ActionAlertEnabled(a) or not self:BuffAlertAllowed(a)
+    or not self:BuffQueueSoundAllowed(a) or (self.ReminderSoundAllowed and not self:ReminderSoundAllowed(a))
+    or (self.heardReminders and sameReminder(self.heardReminders[a.key],a)) then return end
+  local wait=math.max(self.lastSound or -100,self.lastAlertSound or -100)+(self.db.soundInterval or 5)-GetTime()
+  if wait<=0 then
+    self:CancelBuffChime()
+    if self:PlayMainReminder() then self.lastSound=GetTime() end
+    return
+  end
+  local pending={action=a}
+  self.pendingBuffChime=pending
+  self:StartTimer("buff-chime",math.max(.01,wait),function()
+    if self.pendingBuffChime~=pending then return end
+    self.pendingBuffChime=nil
+    local current=self.action
+    if not sameReminder(a,current) or current.nearby or self.nearbyQuietAction or A.Combat()
+      or (a.targetGUID and a.targetGUID~=A.Call(UnitGUID,a.target)) then return end
+    if self:CardsOn() then self:RetryVisibleCardAlert(current) else self:TryBuffChime() end
+  end)
+end
+
 function B:HoldReminderSound(action)
   local heard=self.heardReminders
   if self.selectingSounds and heard and sameReminder(heard[action.key],action) then
@@ -650,6 +683,9 @@ function B:Commit(action,reason)
   if action and action.source=="readiness" and not self:Validate(action) then action=nil; reason="readiness changed before preparation" end
   if self.ApplyReminderStyle then self:ApplyReminderStyle(b) end
   local previous=self.action
+  if self.pendingBuffChime and (not sameReminder(self.pendingBuffChime.action,action) or action.nearby or action.manual) then
+    self:CancelBuffChime()
+  end
   if self.quickChoices then self.quickChoices:Hide() end
   local appearance=table.concat({tostring(self:ReminderShown()),tostring(self.nearbyQuietAction),self.db.size,self.db.opacity,self.db.x,self.db.y,tostring(self.db.glow),tostring(self.db.pulse),
     tostring(self.db.showBuffName),tostring(self.db.showTargetName),tostring(self.db.showTimer),tostring(self.db.showGroupBadge),table.concat(self.db.keys,",")},"|")
@@ -784,11 +820,12 @@ function B:Commit(action,reason)
   b:Show()
   self:UpdateOverlay(); self:UpdatePulse()
   if action.source=="place" then self:PlaceQueueSound(); return end -- one sound per run, also when it has to wait
-  if self:ActionAlertEnabled(action) and self:BuffAlertAllowed(action) and action.source~="smartshift" and not action.nearby and self:BuffQueueSoundAllowed(action) and (not self.ReminderSoundAllowed or self:ReminderSoundAllowed(action)) and (not previous or previous.key~=action.key or previous.target~=action.target)
-    and GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) then
-    if self:CardsOn() and (not action.source or action.source=="spell") then
-      self:QueueCardAlert(action)
-    elseif self:PlayMainReminder() then self.lastSound=GetTime() end
+  if self:ActionAlertEnabled(action) and self:BuffAlertAllowed(action) and action.source~="smartshift" and not action.nearby and self:BuffQueueSoundAllowed(action) and (not self.ReminderSoundAllowed or self:ReminderSoundAllowed(action)) and (not previous or previous.key~=action.key or previous.target~=action.target) then
+    if not action.source or action.source=="spell" then
+      if self:CardsOn() then self:QueueCardAlert(action) else self:TryBuffChime() end
+    elseif GetTime()-(self.lastSound or -100)>=(self.db.soundInterval or 5) and self:PlayMainReminder() then
+      self.lastSound=GetTime()
+    end
   end
 end
 
@@ -1522,6 +1559,15 @@ local itemRequested=event=="ITEM_DATA_LOAD_RESULT" and A.Number(arg) and ((B.ite
     B.nearbyBindingSignature=nil; B.nearbyBoundRow=nil
     B.buffQueue=nil; B.buffQueueShown=0
     for _,qb in ipairs(B.queueButtons or {}) do qb.action=nil end
+    -- Combat ends the ordinary buff sequence. Preserve other reminders'
+    -- deduplication and both sound clocks, even for a very short fight.
+    B:CancelBuffChime()
+    for key,old in pairs(B.heardReminders or {}) do
+      if not old.manual and (not old.source or old.source=="spell") then
+        B.heardReminders[key]=nil
+        if B.heldSounds then B.heldSounds[key]=nil end
+      end
+    end
     B.action=nil; B.reason="combat: suspended"
     if B.UpdateBroker then B:UpdateBroker() end
     if GameTooltip then GameTooltip:Hide() end
